@@ -1,8 +1,8 @@
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
-from features.characters.application import SourceUnavailable
-from features.characters.domain import Character
+from features.characters.character import Character
+from features.characters.read_character import SourceUnavailable
 
 
 def find_character(engine: Engine, character_id: str) -> Character | None:

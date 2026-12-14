@@ -3,7 +3,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from features.characters.application import (
+from features.characters.read_character import (
     CharacterSource,
     SourceUnavailable,
     read_character,

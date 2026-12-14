@@ -1,9 +1,9 @@
 from fastapi import FastAPI
 
 from app.database import database
-from features.characters.api import character_router
-from features.characters.domain import Character
-from features.characters.infrastructure import find_character
+from features.characters.character import Character
+from features.characters.character_routes import character_router
+from features.characters.postgres_character_source import find_character
 
 
 def load_character(character_id: str) -> Character | None:

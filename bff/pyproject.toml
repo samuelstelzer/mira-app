@@ -32,14 +32,16 @@ layers = ["app", "features"]
 [[tool.importlinter.contracts]]
 name = "API und Datenzugriff sind getrennte Adapter der Anwendung"
 type = "layers"
+containers = ["features.characters"]
+exhaustive = true
 layers = [
-    "features.characters.api | features.characters.infrastructure",
-    "features.characters.application",
-    "features.characters.domain",
+    "character_routes | postgres_character_source",
+    "read_character",
+    "character",
 ]
 
 [[tool.importlinter.contracts]]
 name = "Anwendung und Fachlogik bleiben unabhängig von technischen Adaptern"
 type = "forbidden"
-source_modules = ["features.characters.application", "features.characters.domain"]
+source_modules = ["features.characters.read_character", "features.characters.character"]
 forbidden_modules = ["fastapi", "sqlalchemy", "psycopg", "pydantic"]

@@ -4,7 +4,7 @@ from pathlib import Path
 from sqlalchemy import text
 
 from app.database import database
-from features.characters.application import MIRA_ID
+from features.characters.read_character import MIRA_ID
 
 
 def seed() -> None:
