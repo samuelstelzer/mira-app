@@ -5,6 +5,7 @@ python = "3.13.18"
 uv = "0.13.15"
 
 [env]
+PYTHONUTF8 = "1"
 UV_PYTHON_DOWNLOADS = "never"
 UV_PYTHON = { value = "{{ tools.python.path }}/{% if os() == 'windows' %}python.exe{% else %}bin/python{% endif %}", tools = true }
 
@@ -27,3 +28,50 @@ run = 'docker compose exec -T db psql -U dnd -d dnd -c "SELECT current_database(
 
 [tasks."db:down"]
 run = "docker compose down"
+
+[tasks."db:migrate"]
+env = { _.file = ".env" }
+dir = "bff"
+run = "uv run --locked alembic upgrade head"
+
+[tasks."db:seed"]
+env = { _.file = ".env" }
+dir = "bff"
+run = "uv run --locked python -m app.seed"
+
+[tasks."bff:dev"]
+env = { _.file = ".env" }
+dir = "bff"
+run = "uv run --locked python ../scripts/dev.py"
+
+[tasks."frontend:dev"]
+dir = "frontend"
+run = "pnpm exec vite --host 127.0.0.1 --strictPort"
+
+[tasks."storybook:dev"]
+dir = "frontend"
+run = "pnpm exec storybook dev --host 127.0.0.1 --port 6006 --ci --no-open"
+
+[tasks."storybook:build"]
+dir = "frontend"
+run = "pnpm exec storybook build"
+
+[tasks."frontend:check"]
+dir = "frontend"
+run = ["pnpm exec vue-tsc --noEmit", "pnpm exec eslint src", "pnpm exec prettier --check src .storybook e2e *.ts *.mjs index.html tsconfig.json"]
+
+[tasks."bff:check"]
+dir = "bff"
+run = ["uv run ruff check . ../scripts", "uv run ruff format --check . ../scripts", "uv run mypy . ../scripts", "uv run lint-imports --no-cache"]
+
+[tasks."test:unit"]
+run = ["pnpm --dir frontend exec vitest run", "uv run --directory bff python -m pytest"]
+
+[tasks."test:integration"]
+run = "uv run --project bff python scripts/test_stack.py integration"
+
+[tasks."test:e2e"]
+run = "uv run --project bff python scripts/test_stack.py e2e"
+
+[tasks.check]
+depends = ["frontend:check", "bff:check", "test:unit", "test:integration", "storybook:build"]

@@ -1,0 +1,98 @@
+{
+  "components": {
+    "schemas": {
+      "CharacterResponse": {
+        "properties": {
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "level"
+        ],
+        "title": "CharacterResponse",
+        "type": "object"
+      },
+      "Missing": {
+        "properties": {
+          "detail": {
+            "const": "character_missing",
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "Missing",
+        "type": "object"
+      },
+      "Unavailable": {
+        "properties": {
+          "detail": {
+            "const": "unavailable",
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "Unavailable",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "Mira",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/character": {
+      "get": {
+        "description": "Liest ausschließlich die synthetische Figur mit der festen ID mira-thalwind.",
+        "operationId": "get_character_api_character_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharacterResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Missing"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unavailable"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Character"
+      }
+    }
+  }
+}

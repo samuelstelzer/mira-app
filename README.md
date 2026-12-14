@@ -2,7 +2,7 @@
 
 Mobile Charakterverwaltung für private D&D-Gruppen. Spieler können ihren Papiercharakter übernehmen, ihn online sichern und am Tisch auch bei Verbindungsabbrüchen weiterspielen.
 
-**Stand 14.12.2026** · [W02](docs/delivery.md) ist lokal geprüft. Die erste durchgehende Ansicht und die [geplanten lokalen Entwicklungsbefehle](instructions/quality.md#qa6--lokale-entwicklung) folgen in W03. Der vorgesehene Repository-Name auf dem Remote ist `mira-app`.
+**Stand 14.12.2026** · [W03](docs/delivery.md) zeigt den gespeicherten Stand der synthetischen Figur Mira Thalwind. Die Spielansicht ist rein lesend und für die lokale Entwicklung vorgesehen.
 
 ## Lokales Setup
 
@@ -16,6 +16,33 @@ Führe die Befehle in `dnd/app/` aus. Voraussetzung sind mise und Docker Desktop
 | L3 | `mise run db:up` startet PostgreSQL auf `127.0.0.1:55432` und wartet auf Bereitschaft. `DND_DB_PORT` überschreibt den Port. |
 | L4 | `mise run db:check` fragt Datenbankname und Version im Container ab. |
 | L5 | `mise run db:down` stoppt das Compose-Projekt. Das Datenvolume bleibt erhalten. |
+
+### Spielansicht starten
+
+Nach L3 einmalig M1 und M2 ausführen. Anschließend L6 und L7 in getrennten Terminals starten. Die Datenbankwerte aus L2 werden nur für den BFF und die Datenbankwerkzeuge benötigt. Unter Windows muss der Docker-Desktop-Client im aktuellen PATH liegen.
+
+| ID | Befehl | Ergebnis |
+|---|---|---|
+| M1 | `mise run db:migrate` | Alembic aktualisiert die Entwicklungsdatenbank. |
+| M2 | `mise run db:seed` | Lädt Mira aus der Mondwacht-Vorlage, falls die feste ID `mira-thalwind` fehlt. Vorhandene Werte bleiben erhalten. |
+| L6 | `mise run bff:dev` | FastAPI auf 127.0.0.1:8000 mit automatischem Neuladen. Unter Windows ersetzt der Entwicklungsstarter nur den Uvicorn-Prozess. |
+| L7 | `mise run frontend:dev` | [Spielansicht](http://127.0.0.1:5173) mit Hot Reload und Weiterleitung von `/api` an den BFF. |
+| L8 | `mise run storybook:dev` | [Storybook](http://127.0.0.1:6006) mit lokalen Daten, unabhängig von L3, L6 und L7. |
+
+### Lokal prüfen
+
+| ID | Befehl | Umfang |
+|---|---|---|
+| Q1–Q4 | `mise run frontend:check` | Typen, ESLint mit Importgrenzen und Prettier |
+| Q5 | `mise run storybook:build` | Statische Storybook-Ausgabe |
+| Q6–Q8 | `mise run bff:check` | Ruff, mypy und Import Linter |
+| Q9a | `mise run test:unit` | Vitest und pytest ohne Datenbank |
+| Q9b | `mise run test:integration` | Leere PostgreSQL-Datenbank, Migration, API, OpenAPI-Vergleich |
+| Q10 | `mise run test:e2e` | Playwright über Vue, Fetch, FastAPI und PostgreSQL. Vor dem ersten Lauf `mise exec -- pnpm --dir frontend exec playwright install chromium` ausführen. |
+
+`mise run check` bündelt Q1–Q9b. Q10 läuft separat. Q9b und Q10 benötigen Docker und starten pro Lauf eigene Compose-Projekte mit temporären Volumes. Die Entwicklungsserver müssen dafür nicht laufen.
+
+`GET /api/character` liefert ausschließlich die fest zugeordnete Beispielfigur. Der BFF meldet eine fehlende Figur mit 404 und `character_missing`, einen Datenbankfehler mit 503 und `unavailable`. Bei beabsichtigten Vertragsänderungen beide Seiten prüfen und die [OpenAPI-Referenz](bff/openapi.json) mit `mise exec -- uv run --directory bff python -m app.openapi` aktualisieren.
 
 ## Projektübersicht
 

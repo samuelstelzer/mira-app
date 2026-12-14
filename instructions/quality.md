@@ -36,14 +36,14 @@
 
 ## QA6 · Lokale Entwicklung
 
-Ziel für W03 nach dem [lokalen Setup](../README.md#lokales-setup). Alle Befehle starten in `dnd/app/`. Die beiden Entwicklungsserver laufen unabhängig in eigenen Terminals und lassen sich einzeln neu starten.
+Nach dem [lokalen Setup](../README.md#lokales-setup) starten alle Befehle in `dnd/app/`. Die beiden Entwicklungsserver laufen unabhängig in eigenen Terminals und lassen sich einzeln neu starten.
 
 | ID | Befehl | Erwartung | Stand |
 |---|---|---|---|
 | L3 | `mise run db:up` | PostgreSQL in Compose starten und Bereitschaft abwarten. | Lokal geprüft |
-| L6 | `mise run bff:dev` | FastAPI über uv und Uvicorn mit automatischem Neuladen starten. Der BFF verwendet die lokale Entwicklungsdatenbank. | Geplant |
-| L7 | `mise run frontend:dev` | Vue über pnpm und Vite mit Hot Module Replacement starten. Vite leitet Anfragen unter `/api` an den lokalen BFF weiter. | Geplant |
-| L8 | `mise run storybook:dev` | Storybook separat mit lokalen Beispieldaten starten. Dafür werden weder BFF noch Datenbank benötigt. | Geplant |
+| L6 | `mise run bff:dev` | FastAPI über uv und Uvicorn mit automatischem Neuladen starten. Der BFF verwendet die lokale Entwicklungsdatenbank. | Lokal geprüft |
+| L7 | `mise run frontend:dev` | Vue über pnpm und Vite mit Hot Module Replacement starten. Vite leitet Anfragen unter `/api` an den lokalen BFF weiter. | Lokal geprüft |
+| L8 | `mise run storybook:dev` | Storybook separat mit lokalen Beispieldaten starten. Dafür werden weder BFF noch Datenbank benötigt. | Lokal geprüft |
 
 **QA6a · Erster Start** Für W03 müssen Migration und Laden der synthetischen Testfigur auch auf einer leeren Entwicklungsdatenbank reproduzierbar sein. Ein Neustart der Entwicklungsserver darf den vorhandenen Spielstand nicht überschreiben. Zugangsdaten der Datenbank bleiben beim BFF und den Datenbankwerkzeugen.
 

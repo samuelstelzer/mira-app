@@ -19,3 +19,27 @@ dev = [
     "pytest>=8,<10",
     "ruff>=0.11,<2",
 ]
+
+[tool.importlinter]
+root_packages = ["app", "features"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Die Verdrahtung importiert Features nur in einer Richtung"
+type = "layers"
+layers = ["app", "features"]
+
+[[tool.importlinter.contracts]]
+name = "API und Datenzugriff sind getrennte Adapter der Anwendung"
+type = "layers"
+layers = [
+    "features.characters.api | features.characters.infrastructure",
+    "features.characters.application",
+    "features.characters.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Anwendung und Fachlogik bleiben unabhängig von technischen Adaptern"
+type = "forbidden"
+source_modules = ["features.characters.application", "features.characters.domain"]
+forbidden_modules = ["fastapi", "sqlalchemy", "psycopg", "pydantic"]
