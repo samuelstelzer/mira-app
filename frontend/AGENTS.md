@@ -1,0 +1,35 @@
+# Vue frontend
+
+Read the [repo rules](../AGENTS.md) and [quality matrix](../instructions/quality.md). Follow E12h–E12p. Import boundaries also apply to generated code.
+
+## Import boundaries
+
+| ID | Area | Allowed dependencies and responsibilities |
+|---|---|---|
+| FE1 | `src/app` | Own code, shared code and public feature entry points. Own startup, layout, routing, service wiring, the generated API client and adapters. |
+| FE2 | `src/shared` | Only shared code. Provide UI primitives and generic helpers without feature knowledge. |
+| FE3 | `src/features/<name>` | Own internals, shared code and explicitly approved public entry points of other features. |
+| FE4 | `src/features/<name>/index.ts` | Export a narrow public interface. Use direct imports inside the feature to avoid cycles through its entry point. |
+
+- **FE4a** Use `@/` for imports across directories under `frontend/src`, including type imports, tests and stories. Use `@/features/character-sheet` from the app. A sibling such as `./HitPoints.vue` may stay relative. Inside a feature, target the owning module directly. Apply FE1–FE4 to the resolved file regardless of spelling.
+- **FE4b** Keep paths outside `src` out of components and their styles. Give approved external images stable import names and centralize the file mapping in [mondwacht.ts](mondwacht.ts). Use static image imports and CSS URLs. Limit access to the three approved images. Keep example JSON restricted to the tests and stories allowed by FE5.
+- **FE4c** The MVP still uses relative paths. Before introducing alias imports, configure and verify the full toolchain under [QA4a](../instructions/quality.md). Keep existing code working during migration.
+
+- **FE5** Use eslint-plugin-boundaries. Deny imports by default and explicitly list exceptions. Reject unknown files, unknown targets and unresolved local paths. Classify all source formats and entry points. Check aliases, relative imports, type-only imports, re-exports and statically resolvable dynamic imports.
+- **FE6** Enforce public entry points even for permitted dependencies. Prevent deep imports and cycles. Add focused tests for gaps in plugin coverage.
+- **FE7** The approved starting dependencies through `index.ts` are `character-sheet → characters, inventory, spells, resources` and `leveling → characters`. The features `auth`, `characters`, `inventory`, `spells` and `resources` have no outgoing feature dependencies. Create only implemented features. Get approval for new dependencies. Prefer slots and composition in the owning view.
+
+## Components and data
+
+- **FE8** Use Vue 3, TypeScript and the Composition API with `<script setup>`. Features own components, domain types, composables, query factories, routes and ports. Keep business logic in plain TypeScript without Vue, Pinia Colada or HTTP. Use `use…`, `…Query` and `…Store` for reactive roles. A `…Source` module defines the port and its typed injection key.
+- **FE9** Use `Async…` components for loading, mutations, errors, retries and locks. Synchronous components render props and emit events. Keep service injection, queries and load errors out of them. Use `disabled` to block actions. Separate domain states from request states.
+- **FE9a** Keep views small. A view arranges sections. Extract a section when it has its own purpose and can change independently, even if it is used only once. For example, `CharacterSheet` arranges `CharacterHeader` and `HitPoints`. The header owns the name, level, portrait and their presentation. Pass only the data each section needs.
+- **FE9b** The parent controls placement and spacing. Each child owns its markup, accessibility and internal styles. Avoid selectors that depend on the order of a child's elements. Keep a plain image with its section. Extract it when it owns behavior such as fallback handling or has a shared presentation used in several places.
+- **FE10** Use Pinia for local UI state and Pinia Colada for server data. Define query keys and functions together in a factory. Avoid a second complete copy of the character in a UI store. Choose cache lifetimes and refetch behavior from the offline and revision model.
+- **FE11** Implement feature ports and translate DTOs in app/api. Features must never import app code or generated types. Use local fakes in component tests and Storybook. Fail early with a clear error if a required provider is missing.
+- **FE12** Keep stories and Vitest tests near their components. Use Storybook. Try shadcn-vue and Tailwind on a small component first. Check touch, keyboard, focus, small screens, both languages, long text and offline states. Keep translations accessible without hover.
+
+## Tests and stories
+
+- **FE15** Give each production file one unit of behavior, such as a component, composable, class or function. Name calculations and workflows after the action they perform. Keep private helpers and types with their owner.
+- **FE16** Test pure decisions with input and expected output, state transitions through their public operations, and async workflows with fake ports. Verify rendering and interactions at the component boundary. Test DTO and error mapping at the adapter. Keep required browser checks against the real BFF.
