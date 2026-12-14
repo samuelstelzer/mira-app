@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
+import { isBloodied } from "./isBloodied";
 
 defineProps<{ current: number | null; maximum: number }>();
 const { t } = useI18n();
@@ -15,7 +16,7 @@ const { t } = useI18n();
       :value="current"
       :max="maximum"
     />
-    <span v-if="current !== null && 2 * current < maximum" class="bloodied">
+    <span v-if="isBloodied(current, maximum)" class="bloodied">
       {{ t("bloodied") }}
     </span>
   </section>
