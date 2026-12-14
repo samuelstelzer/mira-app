@@ -43,6 +43,10 @@ export const TechnischerFehler = scene(() => ({
     throw new CharacterReadError("unavailable");
   },
 }));
+export const LangeBeschriftung: StoryObj<typeof meta> = {
+  ...TechnischerFehler,
+  parameters: { longLabels: true },
+};
 export const NeuerVersuch = scene(() => {
   let first = true;
   return {

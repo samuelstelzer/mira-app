@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import type { Character } from "./characterSource";
 import HitPoints from "./HitPoints.vue";
 
 defineProps<{ character: Character }>();
+const { t } = useI18n();
 
 const portrait = new URL(
   "../../../../examples/mondwacht/bilder/mira.png",
@@ -21,10 +23,10 @@ const journey = new URL(
         <img
           class="portrait"
           :src="portrait"
-          :alt="`Porträt von ${character.name}`"
+          :alt="t('portrait', { name: character.name })"
         />
         <div>
-          <p>Stufe {{ character.level }}</p>
+          <p>{{ t("level", { level: character.level }) }}</p>
           <h1>{{ character.name }}</h1>
         </div>
       </header>
@@ -34,7 +36,11 @@ const journey = new URL(
         :maximum="character.maxHitPoints"
       />
     </div>
-    <img class="journey" :src="journey" :alt="`${character.name} auf Reisen`" />
+    <img
+      class="journey"
+      :src="journey"
+      :alt="t('journey', { name: character.name })"
+    />
   </main>
 </template>
 

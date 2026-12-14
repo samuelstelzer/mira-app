@@ -11,7 +11,7 @@ export default defineConfig({
   testIgnore: "**/storybook.spec.ts",
   outputDir: "./test-results/app",
   workers: 1,
-  use: { baseURL },
+  use: { baseURL, locale: "de-DE" },
   webServer: [
     {
       command: "uv run --locked uvicorn app.main:app --host 127.0.0.1",

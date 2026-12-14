@@ -1,19 +1,22 @@
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
+
 defineProps<{ current: number | null; maximum: number }>();
+const { t } = useI18n();
 </script>
 
 <template>
   <section>
-    <span>Trefferpunkte</span>
-    <strong>{{ current ?? "Unbekannt" }} / {{ maximum }}</strong>
+    <span>{{ t("hitPoints") }}</span>
+    <strong>{{ current ?? t("unknown") }} / {{ maximum }}</strong>
     <progress
       v-if="current !== null"
-      aria-label="Trefferpunkte"
+      :aria-label="t('hitPoints')"
       :value="current"
       :max="maximum"
     />
     <span v-if="current !== null && 2 * current < maximum" class="bloodied">
-      Bloodied
+      {{ t("bloodied") }}
     </span>
   </section>
 </template>

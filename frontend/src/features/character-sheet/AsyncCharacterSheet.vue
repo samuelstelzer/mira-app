@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useQuery } from "@pinia/colada";
 import { inject } from "vue";
+import { useI18n } from "vue-i18n";
 import CharacterSheet from "./CharacterSheet.vue";
 import { characterQuery } from "./characterQuery";
 import { CharacterReadError, characterSourceKey } from "./characterSource";
@@ -9,6 +10,7 @@ const source = inject(characterSourceKey);
 if (!source) throw new Error("CharacterSource wurde nicht bereitgestellt.");
 
 const { data, error, isLoading, refetch } = useQuery(characterQuery(source));
+const { t } = useI18n();
 
 async function retry() {
   if (!isLoading.value) await refetch();
@@ -17,18 +19,18 @@ async function retry() {
 
 <template>
   <main v-if="isLoading || error">
-    <p v-if="isLoading" role="status">Spielstand wird geladen …</p>
+    <p v-if="isLoading" role="status">{{ t("loading") }}</p>
     <p
       v-else-if="
         error instanceof CharacterReadError && error.reason === 'missing'
       "
       role="alert"
     >
-      Figur nicht gefunden.
+      {{ t("missing") }}
     </p>
-    <p v-else role="alert">Spielstand konnte nicht geladen werden.</p>
+    <p v-else role="alert">{{ t("unavailable") }}</p>
     <button v-if="error" type="button" :disabled="isLoading" @click="retry">
-      Erneut versuchen
+      {{ t("retry") }}
     </button>
   </main>
   <CharacterSheet v-else-if="data" :character="data" />

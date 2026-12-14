@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { checkPresentation, scenes } from "./presentation";
 test("Mira Story", async ({ page }) => {
   await page.goto("/iframe.html?id=spielansicht--mira&viewMode=story");
   await expect(page.getByText("Mira Thalwind", { exact: true })).toBeVisible({
@@ -72,4 +73,25 @@ test("06 · Pergament und Dunkelblau für denselben Spielstand", async ({
     );
   });
   await page.screenshot({ path: test.info().outputPath("pergament.jpg") });
+});
+
+for (const { id, current } of scenes) {
+  test(`T07 · Storybook · ${id}`, async ({ page }) => {
+    await page.goto(`/iframe.html?id=spielansicht--${id}&viewMode=story`);
+    await checkPresentation(page, current);
+  });
+}
+
+test("07e · lange Beschriftung auf kleinem Display", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(
+    "/iframe.html?id=spielansicht-abruf--lange-beschriftung&viewMode=story",
+  );
+  await expect(
+    page.getByRole("button", {
+      name: "Den zuletzt gespeicherten Spielstand erneut laden",
+    }),
+  ).toBeInViewport({ ratio: 1 });
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
 });
