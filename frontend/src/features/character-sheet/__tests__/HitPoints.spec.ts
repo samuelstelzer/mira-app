@@ -1,36 +1,53 @@
-import { mount } from "@vue/test-utils";
-import { expect, test } from "vitest";
+import { mount, type VueWrapper } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import HitPoints from "@/features/character-sheet/HitPoints.vue";
 import { createSheetI18n } from "@/features/character-sheet/i18n";
 
-function openPoints(current: number | null, maximum: number, language = "de") {
-  return mount(HitPoints, {
-    props: { current, maximum },
-    global: { plugins: [createSheetI18n(language)] },
+describe("HitPoints", () => {
+  describe.each([
+    { language: "de", label: "Trefferpunkte", unknown: "Unbekannt" },
+    { language: "en", label: "Hit Points", unknown: "Unknown" },
+  ])("given $language", ({ language, label, unknown }) => {
+    let view: VueWrapper;
+    beforeEach(() => {
+      view = mount(HitPoints, {
+        props: { current: null, maximum: 42 },
+        global: { plugins: [createSheetI18n(language)] },
+      });
+    });
+    afterEach(() => view.unmount());
+
+    describe("given unknown hit points", () => {
+      it("shows the maximum without a bar or Bloodied", () => {
+        expect(view.text()).toContain(label);
+        expect(view.text()).toContain(unknown + " / 42");
+        expect(view.find("progress").exists()).toBe(false);
+        expect(view.text()).not.toContain("Bloodied");
+      });
+    });
+
+    describe.each([
+      { current: 0, maximum: 42 },
+      { current: 42, maximum: 42 },
+      { current: 20, maximum: 42 },
+      { current: 21, maximum: 43 },
+    ])(
+      "when hit points change to $current / $maximum",
+      ({ current, maximum }) => {
+        beforeEach(async () => {
+          await view.setProps({ current, maximum });
+        });
+
+        it("updates the bar and numbers without a combat status", () => {
+          expect(view.text()).toContain(current + " / " + maximum);
+          expect(view.get("progress").attributes()).toMatchObject({
+            value: String(current),
+            max: String(maximum),
+            "aria-label": label,
+          });
+          expect(view.text()).not.toContain("Bloodied");
+        });
+      },
+    );
   });
-}
-
-test("07c · Englische TP-Beschriftung unterscheidet unbekannt und leer", async () => {
-  const view = openPoints(null, 42, "en");
-  expect(view.text()).toContain("Unknown / 42");
-  expect(view.text()).toContain("Hit Points");
-  expect(view.find("progress").exists()).toBe(false);
-  await view.setProps({ current: 0 });
-  expect(view.text()).toContain("0 / 42");
-  expect(view.text()).not.toContain("Bloodied");
-  expect(view.get("progress").attributes("aria-label")).toBe("Hit Points");
-});
-
-test("SB4 · Unbekannte TP zeigen das Maximum ohne Balken und Hinweis", () => {
-  const view = openPoints(null, 42);
-  expect(view.text()).toContain("Unbekannt / 42");
-  expect(view.find("progress").exists()).toBe(false);
-  expect(view.text()).not.toContain("Bloodied");
-});
-
-test("SB5 · 0 TP bleiben als Zahl mit leerem Balken sichtbar", () => {
-  const view = openPoints(0, 42);
-  expect(view.text()).toContain("0 / 42");
-  expect(view.get("progress").attributes("value")).toBe("0");
-  expect(view.text()).not.toContain("Bloodied");
 });
