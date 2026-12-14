@@ -90,7 +90,10 @@ export default [
               },
             },
             {
-              from: { ...sheet, file: { path: "**/*.{stories,test}.ts" } },
+              from: {
+                ...sheet,
+                file: { path: "**/{__stories__,__tests__}/*.ts" },
+              },
               allow: {
                 to: {
                   element: { type: "mondwacht", fileInternalPath: "mira.json" },

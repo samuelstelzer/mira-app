@@ -2,7 +2,7 @@ import type { StorybookConfig } from "@storybook/vue3-vite";
 
 const config: StorybookConfig = {
   framework: "@storybook/vue3-vite",
-  stories: ["../src/**/*.stories.ts"],
+  stories: ["../src/**/__stories__/*.stories.ts"],
 };
 
 export default config;

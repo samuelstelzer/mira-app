@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import mira from "../../../../examples/mondwacht/mira.json";
-import CharacterSheet from "./CharacterSheet.vue";
+import mira from "../../../../../examples/mondwacht/mira.json";
+import CharacterSheet from "../CharacterSheet.vue";
 
 const meta = {
   title: "Spielansicht",

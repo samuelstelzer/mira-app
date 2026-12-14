@@ -27,9 +27,14 @@ Read the [repo rules](../AGENTS.md) and [quality matrix](../instructions/quality
 - **FE9b** The parent controls placement and spacing. Each child owns its markup, accessibility and internal styles. Avoid selectors that depend on the order of a child's elements. Keep a plain image with its section. Extract it when it owns behavior such as fallback handling or has a shared presentation used in several places.
 - **FE10** Use Pinia for local UI state and Pinia Colada for server data. Define query keys and functions together in a factory. Avoid a second complete copy of the character in a UI store. Choose cache lifetimes and refetch behavior from the offline and revision model.
 - **FE11** Maintain TypeScript DTOs and typed Fetch functions in `app/api` by hand per [G06-D](../docs/adr/0001-foundation.md). Adapters implement feature ports and translate DTOs and technical failures. Features must never import app code or transport types. Use local fakes in component tests and Storybook. Fail early with a clear error if a required provider is missing.
-- **FE12** Keep stories and Vitest tests near their components. Use Storybook. Try shadcn-vue and Tailwind on a small component first. Check touch, keyboard, focus, small screens, both languages, long text and offline states. Keep translations accessible without hover.
+- **FE12** Use Storybook. Try shadcn-vue and Tailwind on a small component first. Check touch, keyboard, focus, small screens, both languages, long text and offline states. Keep translations accessible without hover.
 
 ## Tests and stories
 
+- **FE13** Follow the [testing guide](../instructions/testing.md#typescript-vue-und-vitest). Keep Vitest tests and Storybook stories in separate folders within the owning feature or module. Keep components and business logic in the module directory.
+  - **FE13a** Put `<Name>.spec.ts`, test helpers and fakes in `__tests__/`. Examples include `CharacterSheet.spec.ts`, `characterAdapter.spec.ts` and `FakeCharacterSource.ts`.
+  - **FE13b** Put `<Name>.stories.ts` and story helpers in `__stories__/`. Examples include `CharacterSheet.stories.ts` and `withCharacter.ts`.
+  - **FE13c** Keep Playwright tests in `frontend/e2e/`.
+- **FE14** Keep Vitest discovery and ESLint import rules in sync when moving or renaming tests and stories. Preserve coverage and import boundaries. Verify test discovery and the Storybook build.
 - **FE15** Give each production file one unit of behavior, such as a component, composable, class or function. Name calculations and workflows after the action they perform. Keep private helpers and types with their owner.
 - **FE16** Test pure decisions with input and expected output, state transitions through their public operations, and async workflows with fake ports. Verify rendering and interactions at the component boundary. Test DTO and error mapping at the adapter. Keep required browser checks against the real BFF.

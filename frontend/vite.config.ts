@@ -7,5 +7,5 @@ export default defineConfig({
   server: {
     proxy: { "/api": process.env.MIRA_BFF_ORIGIN ?? "http://127.0.0.1:8000" },
   },
-  test: { environment: "jsdom", include: ["src/**/*.test.ts"] },
+  test: { environment: "jsdom", include: ["src/**/__tests__/*.spec.ts"] },
 });
