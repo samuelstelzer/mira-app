@@ -30,6 +30,12 @@ Die Richtung ist festgelegt. Die folgende Aufteilung ist die Arbeitsgrundlage f�
 | P17 | Portraits | Optional, manuelle Bilder erst nach Klärung von Speicherung und Zugriff. |
 | P18–P19 | Kampagnen, Admin, DM, KI | Ausdrücklich außerhalb des MVP. Auch keine Live-Encounter, Würfelsimulation oder vollständige Wiki-Oberfläche. |
 
+## Charakterbogen und Spielbetrieb
+
+- **F01 · Character Sheet** Der lesende Charakterbogen zeigt gespeicherte Werte. W03 beginnt mit Name, Stufe und Trefferpunkten. Rüstungsklasse (AC), Initiative und Attribute folgen später. Der Bogen leitet keine Kampfzustände ab.
+- **F02 · Session-Modus** Während der Runde am Tisch ersetzt die App den Papierbogen. Spieler verfolgen Zauber, Zustände, Trefferpunkte und Inventar zunächst asynchron. Die Live-Ansicht des eigenen Profils zeigt den aktuellen Spielstand. Gemeinsame Echtzeitübertragung und Offline-Synchronisation sind getrennte Ausbauschritte.
+- **F03 · Initiative-Tracker** Später zeigt er Reihenfolge und kampfrelevante Zustände. Der Hinweis Bloodied gehört in diese Ansicht und in das Live-Profil von F02. Der Tracker bleibt außerhalb des MVP.
+
 ## Abnahmeszenarien mit synthetischen Testdaten
 
 - **AT1** Ein Nutzer startet mit drei Heiltränken und einem großen Heiltrank. Nach einem Tipp stehen dort zwei und eins. Kein automatischer Heilwurf. Bei null stoppt der Verbrauch. Nach Neuladen und nach Anmelden auf einem zweiten Gerät zeigt die App den bestätigten Stand.

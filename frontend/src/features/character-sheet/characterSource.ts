@@ -3,6 +3,8 @@ import type { InjectionKey } from "vue";
 export interface Character {
   name: string;
   level: number;
+  currentHitPoints: number | null;
+  maxHitPoints: number;
 }
 
 export interface CharacterSource {

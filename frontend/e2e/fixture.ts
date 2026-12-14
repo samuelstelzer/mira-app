@@ -37,10 +37,15 @@ function sql(statement: string) {
 }
 
 export const test = base.extend<{ db: typeof sql }>({
-  db: async ({}, use) => {
-    await use(sql);
-    sql(`INSERT INTO characters (id, name, level) VALUES ('mira-thalwind', 'Mira Thalwind', 5)
-         ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, level = EXCLUDED.level`);
-  },
+  db: [
+    async ({}, use) => {
+      // Capture the real seed once per disposable stack, before any scenario changes it.
+      sql(`CREATE TABLE IF NOT EXISTS e2e_seed AS TABLE characters;
+         DELETE FROM characters;
+         INSERT INTO characters SELECT * FROM e2e_seed`);
+      await use(sql);
+    },
+    { auto: true },
+  ],
 });
 export { expect };

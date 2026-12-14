@@ -5,3 +5,5 @@ from dataclasses import dataclass
 class Character:
     name: str
     level: int
+    current_hit_points: int | None
+    max_hit_points: int

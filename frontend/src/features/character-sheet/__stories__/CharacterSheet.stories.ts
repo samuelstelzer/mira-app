@@ -10,5 +10,12 @@ const meta = {
 export default meta;
 
 export const Mira: StoryObj<typeof meta> = {
-  args: { character: { name: mira.name, level: mira.level } },
+  args: {
+    character: {
+      name: mira.name,
+      level: mira.level,
+      currentHitPoints: mira.currentHitPoints,
+      maxHitPoints: mira.maxHitPoints,
+    },
+  },
 };

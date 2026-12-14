@@ -16,10 +16,12 @@ def seed() -> None:
     with database().begin() as connection:
         connection.execute(
             text("""
-                INSERT INTO characters (id, name, level) VALUES (:id, :name, :level)
+                INSERT INTO characters
+                    (id, name, level, current_hit_points, max_hit_points)
+                VALUES (:id, :name, :level, :currentHitPoints, :maxHitPoints)
                 ON CONFLICT (id) DO NOTHING
             """),
-            {"id": MIRA_ID, "name": mira["name"], "level": mira["level"]},
+            mira,
         )
 
 

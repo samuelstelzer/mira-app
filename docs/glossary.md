@@ -13,4 +13,6 @@
 | G09 | BFF | Backend for Frontend. Die FastAPI-Anwendung liefert die für die PWA benötigten Operationen. |
 | G10 | Port | Vom Fachmodul definierte Schnittstelle zu einer externen Datenquelle oder Wirkung. |
 | G11 | Synchronisation | Lokale und serverseitige Änderungen zusammenführen. Ein Backup erlaubt zusätzlich die Rückkehr zu einem älteren Stand. |
-| G12 | Bloodied | Rein visueller Hinweis, wenn die bekannten aktuellen TP unter der Hälfte der maximalen TP liegen. Er hat keine Regelauswirkung und wird nicht gespeichert. |
+| G12 | Bloodied | Im Live-Profil des Session-Modus und im späteren Initiative-Tracker erscheint ein visueller Hinweis, wenn die bekannten aktuellen TP unter der Hälfte der maximalen TP liegen. Er hat keine Regelauswirkung und wird nicht gespeichert. |
+| G14 | Session-Modus | Digitaler Ersatz für den Papierbogen am Tisch. Spieler verfolgen Zauber, Zustände, TP und Inventar zunächst asynchron. |
+| G15 | Character Sheet | Lesender Charakterbogen mit den gespeicherten Werten ohne abgeleitete Kampfzustände. |

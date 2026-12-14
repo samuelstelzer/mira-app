@@ -13,6 +13,6 @@ export const characterAdapter: CharacterSource = {
       );
     });
     if (!dto) throw new CharacterReadError("missing");
-    return { name: dto.name, level: dto.level };
+    return { ...dto };
   },
 };

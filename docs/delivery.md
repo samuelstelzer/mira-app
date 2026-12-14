@@ -10,7 +10,7 @@
 
 **W02 · Reproduzierbares Setup** Lege die benötigten mise-Tasks, pnpm-Konfiguration und uv-Projektdateien mit Lockfiles an. Ergänze die Befehle im README erst nach Ausführung. Docker Compose startet lokal ein isoliertes PostgreSQL. Dokumentiere alle benötigten Variablen in einer zugangsdatenfreien Vorlage.
 
-**W03 · Erste echte Strecke** Migration und synthetische Testfigur, FastAPI-Leseoperation, manuell gepflegter Fetch-Client gemäß G06-D, Vue-Ansicht und Storybook-Story. Zeige Name, Stufe und TP. Unbekannte aktuelle TP bleiben erkennbar. Ein Playwright-Test prüft Werte, die tatsächlich aus der Datenbank über den BFF kommen. Keine privaten Daten oder schreibenden Demo-Endpunkte öffentlich bereitstellen.
+**W03 · Erste echte Strecke** Migration und synthetische Testfigur, FastAPI-Leseoperation, manuell gepflegter Fetch-Client gemäß G06-D, Vue-Ansicht und Storybook-Story. Der lesende Charakterbogen (F01) zeigt zunächst Name, Stufe und TP als Zahlenpaar mit einfachem Balken. Kampfzustände gehören zu F02 und F03. Unbekannte aktuelle TP bleiben erkennbar. Ein Playwright-Test prüft Werte, die tatsächlich aus der Datenbank über den BFF kommen. Keine privaten Daten oder schreibenden Demo-Endpunkte öffentlich bereitstellen.
 
 **G05 · Referenz für W03** Verwende [Mira Thalwind](../examples/mondwacht/mira.json) und die [Spielansicht SB2–SB6](../examples/mondwacht/README.md) aus dem bestätigten Entwurf. Prüfe 31/42, unbekannt, 0/42 und 42/42 getrennt. Änderungen am Testspielstand erfolgen direkt in der isolierten Testdatenbank. Die erste App-Ansicht bleibt lesend.
 
@@ -28,7 +28,7 @@
 |---|---|---|
 | W06 | Konten, Sessions, Freigabeliste und Besitzprüfung | P01 und AT5 |
 | W07 | Manuelle Charakterübernahme, Bearbeitung, Inventar und JSON-Rundlauf | P02–P03, P06, AT1 und AT4 |
-| W08 | Kleine mobile Spielansicht und offline wiederholbarer Trankverbrauch | AT2 und AT3 vor Ausweitung auf weitere Aktionen |
+| W08 | Session-Modus (F02) am Tisch mit asynchronem Spielstand und offline wiederholbarem Trankverbrauch | AT2 und AT3 vor Ausweitung auf weitere Aktionen |
 | W09 | Regelpaket, Ressourcen, Rast, Zauber und Stufenentwicklung | P05, P07–P08, P14 und AT6 |
 | W10 | Hintergrund, Notizen, lokalisierte Ansichten, Wiederherstellung und Freigabe | P09–P16 und AT7. Sprachen und Zugriffsschutz ab dem ersten Modul mitdenken. |
 
