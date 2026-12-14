@@ -3,10 +3,18 @@ defineProps<{ current: number | null; maximum: number }>();
 </script>
 
 <template>
-  <section v-if="current !== null">
+  <section>
     <span>Trefferpunkte</span>
-    <strong>{{ current }} / {{ maximum }}</strong>
-    <progress aria-label="Trefferpunkte" :value="current" :max="maximum" />
+    <strong>{{ current ?? "Unbekannt" }} / {{ maximum }}</strong>
+    <progress
+      v-if="current !== null"
+      aria-label="Trefferpunkte"
+      :value="current"
+      :max="maximum"
+    />
+    <span v-if="current !== null && 2 * current < maximum" class="bloodied">
+      Bloodied
+    </span>
   </section>
 </template>
 
