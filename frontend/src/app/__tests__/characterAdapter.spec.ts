@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { characterAdapter } from "../characterAdapter";
+import { characterAdapter } from "@/app/characterAdapter";
 
 afterEach(() => {
   vi.unstubAllGlobals();

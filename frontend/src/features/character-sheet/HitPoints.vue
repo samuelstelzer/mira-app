@@ -4,7 +4,7 @@ defineProps<{ current: number | null; maximum: number }>();
 
 <template>
   <section>
-    <span>Trefferpunkte</span>
+    <span class="label">Trefferpunkte</span>
     <strong>{{ current ?? "Unbekannt" }} / {{ maximum }}</strong>
     <progress
       v-if="current !== null"
@@ -12,9 +12,6 @@ defineProps<{ current: number | null; maximum: number }>();
       :value="current"
       :max="maximum"
     />
-    <span v-if="current !== null && 2 * current < maximum" class="bloodied">
-      Bloodied
-    </span>
   </section>
 </template>
 
@@ -24,15 +21,34 @@ section {
   grid-template-columns: 1fr auto;
   align-items: baseline;
   gap: 0.75rem;
-  margin-top: 1.5rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  background: linear-gradient(120deg, var(--panel), var(--glow));
 }
 strong {
   font-variant-numeric: tabular-nums;
-  font-size: 1.5rem;
+  font-size: clamp(1.5rem, 3vw, 2.5rem);
+  font-weight: normal;
 }
 progress {
   grid-column: 1 / -1;
   width: 100%;
-  accent-color: #63d3be;
+  accent-color: var(--accent);
+}
+.label {
+  margin: 0;
+  color: var(--gold);
+  font:
+    600 0.8rem / 1.4 "Segoe UI",
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 30rem) {
+  section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.4rem;
+  }
 }
 </style>

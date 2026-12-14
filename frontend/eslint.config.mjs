@@ -1,3 +1,4 @@
+import { images } from "./mondwacht.ts";
 import { resolve } from "node:path";
 import boundaries from "eslint-plugin-boundaries";
 import { importX } from "eslint-plugin-import-x";
@@ -5,7 +6,12 @@ import ts from "typescript-eslint";
 import vue from "vue-eslint-parser";
 
 const resolver = {
-  typescript: { project: resolve(import.meta.dirname, "tsconfig.json") },
+  typescript: {
+    alias: Object.fromEntries(
+      images.map((image) => [image.alias + "$", [image.path]]),
+    ),
+    project: resolve(import.meta.dirname, "tsconfig.json"),
+  },
 };
 
 const element = (type, pattern) => ({ type, pattern, partialMatch: false });
@@ -53,6 +59,15 @@ export default [
       ],
     },
     rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "NewExpression[callee.name='URL'] > MemberExpression.arguments > MetaProperty.object",
+          message:
+            "Use a static asset import instead of a module-relative URL.",
+        },
+      ],
       "@typescript-eslint/no-floating-promises": "error",
       "@typescript-eslint/no-non-null-assertion": "error",
       "import-x/no-unresolved": "error",
@@ -66,6 +81,17 @@ export default [
           checkInternals: true,
           policies: [
             { from: app, allow: { to: app } },
+            ...images.map(({ file }) => ({
+              from: sheet,
+              allow: {
+                to: {
+                  element: {
+                    type: "mondwacht",
+                    fileInternalPath: "bilder/" + file,
+                  },
+                },
+              },
+            })),
             { from: [app, shared, sheet], allow: { to: shared } },
             {
               from: app,

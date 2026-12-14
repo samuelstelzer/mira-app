@@ -33,14 +33,15 @@ Nach L3 einmalig M1 und M2 ausführen. Anschließend L6 und L7 in getrennten Ter
 
 | ID | Befehl | Umfang |
 |---|---|---|
-| Q1–Q4 | `mise run frontend:check` | Typen, ESLint mit Importgrenzen und Prettier |
+| Q1–Q4 | `mise run frontend:check` | Typen, ESLint mit Importgrenzen und Gegenproben und Prettier |
 | Q5 | `mise run storybook:build` | Statische Storybook-Ausgabe |
 | Q6–Q8 | `mise run bff:check` | Ruff, mypy und Import Linter |
 | Q9a | `mise run test:unit` | Vitest und pytest ohne Datenbank |
 | Q9b | `mise run test:integration` | Leere PostgreSQL-Datenbank, Migration, API, OpenAPI-Vergleich |
 | Q10 | `mise run test:e2e` | Playwright über Vue, Fetch, FastAPI und PostgreSQL. Vor dem ersten Lauf `mise exec -- pnpm --dir frontend exec playwright install chromium` ausführen. |
+| Q10a | `mise run test:stories` | Playwright startet Storybook auf Port 6006 und prüft die lokalen Szenen einschließlich Illustrationen. Port freihalten. Chromium wie in Q10 installieren. |
 
-`mise run check` bündelt Q1–Q9b. Q10 läuft separat. Q9b und Q10 benötigen Docker und starten pro Lauf eigene Compose-Projekte mit temporären Volumes. Die Entwicklungsserver müssen dafür nicht laufen.
+`mise run check` bündelt Q1–Q9b. Q10 und Q10a laufen separat. Q9b und Q10 benötigen Docker und starten pro Lauf eigene Compose-Projekte mit temporären Volumes. Die Entwicklungsserver müssen dafür nicht laufen.
 
 `GET /api/character` liefert ausschließlich die fest zugeordnete Beispielfigur. Der BFF meldet eine fehlende Figur mit 404 und `character_missing`, einen Datenbankfehler mit 503 und `unavailable`. Bei beabsichtigten Vertragsänderungen beide Seiten prüfen und die [OpenAPI-Referenz](bff/openapi.json) mit `mise exec -- uv run --directory bff python -m app.openapi` aktualisieren.
 

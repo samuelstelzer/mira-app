@@ -1,6 +1,6 @@
 import { mount } from "@vue/test-utils";
 import { expect, test } from "vitest";
-import HitPoints from "../HitPoints.vue";
+import HitPoints from "@/features/character-sheet/HitPoints.vue";
 
 test("SB4 · Unbekannte TP zeigen das Maximum ohne Balken und Hinweis", () => {
   const view = mount(HitPoints, { props: { current: null, maximum: 42 } });

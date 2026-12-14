@@ -1,6 +1,19 @@
+:root {
+  --bg: #0e1a29;
+  --glow: #1b3045;
+  --panel: #17283b;
+  --fg: #faf1de;
+  --gold: #edca89;
+  --accent: #65d2be;
+  --rim: #786744;
+  --shade: #0b1728f5;
+}
+
 body {
   margin: 0;
-  background: #101e2d;
-  color: #fff3da;
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at 70% 8%, var(--glow), transparent 65%), var(--bg);
+  color: var(--fg);
   font-family: Georgia, "Times New Roman", serif;
 }

@@ -3,12 +3,12 @@ import { PiniaColada } from "@pinia/colada";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia } from "pinia";
 import { expect, test } from "vitest";
-import AsyncCharacterSheet from "../AsyncCharacterSheet.vue";
+import AsyncCharacterSheet from "@/features/character-sheet/AsyncCharacterSheet.vue";
 import {
   CharacterReadError,
   characterSourceKey,
   type CharacterSource,
-} from "../characterSource";
+} from "@/features/character-sheet/characterSource";
 
 function openSheet(read: CharacterSource["read"]) {
   return mount(AsyncCharacterSheet, {

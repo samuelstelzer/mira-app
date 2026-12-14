@@ -1,7 +1,7 @@
 import { mount } from "@vue/test-utils";
 import { expect, test } from "vitest";
 import mira from "../../../../../examples/mondwacht/mira.json";
-import CharacterSheet from "../CharacterSheet.vue";
+import CharacterSheet from "@/features/character-sheet/CharacterSheet.vue";
 
 test("zeigt den Namen und die Stufe der übergebenen Figur", () => {
   const sheet = mount(CharacterSheet, { props: { character: mira } });

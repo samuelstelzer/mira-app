@@ -4,7 +4,7 @@ import { createApp } from "vue";
 import {
   AsyncCharacterSheet,
   characterSourceKey,
-} from "../features/character-sheet";
+} from "@/features/character-sheet";
 import { characterAdapter } from "./characterAdapter";
 import "./style.css";
 

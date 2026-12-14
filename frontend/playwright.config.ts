@@ -8,6 +8,8 @@ if (!port || !/^mira-test-[a-f0-9]{16}$/.test(process.env.MIRA_PROJECT ?? "")) {
 
 export default defineConfig({
   testDir: "./e2e",
+  testIgnore: "**/storybook.spec.ts",
+  outputDir: "./test-results/app",
   workers: 1,
   use: { baseURL },
   webServer: [

@@ -1,0 +1,52 @@
+import { test, expect } from "@playwright/test";
+test("Mira Story", async ({ page }) => {
+  await page.goto("/iframe.html?id=spielansicht--mira&viewMode=story");
+  await expect(page.getByText("Mira Thalwind", { exact: true })).toBeVisible({
+    timeout: 15000,
+  });
+  await expect(page.getByText("Stufe 5", { exact: true })).toBeVisible();
+  await expect(page.getByText("31 / 42", { exact: true })).toBeVisible();
+  await expect(page.getByRole("progressbar")).toHaveAttribute("value", "31");
+});
+
+for (const [id, text] of [
+  ["laden", "Spielstand wird geladen …"],
+  ["fehlende-figur", "Figur nicht gefunden."],
+  ["technischer-fehler", "Spielstand konnte nicht geladen werden."],
+  ["neuer-versuch", "Spielstand konnte nicht geladen werden."],
+] as const) {
+  test(id, async ({ page }) => {
+    await page.goto(`/iframe.html?id=spielansicht-abruf--${id}&viewMode=story`);
+    await expect(page.getByText(text, { exact: true })).toBeVisible({
+      timeout: 15000,
+    });
+    if (id === "neuer-versuch") {
+      await page.getByRole("button", { name: "Erneut versuchen" }).click();
+      await expect(page.getByText("31 / 42", { exact: true })).toBeVisible();
+    }
+  });
+}
+
+test("05 · Mondwacht", async ({ page }) => {
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const landscape = page.waitForResponse((response) =>
+      response.url().endsWith("/tal.png"),
+    );
+    await page.goto("/iframe.html?id=spielansicht--unknown&viewMode=story");
+    await expect(page.getByText("Unbekannt / 42")).toBeVisible();
+    expect((await landscape).ok()).toBe(true);
+    await expect(page.getByRole("img")).toHaveCount(width === 320 ? 1 : 2);
+    await page.getByRole("img").evaluateAll(async (images) => {
+      await Promise.all(
+        images.map((image) => (image as HTMLImageElement).decode()),
+      );
+    });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+    await page.screenshot({
+      path: test.info().outputPath(`mondwacht-${width}.jpg`),
+    });
+  }
+});

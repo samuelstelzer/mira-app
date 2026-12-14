@@ -1,8 +1,8 @@
 import {
   CharacterReadError,
   type CharacterSource,
-} from "../features/character-sheet";
-import { fetchCharacter, InvalidResponse } from "./api/character";
+} from "@/features/character-sheet";
+import { fetchCharacter, InvalidResponse } from "@/app/api/character";
 
 export const characterAdapter: CharacterSource = {
   async read(signal) {

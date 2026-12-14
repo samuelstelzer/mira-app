@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import journey from "@mondwacht/reise.png";
+import CharacterHeader from "./CharacterHeader.vue";
 import type { Character } from "./characterSource";
 import HitPoints from "./HitPoints.vue";
 
@@ -7,31 +9,64 @@ defineProps<{ character: Character }>();
 
 <template>
   <main>
-    <h1>{{ character.name }}</h1>
-    <p>Stufe {{ character.level }}</p>
-    <HitPoints
-      :current="character.currentHitPoints"
-      :maximum="character.maxHitPoints"
-    />
+    <div class="sheet">
+      <CharacterHeader
+        class="identity"
+        :name="character.name"
+        :level="character.level"
+      />
+      <HitPoints
+        class="health"
+        :current="character.currentHitPoints"
+        :maximum="character.maxHitPoints"
+      />
+    </div>
+    <img class="journey" :src="journey" :alt="character.name + ' auf Reisen'" />
   </main>
 </template>
 
 <style scoped>
 main {
-  padding: clamp(1.25rem, 6vw, 4rem);
-  border-top: 2px solid #d5b370;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  max-width: 72rem;
+  margin: auto;
+  padding: clamp(1rem, 4vw, 3rem);
 }
 
-h1 {
-  margin: 0;
-  overflow-wrap: anywhere;
-  font-size: clamp(2rem, 6vw, 4rem);
-  font-weight: normal;
+.sheet {
+  display: grid;
+  grid-template-rows: 1fr auto;
 }
 
-p {
-  margin: 0.6rem 0 0;
-  color: #8edace;
-  font-size: 1.25rem;
+.identity,
+.journey,
+.health {
+  border: 1px solid var(--rim);
+  border-radius: 1.1rem;
+}
+
+.health {
+  margin: -2rem clamp(0rem, 1vw, 1rem) 0;
+}
+
+.journey {
+  display: none;
+}
+
+@media (min-width: 55rem) {
+  main {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  }
+  .journey {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: cover;
+    object-position: center top;
+    box-sizing: border-box;
+  }
 }
 </style>

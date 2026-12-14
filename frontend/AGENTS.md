@@ -13,7 +13,7 @@ Read the [repo rules](../AGENTS.md) and [quality matrix](../instructions/quality
 
 - **FE4a** Use `@/` for imports across directories under `frontend/src`, including type imports, tests and stories. Use `@/features/character-sheet` from the app. A sibling such as `./HitPoints.vue` may stay relative. Inside a feature, target the owning module directly. Apply FE1–FE4 to the resolved file regardless of spelling.
 - **FE4b** Keep paths outside `src` out of components and their styles. Give approved external images stable import names and centralize the file mapping in [mondwacht.ts](mondwacht.ts). Use static image imports and CSS URLs. Limit access to the three approved images. Keep example JSON restricted to the tests and stories allowed by FE5.
-- **FE4c** The MVP still uses relative paths. Before introducing alias imports, configure and verify the full toolchain under [QA4a](../instructions/quality.md). Keep existing code working during migration.
+- **FE4c** Keep the alias configuration aligned across the toolchain. Verify changes with [QA4a](../instructions/quality.md) and the examples in [check-imports.mjs](check-imports.mjs).
 
 - **FE5** Use eslint-plugin-boundaries. Deny imports by default and explicitly list exceptions. Reject unknown files, unknown targets and unresolved local paths. Classify all source formats and entry points. Check aliases, relative imports, type-only imports, re-exports and statically resolvable dynamic imports.
 - **FE6** Enforce public entry points even for permitted dependencies. Prevent deep imports and cycles. Add focused tests for gaps in plugin coverage.

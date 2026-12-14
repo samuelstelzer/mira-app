@@ -58,7 +58,7 @@ run = "pnpm exec storybook build"
 
 [tasks."frontend:check"]
 dir = "frontend"
-run = ["pnpm exec vue-tsc --noEmit", "pnpm exec eslint src", "pnpm exec prettier --check src .storybook e2e *.ts *.mjs index.html tsconfig.json"]
+run = ["pnpm exec vue-tsc --noEmit", "pnpm exec eslint src", "node check-imports.mjs", "pnpm exec prettier --check src .storybook e2e *.ts *.mjs index.html tsconfig.json"]
 
 [tasks."bff:check"]
 dir = "bff"
@@ -72,6 +72,10 @@ run = "uv run --project bff python scripts/test_stack.py integration"
 
 [tasks."test:e2e"]
 run = "uv run --project bff python scripts/test_stack.py e2e"
+
+[tasks."test:stories"]
+dir = "frontend"
+run = "pnpm exec playwright test -c e2e/storybook.config.ts"
 
 [tasks.check]
 depends = ["frontend:check", "bff:check", "test:unit", "test:integration", "storybook:build"]

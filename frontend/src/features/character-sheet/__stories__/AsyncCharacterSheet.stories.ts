@@ -3,12 +3,12 @@ import { setup, type Meta, type StoryObj } from "@storybook/vue3-vite";
 import { createPinia } from "pinia";
 import { h, provide } from "vue";
 import mira from "../../../../../examples/mondwacht/mira.json";
-import AsyncCharacterSheet from "../AsyncCharacterSheet.vue";
+import AsyncCharacterSheet from "@/features/character-sheet/AsyncCharacterSheet.vue";
 import {
   CharacterReadError,
   characterSourceKey,
   type CharacterSource,
-} from "../characterSource";
+} from "@/features/character-sheet/characterSource";
 
 setup((app) => {
   app.use(createPinia()).use(PiniaColada);
