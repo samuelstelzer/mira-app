@@ -1,6 +1,6 @@
 from collections.abc import Callable
 
-from features.characters.domain import Character
+from features.characters.character import Character
 
 MIRA_ID = "mira-thalwind"
 type CharacterSource = Callable[[str], Character | None]
