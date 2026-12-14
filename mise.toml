@@ -73,5 +73,9 @@ run = "uv run --project bff python scripts/test_stack.py integration"
 [tasks."test:e2e"]
 run = "uv run --project bff python scripts/test_stack.py e2e"
 
+[tasks."test:stories"]
+dir = "frontend"
+run = "pnpm exec playwright test -c e2e/storybook.config.ts"
+
 [tasks.check]
 depends = ["frontend:check", "bff:check", "test:unit", "test:integration", "storybook:build"]
