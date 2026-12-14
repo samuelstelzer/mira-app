@@ -20,6 +20,7 @@ for (const input of ["Tastatur", "Touch"]) {
 
     const retry = page.getByRole("button", { name: "Erneut versuchen" });
     if (input === "Tastatur") {
+      await page.getByRole("switch").focus();
       await page.keyboard.press("Tab");
       await expect(retry).toBeFocused();
       await expect(retry).not.toHaveCSS("outline-style", "none");
