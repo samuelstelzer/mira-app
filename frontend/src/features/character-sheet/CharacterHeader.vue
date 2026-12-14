@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import portrait from "@mondwacht/mira.png";
+import { useI18n } from "vue-i18n";
 defineProps<{ name: string; level: number }>();
+const { t } = useI18n();
 </script>
 <template>
   <header>
-    <img class="portrait" :src="portrait" :alt="'Porträt von ' + name" />
+    <img class="portrait" :src="portrait" :alt="t('portrait', { name })" />
     <div>
-      <p>Stufe {{ level }}</p>
+      <p>{{ t("level", { level }) }}</p>
       <h1>{{ name }}</h1>
     </div>
   </header>

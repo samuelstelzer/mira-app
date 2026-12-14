@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import journey from "@mondwacht/reise.png";
+import { useI18n } from "vue-i18n";
 import CharacterHeader from "./CharacterHeader.vue";
 import type { Character } from "./characterSource";
 import HitPoints from "./HitPoints.vue";
 
 defineProps<{ character: Character }>();
+const { t } = useI18n();
 </script>
 
 <template>
@@ -21,7 +23,11 @@ defineProps<{ character: Character }>();
         :maximum="character.maxHitPoints"
       />
     </div>
-    <img class="journey" :src="journey" :alt="character.name + ' auf Reisen'" />
+    <img
+      class="journey"
+      :src="journey"
+      :alt="t('journey', { name: character.name })"
+    />
   </main>
 </template>
 

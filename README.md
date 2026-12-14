@@ -2,7 +2,9 @@
 
 Mobile Charakterverwaltung für private D&D-Gruppen. Spieler können ihren Papiercharakter übernehmen, ihn online sichern und am Tisch auch bei Verbindungsabbrüchen weiterspielen.
 
-**Stand 14.12.2026** · [W03](docs/delivery.md) zeigt den gespeicherten Stand der synthetischen Figur Mira Thalwind. Die Spielansicht ist rein lesend und für die lokale Entwicklung vorgesehen.
+**Stand 15.12.2026** · [W03](docs/delivery.md) zeigt Name, Stufe und Trefferpunkte der synthetischen Figur Mira Thalwind. Unbekannte TP erscheinen ohne Balken. Bekannte TP erscheinen als Zahlenpaar mit einfachem Balken. Der Charakterbogen zeigt keine Kampfzustände. Die Spielansicht ist rein lesend und für die lokale Entwicklung vorgesehen.
+
+Bei englischer Browsersprache startet die Ansicht auf Englisch, sonst auf Deutsch. Sprache und Pergamentmodus lassen sich in der Kopfzeile wechseln. Bei einem fehlgeschlagenen Abruf kannst du den Spielstand erneut laden.
 
 ## Lokales Setup
 
@@ -42,6 +44,8 @@ Nach L3 einmalig M1 und M2 ausführen. Anschließend L6 und L7 in getrennten Ter
 | Q10a | `mise run test:stories` | Playwright startet Storybook auf Port 6006 und prüft die lokalen Szenen einschließlich Illustrationen. Port freihalten. Chromium wie in Q10 installieren. |
 
 `mise run check` bündelt Q1–Q9b. Q10 und Q10a laufen separat. Q9b und Q10 benötigen Docker und starten pro Lauf eigene Compose-Projekte mit temporären Volumes. Die Entwicklungsserver müssen dafür nicht laufen.
+
+Beide Browserprüfungen decken T07 mit je 24 Kombinationen ab. Sie vergleichen 31, unbekannte und 0 von 42 TP bei 320 und 1280 Pixeln Breite in beiden Sprachen und beiden Modi. Die zusätzliche Abnahme gegen gebaute App-Images gemäß [G02](docs/delivery.md) steht vor W05 aus.
 
 `GET /api/character` liefert ausschließlich die fest zugeordnete Beispielfigur. Der BFF meldet eine fehlende Figur mit 404 und `character_missing`, einen Datenbankfehler mit 503 und `unavailable`. Bei beabsichtigten Vertragsänderungen beide Seiten prüfen und die [OpenAPI-Referenz](bff/openapi.json) mit `mise exec -- uv run --directory bff python -m app.openapi` aktualisieren.
 

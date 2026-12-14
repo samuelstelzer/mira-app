@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import { useI18n } from "vue-i18n";
+import { LanguageSwitch } from "@/features/character-sheet";
+
+const { t, locale } = useI18n();
 const props = defineProps<{ initialLight?: boolean }>();
 const light = ref(props.initialLight ?? false);
 </script>
 
 <template>
-  <div class="frame" :class="{ parchment: light }">
+  <div class="frame" :lang="locale" :class="{ parchment: light }">
     <div class="masthead">
       <div class="brand">
         <svg
@@ -22,13 +26,14 @@ const light = ref(props.initialLight ?? false);
         </svg>
         Mira
       </div>
+      <LanguageSwitch />
       <button
         type="button"
         role="switch"
         :aria-checked="light"
         @click="light = !light"
       >
-        Pergament
+        {{ t("parchment") }}
         <span aria-hidden="true"></span>
       </button>
     </div>
@@ -73,7 +78,7 @@ button {
   font-size: 1.65rem;
   letter-spacing: 0.03em;
 }
-button {
+button[role="switch"] {
   background: transparent;
   cursor: pointer;
   min-height: 44px;
@@ -84,7 +89,7 @@ button {
     600 0.875rem "Segoe UI",
     sans-serif;
 }
-button:focus-visible {
+button[role="switch"]:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
@@ -108,5 +113,14 @@ button[aria-checked="true"] span {
 }
 button[aria-checked="true"] span::after {
   background: var(--glow);
+}
+
+@media (max-width: 24rem) {
+  .brand svg {
+    display: none;
+  }
+  .masthead {
+    gap: 0.45rem;
+  }
 }
 </style>
