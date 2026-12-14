@@ -10,7 +10,7 @@
 | Q5 | storybook:build | Komponenten und Stories gemeinsam baubar. |
 | Q6–Q8 | bff:check | Ruff check und format --check, mypy und Import Linter. |
 | Q9a | test:unit | Vitest mit Vue Test Utils und pytest. Fachregeln und Entscheidungen der Anwendungsfälle ohne Netzwerk und Datenbank prüfen. |
-| Q9b | test:integration | API, Migrationen und Persistenz gegen isoliertes PostgreSQL. |
+| Q9b | test:integration | OpenAPI-Schema automatisch mit dem Referenzstand vergleichen. API-Antworten, Migrationen und Persistenz gegen isoliertes PostgreSQL prüfen. |
 | Q10 | test:e2e | Playwright über Frontend und BFF bis zur DB. Separat lokal ausführbar und in CI. |
 | Q10a | test:stories | Storybook-Szenen mit Playwright gegen lokale Beispieldaten prüfen. |
 
@@ -32,4 +32,19 @@
 - **QA4a2** Leite die Bild-Aliasse und die Freigaben für Vite und Storybook aus [mondwacht.ts](../frontend/mondwacht.ts) ab. Verweise mit exakten Aliasnamen auf die drei absoluten Dateipfade. Erlaube statische Bildimporte in ESLint gezielt für diese Dateien und das zuständige Feature. Prüfe auch das SCSS-Hintergrundbild. Ein Import anderer Beispieldateien aus dem Produktivcode muss gesperrt bleiben.
 - **QA4a3** Prüfe aus dem Repo-Root mit `mise run frontend:check`, `mise run test:unit`, `mise run storybook:build`, `mise run test:stories` und `mise run test:e2e`. Kontrolliere die Bilder zusätzlich im gebauten Frontend und in Storybook. Prüfe die breite Ansicht, damit die Ganzkörperillustration sichtbar ist.
 
-**QA5 · Iteration** Reproduziere Fehler, starte mit dem kleinsten passenden Test und prüfe danach betroffene Schnittstellen, insbesondere OpenAPI und generierten Client. Trenne lokale, CI- und Staging-Ergebnisse im Abschluss. Dokumentiere fehlende Voraussetzungen konkret.
+**QA5 · Iteration** Reproduziere Fehler, starte mit dem kleinsten passenden Test und prüfe danach betroffene Schnittstellen. Bei OpenAPI-Änderungen prüfe im selben Auftrag den BFF und den manuell gepflegten Client gemäß G06-D. Der Schemavergleich zeigt Änderungen am Vertrag. Prüfe das Zusammenspiel mit dem Client über die echte E2E-Strecke. Trenne lokale, CI- und Staging-Ergebnisse im Abschluss. Dokumentiere fehlende Voraussetzungen konkret.
+
+## QA6 · Lokale Entwicklung
+
+Ziel für W03 nach dem [lokalen Setup](../README.md#lokales-setup). Alle Befehle starten in `dnd/app/`. Die beiden Entwicklungsserver laufen unabhängig in eigenen Terminals und lassen sich einzeln neu starten.
+
+| ID | Befehl | Erwartung | Stand |
+|---|---|---|---|
+| L3 | `mise run db:up` | PostgreSQL in Compose starten und Bereitschaft abwarten. | Lokal geprüft |
+| L6 | `mise run bff:dev` | FastAPI über uv und Uvicorn mit automatischem Neuladen starten. Der BFF verwendet die lokale Entwicklungsdatenbank. | Geplant |
+| L7 | `mise run frontend:dev` | Vue über pnpm und Vite mit Hot Module Replacement starten. Vite leitet Anfragen unter `/api` an den lokalen BFF weiter. | Geplant |
+| L8 | `mise run storybook:dev` | Storybook separat mit lokalen Beispieldaten starten. Dafür werden weder BFF noch Datenbank benötigt. | Geplant |
+
+**QA6a · Erster Start** Für W03 müssen Migration und Laden der synthetischen Testfigur auch auf einer leeren Entwicklungsdatenbank reproduzierbar sein. Ein Neustart der Entwicklungsserver darf den vorhandenen Spielstand nicht überschreiben. Zugangsdaten der Datenbank bleiben beim BFF und den Datenbankwerkzeugen.
+
+**QA6b · Abnahme** Eine Änderung an der Vue-Ansicht wird im Browser ohne manuellen Serverneustart sichtbar. Nach einer Änderung am BFF liefert der nächste Abruf die aktualisierte Antwort. Die App liest über den lokalen BFF aus PostgreSQL. Die automatisierten Tests Q9b und Q10 verändern ausschließlich ihre isolierten Testdaten. Die dauerhaft laufenden Entwicklungsserver gehören nicht in `check`, Pre-Commit oder CI. Nach erfolgreicher Ausführung die geprüften Befehle ins README übernehmen.

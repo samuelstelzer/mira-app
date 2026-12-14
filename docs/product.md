@@ -2,7 +2,7 @@
 
 ## Nutzer und Ziel
 
-**E1** Die erste Gruppe spielt am Tisch. Ein Spieler möchte einen vorhandenen Papierbogen übernehmen, den Fortschritt zuverlässig sichern, sich am Rechner vorbereiten und am Handy während der Runde mit wenigen Eingaben spielen. Perspektivisch sollen weitere private Gruppen dieselbe Plattform verwenden. Der Arbeitstitel ist D&D App.
+**E1** Die erste Gruppe spielt am Tisch. Ein Spieler möchte einen vorhandenen Papierbogen übernehmen, den Fortschritt zuverlässig sichern, sich am Rechner vorbereiten und am Handy während der Runde mit wenigen Eingaben spielen. Perspektivisch sollen weitere private Gruppen dieselbe Plattform verwenden. Der Arbeitstitel ist Mira.
 
 **E2** D&D 5e (2014) und 5.5e (2024) mit gemischten Mechaniken. Die App berechnet Werte, macht Vorschläge und lässt begründete manuelle Abweichungen zu. Sie muss auch Figuren unterstützen, deren Herkunft, Fähigkeiten oder Gegenstände von Standardregeln abweichen. Unbekannte Angaben dürfen offenbleiben. Ein vollständiger Regelautomat wäre zu groß für den Einstieg.
 

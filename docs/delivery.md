@@ -2,11 +2,17 @@
 
 ## Erster Durchstich
 
+**G01 · Reihenfolge** Zuerst W01–W04 lokal mit Docker Desktop abnehmen. Direkt danach folgt eine eigene [INF-Session](#inf--infrastruktur) für das Infrastruktur-Repository und die separat freizugebende Hetzner-VPS-Bestellung. Anschließend W05 über GitHub Actions nach Staging (STA) ausrollen und dort über HTTPS prüfen.
+
 **W01 · Ausgangspunkt** Lies [AGENTS.md](../AGENTS.md). Prüfe Branch, Status, lokale mise-Konfiguration, globale Tool-Auswahl und installierte Versionen. Das Repo enthält bereits Anweisungen. Beim Generieren eines Projekts in frontend oder bff bestehende Dateien bewahren. Keine Generatoroption verwenden, die den Zielordner leert.
+
+**G02 · Lokale Betriebsarten** Für W03 die getrennten Entwicklungsstarts von BFF, Frontend und Storybook gemäß [QA6](../instructions/quality.md#qa6--lokale-entwicklung) vorsehen. Im Alltag laufen Vue und FastAPI über mise mit automatischem Neuladen und PostgreSQL in Docker Compose. Für die lokale Abnahme vor W05 läuft derselbe Playwright-Test zusätzlich gegen die gebauten Frontend- und BFF-Images mit PostgreSQL in einem eigenen Compose-Projekt.
 
 **W02 · Reproduzierbares Setup** Lege die benötigten mise-Tasks, pnpm-Konfiguration und uv-Projektdateien mit Lockfiles an. Ergänze die Befehle im README erst nach Ausführung. Docker Compose startet lokal ein isoliertes PostgreSQL. Dokumentiere alle benötigten Variablen in einer zugangsdatenfreien Vorlage.
 
-**W03 · Erste echte Strecke** Migration und synthetische Testfigur, FastAPI-Leseoperation, OpenAPI-Client, Vue-Ansicht und Storybook-Story. Zeige Name, Stufe und TP. Unbekannte aktuelle TP bleiben erkennbar. Ein Playwright-Test prüft Werte, die tatsächlich aus der Datenbank über den BFF kommen. Keine privaten Daten oder schreibenden Demo-Endpunkte öffentlich bereitstellen.
+**W03 · Erste echte Strecke** Migration und synthetische Testfigur, FastAPI-Leseoperation, manuell gepflegter Fetch-Client gemäß G06-D, Vue-Ansicht und Storybook-Story. Zeige Name, Stufe und TP. Unbekannte aktuelle TP bleiben erkennbar. Ein Playwright-Test prüft Werte, die tatsächlich aus der Datenbank über den BFF kommen. Keine privaten Daten oder schreibenden Demo-Endpunkte öffentlich bereitstellen.
+
+**G05 · Referenz für W03** Verwende [Mira Thalwind](../examples/mondwacht/mira.json) und die [Spielansicht SB2–SB6](../examples/mondwacht/README.md) aus dem bestätigten Entwurf. Prüfe 31/42, unbekannt, 0/42 und 42/42 getrennt. Änderungen am Testspielstand erfolgen direkt in der isolierten Testdatenbank. Die erste App-Ansicht bleibt lesend.
 
 **W04 · Prüfungen** Richte die [Prüfmatrix](../instructions/quality.md) für die ersten Module ein. Belege funktionierende Importgrenzen durch positive und negative Tests. Halte die Staging-Vorbereitung parallel zum ersten lokalen Durchstich klein. Keine CI-Erfolge behaupten, solange nur lokal getestet wurde.
 

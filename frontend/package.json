@@ -1,0 +1,26 @@
+{
+  "name": "dnd-frontend",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@pinia/colada": "2.0.3",
+    "pinia": "4.1.0",
+    "vue": "3.5.47",
+    "vue-i18n": "11.5.0",
+    "vue-router": "5.7.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@storybook/vue3-vite": "11.0.5",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "^24.19.5",
+    "@vitejs/plugin-vue": "6.1.1",
+    "orval": "8.53.0",
+    "prettier": "3.10.3",
+    "storybook": "11.0.5",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vite": "8.4.3",
+    "vue-tsc": "3.4.1"
+  }
+}

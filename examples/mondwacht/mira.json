@@ -1,0 +1,22 @@
+{
+  "id": "mira-thalwind",
+  "name": "Mira Thalwind",
+  "level": 5,
+  "currentHitPoints": 31,
+  "maxHitPoints": 42,
+  "species": "half-elf",
+  "class": "ranger",
+  "armorClass": 16,
+  "initiative": 3,
+  "speedMeters": 9,
+  "abilities": {
+    "strength": 12,
+    "dexterity": 16,
+    "constitution": 14,
+    "intelligence": 10,
+    "wisdom": 15,
+    "charisma": 8
+  },
+  "portrait": "bilder/mira.png",
+  "fullBody": "bilder/reise.png"
+}

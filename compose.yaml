@@ -1,0 +1,19 @@
+name: dnd-app-local
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: dnd
+      POSTGRES_DB: dnd
+      POSTGRES_PASSWORD: ${DND_DB_PASSWORD:?DND_DB_PASSWORD fehlt}
+    ports:
+      - "127.0.0.1:${DND_DB_PORT:-55432}:5432"
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "dnd", "-d", "dnd"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  data:

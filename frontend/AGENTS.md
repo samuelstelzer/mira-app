@@ -6,7 +6,7 @@ Read the [repo rules](../AGENTS.md) and [quality matrix](../instructions/quality
 
 | ID | Area | Allowed dependencies and responsibilities |
 |---|---|---|
-| FE1 | `src/app` | Own code, shared code and public feature entry points. Own startup, layout, routing, service wiring, the generated API client and adapters. |
+| FE1 | `src/app` | Own code, shared code and public feature entry points. Own startup, layout, routing, service wiring, the manual API client and adapters. |
 | FE2 | `src/shared` | Only shared code. Provide UI primitives and generic helpers without feature knowledge. |
 | FE3 | `src/features/<name>` | Own internals, shared code and explicitly approved public entry points of other features. |
 | FE4 | `src/features/<name>/index.ts` | Export a narrow public interface. Use direct imports inside the feature to avoid cycles through its entry point. |
@@ -26,7 +26,7 @@ Read the [repo rules](../AGENTS.md) and [quality matrix](../instructions/quality
 - **FE9a** Keep views small. A view arranges sections. Extract a section when it has its own purpose and can change independently, even if it is used only once. For example, `CharacterSheet` arranges `CharacterHeader` and `HitPoints`. The header owns the name, level, portrait and their presentation. Pass only the data each section needs.
 - **FE9b** The parent controls placement and spacing. Each child owns its markup, accessibility and internal styles. Avoid selectors that depend on the order of a child's elements. Keep a plain image with its section. Extract it when it owns behavior such as fallback handling or has a shared presentation used in several places.
 - **FE10** Use Pinia for local UI state and Pinia Colada for server data. Define query keys and functions together in a factory. Avoid a second complete copy of the character in a UI store. Choose cache lifetimes and refetch behavior from the offline and revision model.
-- **FE11** Implement feature ports and translate DTOs in app/api. Features must never import app code or generated types. Use local fakes in component tests and Storybook. Fail early with a clear error if a required provider is missing.
+- **FE11** Maintain TypeScript DTOs and typed Fetch functions in `app/api` by hand per [G06-D](../docs/adr/0001-foundation.md). Adapters implement feature ports and translate DTOs and technical failures. Features must never import app code or transport types. Use local fakes in component tests and Storybook. Fail early with a clear error if a required provider is missing.
 - **FE12** Keep stories and Vitest tests near their components. Use Storybook. Try shadcn-vue and Tailwind on a small component first. Check touch, keyboard, focus, small screens, both languages, long text and offline states. Keep translations accessible without hover.
 
 ## Tests and stories

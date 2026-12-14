@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mondwacht · Entwürfe</title>
+<link rel="stylesheet" href="stil.css">
+<style>
+body,.light body{background:radial-gradient(ellipse at 75% 0%,var(--glow),var(--bg));min-height:100vh}
+main{width:min(1200px,94%);padding:36px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:16px;margin:26px 0}
+.panel{display:flex;align-items:center;overflow:hidden;padding:12px;gap:18px}
+.panel img{height:124px;width:33%;border-radius:11px}
+.panel:nth-child(4) img{object-position:center top}
+.panel>div{flex:1}
+h3{font-size:23px}
+.over{font-size:10px}
+.row{gap:16px}
+.links{display:flex;gap:10px;margin-top:12px}
+.links a,#mode{border:1px solid var(--rim);border-radius:9px;justify-content:center;min-height:44px;padding:0 12px;color:var(--gold);font-size:14px}
+.links a:hover,#mode:hover{background:var(--soft)}
+#mode{min-width:102px}
+p{margin-top:10px}
+@media(max-width:410px){.panel{gap:11px;padding:9px}.panel img{width:26%}h3{font-size:20px}.links a{padding:0 8px}}
+</style>
+<main><div class="row"><div><div class="over">G05 &nbsp; / &nbsp; Designstudie</div><h1>Mondwacht</h1></div><button id="mode"></button></div>
+<p>Öffne eine Seite als mobile Vollbildansicht oder im breiten Layout. Das Bildschirm- oder Handysymbol wechselt das Format. Sonne und Mond schalten das Farbschema um.</p>
+<div class="grid"></div>
+</main>
+<script>
+const data=[["start","Startseite","tal","Übersicht"],["spiel","Spielansicht","mira","Charakter"],["fertigkeiten","Fertigkeiten","kompass","Übung & Ausrüstung"],["profil","Profil","reise","Hintergrund & Merkmale"],["notizen","Notizen","tal","Persönliches"],["karte","Karte","karte","Wiki · Region"],["person","Oda Kupfergrund","oda","Wiki · NSC"],["zauber","Sternenpfad","hirsch","Wiki · Zauber"],["gegenstand","Nebelkompass","kompass","Wiki · Gegenstand"]];
+let light=new URLSearchParams(location.search).get('theme')==='light';
+function show(){
+ document.documentElement.classList.toggle('light',light);
+ document.querySelector('#mode').textContent=light?'☾ Dunkel':'☀ Hell';
+ document.querySelector('.grid').innerHTML=data.map(([file,title,img,label],i)=>{
+ const link=(dir,text)=>'<a aria-label="'+title+' '+text+'" href="'+dir+'/'+file+'.html?theme='+(light?'light':'dark')+'">'+text+'</a>';
+ return '<div class="panel"><img src="bilder/'+img+'.png" alt=""><div><div class="over">0'+(i+1)+' · '+label+'</div><h3>'+title+'</h3><div class="links">'+link('mobil','Mobil')+link('desktop','Desktop')+'</div></div></div>';
+ }).join('');
+}
+document.querySelector('#mode').onclick=()=>{light=!light;show()};
+show();
+</script></html>
