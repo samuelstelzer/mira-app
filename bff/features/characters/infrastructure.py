@@ -9,11 +9,21 @@ def find_character(engine: Engine, character_id: str) -> Character | None:
     try:
         with engine.connect() as connection:
             row = connection.execute(
-                text("SELECT name, level FROM characters WHERE id = :id"),
+                text("""
+                    SELECT name, level, current_hit_points, max_hit_points
+                    FROM characters WHERE id = :id
+                """),
                 {"id": character_id},
             ).one_or_none()
     except SQLAlchemyError as error:
         raise SourceUnavailable from error
     if row is None:
         return None
-    return Character(name=row.name, level=row.level)
+    if row.max_hit_points is None:
+        raise SourceUnavailable
+    return Character(
+        name=row.name,
+        level=row.level,
+        current_hit_points=row.current_hit_points,
+        max_hit_points=row.max_hit_points,
+    )

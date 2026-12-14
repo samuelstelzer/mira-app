@@ -3,8 +3,23 @@
     "schemas": {
       "CharacterResponse": {
         "properties": {
+          "currentHitPoints": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currenthitpoints"
+          },
           "level": {
             "title": "Level",
+            "type": "integer"
+          },
+          "maxHitPoints": {
+            "title": "Maxhitpoints",
             "type": "integer"
           },
           "name": {
@@ -14,7 +29,9 @@
         },
         "required": [
           "name",
-          "level"
+          "level",
+          "currentHitPoints",
+          "maxHitPoints"
         ],
         "title": "CharacterResponse",
         "type": "object"

@@ -1,7 +1,7 @@
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from features.characters.application import (
     CharacterSource,
@@ -13,6 +13,8 @@ from features.characters.application import (
 class CharacterResponse(BaseModel):
     name: str
     level: int
+    current_hit_points: int | None = Field(serialization_alias="currentHitPoints")
+    max_hit_points: int = Field(serialization_alias="maxHitPoints")
 
 
 class Missing(BaseModel):
@@ -38,6 +40,11 @@ def character_router(source: CharacterSource) -> APIRouter:
             raise HTTPException(503, detail="unavailable") from None
         if character is None:
             raise HTTPException(404, detail="character_missing")
-        return CharacterResponse(name=character.name, level=character.level)
+        return CharacterResponse(
+            name=character.name,
+            level=character.level,
+            current_hit_points=character.current_hit_points,
+            max_hit_points=character.max_hit_points,
+        )
 
     return router

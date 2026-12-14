@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Character } from "./characterSource";
+import HitPoints from "./HitPoints.vue";
 
 defineProps<{ character: Character }>();
 </script>
@@ -8,6 +9,10 @@ defineProps<{ character: Character }>();
   <main>
     <h1>{{ character.name }}</h1>
     <p>Stufe {{ character.level }}</p>
+    <HitPoints
+      :current="character.currentHitPoints"
+      :maximum="character.maxHitPoints"
+    />
   </main>
 </template>
 

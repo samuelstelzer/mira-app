@@ -39,8 +39,10 @@ function sql(statement: string) {
 export const test = base.extend<{ db: typeof sql }>({
   db: async ({}, use) => {
     await use(sql);
-    sql(`INSERT INTO characters (id, name, level) VALUES ('mira-thalwind', 'Mira Thalwind', 5)
-         ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, level = EXCLUDED.level`);
+    sql(`INSERT INTO characters (id, name, level, current_hit_points, max_hit_points)
+         VALUES ('mira-thalwind', 'Mira Thalwind', 5, 31, 42)
+         ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, level = EXCLUDED.level,
+           current_hit_points = EXCLUDED.current_hit_points, max_hit_points = EXCLUDED.max_hit_points`);
   },
 });
 export { expect };
