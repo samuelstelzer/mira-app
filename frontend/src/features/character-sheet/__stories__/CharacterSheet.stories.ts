@@ -23,6 +23,7 @@ function state(currentHitPoints: number | null): StoryObj<typeof meta> {
 }
 
 export const Mira = state(mira.currentHitPoints);
+export const Pergament = { ...Mira, parameters: { light: true } };
 export const Unknown = state(null);
 export const Empty = state(0);
 export const Full = state(42);

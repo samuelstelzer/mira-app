@@ -50,3 +50,26 @@ test("05 · Mondwacht", async ({ page }) => {
     });
   }
 });
+
+test("06 · Pergament und Dunkelblau für denselben Spielstand", async ({
+  page,
+}) => {
+  await page.goto("/iframe.html?id=spielansicht--mira&viewMode=story");
+  await expect(page.getByText("31 / 42", { exact: true })).toBeVisible();
+  const mode = page.getByRole("switch", { name: "Pergament" });
+  await expect(mode).toHaveAttribute("aria-checked", "false");
+  await mode.click();
+  await expect(mode).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByText("31 / 42", { exact: true })).toBeVisible();
+  await mode.click();
+  await expect(mode).toHaveAttribute("aria-checked", "false");
+  await page.goto("/iframe.html?id=spielansicht--pergament&viewMode=story");
+  await expect(mode).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByText("31 / 42", { exact: true })).toBeVisible();
+  await page.getByRole("img").evaluateAll(async (images) => {
+    await Promise.all(
+      images.map((image) => (image as HTMLImageElement).decode()),
+    );
+  });
+  await page.screenshot({ path: test.info().outputPath("pergament.jpg") });
+});
