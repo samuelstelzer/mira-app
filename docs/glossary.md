@@ -14,3 +14,4 @@
 | G10 | Port | Vom Fachmodul definierte Schnittstelle zu einer externen Datenquelle oder Wirkung. |
 | G11 | Synchronisation | Lokale und serverseitige Änderungen zusammenführen. Ein Backup erlaubt zusätzlich die Rückkehr zu einem älteren Stand. |
 | G12 | Bloodied | Rein visueller Hinweis, wenn die bekannten aktuellen TP unter der Hälfte der maximalen TP liegen. Er hat keine Regelauswirkung und wird nicht gespeichert. |
+| G13 | Dunkelmodus / Dark mode | Der Schalter zeigt den aktuellen Modus. Aktiv bedeutet `dark` (Mond), inaktiv `light` (Sonne). Mondwacht bezeichnet den gemeinsamen Entwurf für beide Modi. |

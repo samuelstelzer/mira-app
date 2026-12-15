@@ -22,7 +22,7 @@ const { t } = useI18n();
   </section>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 section {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -37,7 +37,7 @@ strong {
 progress {
   grid-column: 1 / -1;
   width: 100%;
-  accent-color: #63d3be;
+  accent-color: var(--color-accent);
 }
 .bloodied {
   grid-column: 1 / -1;

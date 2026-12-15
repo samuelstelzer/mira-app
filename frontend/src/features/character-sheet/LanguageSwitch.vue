@@ -14,22 +14,15 @@ const { locale } = useI18n();
   </button>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 button {
-  min-height: 44px;
+  min-height: var(--control-height);
   padding: 0.4rem 0.6rem;
-  font:
-    600 0.875rem "Segoe UI",
-    sans-serif;
-  color: var(--gold);
+  font: 600 0.875rem var(--font-ui);
+  color: var(--color-primary);
   background: transparent;
   border: none;
   border-radius: 0.5rem;
   cursor: pointer;
-}
-
-button:focus-visible {
-  outline: 3px solid currentColor;
-  outline-offset: 4px;
 }
 </style>

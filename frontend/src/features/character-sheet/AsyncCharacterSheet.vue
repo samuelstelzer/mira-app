@@ -36,7 +36,7 @@ async function retry() {
   <CharacterSheet v-else-if="data" :character="data" />
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 main {
   padding: clamp(1.25rem, 6vw, 4rem);
   text-align: center;
@@ -44,7 +44,7 @@ main {
 }
 
 button {
-  min-height: 44px;
+  min-height: var(--control-height);
   padding: 0.6rem 1.25rem;
   font: inherit;
   border: 1px solid currentColor;
@@ -52,11 +52,6 @@ button {
   background: transparent;
   color: inherit;
   cursor: pointer;
-}
-
-button:focus-visible {
-  outline: 3px solid currentColor;
-  outline-offset: 4px;
 }
 
 button:disabled {

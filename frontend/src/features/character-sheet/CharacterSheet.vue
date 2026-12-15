@@ -44,7 +44,7 @@ const journey = new URL(
   </main>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -62,7 +62,7 @@ main {
 header,
 .journey,
 .health {
-  border: 1px solid var(--rim);
+  border: 1px solid var(--color-border);
   border-radius: 1.1rem;
 }
 
@@ -76,16 +76,16 @@ header {
   min-height: clamp(17rem, 34vw, 25rem);
   padding: 2rem clamp(1.2rem, 3vw, 2.5rem) 4rem;
   background:
-    linear-gradient(0deg, var(--shade) 12%, transparent 92%),
-    var(--panel) url("../../../../examples/mondwacht/bilder/tal.png") center /
-      cover;
+    linear-gradient(0deg, var(--color-shade) 12%, transparent 92%),
+    var(--color-surface) url("../../../../examples/mondwacht/bilder/tal.png")
+      center / cover;
 }
 
 .portrait {
   width: clamp(4rem, 14vw, 7rem);
   aspect-ratio: 1;
-  border: 2px solid var(--gold);
-  outline: 1px solid var(--gold);
+  border: 2px solid var(--color-primary);
+  outline: 1px solid var(--color-primary);
   outline-offset: 4px;
   border-radius: 50%;
   object-fit: cover;
@@ -105,10 +105,8 @@ h1 {
 p,
 .health :deep(span:first-child) {
   margin: 0;
-  color: var(--gold);
-  font:
-    600 0.8rem / 1.4 "Segoe UI",
-    sans-serif;
+  color: var(--color-primary);
+  font: 600 0.8rem / 1.4 var(--font-ui);
   text-transform: uppercase;
   letter-spacing: 0.12em;
   overflow-wrap: anywhere;
@@ -117,16 +115,12 @@ p,
 .health {
   margin: -2rem clamp(0rem, 1vw, 1rem) 0;
   padding: clamp(1rem, 3vw, 2rem);
-  background: linear-gradient(120deg, var(--panel), var(--glow));
+  background: linear-gradient(120deg, var(--color-surface), var(--color-glow));
 }
 
 .health :deep(strong) {
   font-size: clamp(1.5rem, 3vw, 2.5rem);
   font-weight: normal;
-}
-
-.health :deep(progress) {
-  accent-color: var(--accent);
 }
 
 .journey {

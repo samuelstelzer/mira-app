@@ -52,28 +52,57 @@ test("05 · Mondwacht", async ({ page }) => {
   }
 });
 
-test("06 · Pergament und Dunkelblau für denselben Spielstand", async ({
-  page,
-}) => {
+test("06 · Light und Dark für denselben Spielstand", async ({ page }) => {
   await page.goto("/iframe.html?id=spielansicht--mira&viewMode=story");
   await expect(page.getByText("31 / 42", { exact: true })).toBeVisible();
-  const mode = page.getByRole("switch", { name: "Pergament" });
-  await expect(mode).toHaveAttribute("aria-checked", "false");
-  await mode.click();
+  const mode = page.getByRole("switch", { name: "Dunkelmodus" });
   await expect(mode).toHaveAttribute("aria-checked", "true");
+  const health = page.getByRole("progressbar");
+  await expect(health).toHaveCSS("accent-color", "rgb(101, 210, 190)");
+  await mode.press("Space");
+  await expect(mode).toBeFocused();
+  await expect(mode).toHaveAttribute("aria-checked", "false");
+  await expect(health).toHaveCSS("accent-color", "rgb(40, 102, 77)");
   await expect(page.getByText("31 / 42", { exact: true })).toBeVisible();
   await mode.click();
-  await expect(mode).toHaveAttribute("aria-checked", "false");
-  await page.goto("/iframe.html?id=spielansicht--pergament&viewMode=story");
   await expect(mode).toHaveAttribute("aria-checked", "true");
+  await page.goto("/iframe.html?id=spielansicht--light&viewMode=story");
+  await expect(mode).toHaveAttribute("aria-checked", "false");
   await expect(page.getByText("31 / 42", { exact: true })).toBeVisible();
   await page.getByRole("img").evaluateAll(async (images) => {
     await Promise.all(
       images.map((image) => (image as HTMLImageElement).decode()),
     );
   });
-  await page.screenshot({ path: test.info().outputPath("pergament.jpg") });
+  await page.screenshot({ path: test.info().outputPath("light.jpg") });
 });
+
+for (const motion of ["no-preference", "reduce"] as const) {
+  test(`06a · Modussymbol bleibt an derselben Stelle · ${motion}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: motion });
+    await page.goto("/iframe.html?id=spielansicht--mira&viewMode=story");
+    const mode = page.getByRole("switch", { name: "Dunkelmodus" });
+    const icon = mode.locator("svg");
+    await expect(icon).toBeVisible();
+    const animated = await icon.locator(".sun").evaluate((sun) =>
+      getComputedStyle(sun)
+        .transitionDuration.split(",")
+        .some((time) => parseFloat(time) > 0),
+    );
+    expect(animated).toBe(motion === "no-preference");
+    const position = await icon.boundingBox();
+    await mode.click();
+    await expect(mode).toHaveAttribute("aria-checked", "false");
+    expect(await icon.boundingBox()).toEqual(position);
+    await expect(icon.locator(".sun")).toHaveCSS("opacity", "1");
+    await expect(icon.locator(".moon")).toHaveCSS("opacity", "0");
+    await mode.click();
+    await expect(icon.locator(".moon")).toHaveCSS("opacity", "1");
+    await expect(icon.locator(".sun")).toHaveCSS("opacity", "0");
+  });
+}
 
 for (const { id, current } of scenes) {
   test(`T07 · Storybook · ${id}`, async ({ page }) => {
