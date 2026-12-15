@@ -11,12 +11,12 @@ export async function checkPresentation(page: Page, current: number | null) {
   const bar = page.getByRole("progressbar");
   for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 800 });
-    for (const light of [false, true]) {
+    for (const dark of [true, false]) {
       for (const english of [false, true]) {
-        await test.step(`${width} · ${light ? "Pergament" : "Dunkelblau"} · ${english ? "EN" : "DE"}`, async () => {
-          await expect(mode).toHaveAttribute("aria-checked", String(light));
+        await test.step(`${width} · ${dark ? "dark" : "light"} · ${english ? "EN" : "DE"}`, async () => {
+          await expect(mode).toHaveAttribute("aria-checked", String(dark));
           await expect(mode).toHaveAccessibleName(
-            english ? "Parchment" : "Pergament",
+            english ? "Dark mode" : "Dunkelmodus",
           );
           await expect(
             page.getByRole("heading", { name: "Mira Thalwind" }),

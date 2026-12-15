@@ -31,7 +31,7 @@ const { t } = useI18n();
   </main>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -49,7 +49,7 @@ main {
 .identity,
 .journey,
 .health {
-  border: 1px solid var(--rim);
+  border: 1px solid var(--color-border);
   border-radius: 1.1rem;
 }
 

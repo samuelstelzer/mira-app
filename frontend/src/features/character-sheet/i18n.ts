@@ -8,7 +8,7 @@ export function createSheetI18n(language: string) {
     messages: {
       de: {
         title: "Mira · Spielansicht",
-        parchment: "Pergament",
+        darkMode: "Dunkelmodus",
         portrait: "Porträt von {name}",
         journey: "{name} auf Reisen",
         level: "Stufe {level}",
@@ -24,7 +24,7 @@ export function createSheetI18n(language: string) {
       },
       en: {
         title: "Mira · Play view",
-        parchment: "Parchment",
+        darkMode: "Dark mode",
         portrait: "Portrait of {name}",
         journey: "{name} on the road",
         level: "Level {level}",

@@ -18,14 +18,14 @@ const { t } = useI18n();
   </section>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 section {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: baseline;
   gap: 0.75rem;
   padding: clamp(1rem, 3vw, 2rem);
-  background: linear-gradient(120deg, var(--panel), var(--glow));
+  background: linear-gradient(120deg, var(--color-surface), var(--color-glow));
 }
 strong {
   font-variant-numeric: tabular-nums;
@@ -35,14 +35,12 @@ strong {
 progress {
   grid-column: 1 / -1;
   width: 100%;
-  accent-color: var(--accent);
+  accent-color: var(--color-accent);
 }
 .label {
   margin: 0;
-  color: var(--gold);
-  font:
-    600 0.8rem / 1.4 "Segoe UI",
-    sans-serif;
+  color: var(--color-primary);
+  font: 600 0.8rem / 1.4 var(--font-ui);
   text-transform: uppercase;
   letter-spacing: 0.12em;
   overflow-wrap: anywhere;

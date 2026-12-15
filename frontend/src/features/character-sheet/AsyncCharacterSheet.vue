@@ -40,7 +40,7 @@ async function retry() {
   <CharacterSheet v-if="data" :character="data" />
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .request-state {
   padding: clamp(1.25rem, 6vw, 4rem);
   text-align: center;
@@ -48,7 +48,7 @@ async function retry() {
 }
 
 button {
-  min-height: 44px;
+  min-height: var(--control-height);
   padding: 0.6rem 1.25rem;
   font: inherit;
   border: 1px solid currentColor;
@@ -56,11 +56,6 @@ button {
   background: transparent;
   color: inherit;
   cursor: pointer;
-}
-
-button:focus-visible {
-  outline: 3px solid currentColor;
-  outline-offset: 4px;
 }
 
 button:disabled {

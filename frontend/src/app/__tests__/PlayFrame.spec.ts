@@ -7,15 +7,15 @@ describe("PlayFrame", () => {
   let view: VueWrapper;
   const control = () => view.get('[role="switch"]');
 
-  describe("given an initial parchment mode", () => {
+  describe("given an initial light theme", () => {
     beforeEach(() => {
       view = mount(PlayFrame, {
-        props: { initialLight: true },
+        props: { initialTheme: "light" },
         global: { plugins: [createSheetI18n("de")] },
       });
     });
-    it("starts with parchment selected", () => {
-      expect(control().attributes("aria-checked")).toBe("true");
+    it("starts with dark mode disabled", () => {
+      expect(control().attributes("aria-checked")).toBe("false");
     });
   });
   afterEach(() => view.unmount());
@@ -28,17 +28,17 @@ describe("PlayFrame", () => {
       });
     });
     it("starts in dark mode", () => {
-      expect(control().text()).toContain("Pergament");
-      expect(control().attributes("aria-checked")).toBe("false");
+      expect(control().attributes("aria-label")).toBe("Dunkelmodus");
+      expect(control().attributes("aria-checked")).toBe("true");
     });
 
-    describe("when switching to parchment", () => {
+    describe("when switching to light mode", () => {
       beforeEach(async () => {
         await control().trigger("click");
       });
 
-      it("shows the active mode and keeps the character", () => {
-        expect(control().attributes("aria-checked")).toBe("true");
+      it("disables dark mode and keeps the character", () => {
+        expect(control().attributes("aria-checked")).toBe("false");
         expect(view.text()).toContain("Mira Thalwind · 31 / 42");
       });
 
@@ -48,7 +48,7 @@ describe("PlayFrame", () => {
         });
 
         it("restores dark mode", () => {
-          expect(control().attributes("aria-checked")).toBe("false");
+          expect(control().attributes("aria-checked")).toBe("true");
           expect(view.text()).toContain("Mira Thalwind · 31 / 42");
         });
       });
@@ -58,9 +58,9 @@ describe("PlayFrame", () => {
           await view.get('button[lang="en"]').trigger("click");
         });
 
-        it("translates the label and preserves parchment mode", () => {
-          expect(control().text()).toContain("Parchment");
-          expect(control().attributes("aria-checked")).toBe("true");
+        it("translates the label and preserves light mode", () => {
+          expect(control().attributes("aria-label")).toBe("Dark mode");
+          expect(control().attributes("aria-checked")).toBe("false");
         });
       });
     });

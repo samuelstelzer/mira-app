@@ -13,7 +13,7 @@ const { t } = useI18n();
     </div>
   </header>
 </template>
-<style scoped>
+<style scoped lang="scss">
 header {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -24,15 +24,15 @@ header {
   min-height: clamp(17rem, 34vw, 25rem);
   padding: 2rem clamp(1.2rem, 3vw, 2.5rem) 4rem;
   background:
-    linear-gradient(0deg, var(--shade) 12%, transparent 92%),
-    var(--panel) url("@mondwacht/tal.png") center / cover;
+    linear-gradient(0deg, var(--color-shade) 12%, transparent 92%),
+    var(--color-surface) url("@mondwacht/tal.png") center / cover;
 }
 
 .portrait {
   width: clamp(4rem, 14vw, 7rem);
   aspect-ratio: 1;
-  border: 2px solid var(--gold);
-  outline: 1px solid var(--gold);
+  border: 2px solid var(--color-primary);
+  outline: 1px solid var(--color-primary);
   outline-offset: 4px;
   border-radius: 50%;
   object-fit: cover;
@@ -51,10 +51,8 @@ h1 {
 
 p {
   margin: 0;
-  color: var(--gold);
-  font:
-    600 0.8rem / 1.4 "Segoe UI",
-    sans-serif;
+  color: var(--color-primary);
+  font: 600 0.8rem / 1.4 var(--font-ui);
   text-transform: uppercase;
   letter-spacing: 0.12em;
   overflow-wrap: anywhere;

@@ -4,7 +4,9 @@ Mobile Charakterverwaltung für private D&D-Gruppen. Spieler können ihren Papie
 
 **Stand 15.12.2026** · [W03](docs/delivery.md) zeigt Name, Stufe und Trefferpunkte der synthetischen Figur Mira Thalwind. Unbekannte TP erscheinen ohne Balken. Bekannte TP erscheinen als Zahlenpaar mit einfachem Balken. Der Charakterbogen zeigt keine Kampfzustände. Die Spielansicht ist rein lesend und für die lokale Entwicklung vorgesehen.
 
-Bei englischer Browsersprache startet die Ansicht auf Englisch, sonst auf Deutsch. Sprache und Pergamentmodus lassen sich in der Kopfzeile wechseln. Bei einem fehlgeschlagenen Abruf kannst du den Spielstand erneut laden.
+Bei englischer Browsersprache startet die Ansicht auf Englisch, sonst auf Deutsch. In der Kopfzeile lassen sich Sprache und Dunkelmodus wechseln. Die Ansicht startet dunkel. Der Mond zeigt den dunklen Modus, die Sonne den hellen. Bei einem fehlgeschlagenen Abruf kannst du den Spielstand erneut laden.
+
+App und Storybook verwenden dasselbe [SCSS-Theme](frontend/src/app/theme.scss). Die [UI-Entscheidung E6h](docs/adr/0001-foundation.md) beschreibt den Einsatz von Reka UI und Dart Sass.
 
 ## Lokales Setup
 

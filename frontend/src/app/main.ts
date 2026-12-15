@@ -8,7 +8,7 @@ import {
   createSheetI18n,
 } from "@/features/character-sheet";
 import { characterAdapter } from "./characterAdapter";
-import "./style.css";
+import "./theme.scss";
 
 const i18n = createSheetI18n(navigator.language);
 watchEffect(() => {
