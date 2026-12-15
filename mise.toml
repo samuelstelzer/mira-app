@@ -24,7 +24,7 @@ depends = ["bff:install", "frontend:install"]
 run = "docker compose up --wait db"
 
 [tasks."db:check"]
-run = 'docker compose exec -T db psql -U dnd -d dnd -c "SELECT current_database(), version()"'
+run = 'docker compose exec -T db psql -U mira -d mira -c "SELECT current_database(), version()"'
 
 [tasks."db:down"]
 run = "docker compose down"
