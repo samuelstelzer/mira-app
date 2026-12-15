@@ -20,19 +20,22 @@ for (const prefix of ["..", "@"]) {
   await check(app, 'import "' + entry + '"');
   await check(
     app,
-    'import "' + entry + '/HitPoints.vue"',
+    'import "' + entry + '/CombatStats.vue"',
     "boundaries/dependencies",
   );
 }
-await check(feature, 'export {default as HitPoints} from "./HitPoints.vue"');
+await check(
+  feature,
+  'export {default as CombatStats} from "./CombatStats.vue"',
+);
 await check(
   app,
-  'void import("@/features/character-sheet/HitPoints.vue")',
+  'void import("@/features/character-sheet/CombatStats.vue")',
   "boundaries/dependencies",
 );
 await check(
   app,
-  'export {default as HitPoints} from "@/features/character-sheet/HitPoints.vue"',
+  'export {default as CombatStats} from "@/features/character-sheet/CombatStats.vue"',
   "boundaries/dependencies",
 );
 await check(

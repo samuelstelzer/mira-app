@@ -1,10 +1,16 @@
+from uuid import UUID
+
 import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient, Response
 
-from features.characters.character import Character
+from features.characters.character import Abilities, Character
 from features.characters.character_routes import character_router
-from features.characters.read_character import CharacterSource, SourceUnavailable
+from features.characters.read_character import (
+    MIRA_ID,
+    CharacterSource,
+    SourceUnavailable,
+)
 
 
 async def request(
@@ -27,7 +33,7 @@ class TestCharacterRouter:
         assert response.json() == {"detail": "character_missing"}
 
     async def test_when_source_is_unavailable(self) -> None:
-        def unavailable(_: str) -> Character:
+        def unavailable(_: UUID) -> Character:
             raise SourceUnavailable("internal details")
 
         response = await request(unavailable)
@@ -43,23 +49,41 @@ class TestCharacterRouter:
 
     async def test_when_requesting_another_path(self) -> None:
         response = await request(
-            lambda _: Character("Other", 1, 0, 5), "/api/character/other"
+            lambda _: Character(
+                "Other", 1, 5, 15, -1, 30, Abilities(8, 9, 10, 11, 12, 13)
+            ),
+            "/api/character/other",
         )
 
         assert response.status_code == 404
 
     async def test_given_id_in_query(self) -> None:
+        other_id = UUID("159decc9-1509-407c-8138-93bc8f47f09a")
         characters = {
-            "mira-thalwind": Character("Alva", 6, 12, 45),
-            "other": Character("Other", 1, 0, 5),
+            MIRA_ID: Character(
+                "Alva", 6, 45, 15, -1, 30, Abilities(8, 9, 10, 11, 12, 13)
+            ),
+            other_id: Character(
+                "Other", 1, 5, 15, -1, 30, Abilities(8, 9, 10, 11, 12, 13)
+            ),
         }
 
-        response = await request(characters.get, "/api/character?id=other")
+        response = await request(characters.get, f"/api/character?id={other_id}")
 
         assert response.status_code == 200
         assert response.json() == {
             "name": "Alva",
             "level": 6,
-            "currentHitPoints": 12,
+            "armorClass": 15,
+            "initiativeBonus": -1,
+            "speedFeet": 30,
+            "abilities": {
+                "strength": 8,
+                "dexterity": 9,
+                "constitution": 10,
+                "intelligence": 11,
+                "wisdom": 12,
+                "charisma": 13,
+            },
             "maxHitPoints": 45,
         }

@@ -3,7 +3,8 @@ import journey from "@mondwacht/reise.png";
 import { useI18n } from "vue-i18n";
 import CharacterHeader from "./CharacterHeader.vue";
 import type { Character } from "./characterSource";
-import HitPoints from "./HitPoints.vue";
+import CombatStats from "./CombatStats.vue";
+import AbilityScores from "./AbilityScores.vue";
 
 defineProps<{ character: Character }>();
 const { t } = useI18n();
@@ -16,12 +17,15 @@ const { t } = useI18n();
         class="identity"
         :name="character.name"
         :level="character.level"
+        :max-hit-points="character.maxHitPoints"
       />
-      <HitPoints
-        class="health"
-        :current="character.currentHitPoints"
-        :maximum="character.maxHitPoints"
+      <CombatStats
+        class="stats"
+        :armor-class="character.armorClass"
+        :initiative-bonus="character.initiativeBonus"
+        :speed-feet="character.speedFeet"
       />
+      <AbilityScores class="abilities" :abilities="character.abilities" />
     </div>
     <img
       class="journey"
@@ -43,18 +47,22 @@ main {
 
 .sheet {
   display: grid;
-  grid-template-rows: 1fr auto;
+  grid-template-rows: 1fr auto auto;
 }
 
 .identity,
 .journey,
-.health {
+.stats,
+.abilities {
   border: var(--panel-border);
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-panel);
 }
 
-.health {
+.abilities {
+  margin-top: var(--space-md);
+}
+.stats {
   margin: -2rem clamp(0rem, 1vw, 1rem) 0;
 }
 

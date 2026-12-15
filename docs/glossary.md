@@ -16,4 +16,5 @@
 | G12 | Bloodied | Im Live-Profil des Session-Modus und im späteren Initiative-Tracker erscheint ein visueller Hinweis, wenn die bekannten aktuellen TP unter der Hälfte der maximalen TP liegen. Er hat keine Regelauswirkung und wird nicht gespeichert. |
 | G13 | Dunkelmodus / Dark mode | Der Schalter zeigt den aktuellen Modus. Aktiv bedeutet `dark` (Mond), inaktiv `light` (Sonne). Mondwacht bezeichnet den gemeinsamen Entwurf für beide Modi. |
 | G14 | Session-Modus | Digitaler Ersatz für den Papierbogen am Tisch. Spieler verfolgen Zauber, Zustände, TP und Inventar zunächst asynchron. |
-| G15 | Character Sheet | Lesender Charakterbogen mit den gespeicherten Werten ohne abgeleitete Kampfzustände. |
+| G15 | Character Sheet | Lesender Charakterbogen mit maximalen TP und Attributmodifikatoren. Aktuelle TP und Kampfzustände gehören zum Session-Modus. |
+| G16 | Initiativebonus | Vorzeichenbehafteter Gesamtbonus auf die Initiative. Der Charakterbogen zeigt ihn als „Initiative“. Das gewürfelte Ergebnis gehört zum Initiative-Tracker. |

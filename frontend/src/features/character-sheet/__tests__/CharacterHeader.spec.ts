@@ -7,7 +7,7 @@ describe("CharacterHeader", () => {
   let header: VueWrapper;
   beforeEach(() => {
     header = mount(CharacterHeader, {
-      props: { name: "Mira Thalwind", level: 5 },
+      props: { name: "Mira Thalwind", level: 5, maxHitPoints: 42 },
       global: { plugins: [createSheetI18n("de")] },
     });
   });
@@ -15,9 +15,14 @@ describe("CharacterHeader", () => {
 
   describe("when the identity changes", () => {
     beforeEach(async () => {
-      await header.setProps({ name: "Alva Westwind", level: 6 });
+      await header.setProps({
+        name: "Alva Westwind",
+        level: 6,
+        maxHitPoints: 48,
+      });
     });
     it("updates the heading, level and portrait description together", () => {
+      expect(header.text()).toContain("48");
       expect(header.get("h1").text()).toBe("Alva Westwind");
       expect(header.get("p").text()).toBe("Stufe 6");
       expect(header.get("img").attributes("alt")).toBe(

@@ -42,11 +42,11 @@ const spaces = ["xs", "sm", "md", "lg", "xl"];
       <h2>{{ locale === "de" ? "Typografie" : "Typography" }}</h2>
       <p class="label">{{ t("level", { level: 5 }) }}</p>
       <p class="title">Mira Thalwind</p>
-      <p class="value">31 / 42</p>
+      <p class="value">42</p>
       <p class="message">
         {{ locale === "de" ? "Auf Reisen" : "On the road" }}
       </p>
-      <p class="control">{{ t("hitPoints") }}</p>
+      <p class="control">{{ t("maxHP") }}</p>
     </section>
 
     <section>

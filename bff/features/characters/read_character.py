@@ -1,9 +1,10 @@
 from collections.abc import Callable
+from uuid import UUID
 
 from features.characters.character import Character
 
-MIRA_ID = "mira-thalwind"
-type CharacterSource = Callable[[str], Character | None]
+MIRA_ID = UUID("0eadc127-5928-4cd7-ac57-c28103391e1e")
+type CharacterSource = Callable[[UUID], Character | None]
 
 
 class SourceUnavailable(Exception):

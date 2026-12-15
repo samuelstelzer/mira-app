@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import portrait from "@mondwacht/mira.png";
 import { useI18n } from "vue-i18n";
-defineProps<{ name: string; level: number }>();
+defineProps<{ name: string; level: number; maxHitPoints: number }>();
 const { t } = useI18n();
 </script>
 <template>
@@ -11,17 +11,21 @@ const { t } = useI18n();
       <p>{{ t("level", { level }) }}</p>
       <h1>{{ name }}</h1>
     </div>
+    <div class="maximum">
+      <span>{{ t("maxHP") }}</span>
+      <strong>{{ maxHitPoints }}</strong>
+    </div>
   </header>
 </template>
 <style scoped lang="scss">
 header {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: clamp(1rem, 2vw, 1.6rem);
   align-items: center;
   align-content: end;
   box-sizing: border-box;
-  min-height: clamp(17rem, 34vw, 25rem);
+  min-height: clamp(14rem, 25vw, 20rem);
   padding: var(--space-xl) clamp(1.2rem, 3vw, 2.5rem) 4rem;
   background:
     linear-gradient(0deg, var(--color-shade) 12%, transparent 92%),
@@ -47,12 +51,40 @@ h1 {
   text-wrap: balance;
 }
 
-p {
+p,
+.maximum span {
   margin: 0;
   color: var(--color-primary);
   font: var(--font-label);
   text-transform: uppercase;
   letter-spacing: var(--tracking-label);
   overflow-wrap: anywhere;
+}
+.maximum {
+  display: grid;
+  text-align: center;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md);
+  border: var(--panel-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-shade);
+}
+.maximum strong {
+  font: var(--font-value);
+  color: var(--color-accent);
+}
+@media (max-width: 34rem) {
+  header {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: var(--space-lg) var(--space-md) 3rem;
+  }
+  .maximum {
+    grid-column: 1/-1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: var(--space-xs);
+  }
 }
 </style>

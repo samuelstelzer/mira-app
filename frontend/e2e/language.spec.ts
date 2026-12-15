@@ -1,5 +1,5 @@
 import { expect, test } from "./fixture";
-import { checkPresentation, scenes } from "./presentation";
+import { checkPresentation } from "./presentation";
 
 for (const locale of ["en", "en-GB", "de-DE", "fr-FR"]) {
   test.describe(locale, () => {
@@ -16,76 +16,40 @@ for (const locale of ["en", "en-GB", "de-DE", "fr-FR"]) {
         english ? "en" : "de",
       );
       await expect(page).toHaveTitle(
-        english ? "Mira · Play view" : "Mira · Spielansicht",
+        english ? "Mira · Character Sheet" : "Mira · Charakterbogen",
       );
     });
   });
 }
 
-test("07d · SB4 wechselt per Tastatur ohne einen Balken zu erfinden", async ({
-  page,
-  db,
-}) => {
-  db(
-    "UPDATE characters SET current_hit_points = NULL WHERE id = 'mira-thalwind'",
-  );
+test("07d · Sprache per Tastatur wechseln", async ({ page }) => {
   await page.goto("/");
-  const bar = page.getByRole("progressbar");
-  await expect(page.getByText("Unbekannt / 42", { exact: true })).toBeVisible();
-  await expect(bar).toHaveCount(0);
-
   const english = page.getByRole("button", { name: "English" });
-  await english.focus();
+  await page.keyboard.press("Tab");
   await expect(english).toBeFocused();
   await expect(english).not.toHaveCSS("outline-style", "none");
   await page.keyboard.press("Enter");
-  await expect(page.getByText("Unknown / 42", { exact: true })).toBeVisible();
-  await expect(page.getByText("Mira Thalwind", { exact: true })).toBeVisible();
-  await expect(page.getByText("Level 5", { exact: true })).toBeVisible();
-  await expect(bar).toHaveCount(0);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-
+  await expect(page.getByText("35 ft")).toBeVisible();
+  await expect(page.getByText("DEX", { exact: true })).toBeVisible();
   await page.keyboard.press("Space");
-  await expect(page.getByText("Unbekannt / 42", { exact: true })).toBeVisible();
-  await expect(bar).toHaveCount(0);
+  await expect(page.getByText("35 Fuß")).toBeVisible();
+  await expect(page.getByText("GES", { exact: true })).toBeVisible();
 });
-
 test.describe("Touch", () => {
   test.use({ hasTouch: true });
-
-  test("07d · SB5 behält leere TP und Balken beim Wechsel", async ({
-    page,
-    db,
-  }) => {
-    db(
-      "UPDATE characters SET current_hit_points = 0 WHERE id = 'mira-thalwind'",
-    );
+  test("07d · Sprache per Touch wechseln", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByText("0 / 42", { exact: true })).toBeVisible();
-    for (const [language, label] of [
-      ["English", "Hit Points"],
-      ["Deutsch", "Trefferpunkte"],
-    ] as const) {
-      await page.getByRole("button", { name: language }).tap();
-      await expect(page.getByText("0 / 42", { exact: true })).toBeVisible();
-      await expect(
-        page.getByRole("progressbar", { name: label }),
-      ).toHaveAttribute("value", "0");
-      await expect(page.getByText("Bloodied", { exact: true })).toHaveCount(0);
-    }
+    await page.getByRole("button", { name: "English" }).tap();
+    await expect(page.getByText("35 ft")).toBeVisible();
+    await page.getByRole("button", { name: "Deutsch" }).tap();
+    await expect(page.getByText("35 Fuß")).toBeVisible();
   });
 });
-
-for (const { id, current } of scenes) {
-  test(`T07 · PostgreSQL · ${id}`, async ({ page, db }) => {
-    db(
-      `UPDATE characters SET current_hit_points = ${current ?? "NULL"} WHERE id = 'mira-thalwind'`,
-    );
-    const revision = () =>
-      db("SELECT xmin FROM characters WHERE id = 'mira-thalwind'");
-    const before = revision();
-    await page.goto("/");
-    await checkPresentation(page, current);
-    expect(revision()).toBe(before);
-  });
-}
+test("T07 · PostgreSQL", async ({ page, db }) => {
+  const revision = () => db("SELECT xmin FROM characters");
+  const before = revision();
+  await page.goto("/");
+  await checkPresentation(page);
+  expect(revision()).toBe(before);
+});

@@ -1,7 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { characterAdapter } from "@/app/characterAdapter";
 
-const character = { name: "Mira Thalwind", level: 5, maxHitPoints: 42 };
+const character = {
+  name: "Mira Thalwind",
+  level: 5,
+  maxHitPoints: 42,
+  armorClass: 16,
+  initiativeBonus: 3,
+  speedFeet: 35,
+  abilities: {
+    strength: 12,
+    dexterity: 16,
+    constitution: 14,
+    intelligence: 10,
+    wisdom: 15,
+    charisma: 8,
+  },
+};
 
 function read(body: unknown, status = 200) {
   vi.stubGlobal("fetch", async () => Response.json(body, { status }));
@@ -30,12 +45,16 @@ describe("characterAdapter", () => {
   });
 
   describe.each([
-    {},
-    { currentHitPoints: "31" },
-    { currentHitPoints: 0.5 },
-    { currentHitPoints: 31, maxHitPoints: null },
-    { currentHitPoints: 31, level: 1.5 },
-    { currentHitPoints: 31, name: null },
+    { speedFeet: undefined },
+    { speedFeet: "35" },
+    { initiativeBonus: 0.5 },
+    { armorClass: null },
+    { maxHitPoints: null },
+    { level: 1.5 },
+    { name: null },
+    { abilities: null },
+    { abilities: { ...character.abilities, wisdom: undefined } },
+    { abilities: { ...character.abilities, charisma: "8" } },
   ])("given invalid fields %j", (fields) => {
     let error: unknown;
     beforeEach(async () => {
@@ -48,22 +67,20 @@ describe("characterAdapter", () => {
     });
   });
 
-  describe.each([null, 0, 31])(
-    "given %s current hit points",
-    (currentHitPoints) => {
-      let result: Awaited<ReturnType<typeof read>>;
-      beforeEach(async () => {
-        result = await read({
-          ...character,
-          currentHitPoints,
-          privateNotes: "hidden",
-        });
+  describe("given an overview with extra private fields", () => {
+    let result: Awaited<ReturnType<typeof read>>;
+    beforeEach(async () => {
+      result = await read({
+        ...character,
+        currentHitPoints: 31,
+        privateNotes: "hidden",
+        abilities: { ...character.abilities, secret: 1 },
       });
-      it("keeps the value and returns only public fields", () => {
-        expect(result).toEqual({ ...character, currentHitPoints });
-      });
-    },
-  );
+    });
+    it("returns only overview fields", () => {
+      expect(result).toEqual(character);
+    });
+  });
 
   describe("when the caller cancels the request", () => {
     let error: unknown;

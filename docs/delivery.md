@@ -10,9 +10,9 @@
 
 **W02 · Reproduzierbares Setup** Lege die benötigten mise-Tasks, pnpm-Konfiguration und uv-Projektdateien mit Lockfiles an. Ergänze die Befehle im README erst nach Ausführung. Docker Compose startet lokal ein isoliertes PostgreSQL. Dokumentiere alle benötigten Variablen in einer zugangsdatenfreien Vorlage.
 
-**W03 · Erste echte Strecke** Migration und synthetische Testfigur, FastAPI-Leseoperation, manuell gepflegter Fetch-Client gemäß G06-D, Vue-Ansicht und Storybook-Story. Der lesende Charakterbogen (F01) zeigt zunächst Name, Stufe und TP als Zahlenpaar mit einfachem Balken. Kampfzustände gehören zu F02 und F03. Unbekannte aktuelle TP bleiben erkennbar. Ein Playwright-Test prüft Werte, die tatsächlich aus der Datenbank über den BFF kommen. Keine privaten Daten oder schreibenden Demo-Endpunkte öffentlich bereitstellen.
+**W03 · Erste echte Strecke** Migration, synthetische Testfigur, FastAPI-Leseoperation, Fetch-Client gemäß G06-D, Vue und Storybook zeigen den lesenden Charakterbogen [F01](product.md). Playwright prüft die Werte über den BFF aus PostgreSQL. Keine privaten Daten oder schreibenden Demo-Endpunkte öffentlich bereitstellen.
 
-**G05 · Referenz für W03** Verwende [Mira Thalwind](../examples/mondwacht/mira.json) und die [Spielansicht SB2–SB6](../examples/mondwacht/README.md) aus dem bestätigten Entwurf. Prüfe 31/42, unbekannt, 0/42 und 42/42 getrennt. Änderungen am Testspielstand erfolgen direkt in der isolierten Testdatenbank. Die erste App-Ansicht bleibt lesend.
+**G05 · Referenz für W03** Verwende [Mira Thalwind](../examples/mondwacht/mira.json) und [T02–T07](../specs/2026-12-14_W03_character-play-view.md). Ändere Werte nur in der isolierten Testdatenbank. Die TP-Balken der HTML-Studie gehören nicht zu F01.
 
 **W04 · Prüfungen** Richte die [Prüfmatrix](../instructions/quality.md) für die ersten Module ein. Belege funktionierende Importgrenzen durch positive und negative Tests. Halte die Staging-Vorbereitung parallel zum ersten lokalen Durchstich klein. Keine CI-Erfolge behaupten, solange nur lokal getestet wurde.
 

@@ -9,21 +9,8 @@ const meta = {
 
 export default meta;
 
-function state(currentHitPoints: number | null): StoryObj<typeof meta> {
-  return {
-    args: {
-      character: {
-        name: mira.name,
-        level: mira.level,
-        currentHitPoints,
-        maxHitPoints: mira.maxHitPoints,
-      },
-    },
-  };
-}
-
-export const Mira = state(mira.currentHitPoints);
+export const Mira: StoryObj<typeof meta> = { args: { character: mira } };
 export const Light = { ...Mira, parameters: { theme: "light" } };
-export const Unknown = state(null);
-export const Empty = state(0);
-export const Full = state(42);
+export const Slow = {
+  args: { character: { ...mira, initiativeBonus: -1, speedFeet: 0 } },
+};

@@ -1,18 +1,56 @@
 {
   "components": {
     "schemas": {
+      "Abilities": {
+        "properties": {
+          "charisma": {
+            "title": "Charisma",
+            "type": "integer"
+          },
+          "constitution": {
+            "title": "Constitution",
+            "type": "integer"
+          },
+          "dexterity": {
+            "title": "Dexterity",
+            "type": "integer"
+          },
+          "intelligence": {
+            "title": "Intelligence",
+            "type": "integer"
+          },
+          "strength": {
+            "title": "Strength",
+            "type": "integer"
+          },
+          "wisdom": {
+            "title": "Wisdom",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "strength",
+          "dexterity",
+          "constitution",
+          "intelligence",
+          "wisdom",
+          "charisma"
+        ],
+        "title": "Abilities",
+        "type": "object"
+      },
       "CharacterResponse": {
         "properties": {
-          "currentHitPoints": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Currenthitpoints"
+          "abilities": {
+            "$ref": "#/components/schemas/Abilities"
+          },
+          "armorClass": {
+            "title": "Armorclass",
+            "type": "integer"
+          },
+          "initiativeBonus": {
+            "title": "Initiativebonus",
+            "type": "integer"
           },
           "level": {
             "title": "Level",
@@ -25,12 +63,19 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "speedFeet": {
+            "title": "Speedfeet",
+            "type": "integer"
           }
         },
         "required": [
           "name",
           "level",
-          "currentHitPoints",
+          "armorClass",
+          "initiativeBonus",
+          "speedFeet",
+          "abilities",
           "maxHitPoints"
         ],
         "title": "CharacterResponse",
@@ -74,7 +119,7 @@
   "paths": {
     "/api/character": {
       "get": {
-        "description": "Liest ausschließlich die synthetische Figur mit der festen ID mira-thalwind.",
+        "description": "Liest ausschließlich die synthetische Figur Mira mit fester UUID.",
         "operationId": "get_character_api_character_get",
         "responses": {
           "200": {

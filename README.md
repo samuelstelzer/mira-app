@@ -2,9 +2,9 @@
 
 Mobile Charakterverwaltung für private D&D-Gruppen. Spieler können ihren Papiercharakter übernehmen, ihn online sichern und am Tisch auch bei Verbindungsabbrüchen weiterspielen.
 
-**Stand 15.12.2026** · [W03](docs/delivery.md) zeigt Name, Stufe und Trefferpunkte der synthetischen Figur Mira Thalwind. Unbekannte TP erscheinen ohne Balken. Bekannte TP erscheinen als Zahlenpaar mit einfachem Balken. Der Charakterbogen zeigt keine Kampfzustände. Die Spielansicht ist rein lesend und für die lokale Entwicklung vorgesehen.
+**Stand 15.12.2026** · Der lesende [Charakterbogen W03](docs/delivery.md) zeigt Mira Thalwind, Stufe 5 und 42 maximale TP. Es folgen RK 16, Initiative +3 und Bewegung 35 Fuß sowie die sechs Attribute mit Modifikatoren. Die englische Ansicht zeigt 35 ft. Aktuelle TP, Balken und Kampfzustände bleiben dem Session-Modus vorbehalten.
 
-Bei englischer Browsersprache startet die Ansicht auf Englisch, sonst auf Deutsch. In der Kopfzeile lassen sich Sprache und Dunkelmodus wechseln. Die Ansicht startet dunkel. Der Mond zeigt den dunklen Modus, die Sonne den hellen. Bei einem fehlgeschlagenen Abruf kannst du den Spielstand erneut laden.
+Bei englischer Browsersprache startet die Ansicht auf Englisch, sonst auf Deutsch. In der Kopfzeile lassen sich Sprache und Dunkelmodus wechseln. Die Ansicht startet dunkel. Der Mond zeigt den dunklen Modus, die Sonne den hellen. Bei einem fehlgeschlagenen Abruf kannst du den Charakterbogen erneut laden.
 
 App und Storybook verwenden dasselbe [SCSS-Theme](frontend/src/app/theme.scss). Dort liegen Schriftstile, Abstände, Radien, Fokus und beide Farbpaletten. Verwende die CSS-Variablen im lokalen SCSS der Komponenten. Die [UI-Entscheidung E6h](docs/adr/0001-foundation.md) beschreibt den Einsatz von Reka UI und Dart Sass.
 
@@ -25,16 +25,20 @@ Führe die Befehle in `dnd/app/` aus. Voraussetzung sind mise und Docker Desktop
 
 Die [Datenbankrollen](docs/adr/0002-database-roles.md) entstehen nur beim ersten Start mit leerem Volume. Bei einem alten Volume mit dem Benutzer `mira` vor dem Wechsel die Daten sichern und in ein frisch eingerichtetes Volume ohne alte Eigentümer und Berechtigungen übertragen. Eine Änderung der `.env` ändert keine bestehenden Rollen oder Passwörter.
 
-### Spielansicht starten
+### Charakterbogen starten
+
+**Wechsel von 0001–0004 oder `initial_overview`** · Die konsolidierte Initialmigration `initial_character_sheet` setzt eine leere Datenbank voraus. Für die früheren Revisionen gibt es keinen Upgrade-Pfad. Sichere benötigte Daten vor dem Wechsel. L5 behält das Volume. Für einen vollständigen Neustart mit ausschließlich entbehrlichen Testdaten löscht `docker compose down --volumes` in `dnd/app/` das lokale Projekt einschließlich seines Datenvolumes. Starte danach bei L3.
+
+Frontend und BFF gemeinsam aktualisieren. `GET /api/character` liefert den Initiativebonus als `initiativeBonus` (bisher `initiative`). Die UUID bleibt intern.
 
 Nach L3 einmalig M1 und M2 ausführen. Anschließend L6 und L7 in getrennten Terminals starten. Die Datenbankwerte aus L2 werden nur für den BFF und die Datenbankwerkzeuge benötigt. Unter Windows muss der Docker-Desktop-Client im aktuellen PATH liegen.
 
 | ID | Befehl | Ergebnis |
 |---|---|---|
 | M1 | `mise run db:migrate` | Alembic aktualisiert die Entwicklungsdatenbank. |
-| M2 | `mise run db:seed` | Lädt Mira aus der Mondwacht-Vorlage, falls die feste ID `mira-thalwind` fehlt. Vorhandene Werte bleiben erhalten. |
+| M2 | `mise run db:seed` | Lädt Mira aus der Mondwacht-Vorlage, falls ihre feste UUID aus [mira.json](examples/mondwacht/mira.json) fehlt. Vorhandene Werte bleiben erhalten. |
 | L6 | `mise run bff:dev` | FastAPI auf 127.0.0.1:8000 mit automatischem Neuladen. Unter Windows ersetzt der Entwicklungsstarter nur den Uvicorn-Prozess. |
-| L7 | `mise run frontend:dev` | [Spielansicht](http://127.0.0.1:5173) mit Hot Reload und Weiterleitung von `/api` an den BFF. |
+| L7 | `mise run frontend:dev` | [Charakterbogen](http://127.0.0.1:5173) mit Hot Reload und Weiterleitung von `/api` an den BFF. |
 | L8 | `mise run storybook:dev` | [Storybook](http://127.0.0.1:6006) mit lokalen Daten, unabhängig von L3, L6 und L7. |
 
 ### Lokal prüfen
@@ -51,7 +55,7 @@ Nach L3 einmalig M1 und M2 ausführen. Anschließend L6 und L7 in getrennten Ter
 
 `mise run check` bündelt Q1–Q9b. Q10 und Q10a laufen separat. Q9b und Q10 benötigen Docker und starten pro Lauf eigene Compose-Projekte mit temporären Volumes. Die Entwicklungsserver müssen dafür nicht laufen.
 
-Beide Browserprüfungen decken T07 mit je 24 Kombinationen ab. Sie vergleichen 31, unbekannte und 0 von 42 TP bei 320 und 1280 Pixeln Breite in beiden Sprachen und beiden Modi. Die zusätzliche Abnahme gegen gebaute App-Images gemäß [G02](docs/delivery.md) steht vor W05 aus.
+Beide Browserprüfungen decken T07 mit je acht Kombinationen ab. Sie vergleichen den Charakterbogen bei 320 und 1280 Pixeln Breite in beiden Sprachen und beiden Modi. Die zusätzliche Abnahme gegen gebaute App-Images gemäß [G02](docs/delivery.md) steht vor W05 aus.
 
 `GET /api/character` liefert ausschließlich die fest zugeordnete Beispielfigur. Der BFF meldet eine fehlende Figur mit 404 und `character_missing`, einen Datenbankfehler mit 503 und `unavailable`. Bei beabsichtigten Vertragsänderungen beide Seiten prüfen und die [OpenAPI-Referenz](bff/openapi.json) mit `mise exec -- uv run --directory bff python -m app.openapi` aktualisieren.
 

@@ -1,13 +1,13 @@
 import { test, expect } from "@playwright/test";
-import { checkPresentation, scenes } from "./presentation";
+import { checkPresentation } from "./presentation";
 test("Mira Story", async ({ page }) => {
   await page.goto("/iframe.html?id=spielansicht--mira&viewMode=story");
   await expect(page.getByText("Mira Thalwind", { exact: true })).toBeVisible({
     timeout: 15000,
   });
   await expect(page.getByText("Stufe 5", { exact: true })).toBeVisible();
-  await expect(page.getByText("31 / 42", { exact: true })).toBeVisible();
-  await expect(page.getByRole("progressbar")).toHaveAttribute("value", "31");
+  await expect(page.getByText("42", { exact: true })).toBeVisible();
+  await expect(page.getByRole("progressbar")).toHaveCount(0);
 });
 
 for (const [id, text] of [
@@ -23,7 +23,7 @@ for (const [id, text] of [
     });
     if (id === "neuer-versuch") {
       await page.getByRole("button", { name: "Erneut versuchen" }).click();
-      await expect(page.getByText("31 / 42", { exact: true })).toBeVisible();
+      await expect(page.getByText("42", { exact: true })).toBeVisible();
     }
   });
 }
@@ -34,8 +34,8 @@ test("05 · Mondwacht", async ({ page }) => {
     const landscape = page.waitForResponse((response) =>
       response.url().endsWith("/tal.png"),
     );
-    await page.goto("/iframe.html?id=spielansicht--unknown&viewMode=story");
-    await expect(page.getByText("Unbekannt / 42")).toBeVisible();
+    await page.goto("/iframe.html?id=spielansicht--mira&viewMode=story");
+    await expect(page.getByText("35 Fuß")).toBeVisible();
     expect((await landscape).ok()).toBe(true);
     await expect(page.getByRole("img")).toHaveCount(width === 320 ? 1 : 2);
     await page.getByRole("img").evaluateAll(async (images) => {
@@ -54,21 +54,21 @@ test("05 · Mondwacht", async ({ page }) => {
 
 test("06 · Light und Dark für denselben Spielstand", async ({ page }) => {
   await page.goto("/iframe.html?id=spielansicht--mira&viewMode=story");
-  await expect(page.getByText("31 / 42", { exact: true })).toBeVisible();
+  await expect(page.getByText("42", { exact: true })).toBeVisible();
   const mode = page.getByRole("switch", { name: "Dunkelmodus" });
   await expect(mode).toHaveAttribute("aria-checked", "true");
-  const health = page.getByRole("progressbar");
-  await expect(health).toHaveCSS("accent-color", "rgb(101, 210, 190)");
+  const health = page.getByText("42", { exact: true });
+  await expect(health).toHaveCSS("color", "rgb(101, 210, 190)");
   await mode.press("Space");
   await expect(mode).toBeFocused();
   await expect(mode).toHaveAttribute("aria-checked", "false");
-  await expect(health).toHaveCSS("accent-color", "rgb(40, 102, 77)");
+  await expect(health).toHaveCSS("color", "rgb(40, 102, 77)");
   await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
     "rgb(231, 216, 184)",
   );
-  await expect(page.getByText("31 / 42", { exact: true })).toBeVisible();
+  await expect(page.getByText("42", { exact: true })).toBeVisible();
   await mode.click();
   await expect(mode).toHaveAttribute("aria-checked", "true");
   await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
@@ -78,7 +78,7 @@ test("06 · Light und Dark für denselben Spielstand", async ({ page }) => {
   );
   await page.goto("/iframe.html?id=spielansicht--light&viewMode=story");
   await expect(mode).toHaveAttribute("aria-checked", "false");
-  await expect(page.getByText("31 / 42", { exact: true })).toBeVisible();
+  await expect(page.getByText("42", { exact: true })).toBeVisible();
   await page.getByRole("img").evaluateAll(async (images) => {
     await Promise.all(
       images.map((image) => (image as HTMLImageElement).decode()),
@@ -144,12 +144,17 @@ for (const motion of ["no-preference", "reduce"] as const) {
   });
 }
 
-for (const { id, current } of scenes) {
-  test(`T07 · Storybook · ${id}`, async ({ page }) => {
-    await page.goto(`/iframe.html?id=spielansicht--${id}&viewMode=story`);
-    await checkPresentation(page, current);
-  });
-}
+test("T07 · Storybook", async ({ page }) => {
+  await page.goto("/iframe.html?id=spielansicht--mira&viewMode=story");
+  await checkPresentation(page);
+});
+test("Bewegung null und negative Initiative", async ({ page }) => {
+  await page.goto("/iframe.html?id=spielansicht--slow&viewMode=story");
+  await expect(page.getByText("0 Fuß")).toBeVisible();
+  await expect(page.locator("dd").filter({ hasText: "−1" }).first()).toHaveText(
+    "−1",
+  );
+});
 
 test("07e · lange Beschriftung auf kleinem Display", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });

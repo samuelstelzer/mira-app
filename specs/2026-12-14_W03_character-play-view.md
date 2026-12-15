@@ -1,12 +1,12 @@
 ---
 type: Specification
-title: "W03 · Erste Leseansicht des Charakterbogens mit Trefferpunkten"
-description: "Spieler sehen Name, Stufe und Trefferpunkte des gespeicherten Charakters und erkennen auch dann den Spielstand, wenn die aktuellen Trefferpunkte unbekannt sind."
+title: "W03 · Lesender Charakterbogen"
+description: "Name, Stufe, maximale TP, Rüstungsklasse, Initiative, Bewegung und sechs Attribute mit Modifikatoren."
 status: draft
 scope:
   - "Lesende Spielansicht für einen synthetischen Charakter"
   - "Mobile und breite Darstellung in Deutsch und Englisch mit hellem und dunklem Modus"
-  - "Abnahme vom Browser über den BFF bis PostgreSQL für vier TP-Werte ohne Kampfzustände"
+  - "Abnahme vom Browser über den BFF bis PostgreSQL für die statischen Charakterwerte"
 tags: [character, W03]
 generated:
   by: "OpenAI Codex (GPT-6)"
@@ -43,30 +43,30 @@ sources:
 
 ## Problem Statement
 
-Am Spieltisch möchte ich mit einem Blick erkennen, welche Figur ich vor mir habe und wie viele Trefferpunkte (TP) ihr bleiben. Auf meinem Papierbogen kann der aktuelle Wert fehlen. Zeigt die App dann null oder volle TP, treffe ich Entscheidungen auf Grundlage eines erfundenen Spielstands. Auch eine fehlgeschlagene Abfrage muss von einer tatsächlich unbekannten Angabe unterscheidbar sein.
+Zur Vorbereitung brauche ich die festen Werte meiner Figur auf einen Blick. Den laufenden Spielstand verfolge ich erst während der Sitzung.
 
 ## Solution
 
-Ich öffne die Spielansicht und sehe Name, Stufe sowie aktuelle und maximale TP. Die erste Version zeigt in einer isolierten Testumgebung Mira Thalwind auf Stufe 5. Nach erneutem Öffnen zeigt sie den in der Datenbank gespeicherten Stand. Der erste Schnitt von F01 beschränkt sich auf diese drei Angaben. AC, Initiative und Attribute folgen später.
+Der lesende Charakterbogen zeigt im Kopf Mira Thalwind, Stufe 5 und 42 maximale TP. Direkt darunter stehen RK 16, Initiative +3 und Bewegung 35 Fuß (englisch AC, Initiative und Speed mit 35 ft). Es folgt der Abschnitt Attribute.
 
-| ID | Aktuelle TP | Maximale TP | Sichtbare Angabe | Balken |
-|---|---|---|---|---|
-| SB2–SB3 | 31 | 42 | 31 / 42 | Anteilig gefüllt |
-| SB4 | Unbekannt | 42 | Unbekannt / 42 bzw. Unknown / 42 | Ausgeblendet |
-| SB5 | 0 | 42 | 0 / 42 | Sichtbar und leer |
-| SB6 | 42 | 42 | 42 / 42 | Vollständig gefüllt |
-
-Beim ersten Laden sehe ich einen Ladehinweis. Scheitert der Abruf, kann ich ihn erneut versuchen. Erst eine erfolgreiche Antwort mit ausdrücklich unbekannten aktuellen TP führt zu SB4.
+| ID | Kürzel DE / EN | Modifikator | Wert im Oval |
+|---|---|---|---|
+| A1 | STR / STR | +1 | 12 |
+| A2 | GES / DEX | +3 | 16 |
+| A3 | KON / CON | +2 | 14 |
+| A4 | INT / INT | +0 | 10 |
+| A5 | WEI / WIS | +2 | 15 |
+| A6 | CHA / CHA | −1 | 8 |
 
 ## User Stories
 
-1. **US01** Als Spieler möchte ich Name und Stufe zusammen sehen, damit ich meine Figur sofort erkenne.
-2. **US02** Als Spieler möchte ich aktuelle und maximale TP als Zahlen lesen, damit ich den genauen Spielstand kenne.
-3. **US03** Als Spieler möchte ich den verbleibenden Anteil zusätzlich am Balken erkennen, damit ich mich während der Runde schnell orientiere.
-4. **US04** Als Spieler mit einem unvollständigen Papierbogen möchte ich fehlende aktuelle TP ausdrücklich erkennen, damit ich den Wert später klären kann.
-5. **US05** Als Spieler möchte ich bei unbekannten aktuellen TP das bekannte Maximum sehen, damit mir die gesicherte Angabe erhalten bleibt.
-6. **US06** Als Spieler möchte ich null verbleibende TP eindeutig erkennen, damit ich diesen Spielstand von einer fehlenden Angabe unterscheide.
-7. **US07** Als Spieler möchte ich volle TP am Zahlenpaar und am Balken erkennen, damit ich die vollständige Auffüllung nachvollziehen kann.
+1. **US01** Ich erkenne die Figur an Name und Stufe.
+2. **US02** Ich sehe das TP-Maximum im Kopf unabhängig vom Spielstand.
+3. **US03** Ich kann Rüstungsklasse, Initiative und Bewegung zusammen ablesen.
+4. **US04** Ich sehe die sechs Attribute in der Reihenfolge A1–A6.
+5. **US05** Ich erkenne zu jedem Wert den zugehörigen Modifikator am Vorzeichen.
+6. **US06** Ich kann die Bewegung in beiden Sprachen in Fuß ablesen.
+7. **US07** Ich sehe die Attribute auf breiten Geräten in einer Reihe und auf schmalen in zwei Dreierreihen.
 8. **US08** Als Spieler möchte ich nach erneutem Öffnen den gespeicherten Wert sehen, damit ich Änderungen seit dem letzten Aufruf bemerke.
 9. **US09** Als Spieler am Handy möchte ich die zentralen Werte ohne horizontales Scrollen lesen, damit ich am Tisch schnell darauf zugreifen kann.
 10. **US10** Als Spieler am Rechner möchte ich dieselben Werte im breiten Layout sehen, damit ich mich mit derselben Figur vorbereiten kann.
@@ -79,14 +79,16 @@ Beim ersten Laden sehe ich einen Ladehinweis. Scheitert der Abruf, kann ich ihn 
 
 ## Implementation Decisions
 
-- **ID01 · Persistenz.** Eine Alembic-Migration legt die für das Lesen benötigte Struktur in PostgreSQL an. Die synthetische Figur wird getrennt von der Migration in die isolierte Umgebung geladen. Die Zuordnung zum Charakter bleibt unabhängig von dessen Anzeigenamen stabil.
+- **ID01 · Persistenz.** Die Alembic-Initialmigration `initial_character_sheet` legt die leere Charaktertabelle und die Leserechte an. Der separate Seed fügt Mira einmalig mit einer festen, vom Namen unabhängigen UUIDv4 ein. PostgreSQL verwendet `uuid` als Primärschlüssel. Die sechs Attributspalten tragen das Präfix `ability_`. Aktuelle TP gehören nicht in diese Tabelle.
+- **ID01a · Vollständigkeit.** Alle Spalten sind Pflicht. Namen müssen mindestens ein Zeichen außer Leerraum enthalten. Stufe und maximale TP sind mindestens 1, Bewegung mindestens 0. Editionsabhängige Obergrenzen bleiben offen. Die Übernahme unvollständiger Papierbögen gemäß E2 ist für P03 separat zu klären.
 - **ID02 · Leserecht.** Vor dem Kontensystem ist ausschließlich die synthetische Testfigur in der abgeschirmten Testumgebung lesbar. Keine allgemeine Freigabe beliebiger Charaktere. Die Antwort enthält nur die für W03 benötigten Angaben. Notizen und andere private Daten bleiben ausgeschlossen.
-- **ID03 · Vertrag.** Die FastAPI-Leseoperation liefert bei Erfolg Name, Stufe, aktuelle und maximale TP. Die Angabe für aktuelle TP ist verpflichtend und darf ausdrücklich null im Sinne des JSON-Nullwerts sein. Die Zahl 0 bleibt ein eigener Wert. Ein fehlendes Pflichtfeld ist ein Vertragsfehler. Eine fehlende Figur oder ein technischer Fehler liefert keinen erfolgreichen Spielstand.
+- **ID03 · Vertrag.** GET /api/character liefert den Text `name`, die Ganzzahlen `level`, `maxHitPoints`, `armorClass`, `initiativeBonus`, `speedFeet` und das Objekt `abilities` mit sechs Ganzzahlen (`strength`, `dexterity`, `constitution`, `intelligence`, `wisdom`, `charisma`). Alle Angaben sind Pflicht. Eine fehlende Figur ergibt 404, eine nicht verfügbare Quelle ergibt 503. Die UUID bleibt intern.
+- **ID03a · Darstellung.** Maximale TP, RK, Initiativebonus (`initiative_bonus`), Bewegung und Attributwerte sind die eingetragenen Gesamtwerte des Bogens. Der Initiativebonus kann vom Geschicklichkeitsmodifikator abweichen. Ein gewürfeltes Initiativeergebnis gehört zum Tracker. Das Frontend berechnet je Attribut den Modifikator als abgerundetes (Wert − 10) / 2. Beide Boni tragen ein Vorzeichen, auch +0. Die Sprache bestimmt nur die Beschriftung der Einheit.
 - **ID04 · BFF.** Die API übersetzt HTTP-Eingaben und Ergebnisse. Der Anwendungsfall liest über einen Port. Die Infrastruktur kapselt SQLAlchemy und Datenbankzugriffe. Fachliche Zustände bleiben unabhängig von HTTP und ORM.
-- **G06-D · Client.** Wir pflegen TypeScript-DTOs und typisierte HTTP-Funktionen mit der nativen Fetch API von Hand nach dem OpenAPI-Vertrag. Der App-Adapter übersetzt Antworten und technische Fehler für den Feature-Port. Er erkennt zur Laufzeit, wenn das Pflichtfeld für aktuelle TP fehlt oder einen unzulässigen Typ hat. Das Feature verantwortet Fachtypen, Query-Fabrik und fachliche Fehlerbehandlung.
+- **G06-D · Client.** Wir pflegen TypeScript-DTOs und typisierte HTTP-Funktionen mit der nativen Fetch API von Hand nach dem OpenAPI-Vertrag. Der App-Adapter übersetzt Antworten und technische Fehler für den Feature-Port. Er prüft zur Laufzeit alle Pflichtfelder einschließlich der einzelnen Attribute. Das Feature verantwortet Fachtypen, Query-Fabrik und fachliche Fehlerbehandlung.
 - **ID05 · Anzeige.** Eine asynchrone Vue-Komponente koordiniert Pinia Colada, initiales Laden, Fehler und erneuten Abruf. Die synchrone Spielansicht erhält die Anzeigedaten über Props. Es gibt keine zweite vollständige Charakterkopie im UI-Store. Ein erneuter Aufruf muss den aktuellen Datenbankstand abrufen können. Beim Mounten immer abrufen. Bei Rückkehr zum Tab oder Wiederverbindung aktualisieren, sobald der letzte Abruf mindestens 60 Sekunden zurückliegt. Währenddessen bleiben vorhandene Werte lesbar. Bei einem technischen Fehler den letzten Stand kennzeichnen und Wiederholung anbieten. Bei fehlender Figur keine alten Daten zeigen.
-- **G03 · Sprache.** Beim ersten Öffnen führt eine englische Browsersprache einschließlich regionaler Varianten zur englischen Ansicht. Sonst startet sie auf Deutsch. Der sichtbare Sprachwechsel erhält die fachlichen Werte. Ladehinweis, Fehlermeldungen, Wiederholung und unbekannte TP sind in beiden Sprachen verständlich.
-- **G05 · Darstellung.** Die erste Ansicht übernimmt den relevanten Ausschnitt aus Mondwacht. Sie startet im dunklen Modus mit Dunkelblau, Gold und Türkis. Der helle Modus verwendet warme, helle Flächen mit grünen Akzenten. Der Schalter „Dunkelmodus“ („Dark mode“) zeigt im aktiven Zustand den Mond (`dark`), sonst die Sonne (`light`). Die Symbole wechseln animiert an derselben Stelle. Bei reduzierter Bewegung entfällt die Animation. Storybook verwendet Miras Porträt, die Landschaft und im breiten Entwurf die Ganzkörperillustration. Name, Stufe und TP bleiben auch ohne Bild verständlich. Bedienelemente haben sichtbaren Tastaturfokus.
+- **G03 · Sprache.** Beim ersten Öffnen führt eine englische Browsersprache einschließlich regionaler Varianten zur englischen Ansicht. Sonst startet sie auf Deutsch. Der sichtbare Sprachwechsel erhält die fachlichen Werte. Ladehinweis, Fehlermeldungen, Wiederholung und Werte sind in beiden Sprachen verständlich.
+- **G05 · Darstellung.** Die erste Ansicht übernimmt den relevanten Ausschnitt aus Mondwacht. Sie startet im dunklen Modus mit Dunkelblau, Gold und Türkis. Der helle Modus verwendet warme, helle Flächen mit grünen Akzenten. Der Schalter „Dunkelmodus“ („Dark mode“) zeigt im aktiven Zustand den Mond (`dark`), sonst die Sonne (`light`). Die Symbole wechseln animiert an derselben Stelle. Bei reduzierter Bewegung entfällt die Animation. Storybook verwendet Miras Porträt, die Landschaft und im breiten Entwurf die Ganzkörperillustration. Name, Stufe und maximale TP bleiben auch ohne Bild verständlich. Bedienelemente haben sichtbaren Tastaturfokus.
 
 ## Testing Decisions
 
@@ -94,23 +96,23 @@ Beim ersten Laden sehe ich einen Ladehinweis. Scheitert der Abruf, kann ich ihn 
 
 | ID | Prüfung | Beobachtbares Ergebnis |
 |---|---|---|
-| T02 | Leere isolierte Datenbank migrieren, Mira laden und die Ansicht öffnen. | Name, Stufe, beide TP-Werte und der Balken stimmen mit SB2–SB3 überein. |
-| T03 | Bei identischer Figur nur die aktuellen TP direkt in der Testdatenbank auf unbekannt, 0 und 42 setzen. Nach jeder Änderung neu öffnen. | SB4–SB6 stimmen jeweils mit der Tabelle überein. Name, Stufe und Maximum bleiben gleich. Die Fälle funktionieren unabhängig von ihrer Reihenfolge. |
-| T04 | Als Gegenprobe einen abweichenden Wert wie 17 speichern und erneut öffnen. | 17 / 42 erscheint. Eine Erwartung von 31 / 42 würde scheitern. So fällt eine statische Anzeige der Beispielfigur auf. |
-| T05 | API-Integration mit migriertem PostgreSQL prüfen. | Die Antwort hält den OpenAPI-Vertrag ein, einschließlich explizit unbekannter TP. Eine fehlende Figur liefert einen Fehler. Private Felder fehlen im Ergebnis. |
-| T05a | Das OpenAPI-Schema des BFF automatisch mit dem Referenzstand vergleichen. | Eine Umbenennung des TP-Felds oder eine Änderung seiner Pflichtangabe oder Zulässigkeit von null wird sichtbar. Bei Abweichungen werden beide Seiten im selben Auftrag geprüft. |
-| T05b | Dem Client eine Antwort mit fehlendem TP-Feld oder einem Text anstelle einer Zahl übergeben. | Beide Fälle führen zu einem Vertragsfehler. Nur ein expliziter JSON-Nullwert kennzeichnet unbekannte TP. Die Zahl 0 bleibt gültig. |
+| T02 | Leere isolierte Datenbank migrieren, Mira laden und öffnen. | Kopf, Dreiergruppe und A1–A6 entsprechen der Lösung. |
+| T03 | RK, Initiative, Bewegung und Stärke in PostgreSQL ändern. | Nach dem Öffnen erscheinen 18, −2, 25 Fuß und Stärke 9 mit −1. |
+| T04 | Maximum auf 47 setzen und neu öffnen. | Nur 47 erscheint als TP-Angabe, ohne Balken. |
+| T05 | API mit PostgreSQL prüfen. | ID03 gilt. Aktuelle TP und private Felder fehlen. |
+| T05a | OpenAPI gegen den Referenzstand prüfen. | Änderungen an Feldern, Typen und Pflichtangaben werden sichtbar. |
+| T05b | Fehlende oder falsch typisierte Felder an den Client übergeben. | Auch Fehler innerhalb von abilities führen zum Vertragsfehler. |
 | T06 | Komponententests steuern den Feature-Port mit lokalen Testantworten. | Laden, fehlende Figur, technischer Fehler und ein erfolgreicher zweiter Versuch sind unterscheidbar. Bei einem Fehler erscheint kein fiktiver TP-Wert. |
-| T07 | In Storybook und Browser die schmale und breite Darstellung sowie beide Modi und Sprachen vergleichen. In Storybook den gemeinsamen Symbolwechsel mit und ohne reduzierte Bewegung prüfen. | Derselbe Spielstand bleibt lesbar. Sprach- und Moduswechsel verändern keine Werte. Mond und Sonne wechseln am selben Platz und respektieren die Bewegungseinstellung. Bei SB4 fehlt der Balken, bei SB5 ist er leer. Touch, Tastatur und Fokus funktionieren. |
+| T07 | In App und Storybook je acht Kombinationen aus 320/1280 px, DE/EN und Hell/Dunkel prüfen. | Alle Werte bleiben ohne horizontales Scrollen lesbar. Touch, Tastatur und Fokus funktionieren. In Storybook wechseln Sonne und Mond am selben Platz, bei reduzierter Bewegung ohne Animation. |
 
-**T08 · Aufteilung.** Q10 belegt die vier Werte über PostgreSQL. Die folgenden gezielten Prüfungen ergänzen die Abnahme gemäß QA2 und W04a.
+**T08 · Aufteilung.** Q10 belegt die gespeicherten Werte über PostgreSQL. Die folgenden gezielten Prüfungen ergänzen die Abnahme gemäß QA2 und W04a.
 
 | ID | Grenze | Erwartung |
 |---|---|---|
 | T09 | Use Case mit Fake und HTTP-Router ohne DB (BT2–3) | Feste ID auch bei umbenannter Figur, keine fremden Pfade oder Schreibmethoden, getrennte 404 und 503. |
-| T10 | Isoliertes PostgreSQL (BT4, ADR 0002) | Upgrade erhält Identitäten, erneuter Seed erhält Änderungen. Laufzeitrolle liest freigegebene Spalten, Schreibzugriff und neue Spalten bleiben gesperrt. |
+| T10 | Isoliertes PostgreSQL (BT4, ADR 0002) | Nach dem Upgrade ist die Tabelle leer, nach dem Downgrade auf `base` entfernt. Der Seed erhält UUID und geänderte Werte. Pflichtfelder und Grenzen aus ID01a gelten auch für direkte Schreibzugriffe. Negative Initiativeboni, Bewegung 0 und Stärke 21 bleiben möglich. Laufzeitrolle liest freigegebene Spalten, Schreibzugriff und neue Spalten bleiben gesperrt. |
 | T11 | Vue mit Fake und kontrollierter Zeit | Frische Daten bleiben beim Tabwechsel erhalten. Bei Aktualisierung und technischem Fehler bleibt der letzte Stand lesbar. Bei 404 verschwindet er. |
-| T12 | Sprachwahl und synchrone Komponenten | Regionale englische Sprachcodes starten englisch, sonst Deutsch. Identität und TP bleiben übersetzt lesbar, auch bei 0 ohne Kampfhinweis. |
+| T12 | Sprachwahl, synchrone Komponenten und isolierte Berechnungen | Regionale englische Sprachcodes starten englisch, sonst Deutsch. Einheit, Kürzel, Vorzeichen und Abrundung auch für negative Ergebnisse stimmen. |
 | T13 | Fetch-Adapter | Ungültiges JSON bei Erfolg ist ein Vertragsfehler. Netzwerkfehler und Abbruch bleiben unterscheidbar. |
 | T14 | QA4a und Browser | Öffentliche Imports und drei Bilder zulassen, tiefe Imports und andere Bilder sperren. App und Storybook zeigen dieselben Abstände und Ausrichtung. Q10 setzt Testdaten vor jedem Fall zurück und prüft den unveränderten Seed separat. |
 
@@ -118,7 +120,7 @@ Beim ersten Laden sehe ich einen Ladehinweis. Scheitert der Abruf, kann ich ihn 
 
 ## Out of Scope
 
-- **O1** TP ändern, heilen, rasten, Werte ableiten oder einen Charakter bearbeiten. Die Plus- und Minustasten der HTML-Studie gehören nicht zur lesenden W03-Ansicht.
+- **O1** Bearbeiten, Heilen, Rasten, aktuelle TP, TP-Balken und Umschaltung oder Umrechnung der Entfernungseinheit. SB2–SB6 bleiben historische Entwürfe.
 - **O2** Konten, Anmeldung, Besitzprüfung für mehrere Nutzer und Zugriff auf echte Charakterdaten.
 - **O3** Offline-Speicherung, Synchronisation, Konfliktauflösung und Installation als PWA.
 - **O4** Vollständiger Charakterbogen, weitere Spielwerte, Inventar, Wiki, Notizen und Bilder-Upload.
@@ -127,6 +129,6 @@ Beim ersten Laden sehe ich einen Ladehinweis. Scheitert der Abruf, kann ich ihn 
 
 ## Further Notes
 
-**N1** Die lokalen Issues 01–07 konkretisieren W03. Frühere Abnahmen mit Kampfzuständen beschreiben den ursprünglichen Umfang.
+**N1** Die lokalen Issues 01–07 konkretisieren W03. Frühere Abnahmen mit aktuellen TP oder Kampfzuständen beschreiben den ursprünglichen Umfang.
 
 **N2** Der [OpenAPI-Vertrag](../bff/openapi.json) beschreibt GET /api/character, die feste synthetische Figur und die Fehlerantworten.

@@ -14,11 +14,9 @@ test("05 · dieselbe Figur beim Wechsel der Breite mit den passenden Illustratio
       page.getByRole("heading", { name: "Mira Thalwind" }),
     ).toBeVisible();
     await expect(page.getByText("Stufe 5", { exact: true })).toBeVisible();
-    await expect(page.getByText("31 / 42", { exact: true })).toBeVisible();
-    const bar = page.getByRole("progressbar");
-    await expect(bar).toBeVisible();
-    await expect(bar).toHaveAttribute("value", "31");
-    await expect(bar).toHaveAttribute("max", "42");
+    await expect(page.getByText("42", { exact: true })).toBeVisible();
+    const speed = page.getByText("35 Fuß");
+    await expect(speed).toBeVisible();
     await expect(portrait).toBeVisible();
     await expect
       .poll(() =>
@@ -28,7 +26,7 @@ test("05 · dieselbe Figur beim Wechsel der Breite mit den passenden Illustratio
     if (width === 1280) {
       await expect(fullBody).toBeVisible();
       await expect(fullBody).toBeInViewport({ ratio: 1 });
-      await expect(bar).toBeInViewport({ ratio: 1 });
+      await expect(speed).toBeInViewport({ ratio: 1 });
       await expect
         .poll(() =>
           fullBody.evaluate((image: HTMLImageElement) => image.naturalWidth),
@@ -48,7 +46,7 @@ test("05 · langer Name lässt Stufe und TP auch ohne Bilder lesbar", async ({
   db,
 }) => {
   const name = "Alva vom Wintersturmlichtungshain an der Silbermondküste";
-  db(`UPDATE characters SET name = '${name}' WHERE id = 'mira-thalwind'`);
+  db(`UPDATE characters SET name = '${name}'`);
   // Nur die Illustrationen fehlen. Die Figur kommt weiterhin aus PostgreSQL.
   await page.route("**/*.png", (route) => route.abort());
   await page.goto("/");
@@ -56,7 +54,7 @@ test("05 · langer Name lässt Stufe und TP auch ohne Bilder lesbar", async ({
     await page.setViewportSize({ width, height: 800 });
     const heading = page.getByRole("heading", { name });
     const level = page.getByText("Stufe 5", { exact: true });
-    const hp = page.getByText("31 / 42", { exact: true });
+    const hp = page.getByText("42", { exact: true });
     await expect(heading).toBeVisible();
     await expect(level).toBeVisible();
     await expect(hp).toBeVisible();
@@ -66,7 +64,10 @@ test("05 · langer Name lässt Stufe und TP auch ohne Bilder lesbar", async ({
     if (!titleBox || !levelBox || !hpBox)
       throw new Error("Unvollständige Spielansicht");
     expect(levelBox.y + levelBox.height).toBeLessThanOrEqual(titleBox.y);
-    expect(titleBox.y + titleBox.height).toBeLessThanOrEqual(hpBox.y);
+    expect(
+      titleBox.y + titleBox.height <= hpBox.y ||
+        titleBox.x + titleBox.width <= hpBox.x,
+    ).toBe(true);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(width);

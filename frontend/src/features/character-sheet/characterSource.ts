@@ -1,9 +1,22 @@
 import type { InjectionKey } from "vue";
 
+export const abilityNames = [
+  "strength",
+  "dexterity",
+  "constitution",
+  "intelligence",
+  "wisdom",
+  "charisma",
+] as const;
+export type Abilities = Record<(typeof abilityNames)[number], number>;
+
 export interface Character {
   name: string;
   level: number;
-  currentHitPoints: number | null;
+  armorClass: number;
+  initiativeBonus: number;
+  speedFeet: number;
+  abilities: Abilities;
   maxHitPoints: number;
 }
 

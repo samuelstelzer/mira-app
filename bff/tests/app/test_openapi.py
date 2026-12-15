@@ -16,7 +16,17 @@ class TestOpenAPI:
     def test_when_generating_schema(self) -> None:
         check_schema(app.openapi())
 
-    @pytest.mark.parametrize("field", ["name", "currentHitPoints"])
+    @pytest.mark.parametrize(
+        "field",
+        [
+            "name",
+            "maxHitPoints",
+            "armorClass",
+            "initiativeBonus",
+            "speedFeet",
+            "abilities",
+        ],
+    )
     def test_given_renamed_field(self, field: str) -> None:
         changed = deepcopy(app.openapi())
         properties = changed["components"]["schemas"]["CharacterResponse"]["properties"]
@@ -24,17 +34,23 @@ class TestOpenAPI:
         with pytest.raises(AssertionError):
             check_schema(changed)
 
-    def test_given_optional_hit_points(self) -> None:
+    def test_given_optional_speed(self) -> None:
         changed = deepcopy(app.openapi())
         changed["components"]["schemas"]["CharacterResponse"]["required"].remove(
-            "currentHitPoints"
+            "speedFeet"
         )
         with pytest.raises(AssertionError):
             check_schema(changed)
 
-    def test_given_non_nullable_hit_points(self) -> None:
-        changed = deepcopy(app.openapi())
-        properties = changed["components"]["schemas"]["CharacterResponse"]["properties"]
-        properties["currentHitPoints"]["anyOf"].remove({"type": "null"})
-        with pytest.raises(AssertionError):
-            check_schema(changed)
+    def test_given_overview_fields(self) -> None:
+        schema = app.openapi()["components"]["schemas"]["CharacterResponse"]
+        assert set(schema["required"]) == {
+            "name",
+            "level",
+            "maxHitPoints",
+            "armorClass",
+            "initiativeBonus",
+            "speedFeet",
+            "abilities",
+        }
+        assert "currentHitPoints" not in schema["properties"]

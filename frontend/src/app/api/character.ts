@@ -1,7 +1,17 @@
 interface CharacterDto {
   name: string;
   level: number;
-  currentHitPoints: number | null;
+  armorClass: number;
+  initiativeBonus: number;
+  speedFeet: number;
+  abilities: {
+    strength: number;
+    dexterity: number;
+    constitution: number;
+    intelligence: number;
+    wisdom: number;
+    charisma: number;
+  };
   maxHitPoints: number;
 }
 
@@ -29,23 +39,36 @@ export async function fetchCharacter(
     throw error;
   });
   if (
-    !body ||
-    typeof body !== "object" ||
-    !("name" in body) ||
+    !isObject(body) ||
     typeof body.name !== "string" ||
-    !("level" in body) ||
-    typeof body.level !== "number" ||
-    !Number.isInteger(body.level) ||
-    !("currentHitPoints" in body) ||
-    (body.currentHitPoints !== null &&
-      (typeof body.currentHitPoints !== "number" ||
-        !Number.isInteger(body.currentHitPoints))) ||
-    !("maxHitPoints" in body) ||
-    typeof body.maxHitPoints !== "number" ||
-    !Number.isInteger(body.maxHitPoints)
-  ) {
+    !isObject(body.abilities)
+  )
     throw new InvalidResponse();
-  }
-  const { name, level, currentHitPoints, maxHitPoints } = body;
-  return { name, level, currentHitPoints, maxHitPoints };
+  const abilities = body.abilities;
+  return {
+    name: body.name,
+    level: integer(body.level),
+    maxHitPoints: integer(body.maxHitPoints),
+    armorClass: integer(body.armorClass),
+    initiativeBonus: integer(body.initiativeBonus),
+    speedFeet: integer(body.speedFeet),
+    abilities: {
+      strength: integer(abilities.strength),
+      dexterity: integer(abilities.dexterity),
+      constitution: integer(abilities.constitution),
+      intelligence: integer(abilities.intelligence),
+      wisdom: integer(abilities.wisdom),
+      charisma: integer(abilities.charisma),
+    },
+  };
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function integer(value: unknown): number {
+  if (typeof value !== "number" || !Number.isInteger(value))
+    throw new InvalidResponse();
+  return value;
 }

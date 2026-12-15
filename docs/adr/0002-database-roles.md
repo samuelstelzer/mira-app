@@ -13,7 +13,7 @@ Beschlossen am 15.12.2026 für Mira und die isolierten Testdatenbanken.
 
 ## Folgen
 
-Das [lokale Setup](../../README.md#lokales-setup) benötigt drei verschiedene Passwörter. Die [Initialisierung](../../db/init-roles.sql) richtet Rollen und Zugriffsrechte auf Datenbank und Schema vor Alembic ein. Die Migration 0003 vergibt die Leserechte an den bestehenden Spalten einzeln. Neue Spalten und Tabellen benötigen eine ausdrückliche Freigabe. Die Auswahl der festen Figur bleibt Aufgabe des BFF. Eine Einschränkung auf einzelne Zeilen ist damit nicht verbunden.
+Das [lokale Setup](../../README.md#lokales-setup) benötigt drei verschiedene Passwörter. Die [Initialisierung](../../db/init-roles.sql) richtet Rollen und Zugriffsrechte auf Datenbank und Schema vor Alembic ein. Die Initialmigration `initial_character_sheet` vergibt die Leserechte an den bestehenden Spalten einzeln. Neue Spalten und Tabellen benötigen eine ausdrückliche Freigabe. Der BFF wählt die feste Figur über ihre UUID aus. Eine Einschränkung auf einzelne Zeilen ist damit nicht verbunden.
 
 Die PostgreSQL-Instanz ist für Mira reserviert. Der Compose-Dienst und lokale Entwicklungswerkzeuge laufen in einer vertrauenswürdigen Umgebung. Der Uvicorn-Prozess erhält nur das Passwort für die Laufzeitrolle. Wer Zugriff auf Docker oder die lokale Konfigurationsdatei hat, kann auch die administrativen Zugangsdaten einsehen.
 

@@ -1,12 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-export const scenes = [
-  { id: "mira", current: 31 },
-  { id: "unknown", current: null },
-  { id: "empty", current: 0 },
-] as const;
-
-export async function checkPresentation(page: Page, current: number | null) {
+export async function checkPresentation(page: Page) {
   const mode = page.getByRole("switch");
   const bar = page.getByRole("progressbar");
   for (const width of [320, 1280]) {
@@ -25,7 +19,7 @@ export async function checkPresentation(page: Page, current: number | null) {
             page.getByText(english ? "Level 5" : "Stufe 5", { exact: true }),
           ).toBeVisible();
           await expect(
-            page.getByText(english ? "Hit Points" : "Trefferpunkte", {
+            page.getByText(english ? "Max HP" : "Max. TP", {
               exact: true,
             }),
           ).toBeVisible();
@@ -34,17 +28,44 @@ export async function checkPresentation(page: Page, current: number | null) {
             "padding-left",
             width === 320 ? "16px" : "48px",
           );
-          const value = current ?? (english ? "Unknown" : "Unbekannt");
+          await expect(page.getByText("42", { exact: true })).toBeInViewport({
+            ratio: 1,
+          });
+          await expect(bar).toHaveCount(0);
           await expect(
-            page.getByText(`${value} / 42`, { exact: true }),
-          ).toBeInViewport({ ratio: 1 });
-          if (current === null) {
-            await expect(bar).toHaveCount(0);
-          } else {
-            await expect(bar).toBeInViewport({ ratio: 1 });
-            await expect(bar).toHaveAttribute("value", String(current));
-            await expect(bar).toHaveAttribute("max", "42");
-          }
+            page.getByText(english ? "35 ft" : "35 Fuß", { exact: true }),
+          ).toBeVisible();
+          await expect(
+            page.getByText(english ? "AC" : "RK", { exact: true }),
+          ).toBeVisible();
+          await expect(
+            page.getByRole("heading", {
+              name: english ? "Abilities" : "Attribute",
+            }),
+          ).toBeVisible();
+          await expect(
+            page.getByRole("definition").filter({
+              hasText: english
+                ? "Modifier +1, score 12"
+                : "Modifikator +1, Wert 12",
+            }),
+          ).toBeVisible();
+          await expect(page.locator("dd strong")).toHaveText([
+            "+1",
+            "+3",
+            "+2",
+            "+0",
+            "+2",
+            "−1",
+          ]);
+          await expect(page.locator("dd span[aria-hidden]")).toHaveText([
+            "12",
+            "16",
+            "14",
+            "10",
+            "15",
+            "8",
+          ]);
           await expect(page.getByText("Bloodied", { exact: true })).toHaveCount(
             0,
           );

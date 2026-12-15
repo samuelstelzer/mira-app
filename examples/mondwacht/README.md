@@ -13,7 +13,7 @@ Der erste bestätigte Entwurf vom 14.12.2026 lässt sich über [index.html](inde
 | SB5 | Mira hat [0 TP](mobil/spiel.html?hp=0). | Die Null ist sichtbar. Der Balken ist leer. |
 | SB6 | Mira hat [volle TP](desktop/spiel.html?hp=42). | 42 von 42 TP und ein voller Balken. |
 
-Für W03 verwenden Storybook und der Datenbankaufbau die Werte aus [mira.json](mira.json). Für SB4–SB6 ändert sich nur `currentHitPoints` auf `null`, `0` beziehungsweise `42`. Die Datei ist eine Testfigur. Der HTTP-Vertrag entsteht aus der OpenAPI-Beschreibung des BFF. Im E2E-Test lädt die App den Spielstand über den BFF aus PostgreSQL. Die HTML-Studie bleibt eine eigenständige Momentaufnahme.
+Für W03 verwenden Storybook und der Datenbankaufbau [mira.json](mira.json). Maßgeblich ist die [Spezifikation](../../specs/2026-12-14_W03_character-play-view.md) mit 42 maximalen TP und `speedFeet` 35. Die HTML-Studie SB2–SB6 dokumentiert den früheren Entwurf mit aktuellen TP und Balken. Im E2E-Test lädt die App den Charakter über den BFF aus PostgreSQL.
 
 ## Weitere Szenen
 

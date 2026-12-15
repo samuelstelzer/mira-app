@@ -7,7 +7,7 @@ for (const input of ["Tastatur", "Touch"]) {
     page,
     db,
   }) => {
-    db("DELETE FROM characters WHERE id = 'mira-thalwind'");
+    db("DELETE FROM characters");
     await page.goto("/");
     await expect(page.getByRole("alert")).toHaveText("Figur nicht gefunden.");
     await expect(page.getByText("Mira Thalwind")).toHaveCount(0);

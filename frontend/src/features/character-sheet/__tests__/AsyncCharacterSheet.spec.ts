@@ -100,7 +100,7 @@ describe("AsyncCharacterSheet", () => {
         expect(sheet.get('[role="status"]').text()).toBe(
           "Spielstand wird aktualisiert …",
         );
-        expect(sheet.text()).toContain("31 / 42");
+        expect(sheet.text()).toContain("42");
       });
     });
 
@@ -111,7 +111,7 @@ describe("AsyncCharacterSheet", () => {
       });
       it("keeps the fresh sheet without a request", () => {
         expect(attempts).toBe(1);
-        expect(sheet.text()).toContain("31 / 42");
+        expect(sheet.text()).toContain("42");
       });
     });
 
@@ -122,7 +122,7 @@ describe("AsyncCharacterSheet", () => {
         await waitFor('[role="status"]');
       });
       it("keeps the last values visible during the refresh", () => {
-        expect(sheet.text()).toContain("31 / 42");
+        expect(sheet.text()).toContain("42");
       });
       describe.each([
         [
@@ -138,7 +138,7 @@ describe("AsyncCharacterSheet", () => {
         });
         it("retains values only on technical failures", () => {
           expect(sheet.get('[role="alert"]').text()).toBe(message);
-          expect(sheet.text().includes("31 / 42")).toBe(visible);
+          expect(sheet.text().includes("42")).toBe(visible);
           expect(retry().text()).toBe("Erneut versuchen");
         });
       });
@@ -160,11 +160,11 @@ describe("AsyncCharacterSheet", () => {
       });
       describe("when the refresh succeeds", () => {
         beforeEach(async () => {
-          second.resolve({ ...mira, currentHitPoints: 17 });
-          await vi.waitFor(() => expect(sheet.text()).toContain("17 / 42"));
+          second.resolve({ ...mira, maxHitPoints: 47 });
+          await vi.waitFor(() => expect(sheet.text()).toContain("47"));
         });
         it("replaces the previously displayed values", () => {
-          expect(sheet.text()).not.toContain("31 / 42");
+          expect(sheet.text()).not.toContain("42");
         });
       });
     });
@@ -179,7 +179,7 @@ describe("AsyncCharacterSheet", () => {
     it("keeps the name, level and hit points", () => {
       expect(sheet.text()).toContain("Level 5");
       expect(sheet.text()).toContain("Mira Thalwind");
-      expect(sheet.text()).toContain("31 / 42");
+      expect(sheet.text()).toContain("42");
     });
 
     describe("when returning to German", () => {

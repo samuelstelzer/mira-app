@@ -1,14 +1,13 @@
 {
-  "id": "mira-thalwind",
+  "id": "0eadc127-5928-4cd7-ac57-c28103391e1e",
   "name": "Mira Thalwind",
   "level": 5,
-  "currentHitPoints": 31,
   "maxHitPoints": 42,
   "species": "half-elf",
   "class": "ranger",
   "armorClass": 16,
-  "initiative": 3,
-  "speedMeters": 9,
+  "initiativeBonus": 3,
+  "speedFeet": 35,
   "abilities": {
     "strength": 12,
     "dexterity": 16,

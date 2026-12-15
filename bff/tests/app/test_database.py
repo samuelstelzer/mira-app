@@ -16,7 +16,7 @@ class TestDatabase:
         "statement",
         [
             pytest.param(
-                "INSERT INTO characters (id, name, level) VALUES ('other', 'Alva', 6)",
+                "INSERT INTO characters DEFAULT VALUES",
                 id="insert",
             ),
             pytest.param("UPDATE characters SET level = 6", id="update"),

@@ -24,7 +24,7 @@ describe("PlayFrame", () => {
     beforeEach(() => {
       view = mount(PlayFrame, {
         global: { plugins: [createSheetI18n("de")] },
-        slots: { default: "Mira Thalwind · 31 / 42" },
+        slots: { default: "Mira Thalwind · 42" },
       });
     });
     it("starts in dark mode", () => {
@@ -39,7 +39,7 @@ describe("PlayFrame", () => {
 
       it("disables dark mode and keeps the character", () => {
         expect(control().attributes("aria-checked")).toBe("false");
-        expect(view.text()).toContain("Mira Thalwind · 31 / 42");
+        expect(view.text()).toContain("Mira Thalwind · 42");
       });
 
       describe("when switching back", () => {
@@ -49,7 +49,7 @@ describe("PlayFrame", () => {
 
         it("restores dark mode", () => {
           expect(control().attributes("aria-checked")).toBe("true");
-          expect(view.text()).toContain("Mira Thalwind · 31 / 42");
+          expect(view.text()).toContain("Mira Thalwind · 42");
         });
       });
 

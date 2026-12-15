@@ -32,7 +32,7 @@ Die Richtung ist festgelegt. Die folgende Aufteilung ist die Arbeitsgrundlage f�
 
 ## Charakterbogen und Spielbetrieb
 
-- **F01 · Character Sheet** Der lesende Charakterbogen zeigt gespeicherte Werte. W03 beginnt mit Name, Stufe und Trefferpunkten. Rüstungsklasse (AC), Initiative und Attribute folgen später. Der Bogen leitet keine Kampfzustände ab.
+- **F01 · Character Sheet** W03 zeigt Name, Stufe und maximale TP im Kopf. Darunter stehen Rüstungsklasse, Initiative und Bewegung in Fuß, gefolgt von den sechs Attributen mit Modifikatoren. Aktuelle TP gehören zum Session-Modus.
 - **F02 · Session-Modus** Während der Runde am Tisch ersetzt die App den Papierbogen. Spieler verfolgen Zauber, Zustände, Trefferpunkte und Inventar zunächst asynchron. Die Live-Ansicht des eigenen Profils zeigt den aktuellen Spielstand. Gemeinsame Echtzeitübertragung und Offline-Synchronisation sind getrennte Ausbauschritte.
 - **F03 · Initiative-Tracker** Später zeigt er Reihenfolge und kampfrelevante Zustände. Der Hinweis Bloodied gehört in diese Ansicht und in das Live-Profil von F02. Der Tracker bleibt außerhalb des MVP.
 

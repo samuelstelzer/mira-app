@@ -3,6 +3,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from features.characters.character import Abilities
 from features.characters.read_character import (
     CharacterSource,
     SourceUnavailable,
@@ -13,7 +14,10 @@ from features.characters.read_character import (
 class CharacterResponse(BaseModel):
     name: str
     level: int
-    current_hit_points: int | None = Field(serialization_alias="currentHitPoints")
+    armor_class: int = Field(serialization_alias="armorClass")
+    initiative_bonus: int = Field(serialization_alias="initiativeBonus")
+    speed_feet: int = Field(serialization_alias="speedFeet")
+    abilities: Abilities
     max_hit_points: int = Field(serialization_alias="maxHitPoints")
 
 
@@ -33,7 +37,7 @@ def character_router(source: CharacterSource) -> APIRouter:
         responses={404: {"model": Missing}, 503: {"model": Unavailable}},
     )
     def get_character() -> CharacterResponse:
-        """Liest ausschließlich die synthetische Figur mit der festen ID mira-thalwind."""
+        """Liest ausschließlich die synthetische Figur Mira mit fester UUID."""
         try:
             character = read_character(source)
         except SourceUnavailable:
@@ -43,7 +47,10 @@ def character_router(source: CharacterSource) -> APIRouter:
         return CharacterResponse(
             name=character.name,
             level=character.level,
-            current_hit_points=character.current_hit_points,
+            armor_class=character.armor_class,
+            initiative_bonus=character.initiative_bonus,
+            speed_feet=character.speed_feet,
+            abilities=character.abilities,
             max_hit_points=character.max_hit_points,
         )
 
