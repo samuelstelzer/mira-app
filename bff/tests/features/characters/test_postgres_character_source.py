@@ -1,6 +1,7 @@
 import pytest
 from sqlalchemy import Engine, text
 
+from app.database import database
 from features.characters.character import Character
 from features.characters.postgres_character_source import find_character
 from features.characters.read_character import SourceUnavailable
@@ -22,9 +23,7 @@ class TestFindCharacter:
 
     def test_when_query_fails(self, migrated_database: Engine) -> None:
         with migrated_database.begin() as connection:
-            connection.execute(
-                text("ALTER TABLE characters RENAME COLUMN name TO old_name")
-            )
+            connection.execute(text("REVOKE SELECT (name) ON characters FROM mira_app"))
 
         with pytest.raises(SourceUnavailable):
-            find_character(migrated_database, "mira-thalwind")
+            find_character(database(), "mira-thalwind")

@@ -18,10 +18,12 @@ Führe die Befehle in `dnd/app/` aus. Voraussetzung sind mise und Docker Desktop
 |---|---|
 | L1 | Nach Prüfung der Konfiguration einmal `mise trust mise.toml`, dann `mise install` ausführen. Einzelbefehle wie `mise exec -- pnpm --version` verwenden die Projektversionen. |
 | L1a | `mise run setup` installiert aus beiden Lockfiles in `frontend/node_modules` und `bff/.venv`. uv verwendet den Python-Interpreter aus mise. |
-| L2 | Für eine dauerhafte lokale Datenbank [die Vorlage](.env.example) als `.env` anlegen und ein eigenes `DND_DB_PASSWORD` setzen. Alternativ die Variablen in der Shell setzen. Das Passwort beim nächsten Start beibehalten. |
-| L3 | `mise run db:up` startet PostgreSQL unter `postgresql://127.0.0.1:55432/mira` mit dem Benutzernamen `mira` und wartet auf Bereitschaft. `DND_DB_PORT` überschreibt den Port. |
-| L4 | `mise run db:check` fragt Datenbankname und Version im Container ab. |
+| L2 | Für eine dauerhafte lokale Datenbank [die Vorlage](.env.example) als `.env` anlegen und drei verschiedene Passwörter für `mira_app` (`MIRA_DB_PASSWORD`), `mira_migrator` (`MIRA_DB_MIGRATOR_PASSWORD`) und `postgres` (`MIRA_DB_ADMIN_PASSWORD`) setzen. Alternativ die Variablen in der Shell setzen. Alle drei Passwörter beim nächsten Start beibehalten. |
+| L3 | `mise run db:up` startet PostgreSQL unter `postgresql://127.0.0.1:55432/mira` mit dem BFF-Benutzernamen `mira_app` und wartet auf Bereitschaft. `MIRA_DB_PORT` überschreibt den Port. |
+| L4 | `mise run db:check` zeigt Datenbank, Login `mira_migrator`, aktive Rolle `mira_owner` und Version. |
 | L5 | `mise run db:down` stoppt das Compose-Projekt. Das Datenvolume bleibt erhalten. |
+
+Die [Datenbankrollen](docs/adr/0002-database-roles.md) entstehen nur beim ersten Start mit leerem Volume. Bei einem alten Volume mit dem Benutzer `mira` vor dem Wechsel die Daten sichern und in ein frisch eingerichtetes Volume ohne alte Eigentümer und Berechtigungen übertragen. Eine Änderung der `.env` ändert keine bestehenden Rollen oder Passwörter.
 
 ### Spielansicht starten
 

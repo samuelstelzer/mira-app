@@ -2,16 +2,27 @@ name: dnd-app-local
 services:
   db:
     image: postgres:17-alpine
+    entrypoint: ["sh", "/start-postgres.sh"]
     environment:
-      POSTGRES_USER: mira
+      POSTGRES_USER: postgres
+      POSTGRES_INITDB_ARGS: --auth-local=scram-sha-256 --auth-host=scram-sha-256
       POSTGRES_DB: mira
-      POSTGRES_PASSWORD: ${DND_DB_PASSWORD:?DND_DB_PASSWORD fehlt}
+      POSTGRES_PASSWORD: ${MIRA_DB_ADMIN_PASSWORD:?MIRA_DB_ADMIN_PASSWORD fehlt}
+      MIRA_DB_PASSWORD: ${MIRA_DB_PASSWORD:?MIRA_DB_PASSWORD fehlt}
+      MIRA_DB_MIGRATOR_PASSWORD: ${MIRA_DB_MIGRATOR_PASSWORD:?MIRA_DB_MIGRATOR_PASSWORD fehlt}
     ports:
-      - "127.0.0.1:${DND_DB_PORT:-55432}:5432"
+      - "127.0.0.1:${MIRA_DB_PORT:-55432}:5432"
     volumes:
       - data:/var/lib/postgresql/data
+      - ./db/start-postgres.sh:/start-postgres.sh:ro
+      - ./db/init-roles.sql:/docker-entrypoint-initdb.d/10-roles.sql:ro
+      - ./db/migrator-psql.sh:/migrator-psql.sh:ro
     healthcheck:
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "mira", "-d", "mira"]
+      test:
+        - CMD-SHELL
+        - >-
+          PGPASSWORD="$$MIRA_DB_PASSWORD" psql -X -w -h 127.0.0.1 -U mira_app -d mira -c 'SELECT 1' >/dev/null
+          && sh /migrator-psql.sh -c 'SELECT 1' >/dev/null
       interval: 2s
       timeout: 3s
       retries: 20

@@ -16,12 +16,17 @@ export default defineConfig({
     {
       command: "uv run --locked uvicorn app.main:app --host 127.0.0.1",
       cwd: "../bff",
+      env: { MIRA_DB_ADMIN_PASSWORD: "", MIRA_DB_MIGRATOR_PASSWORD: "" },
       url: `${process.env.MIRA_BFF_ORIGIN}/openapi.json`,
     },
     {
       command: `mise run frontend:dev -- --port ${port}`,
       cwd: "..",
-      env: { DND_DB_PASSWORD: "" },
+      env: {
+        MIRA_DB_PASSWORD: "",
+        MIRA_DB_ADMIN_PASSWORD: "",
+        MIRA_DB_MIGRATOR_PASSWORD: "",
+      },
       url: baseURL,
     },
   ],
