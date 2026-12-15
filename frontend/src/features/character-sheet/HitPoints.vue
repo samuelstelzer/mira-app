@@ -28,11 +28,11 @@ section {
   grid-template-columns: 1fr auto;
   align-items: baseline;
   gap: 0.75rem;
-  margin-top: 1.5rem;
+  margin-top: var(--space-lg);
 }
 strong {
+  font: var(--font-value);
   font-variant-numeric: tabular-nums;
-  font-size: 1.5rem;
 }
 progress {
   grid-column: 1 / -1;
@@ -43,7 +43,8 @@ progress {
   grid-column: 1 / -1;
   justify-self: start;
   border: 1px solid currentColor;
-  padding: 0.2rem 0.6rem;
+  color: var(--color-warning);
+  padding: 0.2rem var(--space-sm);
   font-weight: bold;
 }
 </style>

@@ -48,10 +48,10 @@ const journey = new URL(
 main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem;
-  max-width: 72rem;
+  gap: var(--space-lg);
+  max-width: var(--page-width);
   margin: auto;
-  padding: clamp(1rem, 4vw, 3rem);
+  padding: var(--page-gutter);
 }
 
 .sheet {
@@ -62,8 +62,9 @@ main {
 header,
 .journey,
 .health {
-  border: 1px solid var(--color-border);
-  border-radius: 1.1rem;
+  border: var(--panel-border);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
 }
 
 header {
@@ -74,7 +75,7 @@ header {
   align-content: end;
   box-sizing: border-box;
   min-height: clamp(17rem, 34vw, 25rem);
-  padding: 2rem clamp(1.2rem, 3vw, 2.5rem) 4rem;
+  padding: var(--space-xl) clamp(1.2rem, 3vw, 2.5rem) 4rem;
   background:
     linear-gradient(0deg, var(--color-shade) 12%, transparent 92%),
     var(--color-surface) url("../../../../examples/mondwacht/bilder/tal.png")
@@ -93,34 +94,27 @@ header {
 }
 
 h1 {
-  margin: 0.4rem 0 0;
+  margin: var(--space-xs) 0 0;
   overflow-wrap: anywhere;
-  font-size: clamp(1.75rem, 4vw, 3.4rem);
-  letter-spacing: -0.03em;
-  line-height: 1.1;
+  font: var(--font-title);
+  letter-spacing: var(--tracking-title);
   text-wrap: balance;
-  font-weight: normal;
 }
 
 p,
 .health :deep(span:first-child) {
   margin: 0;
   color: var(--color-primary);
-  font: 600 0.8rem / 1.4 var(--font-ui);
+  font: var(--font-label);
   text-transform: uppercase;
-  letter-spacing: 0.12em;
+  letter-spacing: var(--tracking-label);
   overflow-wrap: anywhere;
 }
 
 .health {
   margin: -2rem clamp(0rem, 1vw, 1rem) 0;
-  padding: clamp(1rem, 3vw, 2rem);
-  background: linear-gradient(120deg, var(--color-surface), var(--color-glow));
-}
-
-.health :deep(strong) {
-  font-size: clamp(1.5rem, 3vw, 2.5rem);
-  font-weight: normal;
+  padding: clamp(var(--space-md), 3vw, var(--space-xl));
+  background: var(--panel-background);
 }
 
 .journey {
@@ -130,7 +124,7 @@ p,
 @media (max-width: 30rem) {
   .health {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.4rem;
+    gap: var(--space-xs);
   }
 }
 
