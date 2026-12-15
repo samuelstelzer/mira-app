@@ -24,32 +24,28 @@ section {
   grid-template-columns: 1fr auto;
   align-items: baseline;
   gap: 0.75rem;
-  padding: clamp(1rem, 3vw, 2rem);
-  background: linear-gradient(120deg, var(--color-surface), var(--color-glow));
+  padding: clamp(var(--space-md), 3vw, var(--space-xl));
+  background: var(--panel-background);
+  @media (max-width: 30rem) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xs);
+  }
 }
+.label {
+  color: var(--color-primary);
+  font: var(--font-label);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  overflow-wrap: anywhere;
+}
+
 strong {
+  font: var(--font-value);
   font-variant-numeric: tabular-nums;
-  font-size: clamp(1.5rem, 3vw, 2.5rem);
-  font-weight: normal;
 }
 progress {
   grid-column: 1 / -1;
   width: 100%;
   accent-color: var(--color-accent);
-}
-.label {
-  margin: 0;
-  color: var(--color-primary);
-  font: 600 0.8rem / 1.4 var(--font-ui);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  overflow-wrap: anywhere;
-}
-
-@media (max-width: 30rem) {
-  section {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.4rem;
-  }
 }
 </style>

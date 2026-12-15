@@ -44,22 +44,21 @@ async function retry() {
 .request-state {
   padding: clamp(1.25rem, 6vw, 4rem);
   text-align: center;
-  font-size: 1.25rem;
+  font: var(--font-message);
+}
+
+[role="alert"] {
+  color: var(--color-error);
 }
 
 button {
-  min-height: var(--control-height);
-  padding: 0.6rem 1.25rem;
+  padding: var(--space-sm) 1.25rem;
   font: inherit;
   border: 1px solid currentColor;
-  border-radius: 0.5rem;
-  background: transparent;
   color: inherit;
-  cursor: pointer;
 }
 
 button:disabled {
-  opacity: 0.65;
   cursor: wait;
 }
 </style>

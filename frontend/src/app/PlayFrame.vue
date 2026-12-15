@@ -62,22 +62,20 @@ const dark = ref(props.initialTheme !== "light");
 <style scoped lang="scss">
 .frame {
   min-height: 100dvh;
-  background:
-    radial-gradient(ellipse at 70% 8%, var(--color-glow), transparent 65%),
-    var(--color-background);
+  background: var(--page-background);
   color: var(--color-text);
 }
 .masthead,
 .brand {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: var(--space-sm);
 }
 .masthead {
-  max-width: 72rem;
+  max-width: var(--page-width);
   margin: auto;
-  padding: 0.7rem clamp(1rem, 4vw, 3rem);
-  border-bottom: 1px solid var(--color-border);
+  padding: 0.7rem var(--page-gutter);
+  border-bottom: var(--panel-border);
   flex-wrap: wrap;
 }
 .brand {
@@ -90,17 +88,8 @@ const dark = ref(props.initialTheme !== "light");
   display: grid;
   place-items: center;
   width: var(--control-height);
-  height: var(--control-height);
-  border: none;
   padding: 0;
   border-radius: 50%;
-  color: var(--color-primary);
-  background: transparent;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--color-surface);
-  }
 
   .moon,
   .sun {
@@ -129,7 +118,7 @@ const dark = ref(props.initialTheme !== "light");
     display: none;
   }
   .masthead {
-    gap: 0.45rem;
+    gap: var(--space-xs);
   }
 }
 </style>

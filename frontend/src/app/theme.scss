@@ -1,7 +1,25 @@
 :root {
   --font-body: Georgia, "Times New Roman", serif;
   --font-ui: "Segoe UI", sans-serif;
+  --font-title: 400 clamp(1.75rem, 4vw, 3.4rem) / 1.1 var(--font-body);
+  --font-value: 400 clamp(1.5rem, 3vw, 2.5rem) / 1.2 var(--font-body);
+  --font-label: 600 0.8rem / 1.4 var(--font-ui);
+  --font-control: 600 0.875rem / 1.4 var(--font-ui);
+  --font-message: 400 1.25rem / 1.4 var(--font-body);
+  --tracking-label: 0.12em;
+  --tracking-title: -0.03em;
+
+  --space-xs: 0.4rem;
+  --space-sm: 0.6rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2rem;
+  --page-gutter: clamp(var(--space-md), 4vw, 3rem);
+  --page-width: 72rem;
+  --radius-control: 0.5rem;
+  --radius-panel: 1.1rem;
   --control-height: 44px;
+  --opacity-disabled: 0.65;
 }
 
 :root,
@@ -15,8 +33,14 @@
   --color-accent: #65d2be;
   --color-border: #786744;
   --color-shade: #0b1728f5;
+  --color-success: #89d6a5;
+  --color-warning: #ffba73;
+  --color-error: #ff9a94;
+  --shadow-panel: 0 0.5rem 1.5rem #050d1840;
 }
 
+// Keep the document canvas and controls outside the frame in the same mode.
+:root:has(.frame[data-theme="light"]),
 [data-theme="light"] {
   color-scheme: light;
   --color-background: #e7d8b8;
@@ -27,6 +51,25 @@
   --color-accent: #28664d;
   --color-border: #af976d;
   --color-shade: #f8edcffa;
+  --color-success: #245930;
+  --color-warning: #7e4507;
+  --color-error: #902c28;
+  --shadow-panel: 0 0.5rem 1.5rem #5839111a;
+}
+
+:root,
+[data-theme] {
+  --page-background:
+    radial-gradient(ellipse at 70% 8%, var(--color-glow), transparent 65%),
+    var(--color-background);
+  --panel-background: linear-gradient(
+    120deg,
+    var(--color-surface),
+    var(--color-glow)
+  );
+  --panel-border: 1px solid var(--color-border);
+  --focus-ring: 3px solid var(--color-accent);
+  --color-hover: var(--color-surface);
 }
 
 body {
@@ -37,7 +80,26 @@ body {
   font-family: var(--font-body);
 }
 
-button:focus-visible {
-  outline: 3px solid var(--color-accent);
+button {
+  min-height: var(--control-height);
+  font: var(--font-control);
+  color: var(--color-primary);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+
+  &:enabled:hover {
+    background: var(--color-hover);
+  }
+
+  &:disabled {
+    opacity: var(--opacity-disabled);
+    cursor: not-allowed;
+  }
+}
+
+:focus-visible {
+  outline: var(--focus-ring);
   outline-offset: 3px;
 }

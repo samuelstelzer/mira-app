@@ -35,10 +35,10 @@ const { t } = useI18n();
 main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem;
-  max-width: 72rem;
+  gap: var(--space-lg);
+  max-width: var(--page-width);
   margin: auto;
-  padding: clamp(1rem, 4vw, 3rem);
+  padding: var(--page-gutter);
 }
 
 .sheet {
@@ -49,8 +49,9 @@ main {
 .identity,
 .journey,
 .health {
-  border: 1px solid var(--color-border);
-  border-radius: 1.1rem;
+  border: var(--panel-border);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
 }
 
 .health {

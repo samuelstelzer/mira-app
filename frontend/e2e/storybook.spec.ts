@@ -63,9 +63,19 @@ test("06 · Light und Dark für denselben Spielstand", async ({ page }) => {
   await expect(mode).toBeFocused();
   await expect(mode).toHaveAttribute("aria-checked", "false");
   await expect(health).toHaveCSS("accent-color", "rgb(40, 102, 77)");
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(231, 216, 184)",
+  );
   await expect(page.getByText("31 / 42", { exact: true })).toBeVisible();
   await mode.click();
   await expect(mode).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(14, 26, 41)",
+  );
   await page.goto("/iframe.html?id=spielansicht--light&viewMode=story");
   await expect(mode).toHaveAttribute("aria-checked", "false");
   await expect(page.getByText("31 / 42", { exact: true })).toBeVisible();
@@ -75,6 +85,36 @@ test("06 · Light und Dark für denselben Spielstand", async ({ page }) => {
     );
   });
   await page.screenshot({ path: test.info().outputPath("light.jpg") });
+});
+
+test("TH1 · Die Theme-Übersicht zeigt beide Paletten auf kleinem Display", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/iframe.html?id=design-theme--overview&viewMode=story");
+  await expect(page.getByRole("heading", { name: "Mondwacht" })).toBeVisible();
+  const accent = page.getByText("--color-accent", { exact: true });
+  const sample = () =>
+    accent.evaluate((el) => getComputedStyle(el, "::before").backgroundColor);
+  await expect(accent).toBeVisible();
+  expect(await sample()).toBe("rgb(101, 210, 190)");
+  await page.screenshot({
+    path: test.info().outputPath("theme-dark.jpg"),
+    fullPage: true,
+  });
+  await page.getByRole("switch").click();
+  expect(await sample()).toBe("rgb(40, 102, 77)");
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(page.getByRole("heading", { name: "Spacing" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.screenshot({
+    path: test.info().outputPath("theme-light.jpg"),
+    fullPage: true,
+    animations: "disabled",
+  });
 });
 
 for (const motion of ["no-preference", "reduce"] as const) {
