@@ -26,8 +26,10 @@ def main(suite: str) -> None:
         os.environ,
         MIRA_TEST="1",
         MIRA_PROJECT=project,
-        DND_DB_PASSWORD=secrets.token_urlsafe(),
-        DND_DB_PORT=free_port(),
+        MIRA_DB_PASSWORD=secrets.token_urlsafe(),
+        MIRA_DB_MIGRATOR_PASSWORD=secrets.token_urlsafe(),
+        MIRA_DB_ADMIN_PASSWORD=secrets.token_urlsafe(),
+        MIRA_DB_PORT=free_port(),
         COMPOSE_DISABLE_ENV_FILE="1",
     )
 
@@ -42,9 +44,9 @@ def main(suite: str) -> None:
 
         run("uv", "run", "--locked", "alembic", "upgrade", "head", folder="bff")
         run("uv", "run", "--locked", "python", "-m", "app.seed", folder="bff")
-        env["UVICORN_PORT"] = free_port(env["DND_DB_PORT"])
+        env["UVICORN_PORT"] = free_port(env["MIRA_DB_PORT"])
         env["MIRA_BFF_ORIGIN"] = "http://127.0.0.1:" + env["UVICORN_PORT"]
-        env["MIRA_VITE_PORT"] = free_port(env["DND_DB_PORT"], env["UVICORN_PORT"])
+        env["MIRA_VITE_PORT"] = free_port(env["MIRA_DB_PORT"], env["UVICORN_PORT"])
         run("node", "node_modules/@playwright/test/cli.js", "test", folder="frontend")
     finally:
         run(*compose, "down", "--volumes")

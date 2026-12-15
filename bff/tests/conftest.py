@@ -6,7 +6,7 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import Engine, inspect
 
-from app.database import database
+from app.database import migration_database
 from app.seed import seed
 
 
@@ -15,8 +15,8 @@ def isolated_database() -> Engine:
     if os.getenv("MIRA_TEST") != "1":
         pytest.skip("Isolierte Test-DB erforderlich")
     assert os.environ["MIRA_PROJECT"].startswith("mira-test-")
-    assert int(os.environ["DND_DB_PORT"]) != 55432
-    engine = database()
+    assert int(os.environ["MIRA_DB_PORT"]) != 55432
+    engine = migration_database()
     assert not inspect(engine).get_table_names(), "Leere Test-DB erforderlich"
     return engine
 

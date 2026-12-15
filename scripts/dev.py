@@ -1,5 +1,6 @@
 """Lokaler Uvicorn-Start ab bff/."""
 
+import os
 import subprocess
 import sys
 import time
@@ -15,6 +16,9 @@ def sources() -> dict[Path, int]:
 
 
 def main() -> None:
+    # Uvicorn benötigt nur die Zugangsdaten der Leserolle.
+    os.environ.pop("MIRA_DB_ADMIN_PASSWORD", None)
+    os.environ.pop("MIRA_DB_MIGRATOR_PASSWORD", None)
     command = [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1"]
     if sys.platform != "win32":
         sys.exit(subprocess.call([*command, "--reload"]))

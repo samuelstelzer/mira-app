@@ -3,7 +3,7 @@ from pathlib import Path
 
 from sqlalchemy import text
 
-from app.database import database
+from app.database import migration_database
 from features.characters.read_character import MIRA_ID
 
 
@@ -13,7 +13,7 @@ def seed() -> None:
     if mira["id"] != MIRA_ID:
         raise ValueError("Unerwartete Beispielfigur")
 
-    with database().begin() as connection:
+    with migration_database().begin() as connection:
         connection.execute(
             text("""
                 INSERT INTO characters
