@@ -25,7 +25,9 @@ Synchrone und asynchrone Vue-Komponenten dürfen weder Werte noch Typen aus `cha
 
 Ein ViewModel beschreibt die im Frontend-Feature aufbereiteten Daten, die eine Ansicht für ihre Darstellung benötigt.
 
-Das Feature übersetzt die fachlichen Ergebnisse in bedarfsgerechte ViewModels. Ein bloßer Typalias für einen Mechanics-Typ umgeht die Grenze und ist unzulässig. Einfache Werte können direkt als Props übergeben werden. Die Übersicht und die Detailansicht können unterschiedliche Ausschnitte desselben Berechnungsergebnisses nutzen.
+Das Feature definiert den Darstellungsvertrag in einem eigenen `…ViewModel.ts`-Modul. Es darf Darstellungstypen und unabhängige Basistypen verwenden. Zwei unabhängig definierte Typen dürfen strukturell identisch sein. IM8 verbietet es, den Vertrag etwa per Typalias, `Pick` oder `ReturnType` direkt oder über einen Mapper aus den Mechanics abzuleiten. Komponenten beziehen ihre Props aus Darstellungsverträgen oder einfachen Werten. Sie leiten die Props weder aus Mappern noch aus Ports ab.
+
+Für NAV4 darf das ViewModel die Quellenbezeichnung, einen Verfügbarkeitsstatus und den Grund für eine Einschränkung enthalten. Vue übersetzt und formatiert diese Angaben. Ob eine Quelle aktiv ist und die Kapazität für eine Kostenoption ausreicht, bestimmen die Mechanics gemäß [Q33-V](../mechanics/spellcasting.md#q33-v--verfügbarkeit-je-gewährung). Diese Entscheidung darf auch ein Mapper nicht nachbauen.
 
 - **AP7** Der Architekturtest muss in synchronen Vue-Komponenten sowohl Wert- als auch Typimporte aus beiden Mechanics-Paketen ablehnen.
 - **AP8** Der Architekturtest muss in asynchronen Vue-Komponenten sowohl Wert- als auch Typimporte aus beiden Mechanics-Paketen ablehnen.
@@ -45,7 +47,8 @@ Im Frontend darf ausschließlich diese Schicht ausführbare Mechanics-Funktionen
 | S3 | `characterQuery.ts` | Daten über den Feature-Port abrufen und Caching konfigurieren |
 | S4 | `buildCharacterSheet.ts` | Öffentliche Charakterberechnung aufrufen und Ergebnis an die ViewModel-Erstellung übergeben |
 | S5 | `character-mechanics` | Fachliche Regeln auswerten und Berechnungsdetails liefern |
-| S6 | `characterSheetViewModel.ts` | Ergebnisse in ansichtsbezogene Darstellungsdaten übersetzen |
+| S6 | `characterSheetMapper.ts` | Ergebnisse in Darstellungsdaten übersetzen und den Rückgabetyp aus S6a explizit angeben |
+| S6a | `characterSheetViewModel.ts` | Den eigenständigen Darstellungsvertrag der Ansicht definieren |
 | S7 | `CharacterSheet.vue` | Darstellungsdaten synchron über Props und Ereignisse verwenden |
 
 Der Weg vom fachlichen Eingabemodell zum ViewModel ist ohne Vue, Browser, HTTP und Datenbank testbar. `AbilityScore.vue` erhält Attributwert und Modifikator über Props. Die Berechnung des Modifikators liegt im Regelkern, die Darstellung des Vorzeichens im Frontend.
@@ -71,13 +74,16 @@ Die Matrix regelt direkte Mechanics-Importe im Frontend. Jede Freigabe gilt auss
 | IM9 | Asynchrone Vue-Komponenten | Nein | Nein |
 | IM10 | Synchrone Vue-Komponenten | Nein | Nein |
 
-IM7 übersetzt die Ergebnisse in die von IM8 beschriebenen Darstellungsdaten. Die Grenzen gelten auch für die Module S4 und S6 aus Q100. Architekturtests decken die Freigaben und Verbote gemäß FE5–FE6 ab.
+IM7 übersetzt die Ergebnisse in die von IM8 beschriebenen Darstellungsdaten. Jeder Mapper deklariert seinen Rückgabetyp ausdrücklich. Architekturtests unterscheiden zwei Arten von Abhängigkeiten gemäß [Review-AR3](../../docs/adr/0008-character-read.md#review-ar3--grenzen-der-darstellung).
+
+- **Review-AR3.1a · Absolute Isolation.** FP3 und DI3 verbieten jeden Pfad zu den ausgeschlossenen Modulen, auch über andere Features und reine Typimporte.
+- **Review-AR3.1b · Kontrollierter Zugriff.** Für ausführbare Charakterberechnungen aus einer asynchronen Ansicht ist der Weg S1 → S2 → S4 → S5 zulässig. Kein Hilfsmodul darf die vorgeschriebenen Rollen überspringen oder die Berechnungsfunktion an die Ansicht durchreichen. Die Typfreigaben für IM2, IM3 und IM7 bleiben bestehen.
 
 ## Q102 · Fachliche Frontend-Module mit technischen Importgrenzen
 
 - **FS1** Innerhalb eines Features liegen zusammengehörige Komponenten, Mapper und ViewModel-Typen im selben fachlichen Modul, etwa `overview/` oder `combat/`.
 - **FS2** Das Feature bündelt die frameworkunabhängige Anwendungsschicht in `application/` und seine Ports in `ports/`. Dafür gelten IM6 und IM3.
-- **FS3** Verbindliche Dateinamen unterscheiden die weiteren Rollen, etwa `…Mapper.ts`, `…ViewModel.ts`, `…Query.ts`, `use….ts`, `Async….vue` und synchrone Vue-Komponenten.
+- **FS3** Dateiname und Ablage bestimmen die Rolle. Mapper, ViewModels und Queries verwenden `…Mapper.ts`, `…ViewModel.ts` und `…Query.ts`. Fachliche Composables liegen in `composables/` des Features, UI-Composables beim darstellenden Modul. Das Präfix `use` allein erteilt keine fachliche Freigabe. `Async….vue` kennzeichnet asynchrone Komponenten.
 - **FS4** FE5–FE6 und IM1–IM10 gelten gemeinsam. Unbekannte Kategorien erhalten keine Importfreigabe. Die Architekturtests prüfen die Klassifizierung und die zulässigen Abhängigkeiten.
 
 Q103 regelt die Zuordnung zu den Features.
@@ -109,7 +115,7 @@ Bearbeitung und Ressourcenverbrauch liegen außerhalb von F01.
 | FP2 | `ui.ts` | Vue-Komponenten und ausdrücklich benötigte UI-Integrationen, etwa die Einrichtung der Übersetzungen |
 
 - **FP3** Die Anwendungsschicht und FP1 bleiben direkt und transitiv frei von Abhängigkeiten auf FP2, Vue-Komponenten, Vue, Pinia, Pinia Colada und weitere UI-Frameworks. Auch der Pfad über ein anderes Feature muss diese Grenze einhalten.
-- **FP4** Ein Feature veröffentlicht nur tatsächlich benötigte Exporte. Die beiden Einstiegspunkte erlauben keine zusätzlichen Feature-Beziehungen. Innerhalb des Features gelten weiterhin direkte Modulimporte.
+- **FP4** Jeder Einstiegspunkt entsteht mit dem ersten benötigten Export. Nur explizit benannte Exporte der jeweiligen Rolle sind erlaubt. Wildcard-Re-Exporte und die Veröffentlichung interner Queries oder Stores entfallen. Die Feature-Beziehungen bleiben auf FE7 und FT11 beschränkt. Innerhalb eines Features gelten direkte Modulimporte ohne Umweg über den eigenen Einstiegspunkt.
 
 Im Beispiel NAV5 bezieht die Anwendungsschicht von `character-sheet` den Inventar-Mapper über `@/features/inventory`. Die Ansicht importiert die Inventarkomponente über `@/features/inventory/ui`. Ein Pfad vom Mapper über einen Re-Export zu einer Vue-Komponente verletzt FP3.
 
@@ -118,7 +124,7 @@ Im Beispiel NAV5 bezieht die Anwendungsschicht von `character-sheet` den Inventa
 - **DI1** Das Modul `ports/characterSource.ts` definiert den Port `CharacterSource` und die zugehörigen fachlichen Fehler. Der öffentliche Zugriff erfolgt über `index.ts`.
 - **DI2** Ein separates Modul `characterSourceKey.ts` des Features definiert den typisierten Schlüssel `characterSourceKey`. Es darf `InjectionKey` aus Vue und den Port als Typ importieren. Für die Verdrahtung in der App exportiert `ui.ts` den Schlüssel.
 - **DI3** Die Framework-Isolation gemäß FP3 erfasst auch reine Typimporte und transitive Pfade. Ports, Anwendungsschicht und `index.ts` dürfen weder Vue-Typen noch das Schlüsselmodul einbinden. Adapter beziehen den Port über FP1. Der Anwendungsstart stellt die Implementierung über den Schlüssel aus FP2 bereit.
-- **DI4** Anwendungsstart, asynchrone Ansicht, Tests und Storybook verwenden denselben Schlüssel. Innerhalb des Features gelten direkte Modulimporte. Die typisierte Injection bleibt erhalten.
+- **DI4** Anwendungsstart, Tests und Storybook stellen den Port unter demselben Schlüssel bereit. Die asynchrone Ansicht nutzt ihn über das fachliche Composable. Innerhalb des Features gelten direkte Modulimporte. Die typisierte Injection bleibt erhalten.
 
 ## Q113 · Zugriff auf die Anwendungsschicht über fachliche Composables
 
@@ -132,9 +138,9 @@ Die Matrix regelt die direkten Aufrufe im Frontend. Sie ergänzt IM1–IM10 und 
 | IG4 | Query | Nein | – | Nein |
 | IG5 | Anwendungsschicht | Ja | Nein | Nein |
 
-- **IG6** Synchrone Komponenten zeigen Props und melden Eingaben über Ereignisse. Reine UI-Composables für Übersetzung, Fokus und responsive Darstellung sind zulässig.
+- **IG6** Synchrone Komponenten zeigen Props und melden Eingaben über Ereignisse. Reine UI-Composables für Übersetzung, Fokus und responsive Darstellung sind zulässig. Für beide Rollen bleiben fachliche Composables, Queries, fachliche Ports und die Anwendungsschicht auch über Hilfsmodule gesperrt.
 - **IG7** Asynchrone Komponenten zeigen Anfragezustände und behandeln Benutzerinteraktionen. Sie leiten beispielsweise eine Wiederholung an das fachliche Composable weiter.
-- **IG8** Fachliche Composables koordinieren den reaktiven Datenfluss zwischen Query und Anwendungsschicht. Ein UI-Composable mit dieser Verantwortung gilt als fachliches Composable.
+- **IG8** Fachliche Composables koordinieren den reaktiven Datenfluss zwischen Query und Anwendungsschicht. Im Feature bleibt Pinia Colada auf diese Rolle und Queries beschränkt. Der HTTP-Zugriff über `fetch` liegt beim API-Client in der App. Komponenten und UI-Composables greifen auf keinen dieser Zugänge direkt zu.
 - **IG9** Die frameworkunabhängige Anwendungsschicht koordiniert fachliche Operationen und die Aufbereitung der Ergebnisse.
 - **IG10** Der Regelkern berechnet die fachlichen Ergebnisse.
 
@@ -157,13 +163,13 @@ Die übergeordnete Komponente `AsyncCharacterSheet` bleibt beim Wechsel zwischen
 | LC5 | Lokaler UI-Zustand | Komponenten, bei Bedarf Pinia |
 | LC6 | Lebensdauer des gemeinsamen Bogens | `AsyncCharacterSheet` |
 
-Ein reiner Ansichts- oder Detailwechsel löst weder einen erneuten Charakterabruf noch eine vollständige Neuberechnung aus. Die Auswahl der Ansicht ist keine fachliche Eingabe. Ein geänderter fachlicher Datenstand löst einen gemeinsamen Berechnungsdurchlauf gemäß FT7 aus. Beim erneuten Öffnen des Bogens sowie bei Tab-Rückkehr und Wiederverbindung gelten die Aktualisierungsregeln aus W03/ID05. Der UI-Store hält keine zweite vollständige Charakterkopie.
+Beim ersten erfolgreichen Laden und bei geänderten Berechnungsgrundlagen der Figur erfolgt jeweils eine gemeinsame Gesamtberechnung gemäß FT7. Ansichts-, Detail- und Sprachwechsel lösen weder einen erneuten Charakterabruf noch eine vollständige Neuberechnung aus. Eine andere Gradwahl löst nur die Vorschau gemäß PS3 aus. Beim erneuten Öffnen des Bogens sowie bei Tab-Rückkehr und Wiederverbindung gelten die Aktualisierungsregeln aus W03/ID05. Der UI-Store hält keine zweite vollständige Charakterkopie.
 
 ## Q104 · Explizite Eingaben für die Feature-Mapper
 
 - **FI1** Jedes untergeordnete Feature definiert den fachlichen Eingabetyp seines öffentlichen ViewModel-Mappers.
-- **FI2** Die Anwendungsschicht von `character-sheet` stellt pro Mapper nur die benötigten Daten aus dem gemeinsamen Berechnungsergebnis und den ergänzenden Feature-Daten zusammen.
-- **FI3** Die Mapper erhalten weder das vollständige Charaktermodell noch das gesamte Berechnungsergebnis. Sie greifen auf keinen gemeinsamen reaktiven Store zu.
+- **FI2** Die Anwendungsschicht von `character-sheet` wählt pro Mapper die benötigten Daten aus. Ein bereits passendes Objekt darf weitere Felder enthalten. Eine Kopie allein zum Entfernen dieser Felder ist unnötig.
+- **FI3** Der Mapper verwendet ausschließlich die im eigenen Eingabevertrag ausgewiesenen Felder. Er importiert oder verlangt weder den vollständigen Charaktertyp noch den Typ des gesamten Berechnungsergebnisses und greift auf keinen gemeinsamen reaktiven Store zu.
 - **FI4** `character-sheet` kombiniert die zurückgegebenen ViewModels und die öffentlichen Komponenten in der jeweiligen Ansicht. FT6–FT9 und IM1–IM10 gelten weiterhin.
 
 Für NAV4 erhält der Mapper von `spells` die Zauber und ihre Zauberquellen, der Mapper von `resources` die relevanten Kapazitäten. Für die gemeinsame Darstellung benötigt keines der beiden Features einen Import aus dem anderen.

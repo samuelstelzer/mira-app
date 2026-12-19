@@ -4,6 +4,12 @@
 
 Die folgenden Fälle konkretisieren die genannten CT-IDs. Sie gelten ab dem Abschnitt, der die jeweilige Fähigkeit einführt. Die Berechnung erhält feste fachliche Eingaben. Wo ein Fall zusätzlich eine Auflösung oder die Anzeige verlangt, prüft die jeweilige Integration diese Grenze. Eigene Regelsätze, Ersetzungen von Grundregeln und historische Neuvalidierung folgen mit GM3. Abweichende Parameter können schon vorher über feste synthetische Eingaben geprüft werden.
 
+## CT01 und CT19 · Reinheit gemäß FM1–FM3
+
+**CT01** Für beide Pakete eine öffentliche Berechnung mit unveränderlichen synthetischen Eingaben wiederholen. Dazwischen einen anderen Fall auswerten. Werte, Rechenschritte und Herkunft des ersten Falls müssen gleich bleiben. Die Eingaben einschließlich verschachtelter Listen dürfen sich nicht ändern.
+
+**CT19** Gemäß [Review-AR3.6](../../docs/adr/0007-mechanics.md#review-ar36--reinheit-des-regelkerns) die Produktivmodule unabhängig von der Testumgebung typprüfen. Den erlaubten Aufruf aus DG1 gegen die verbotene Gegenrichtung aus DG3 prüfen. Direkte und transitive Framework- und Speicherabhängigkeiten einschließlich Typen abweisen. Zusätzlich je eine Gegenprobe für globale Netzwerk- und Speicherzugriffe, implizite Systemzeit und Zufall vorsehen. Der Typcheck allein erkennt etwa `Date.now()` und `Math.random()` nicht als Regelverstoß.
+
 ## Regelauswahl und Progression
 
 ### CT03 und CT16 · Auflösung der Grundregeln gemäß Q169

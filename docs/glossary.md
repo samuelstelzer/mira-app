@@ -47,5 +47,7 @@
 | G38 | Stufenprogression | Fachliche Werte ab bestimmten Stufengrenzen. Die Mechanik legt fest, welche Stufe zählt. |
 | G39 | Charakterherkunft | Spezies, Hintergrund, Erschaffungsregeln und zugehörige Entscheidungen. Die persönliche Biografie steht im Charakterprofil. |
 | G40 | Interner Verweis | Zieltyp und stabile Ziel-ID verbinden Inhalte unabhängig von der URL. Ein Rückverweis führt vom Ziel zur verweisenden Notiz. |
-| G41 | ViewModel | Für die Darstellung aufbereiteter Ausschnitt aus fachlichen Ergebnissen und Anzeigedaten. |
+| G41 | ViewModel | Eigenständiger Darstellungsvertrag für eine Ansicht. Er kann dieselben Felder wie ein Fachergebnis haben und enthält keine Spiellogik. |
 | G42 | Frontend-Anwendungsschicht | Frameworkunabhängiger TypeScript-Code koordiniert Berechnung und Mapper. Ein Composable verbindet ihn mit der reaktiven Oberfläche. |
+| G43 | UI-Composable | Kapselt reaktives Darstellungsverhalten wie Fokusführung oder Übersetzung unabhängig von fachlichen Abfragen und Berechnungen. |
+| G44 | Fachliches Composable | Koordiniert den reaktiven Datenfluss zwischen Abfrage, Anwendungsschicht und asynchroner Ansicht. |

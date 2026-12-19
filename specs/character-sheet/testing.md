@@ -66,11 +66,44 @@ Für TS7 und TS8 die Referenzfigur aus Q106 und drei unabhängige Seed-Varianten
 | CT22 | F01-US01–F01-US12 | confirmed | Gesamter lesender Bogen | Alle acht Ansichten öffnen sich mit konsistenten Werten. Navigation, Verweise und Wechsel zwischen Sprache und Theme funktionieren ohne Spielstandsänderung. | Gezielte Playwright-Wege mit echter App, Backend und PostgreSQL | Q57–Q65, Q107 |
 | CT23 | F01-US11 | open | Mobile Navigation | Alle acht Ansichten sind erreichbar. Die endgültige Belegung ist offen. | In der vorläufigen Variante NAV2 und NAV6–NAV8 über „Mehr“ erreichen und mit erhaltenem Kontext zurückkehren. | Q58, CT15, [R9](navigation.md#r9--designprüfung) |
 
+## Architektur und Darstellungsverträge
+
+### CT18 · Eingaben und Ergebnisse der Mapper
+
+Den jeweiligen Mapper zuerst mit dem kleinsten gültigen Ausschnitt nach FI1–FI3 ausführen. Ein Objekt mit identischen Pflichtwerten und zusätzlichen, abweichenden Angaben außerhalb des Vertrags muss dieselbe Darstellung ergeben. Dazu reichen synthetische Eingaben ohne Store, vollständige Figur oder Server.
+
+Für B03 den bereits bestimmten Modifikator an die Komponente übergeben und die Formatierung mit Vorzeichen prüfen. In NAV4 denselben Zauber mit unterschiedlichen Verfügbarkeitsgründen zweier Quellen anzeigen. Das Review prüft zusätzlich, dass weder Mapper noch Vue die Regel nachrechnen. Die Berechnung selbst prüfen CT01 und CT09–CT11.
+
+### CT19 · Erlaubte und verbotene Wege
+
+Die folgenden Fälle ergänzen die [Importregeln aus SP01](frontend.md). Direkte Importe und vollständige Abhängigkeitspfade getrennt prüfen. Für jeden Negativfall muss gemäß QA4 die erwartete Regel anschlagen. Ein unaufgelöstes Beispielmodul belegt keine Isolation.
+
+| ID | Erlaubt | Abzuweisen |
+|---|---|---|
+| CT19-1 | Asynchrone Ansicht → fachliches Composable → Anwendungsschicht → öffentliche Charakterberechnung | Direkte Mechanics-Importe beider Komponentenarten oder Zugriff über einen weitergereichten Re-Export |
+| CT19-2 | Eigenständig deklarierter, strukturell identischer ViewModel-Typ | Alias oder abgeleiteter Mechanics-Typ in IM8, auch über einen Mapper |
+| CT19-3 | Synchroner Aufruf eines UI-Helfers für Übersetzung oder Fokus | UI-Helfer mit Zugriff auf fachliche Composables, Queries oder Anwendungsschicht. Direkter Zugriff einer Komponente auf Pinia Colada oder `fetch` |
+| CT19-4 | Benannter Mapper über FP1, Komponente über FP2, Typimport des Ports durch das Schlüsselmodul | Wildcard-Re-Export, interne Query über FP1, Import des eigenen Einstiegspunkts oder transitiver Vue-Typ im Port |
+| CT19-5 | Import schmaler fachlicher Eingabetypen durch IM7 | Import des vollständigen Charakter- oder Ergebnisvertrags durch einen untergeordneten Mapper |
+
+Für die Zugriffskontrolle zählt, welcher Export tatsächlich verwendet wird. Ein öffentlicher Einstiegspunkt kann sowohl einen ViewModel-Typ als auch einen Mapper veröffentlichen. Der erlaubte Typimport gibt keinen Zugriff auf die Mapper-Funktion. Die absolute Framework-Isolation von FP1 gilt weiterhin für den gesamten Einstiegspunkt.
+
 ## Navigation, Profil und Medien
 
 ### CT15 · Navigation und Aktualisierung gemäß Q114
 
-Den Direktaufruf einer Detail-URL und den Wechsel innerhalb des geöffneten Bogens getrennt prüfen. Im Browser die Charakteranfragen beobachten. Nach dem initialen Abruf dürfen NAV5 → NAV4 → Detail → Zurück ohne weitere Aktualisierungsanlässe keine zusätzliche Anfrage auslösen. Im Test mit kontrollierter Quelle und Uhr die Auswahl der Ansicht unabhängig von den fachlichen Eingaben ändern. Die gemeinsame Berechnung bleibt dabei erhalten. Erst geänderte fachliche Eingaben aktualisieren die betroffenen Anzeigen gemeinsam. Das erneute Öffnen des Bogens lädt aktuelle Daten gemäß W03/ID05.
+Den Direktaufruf einer Detail-URL und den Wechsel innerhalb des geöffneten Bogens getrennt prüfen. Im Browser die Charakteranfragen beobachten. Nach dem initialen Abruf dürfen NAV5 → NAV4 → Detail → Zurück ohne weitere Aktualisierungsanlässe keine zusätzliche Anfrage auslösen. Das erneute Öffnen des Bogens lädt aktuelle Daten gemäß W03/ID05.
+
+Mit kontrollierter Quelle und Uhr die vertraglichen Aufrufe an der öffentlichen Grenze zwischen S4 und S5 beobachten. Interne Berechnungsschritte bleiben frei. Die Fälle gelten ab Einführung der jeweiligen Funktion.
+
+| ID | Auslöser | Erwartung |
+|---|---|---|
+| Review-AR3.7a | Erster erfolgreicher Abruf | Eine vollständige Berechnung für den geöffneten Bogen |
+| Review-AR3.7b | Ansicht wechseln | Bestehendes Ergebnis weiterverwenden |
+| Review-AR3.7c | Sprache wechseln | Beschriftungen wechseln, das Ergebnis bleibt erhalten |
+| Review-AR3.7d | Berechnungsdetail öffnen | Vorhandene Beiträge ohne Neuberechnung anzeigen |
+| Review-AR3.7e | Die Testquelle liefert geänderte Berechnungsgrundlagen | Eine neue Gesamtberechnung aktualisiert alle betroffenen Anzeigen gemeinsam |
+| Review-AR3.7f | Vorschaugrad ändern | Nur die Vorschauoperation ausführen. Gesamtberechnung und Kapazitäten bleiben unverändert. |
 
 ### CT12 · Anzeige der Gesinnung gemäß Q214
 
