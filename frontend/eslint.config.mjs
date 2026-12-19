@@ -9,6 +9,9 @@ import vue from "vue-eslint-parser";
 const resolver = {
   typescript: {
     alias: {
+      "@mira/compendium-builder$": [
+        resolve(import.meta.dirname, "../compendium/builder/index.ts"),
+      ],
       "@mira/compendium-schema$": [
         resolve(import.meta.dirname, "../compendium/schema/index.ts"),
       ],
@@ -53,6 +56,7 @@ export default [
       "boundaries/root-path": resolve(import.meta.dirname, ".."),
       "boundaries/elements": [
         element("backend", "backend"),
+        element("builder", "compendium/builder"),
         element("schema", "compendium/schema"),
         element("app", "frontend/src/app"),
         element("shared", "frontend/src/shared"),

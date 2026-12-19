@@ -1,0 +1,66 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, beforeEach, it, expect } from "vitest";
+import { buildDirectory } from "./directory.ts";
+
+const sourceA = resolve(import.meta.dirname, "../sources/core");
+const sourceB = resolve(import.meta.dirname, "../fixtures/b/sources/core");
+
+describe("buildDirectory", () => {
+  describe("given stand A", () => {
+    let artifact: ReturnType<typeof buildDirectory>;
+    beforeEach(() => {
+      artifact = buildDirectory(sourceA);
+    });
+    it("matches the fixed file and its separate checksum", () => {
+      expect(artifact.bytes).toEqual(
+        readFileSync(resolve(import.meta.dirname, "../fixtures/core-a.json")),
+      );
+      expect(artifact.checksum).toBe(
+        readFileSync(
+          resolve(import.meta.dirname, "../fixtures/core-a.sha256"),
+          "utf8",
+        ).trim(),
+      );
+    });
+  });
+  describe.each([
+    [sourceA, "A", "Silberlicht", false],
+    [sourceB, "B", "Mondschein", true],
+  ] as const)("given two reads of %s", (directory, version, name, glimmer) => {
+    let first: ReturnType<typeof buildDirectory>,
+      second: ReturnType<typeof buildDirectory>;
+    beforeEach(() => {
+      first = buildDirectory(directory);
+      second = buildDirectory(directory);
+    });
+    it("reproduces all bytes and the checksum for exactly that collection", () => {
+      expect(second).toEqual(first);
+      expect(first.checksum).toBe(
+        createHash("sha256").update(first.bytes).digest("hex"),
+      );
+      expect(JSON.parse(first.bytes.toString("utf8"))).toMatchObject({
+        manifest: { namespace: "core", version, schemaVersion: 1 },
+        entries: [
+          {
+            id: "core:rule-set:standard:2024",
+            edition: "2024",
+            data: {
+              rules: { abilityScoreMaximum: "core:rule:ability-score-maximum" },
+            },
+          },
+          {
+            id: "core:rule:ability-score-maximum",
+            data: { mechanic: "abilityScoreMaximum", default: 20 },
+          },
+          ...(glimmer ? [{ id: "core:spell:glimmer:2024" }] : []),
+          {
+            id: "core:spell:moonbeam:2024",
+            data: { translations: { de: { name } } },
+          },
+        ],
+      });
+    });
+  });
+});

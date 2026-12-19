@@ -2,7 +2,7 @@
 
 Mobile Charakterverwaltung für private D&D-Gruppen. Spieler können ihren Papiercharakter übernehmen, ihn online sichern und am Tisch auch bei Verbindungsabbrüchen weiterspielen.
 
-**Stand LA-K · Vorbereitung** · Vue und Storybook sind mit lokalen Beispielen prüfbar. Das [Backend](backend/) enthält die TypeScript-Prüfung der Importgrenzen. Das [Schemapaket](compendium/schema/) prüft synthetische Einträge und extrahiert Verweise. Es gibt noch keinen Server, keine Migrationen und keinen durchgängigen Abruf. Die folgenden Werte beschreiben die [W03-Referenz](specs/2026-12-14_W03_character-play-view.md).
+**Stand LA-K · Vorbereitung** · Vue und Storybook sind mit lokalen Beispielen prüfbar. Das [Backend](backend/) enthält die TypeScript-Prüfung der Importgrenzen. Der [Builder](compendium/builder/) erzeugt mit dem [Schemapaket](compendium/schema/) zwei synthetische Paketstände. Es gibt noch keinen Server, keine Migrationen und keinen durchgängigen Abruf. Die folgenden Werte beschreiben die [W03-Referenz](specs/2026-12-14_W03_character-play-view.md).
 
 **Prototyp W03** · Der lesende [Charakterbogen W03](docs/delivery.md) zeigt Mira Thalwind, Stufe 5 und 42 maximale TP. Es folgen RK 16, Initiative +3 und Bewegung 35 Fuß sowie die sechs Attribute mit Modifikatoren. Die englische Ansicht zeigt 35 ft. Aktuelle TP, Balken und Kampfzustände bleiben dem Session-Modus vorbehalten.
 
@@ -42,6 +42,19 @@ Nach L1a lassen sich beide Befehle unabhängig voneinander ausführen. Für die 
 | L7 | `mise run frontend:dev` | [Vue](http://127.0.0.1:5173) mit Hot Reload. Der W03-Client kann ohne API keinen Spielstand laden. |
 | L8 | `mise run storybook:dev` | [Storybook](http://127.0.0.1:6006) mit lokalen Szenen, ohne Datenbank. |
 
+### Synthetisches Regelpaket bauen
+
+Nach L1a pro Aufruf genau einen Stand auswählen. Beide enthalten den Standardregelsatz 2024 mit GR01 und dem Standardwert 20. Der Builder prüft die Verweise innerhalb des ausgewählten Bestands.
+
+**K1c · Schlüssel** Verwende für Namensraum, Typ und Eintragsschlüssel [kebab-case ohne UUID](specs/compendium/sources.md#q117--namensräume-je-regelsammlung). Jede Zaubergewährung eines Gegenstands braucht einen eigenen `key` in `camelCase`, etwa `moonBeam` oder `moonBeam2`. Das gemeinsame `ItemDataSchema` prüft die Schreibweise und die Eindeutigkeit je Gegenstand auch für eigenständige Daten.
+
+| ID | Befehl und Quellen | Ausgabe unter `compendium/dist/` |
+|---|---|---|
+| K1a | `mise run builder:build A` mit [Stand A](compendium/sources/core/) | `core-A.json` und `core-A.sha256`. Moonbeam heißt „Silberlicht“. |
+| K1b | `mise run builder:build B` mit [Teststand B](compendium/fixtures/b/sources/core/) | `core-B.json` und `core-B.sha256`. Moonbeam heißt „Mondschein“. Nur B enthält Glimmer. |
+
+**K6 · Formatvertrag** · Das [feste Beispiel A](compendium/fixtures/core-a.json) und sein [separater Sollwert](compendium/fixtures/core-a.sha256) sind unabhängig vom Build verfügbar. [ADR 0005](docs/adr/0005-compendium.md#paketformat-in-la-k) beschreibt die Felder und die exakten Hash-Eingaben. Ein Build ändert weder Beispiel noch Sollwert.
+
 ### Lokal prüfen
 
 | ID | Befehl | Umfang |
@@ -51,7 +64,8 @@ Nach L1a lassen sich beide Befehle unabhängig voneinander ausführen. Für die 
 | Q5 | `mise run storybook:build` | Statische Storybook-Ausgabe |
 | Q6–Q8 | `mise run backend:check` | tsc, ESLint, typisierte Importproben und Prettier |
 | K2 | `mise run schema:test` | Vitest für Eintragsformen, eigenständige Gegenstandsdaten und typisierte Verweise |
-| K10 | `mise run schema:check` | tsc, ESLint, Importproben und Prettier für das Schemapaket |
+| K1 | `mise run builder:test` | Vitest für Quellen, Manifest, Ziele, Inhalts-Hashes und reproduzierbare Artefakte einschließlich K6 |
+| K10 | `mise run schema:check` und `mise run builder:check` | Je Paket tsc, ESLint, Importproben und Prettier |
 | Q9a | `mise run test:unit` | Vue-Tests mit Vitest |
 | Q9b | `mise run test:roles` | DB17–DB21 auf frischem PostgreSQL mit Docker Compose und PowerShell 7.4 oder neuer |
 | Q10a | `mise run test:stories` | Playwright startet Storybook auf Port 6006. Port freihalten und bei Bedarf vorher `mise exec -- pnpm --dir frontend exec playwright install chromium` ausführen. |

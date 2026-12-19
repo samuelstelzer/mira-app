@@ -39,7 +39,7 @@ run = "pnpm exec vite build"
 
 [tasks."backend:check"]
 dir = "backend"
-run = ["pnpm exec tsc --noEmit", "pnpm exec eslint .", "node check-imports.ts", "pnpm exec prettier --check ."]
+run = ["pnpm exec tsc --noEmit", "pnpm exec eslint .", "node check-imports.ts", "pnpm exec prettier --check . ../eslint-node.mjs"]
 
 [tasks."test:unit"]
 run = "pnpm --dir frontend exec vitest run"
@@ -49,7 +49,7 @@ dir = "frontend"
 run = "pnpm exec playwright test -c e2e/storybook.config.ts"
 
 [tasks.check]
-depends = ["schema:check", "schema:test", "frontend:check", "backend:check", "test:unit", "frontend:build", "storybook:build"]
+depends = ["builder:check", "builder:test", "schema:check", "schema:test", "frontend:check", "backend:check", "test:unit", "frontend:build", "storybook:build"]
 
 [tasks."schema:test"]
 dir = "compendium/schema"
@@ -58,3 +58,15 @@ run = "pnpm exec vitest run"
 [tasks."schema:check"]
 dir = "compendium/schema"
 run = ["pnpm exec tsc --noEmit", "pnpm exec eslint .", "node check-imports.ts", "pnpm exec prettier --check ."]
+
+[tasks."builder:test"]
+dir = "compendium/builder"
+run = "pnpm exec vitest run"
+
+[tasks."builder:check"]
+dir = "compendium/builder"
+run = ["pnpm exec tsc --noEmit", "pnpm exec eslint .", "node check-imports.ts", "pnpm exec prettier --check ."]
+
+[tasks."builder:build"]
+dir = "compendium/builder"
+run = "node build.ts"

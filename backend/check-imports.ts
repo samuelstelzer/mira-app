@@ -1,10 +1,37 @@
 import assert from "node:assert/strict";
 import { ESLint } from "eslint";
+import { checkImport } from "./check-import.ts";
 
 const eslint = new ESLint();
 const filePath = "check-imports.ts";
 for (const [source, expected] of [
   ['import { isEntry, type Entry } from "@mira/compendium-schema"', []],
+  ['import { checkImport } from "./check-import.ts"', []],
+  ['import "./eslint.config.mjs"', ["boundaries/dependencies"]],
+  [
+    'import type { Unchecked } from "./__tests__/unchecked-helper.mts"',
+    ["boundaries/dependencies"],
+  ],
+  [
+    'import {buildPackage} from "@mira/compendium-builder"',
+    ["boundaries/dependencies"],
+  ],
+  [
+    'import type {SourceFile} from "../compendium/builder/index.ts"',
+    ["boundaries/dependencies"],
+  ],
+  [
+    'type File = import("@mira/compendium-builder").SourceFile',
+    ["boundaries/dependencies"],
+  ],
+  [
+    'export {buildPackage as build} from "../compendium/builder/index.ts"',
+    ["boundaries/dependencies"],
+  ],
+  [
+    'void import("../compendium/builder/directory.ts")',
+    ["boundaries/dependencies"],
+  ],
   [
     'export type { EntryReference as Link } from "../compendium/schema/references.ts"',
     ["boundaries/dependencies"],
@@ -45,13 +72,22 @@ for (const [source, expected] of [
     ["boundaries/dependencies"],
   ],
 ] as const) {
-  const [result] = await eslint.lintText(source, { filePath });
-  assert.ok(result);
-  assert.deepEqual(
-    result.messages.map(({ ruleId }) => ruleId),
-    expected,
-    filePath + " → " + source + " " + JSON.stringify(result.messages),
-  );
+  await checkImport(eslint, filePath, source, expected);
+}
+
+for (const source of [
+  'export { default as config } from "./eslint.config.mjs"',
+  'void import("./eslint.config.mjs")',
+  'type Config = typeof import("./eslint.config.mjs")',
+  'import {buildPackage} from "../compendium/builder/index.ts"',
+  'export type {SourceFile as Input} from "@mira/compendium-builder"',
+  'export * from "../compendium/builder/index.ts"',
+  'type File = import("../compendium/builder/index.ts").SourceFile',
+  'import { isEntry } from "@mira/compendium-schema"',
+]) {
+  await checkImport(eslint, "check-import.ts", source, [
+    "boundaries/dependencies",
+  ]);
 }
 
 assert.equal(

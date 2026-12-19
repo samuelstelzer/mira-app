@@ -5,6 +5,23 @@ const eslint = new ESLint();
 const filePath = "index.ts";
 for (const [source, expected] of [
   ['import type { EntryReference } from "./references.ts"', []],
+  ['import "./eslint.config.mjs"', ["boundaries/dependencies"]],
+  [
+    'import type { SourceFile } from "../builder/index.ts"',
+    ["boundaries/dependencies"],
+  ],
+  [
+    'export { buildPackage as build } from "../builder/index.ts"',
+    ["import-x/no-cycle", "boundaries/dependencies"],
+  ],
+  [
+    'type File = import("../builder/index.ts").SourceFile',
+    ["boundaries/dependencies"],
+  ],
+  [
+    'import "@mira/compendium-builder"',
+    ["no-restricted-imports", "boundaries/dependencies"],
+  ],
   [
     'import type * as Backend from "../../backend/check-imports.ts"',
     ["boundaries/dependencies"],

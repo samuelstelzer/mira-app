@@ -2,6 +2,7 @@ packages:
   - frontend
   - backend
   - compendium/schema
+  - compendium/builder
 strictPeerDependencies: true
 saveExact: true
 

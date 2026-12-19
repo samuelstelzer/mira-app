@@ -46,6 +46,19 @@ Git enthält [JSON-Einträge und optionale Markdown-Texte](../../specs/compendiu
 
 [Q134.1–Q134.4 und Q138](../../specs/compendium/schema.md) trennen zwei Pakete. TypeBox liefert Strukturprüfung, Datentypen und die Deklaration typisierter Verweise. Builder und Backend-Adapter verwenden dafür dieselbe öffentliche Schnittstelle. Der Builder liest Dateien und erzeugt das Artefakt. Das Backend importiert nur dessen Daten. Die Verfügbarkeit eines Ziels im aktiven Kontext kann erst die Auflösung sicherstellen.
 
+## Paketformat in LA-K
+
+**CP14a** · Das [feste JSON-Beispiel](../../compendium/fixtures/core-a.json) legt die Übergabe an den Import fest. Die [Quellregeln](../../specs/compendium/sources.md) gelten für die reguläre Sammlung und den getrennten synthetischen Teststand. Jeder Build liest eine Sammlung aus genau einem Quellverzeichnis. Die Versionsnamen A und B sind Testwerte.
+
+| ID | Feld oder Berechnung | Vereinbarung |
+|---|---|---|
+| PK1 | `manifest` | Das öffentliche `isCollectionManifest` prüft `namespace`, die als Text vergebene `version` und eine positive ganzzahlige `schemaVersion`. Der Builder gleicht den Namensraum mit dem Verzeichnisnamen ab. |
+| PK2 | `entries` | Aufsteigend nach vollständiger ID sortiert. Jedes Element enthält neben `id`, `type`, gegebenenfalls `edition` und `data` die `schemaVersion` des Manifests und `contentHash`. Für `isEntry` und `extractReferences` die beiden zusätzlichen Felder abtrennen. Nur der Builder kennt die Pfadsyntax. |
+| PK3 | `contentHash` | SHA-256 über kompaktes UTF-8-JSON aus `data` und `schemaVersion` ohne abschließenden Zeilenumbruch. Deutsche und englische Markdown-Dateien fließen vollständig in `translations.de.description` bzw. `translations.en.description` unter `data` ein. Die Daten enthalten die Ziel-IDs. Ein Zielinhalt fließt nur in seinen eigenen Hash ein. |
+| PK4 | Paketprüfsumme | SHA-256 über die vollständigen ausgelieferten Bytes einschließlich des abschließenden LF. Den [Sollwert](../../compendium/fixtures/core-a.sha256) separat halten. Beide Hashwerte verwenden Kleinbuchstaben im Hexadezimalformat. |
+
+Für beide Berechnungen serialisiert der Builder mit `JSON.stringify` ohne Einrückung oder BOM. Er sortiert Objektschlüssel auf jeder Ebene nach UTF-16-Codeeinheiten und behält die Reihenfolge der Arrays in `data` bei. Dadurch liefern unabhängige Builds trotz unterschiedlicher Dateireihenfolge dieselben Bytes. Der Import kann die Paketprüfsumme vor dem Parsen ohne Builder und Quellverzeichnis ermitteln.
+
 ## Folgen
 
 [Import und Regelkontext](0006-persistence.md) halten mehrere Paketstände gleichzeitig verfügbar. Das Kompendium bleibt unabhängig von der Speicherung. Die gesonderten Fachtypen der Mechanics erfordern eine explizite Zuordnung im Adapter. CT06 prüft dabei Wert und Herkunft, CT16 die Paketzuordnung und CT19 die Importregeln einschließlich Typimporten.

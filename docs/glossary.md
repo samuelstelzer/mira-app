@@ -51,3 +51,5 @@
 | G42 | Frontend-Anwendungsschicht | Frameworkunabhängiger TypeScript-Code koordiniert Berechnung und Mapper. Ein Composable verbindet ihn mit der reaktiven Oberfläche. |
 | G43 | UI-Composable | Kapselt reaktives Darstellungsverhalten wie Fokusführung oder Übersetzung unabhängig von fachlichen Abfragen und Berechnungen. |
 | G44 | Fachliches Composable | Koordiniert den reaktiven Datenfluss zwischen Abfrage, Anwendungsschicht und asynchroner Ansicht. |
+| G45 | Inhalts-Hash | SHA-256 über Schema-Version und vollständige fachliche Daten eines Eintrags. Zusammen mit der ID bezeichnet er eine Fassung. |
+| G46 | Paketprüfsumme | SHA-256 über alle ausgelieferten JSON-Bytes eines Regelpakets einschließlich Manifest und Inhalts-Hashes. |

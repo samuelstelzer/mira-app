@@ -7,6 +7,23 @@ function closedObject<P extends Type.TProperties>(properties: P) {
 }
 
 const nonEmptyString = Type.String({ minLength: 1 });
+const CollectionManifestSchema = closedObject({
+  namespace: nonEmptyString,
+  version: Type.String({ pattern: "\\S" }),
+  schemaVersion: Type.Number({
+    minimum: 1,
+    multipleOf: 1,
+    maximum: Number.MAX_SAFE_INTEGER,
+  }),
+});
+export type CollectionManifest = Type.Static<typeof CollectionManifestSchema>;
+
+export function isCollectionManifest(
+  value: unknown,
+): value is CollectionManifest {
+  return Value.Check(CollectionManifestSchema, value);
+}
+
 const EntryMetadataSchema = closedObject({
   id: nonEmptyString,
   edition: Type.Optional(nonEmptyString),
@@ -39,16 +56,31 @@ const SpellEntrySchema = closedObject({
   ...EntryMetadataSchema.properties,
   type: Type.Literal("spell"),
   data: closedObject({
-    translations: closedObject({ de: closedObject({ name: nonEmptyString }) }),
+    translations: closedObject({
+      de: closedObject({
+        name: nonEmptyString,
+        description: Type.Optional(Type.String()),
+      }),
+      en: Type.Optional(
+        closedObject({
+          name: Type.Optional(nonEmptyString),
+          description: Type.Optional(Type.String()),
+        }),
+      ),
+    }),
   }),
 });
 
+const SpellGrantSchema = closedObject({
+  key: Type.String({ pattern: "^[a-z][a-zA-Z0-9]*$" }),
+  spellId: reference({ expectedType: "spell", relationship: "grantSpell" }),
+});
+
 export const ItemDataSchema = closedObject({
-  spells: Type.Array(
-    closedObject({
-      key: nonEmptyString,
-      spellId: reference({ expectedType: "spell", relationship: "grantSpell" }),
-    }),
+  spells: Type.Refine(
+    Type.Array(SpellGrantSchema),
+    (grants) =>
+      new Set(grants.map((grant) => grant.key)).size === grants.length,
   ),
 });
 const ItemEntrySchema = closedObject({

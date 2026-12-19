@@ -28,6 +28,16 @@ await check(
   'import "../../../backend/check-imports.ts"',
   "boundaries/dependencies",
 );
+await check(
+  app,
+  'import type { SourceFile } from "@mira/compendium-builder"',
+  "boundaries/dependencies",
+);
+await check(
+  feature,
+  'export {buildPackage} from "../../../../compendium/builder/index.ts"',
+  "boundaries/dependencies",
+);
 
 for (const prefix of ["..", "@"]) {
   const entry = prefix + "/features/character-sheet";

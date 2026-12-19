@@ -3,6 +3,7 @@ import { Value } from "typebox/value";
 import {
   ItemDataSchema,
   extractReferences,
+  isCollectionManifest,
   isEntry,
   type EntryReference,
 } from "@mira/compendium-schema";
@@ -12,6 +13,24 @@ const rule = {
   type: "rule",
   data: { mechanic: "abilityScoreMaximum", default: 20 },
 };
+const manifest = { namespace: "core", version: "A", schemaVersion: 1 };
+describe("isCollectionManifest", () => {
+  describe.each([
+    [manifest, true],
+    [{ ...manifest, version: "  " }, false],
+    [{ ...manifest, schemaVersion: 1.5 }, false],
+    [{ ...manifest, schemaVersion: "1" }, false],
+    [{ ...manifest, checksum: "extra" }, false],
+  ] as const)("given manifest %#", (value, expected) => {
+    let valid: boolean;
+    beforeEach(() => {
+      valid = isCollectionManifest(value);
+    });
+    it("checks the closed manifest and its explicit versions", () => {
+      expect(valid).toBe(expected);
+    });
+  });
+});
 
 const standard = {
   id: "core:rule-set:standard:2024",
@@ -30,6 +49,27 @@ const shield = {
   type: "item",
   data: { spells: [{ key: "moonbeam", spellId: spell.id }] },
 };
+
+describe("ItemDataSchema", () => {
+  describe.each([
+    [["moonbeam", "moonbeam"], false],
+    [["moonbeam", "moonbeam2"], true],
+    [["moonBeam"], true],
+    [[" "], false],
+    [["moon-beam"], false],
+    [["MoonBeam"], false],
+    [["2moon"], false],
+  ] as const)("given spell grant keys %j", (keys, expected) => {
+    let valid: boolean;
+    beforeEach(() => {
+      const spells = keys.map((key) => ({ key, spellId: spell.id }));
+      valid = Value.Check(ItemDataSchema, { spells });
+    });
+    it("requires distinct camelCase keys within the item", () => {
+      expect(valid).toBe(expected);
+    });
+  });
+});
 
 describe("isEntry", () => {
   describe.each([rule, standard, spell, shield])("given $type", (entry) => {
@@ -131,6 +171,29 @@ describe("extractReferences", () => {
     });
     it("rejects it as standalone item data", () => {
       expect(valid).toBe(false);
+    });
+  });
+});
+
+describe("isEntry with localized spell descriptions", () => {
+  describe.each([
+    [
+      {
+        de: { name: "Licht", description: "## Licht" },
+        en: { name: "Light", description: "Text" },
+      },
+      true,
+    ],
+    [{ de: { name: "Licht", description: 42 } }, false],
+    [{ de: { description: "Licht" } }, false],
+    [{ de: { name: "Licht" }, en: { name: 42 } }, false],
+  ] as const)("given translation set %#", (translations, expected) => {
+    let valid: boolean;
+    beforeEach(() => {
+      valid = isEntry({ ...spell, data: { translations } });
+    });
+    it("checks the language fields and still requires a German name", () => {
+      expect(valid).toBe(expected);
     });
   });
 });
