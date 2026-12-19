@@ -2,13 +2,17 @@
 
 Mobile Charakterverwaltung für private D&D-Gruppen. Spieler können ihren Papiercharakter übernehmen, ihn online sichern und am Tisch auch bei Verbindungsabbrüchen weiterspielen.
 
-**Stand 15.12.2026** · Der lesende [Charakterbogen W03](docs/delivery.md) zeigt Mira Thalwind, Stufe 5 und 42 maximale TP. Es folgen RK 16, Initiative +3 und Bewegung 35 Fuß sowie die sechs Attribute mit Modifikatoren. Die englische Ansicht zeigt 35 ft. Aktuelle TP, Balken und Kampfzustände bleiben dem Session-Modus vorbehalten.
+**Prototyp W03** · Der lesende [Charakterbogen W03](docs/delivery.md) zeigt Mira Thalwind, Stufe 5 und 42 maximale TP. Es folgen RK 16, Initiative +3 und Bewegung 35 Fuß sowie die sechs Attribute mit Modifikatoren. Die englische Ansicht zeigt 35 ft. Aktuelle TP, Balken und Kampfzustände bleiben dem Session-Modus vorbehalten.
 
 Bei englischer Browsersprache startet die Ansicht auf Englisch, sonst auf Deutsch. In der Kopfzeile lassen sich Sprache und Dunkelmodus wechseln. Die Ansicht startet dunkel. Der Mond zeigt den dunklen Modus, die Sonne den hellen. Bei einem fehlgeschlagenen Abruf kannst du den Charakterbogen erneut laden.
 
 App und Storybook verwenden dasselbe [SCSS-Theme](frontend/src/app/theme.scss). Dort liegen Schriftstile, Abstände, Radien, Fokus und beide Farbpaletten. Verwende die CSS-Variablen im lokalen SCSS der Komponenten. Die [UI-Entscheidung E6h](docs/adr/0001-foundation.md) beschreibt den Einsatz von Reka UI und Dart Sass.
 
 Öffne nach L8 die [Theme-Übersicht in Storybook](http://127.0.0.1:6006/?path=/story/design-theme--overview) unter **Design → Theme → Übersicht**. Über die Kopfzeile kannst du Farben, Typografie, Abstände und Statusmeldungen in beiden Modi und Sprachen vergleichen.
+
+## Planung
+
+Die [Spezifikationen](specs/README.md) beschreiben den Prototyp, die Kompendium-Grundlage LA-K und den vollständigen lesenden Charakterbogen F01. [ADR 0001–0008](docs/adr/0001-foundation.md) beschreiben die Zielarchitektur mit Fastify, Drizzle und gemeinsamen TypeScript-Paketen. Die folgenden Befehle gelten für den ausführbaren W03-Stand mit Python und FastAPI.
 
 ## Lokales Setup
 
@@ -65,10 +69,11 @@ Beide Browserprüfungen decken T07 mit je acht Kombinationen ab. Sie vergleichen
 |---|---|---|
 | D1 | [Produkt und Abnahme](docs/product.md) | Nutzer, Umfang, Beispielszenarien und spätere Ausbaustufen |
 | D2 | [Architekturentscheidungen](docs/adr/0001-foundation.md) | Stack, Verantwortlichkeiten und offene Entscheidungen |
-| D3 | [Entwicklungsplan](docs/delivery.md) | Erster Durchstich, Infrastruktur und Regelpaket |
+| D3 | [Entwicklungsplan](docs/delivery.md) | Lieferreihenfolge, Infrastruktur und Regelpaket |
 | D4 | [Glossar](docs/glossary.md) | Einheitliche Begriffe |
 | D5 | [Agentenregeln](AGENTS.md) | Arbeitsweise und technische Anweisungen |
 | D6 | [Mondwacht](examples/mondwacht/README.md) | Bestätigter Erstentwurf G05, Storyboards, Illustrationen und synthetische Beispielwerte |
 | D7 | [Testanleitung](instructions/testing.md) und [Prüfmatrix](instructions/quality.md) | Testfälle auswählen, schreiben, prüfen und ausführen |
+| D8 | [Spezifikationen](specs/README.md) | Liefergrenzen, fachliche Verträge, Abnahmen und offene Entscheidungen |
 
 **Festgelegt**, **Vorschlag** und **Offen** unterscheiden Nutzerentscheidungen, Arbeitshypothesen und ausstehende Entscheidungen. Die Referenz-IDs gelten innerhalb ihres Themenbereichs.

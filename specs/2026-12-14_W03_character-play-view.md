@@ -129,6 +129,6 @@ Der lesende Charakterbogen zeigt im Kopf Mira Thalwind, Stufe 5 und 42 maximale 
 
 ## Further Notes
 
-**N1** Die lokalen Issues 01–07 konkretisieren W03. Frühere Abnahmen mit aktuellen TP oder Kampfzuständen beschreiben den ursprünglichen Umfang.
+**N1** W03 zeigt ausschließlich maximale TP. Aktuelle TP und Kampfzustände gehören zum späteren Spielbetrieb.
 
 **N2** Der [OpenAPI-Vertrag](../bff/openapi.json) beschreibt GET /api/character, die feste synthetische Figur und die Fehlerantworten.

@@ -1,16 +1,24 @@
 # Entwicklungsplan
 
-## Erster Durchstich
+## Q73 · Lieferreihenfolge
 
-**G01 · Reihenfolge** Zuerst W01–W04 lokal mit Docker Desktop abnehmen. Direkt danach folgt eine eigene [INF-Session](#inf--infrastruktur) für das Infrastruktur-Repository und die separat freizugebende Hetzner-VPS-Bestellung. Anschließend W05 über GitHub Actions nach Staging (STA) ausrollen und dort über HTTPS prüfen.
+**G01 · Lokale Entwicklung vor Staging** Die lokale Abnahme des vollständigen lesenden Bogens geht der Auslieferung nach Staging voraus. Die [Spezifikationen](../specs/README.md) verknüpfen die Liefergrenzen mit den zugehörigen Prüfungen.
 
-**W01 · Ausgangspunkt** Lies [AGENTS.md](../AGENTS.md). Prüfe Branch, Status, lokale mise-Konfiguration, globale Tool-Auswahl und installierte Versionen. Das Repo enthält bereits Anweisungen. Beim Generieren eines Projekts in frontend oder bff bestehende Dateien bewahren. Keine Generatoroption verwenden, die den Zielordner leert.
+- **DP1** W03 und W04 einschließlich der lokalen Abnahme abschließen.
+- **DP2** Das [TypeScript-Backend](adr/0004-backend.md) muss zunächst den W03-Vertrag erfüllen. [LA-K](../specs/compendium/README.md) prüft gemäß Q135 den Paketweg bis zum Backend-Port. Erst danach folgen [LA1–LA12](../specs/character-sheet/README.md) für F01.
+- **DP3** Storybook und Playwright mit jedem betroffenen Abschnitt erweitern.
+- **DP4** Anschließend die [Infrastruktur für Mira](#inf--infrastruktur) und W05 angehen. Jede kostenpflichtige Bestellung separat freigeben lassen.
+- **DP5** Konten, Bearbeitung und Session-Modus bleiben eigenständige spätere Vorhaben.
 
-**G02 · Lokale Betriebsarten** Für W03 die getrennten Entwicklungsstarts von BFF, Frontend und Storybook gemäß [QA6](../instructions/quality.md#qa6--lokale-entwicklung) vorsehen. Im Alltag laufen Vue und FastAPI über mise mit automatischem Neuladen und PostgreSQL in Docker Compose. Für die lokale Abnahme vor W05 läuft derselbe Playwright-Test zusätzlich gegen die gebauten Frontend- und BFF-Images mit PostgreSQL in einem eigenen Compose-Projekt.
+## Setup und Prototyp
+
+**W01 · Ausgangspunkt** Lies [AGENTS.md](../AGENTS.md). Prüfe Branch, Status, lokale mise-Konfiguration, globale Tool-Auswahl und installierte Versionen. Die Befehle im [README](../README.md) gelten für den ausführbaren Stand.
+
+**G02 · Lokale Betriebsarten** Für W03 die getrennten Entwicklungsstarts von BFF, Frontend und Storybook gemäß [QA6](../instructions/quality.md#qa6--lokale-entwicklung) vorsehen. Im Prototyp laufen Vue und FastAPI über mise mit automatischem Neuladen und PostgreSQL in Docker Compose. Für die lokale Abnahme vor W05 läuft derselbe Playwright-Test zusätzlich gegen die gebauten Frontend- und BFF-Images mit PostgreSQL in einem eigenen Compose-Projekt.
 
 **W02 · Reproduzierbares Setup** Lege die benötigten mise-Tasks, pnpm-Konfiguration und uv-Projektdateien mit Lockfiles an. Ergänze die Befehle im README erst nach Ausführung. Docker Compose startet lokal ein isoliertes PostgreSQL. Dokumentiere alle benötigten Variablen in einer zugangsdatenfreien Vorlage.
 
-**W03 · Erste echte Strecke** Migration, synthetische Testfigur, FastAPI-Leseoperation, Fetch-Client gemäß G06-D, Vue und Storybook zeigen den lesenden Charakterbogen [F01](product.md). Playwright prüft die Werte über den BFF aus PostgreSQL. Keine privaten Daten oder schreibenden Demo-Endpunkte öffentlich bereitstellen.
+**W03 · Erste echte Strecke** Migration, synthetische Testfigur, FastAPI-Leseoperation, Fetch-Client gemäß G06-D, Vue und Storybook zeigen die erste Übersicht des [Charakterbogens F01](product.md). Playwright prüft die Werte über den BFF aus PostgreSQL. Keine privaten Daten oder schreibenden Demo-Endpunkte öffentlich bereitstellen.
 
 **G05 · Referenz für W03** Verwende [Mira Thalwind](../examples/mondwacht/mira.json) und [T02–T07](../specs/2026-12-14_W03_character-play-view.md). Ändere Werte nur in der isolierten Testdatenbank. Die TP-Balken der HTML-Studie gehören nicht zu F01.
 
@@ -18,9 +26,15 @@
 
 **W04a · Bestehende BFF-Tests** Prüfe W03 anhand der [BFF-Testregeln](../bff/AGENTS.md#test-ownership). Trenne unabhängige Fälle für Figurenauswahl, HTTP-Fehler, Schreibschutz, Migration und wiederholtes Laden der Beispieldaten. Ergänze fehlende isolierte Nachweise und erhalte die PostgreSQL- und Vertragsprüfungen. Belege für Q9a und Q9b, welche Fälle jeweils ausgeführt wurden.
 
+## Lokale Erweiterung und Auslieferung
+
+**Q74 · Abnahmegrenzen** Die [W03-Abnahme](../specs/2026-12-14_W03_character-play-view.md) sichert den bestehenden Leseweg ab. CT16 und CT19 beginnen mit den Paket- und Datenbankgrenzen von LA-K. Ab LA1 ändern die Browserprüfungen Eingaben der Berechnung. LA12 führt die [Nachweise](../specs/character-sheet/testing.md) zusammen.
+
+**Q132 · Images und Datenbank** Die App-CI prüft Migrationen und Regelpaketimport gegen isoliertes PostgreSQL. Die unveränderlichen Images für Frontend (CI1) und Backend (CI2) werden gemeinsam freigegeben. CI2 enthält Migrationen, Importer und Regelpaket. Das Infrastruktur-Repository steuert Migration und Import als separate Aufrufe des Backend-Images vor dem Start der neuen Version. Für Produktion werden dieselben in Staging geprüften Images verwendet. Trigger, Übergabe der Versionen und Rollback bleiben in INF zu klären.
+
 **W05 · Staging** Nutze die Infrastruktur unten, sobald sie bereitsteht. Baue unveränderliche Images, deploye in die isolierte Staging-Umgebung und prüfe über HTTPS. Vor der Anmeldung nur synthetische Daten in einer zugriffsbeschränkten Testumgebung. Dokumentiere Ziel, getestete Revision, Ergebnis und Rollback.
 
-**Abnahme W01–W05** Ein frischer Checkout ist reproduzierbar startbar. Storybook und Browser zeigen denselben Zustand. Der Test scheitert bei falschen Daten. Staging wird separat verifiziert. Wenn ein externer Zugriff noch fehlt, setze die lokale Entwicklung fort und halte den ausstehenden Nachweis fest.
+**Nachweise für W01–W05, LA-K und LA1–LA12** Lokal die ausgeführten Befehle und Ergebnisse dokumentieren. CI mit Lauf und Revision separat ausweisen. Für Staging den HTTPS-Test gesondert belegen. Ein frischer Checkout ist reproduzierbar startbar. Storybook und Browser zeigen denselben Zustand. Der Test scheitert bei falschen Daten. Staging wird separat verifiziert. Wenn ein externer Zugriff noch fehlt, setze die lokale Entwicklung fort und halte den ausstehenden Nachweis fest.
 
 ## Empfohlene weitere Reihenfolge
 
@@ -29,8 +43,8 @@
 | W06 | Konten, Sessions, Freigabeliste und Besitzprüfung | P01 und AT5 |
 | W07 | Manuelle Charakterübernahme, Bearbeitung, Inventar und JSON-Rundlauf | P02–P03, P06, AT1 und AT4 |
 | W08 | Session-Modus (F02) am Tisch mit asynchronem Spielstand und offline wiederholbarem Trankverbrauch | AT2 und AT3 vor Ausweitung auf weitere Aktionen |
-| W09 | Regelpaket, Ressourcen, Rast, Zauber und Stufenentwicklung | P05, P07–P08, P14 und AT6 |
-| W10 | Hintergrund, Notizen, lokalisierte Ansichten, Wiederherstellung und Freigabe | P09–P16 und AT7. Sprachen und Zugriffsschutz ab dem ersten Modul mitdenken. |
+| W09 | Regelpakete erweitern, Ressourcen und Zauber verbrauchen, Rast und Stufenentwicklung | P05, P07–P08, P14 und AT6 |
+| W10 | Hintergrund und Notizen bearbeiten, Lokalisierung ausbauen, Wiederherstellung und Freigabe | P09–P16 und AT7. Sprachen und Zugriffsschutz ab dem ersten Modul mitdenken. |
 
 Anforderungen und Tests stehen im [Produktdokument](product.md). Erste Versionen dürfen schmal bleiben. Die Reihenfolge ist ein Vorschlag.
 
@@ -38,15 +52,15 @@ Anforderungen und Tests stehen im [Produktdokument](product.md). Erste Versionen
 
 ### INF · Infrastruktur
 
-- **INF1** Eigenes privates Repository für mehrere Projekte. Das bestehende Webhosting S für eine andere Website ist kein Docker-VPS. Vor Bestellung getrennt klären, welcher Cloud-Server, welches Budget und welche DNS-Zone verwendet werden. Keine bestehende Website anfassen.
+- **INF1** Das separate Infrastruktur-Repository besteht bereits. Die Anbindung von Mira ist ein eigener Schritt. Das bestehende Webhosting S für eine andere Website ist kein Docker-VPS. Vor Bestellung getrennt klären, welcher Cloud-Server, welches Budget und welche DNS-Zone verwendet werden. Keine bestehende Website anfassen.
 - **INF2** OpenTofu verwaltet Hetzner-Ressourcen. Vor Anwendung Plan prüfen. State, Zugänge und Schlüssel geschützt außerhalb von Git halten. Ansible richtet Linux und Docker reproduzierbar ein. Lokaler Einsatz über WSL und alternativ Linux-CI vorgesehen.
 - **INF3** Caddy terminiert HTTPS und leitet /api an den BFF, den Rest ans Frontend. Staging und Produktion mit eigenen Domains, Datenbanken, Zugängen, Netzwerken und Volumes trennen. Beide Umgebungen teilen das Ausfallrisiko des Hosts.
-- **INF4** App-Repo verantwortet Tests, Dockerfiles, Anwendungs-Compose, Migrationen und Image-Build. Infra-Repo verantwortet Host, Routing, umgebungsspezifische Werte, Ausrollen der freigegebenen Image-Version und Backups. Vorschlag: GHCR, identisches Image von Staging nach Produktion, Prüfung vor Freigabe, dokumentierter Rollback einschließlich Migrationsrisiken.
+- **INF4** App-Repo verantwortet Tests, Dockerfiles, Anwendungs-Compose, Migrationen und Image-Build. Infra-Repo verantwortet Host, Routing, umgebungsspezifische Werte, Ausrollen der freigegebenen Image-Version und Backups. Q132 regelt die Übergabe. GHCR ist ein Vorschlag.
 - **INF5** Vor echten Daten verschlüsseltes externes Backup und Wiederherstellung in getrennter Datenbank erproben. Aufbewahrung, Fehlerbenachrichtigung und Aktualisierungen dokumentieren. Keine Secret-Werte in Anleitungen oder Logs.
 
 ### RULES · Wissensbasis
 
-- **RU1** Eigenständiges, perspektivisch öffentliches Git-Repo. [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md) als bearbeitbare Quelle. Ergänzende Schemas validieren fachliche Felder. Erzeuge deterministische versionierte Pakete für Frontend und BFF. Eine Rules API ist später möglich und entfällt im MVP.
-- **RU2** Beginne mit den für die erste Spielfigur benötigten freigegebenen Ausschnitten. Fernziel sind beide vollständigen [SRDs 5.1 und 5.2.1](https://www.dndbeyond.com/srd). Stabile IDs, Editionsvarianten und Sprachfassungen getrennt halten. Beispiel zum Erproben: Bless / Segnen in beiden Editionen. Quelldokument, Version, Fundstelle, Lizenz, erforderliche Namensnennung und Änderungen dokumentieren.
-- **RU3** Automatisierter Import mit KI-unterstützter Strukturierung und anschließender Prüfung ist erwünscht. Keine KI-Abhängigkeit zur Laufzeit. Prüfe Referenzen, Dubletten, Übersetzungen, Werte und reproduzierbare Ausgabe. Keine kompletten Wikis oder Inhalte mit ungeklärten Rechten übernehmen. Für fehlende Inhalte private Ergänzungen und Links ermöglichen.
-- **RU4** Das erste App-Inkrement kann mit einer kleinen synthetischen Testdefinition starten. Vor produktiver Nutzung Paketformat und Versionsbezug abstimmen. Eine neue Paketversion darf bestehende Figuren nicht unbemerkt verändern.
+- **RU1** Das [Kompendium](adr/0005-compendium.md) ist Teil des App-Monorepos. JSON und optionale lokalisierte Markdown-Dateien bilden die Quellen. Schema und Builder erzeugen geprüfte, versionierte Pakete. Das Backend liest die installierten Definitionen über einen Port. Die [Mechanics](adr/0007-mechanics.md) werten die Parameter aus.
+- **RU2** Nach dem synthetischen Einstieg nur freigegebene Ausschnitte übernehmen. Fernziel sind beide vollständigen [SRDs 5.1 und 5.2.1](https://www.dndbeyond.com/srd). Stabile IDs, Editionsvarianten und Sprachfassungen getrennt halten. Bless / Segnen eignet sich als Vergleich beider Editionen. Quelldokument, Version, Fundstelle, Lizenz, erforderliche Namensnennung und Änderungen dokumentieren.
+- **RU3** Für die spätere redaktionelle Aufbereitung ist eine KI-unterstützte Strukturierung mit anschließender Prüfung erwünscht. Keine KI-Abhängigkeit zur Laufzeit. Prüfe Referenzen, Dubletten, Übersetzungen, Werte und reproduzierbare Ausgabe. Keine kompletten Wikis oder Inhalte mit ungeklärten Rechten übernehmen. Für fehlende Inhalte private Ergänzungen und Links ermöglichen.
+- **RU4** LA-K durchläuft Build, Migration, transaktionalen Import, Seed und Auflösung mit einem kleinen synthetischen Bestand. Paketinstallation und Aktivierung bleiben getrennt. Bestehende Figuren behalten ihre Auswahl. Vor produktiver Nutzung die Aufbewahrung verwendeter Paketstände klären.

@@ -3,7 +3,7 @@
 ## Scope and workflow
 
 - **AG1** Reply and write project documentation in German. Write `AGENTS.md` and code identifiers in English. Keep reference IDs short and stable. For solo development, prioritize maintainability, ease of editing with Codex, delivery speed and learning value, in that order.
-- **AG2** Read the [README](README.md), [delivery plan](docs/delivery.md), relevant [product requirements](docs/product.md) and [architecture decisions](docs/adr/0001-foundation.md). Label proposals clearly. Reuse decisions already made.
+- **AG2** Read the [README](README.md), [delivery plan](docs/delivery.md), relevant [product requirements](docs/product.md) and [architecture decisions](docs/adr/0001-foundation.md). Use the [specification index](specs/README.md) to identify the relevant delivery stage. Apply the current Python BFF and frontend rules to the W03 prototype. Update tooling, subtree instructions and import checks together when changing the backend or frontend architecture. Keep one-time migration tasks in ignored local files. Version the lasting decisions in ADRs. Label proposals clearly. Reuse decisions already made.
 - **AG3** Follow the [frontend](frontend/AGENTS.md) or [BFF](bff/AGENTS.md) rules for each affected area. Use the [quality matrix](instructions/quality.md) for all implementation work. Follow the [testing guide](instructions/testing.md) when planning, writing, changing or reviewing tests. Check both sides of any changed interface.
 - **AG4** Check Git status, existing edits, project configuration and installed tools first. Use mise for versions, `mise run` for tasks and `mise exec --` for individual commands. Use mise Python with uv and project-local pnpm. Do not set global package manager defaults.
 

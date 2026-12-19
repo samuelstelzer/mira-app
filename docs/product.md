@@ -32,9 +32,11 @@ Die Richtung ist festgelegt. Die folgende Aufteilung ist die Arbeitsgrundlage f�
 
 ## Charakterbogen und Spielbetrieb
 
-- **F01 · Character Sheet** W03 zeigt Name, Stufe und maximale TP im Kopf. Darunter stehen Rüstungsklasse, Initiative und Bewegung in Fuß, gefolgt von den sechs Attributen mit Modifikatoren. Aktuelle TP gehören zum Session-Modus.
+- **F01 · Character Sheet** Der [Prototyp W03](../specs/2026-12-14_W03_character-play-view.md) zeigt Name, Stufe, maximale TP, Rüstungsklasse, Initiative, Gehbewegung und sechs Attribute mit Modifikatoren. Der [vollständige lesende Bogen](../specs/character-sheet/README.md) erklärt die Werte anhand ihrer Quellen und verbindet Fertigkeiten, Merkmale, Inventar, Zauber, Angriffe, Profil und Notizen in acht Ansichten. Die Spielerin kann Kosten und Kapazitäten vergleichen und zu ihrer Ausgangsansicht zurückkehren. Die Vorschau verändert keinen Spielstand. Die Abnahme verwendet ausschließlich synthetische Daten.
 - **F02 · Session-Modus** Während der Runde am Tisch ersetzt die App den Papierbogen. Spieler verfolgen Zauber, Zustände, Trefferpunkte und Inventar zunächst asynchron. Die Live-Ansicht des eigenen Profils zeigt den aktuellen Spielstand. Gemeinsame Echtzeitübertragung und Offline-Synchronisation sind getrennte Ausbauschritte.
 - **F03 · Initiative-Tracker** Später zeigt er Reihenfolge und kampfrelevante Zustände. Der Hinweis Bloodied gehört in diese Ansicht und in das Live-Profil von F02. Der Tracker bleibt außerhalb des MVP.
+
+Der [Prüfplan für F01](../specs/character-sheet/testing.md) gilt für den lesenden Ausbau. Die folgenden AT-Szenarien beschreiben darüber hinaus das Produktziel einschließlich Bearbeitung, Konten und Offline-Betrieb.
 
 ## Abnahmeszenarien mit synthetischen Testdaten
 
