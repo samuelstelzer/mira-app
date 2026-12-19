@@ -20,18 +20,18 @@ Die [Spezifikationen](specs/README.md) beschreiben Architektur, Regelsystem, Med
 
 Führe die Befehle in `dnd/mira-app/` aus. Für den Workspace genügt mise. [mise.toml](mise.toml) legt Node und pnpm fest. Der [Katalog](pnpm-workspace.yaml) enthält alle direkten Paketversionen für die beiden Projekte. Nur für die getrennten Datenbankbefehle L2–L5 wird zusätzlich Docker Desktop mit laufender Linux-Engine und Compose benötigt.
 
-Das lokale Compose-Projekt heißt `mira-app-local`. PostgreSQL verwendet das Volume `mira-app-local_data`. Bei einem Wechsel des Projektnamens übernimmt Compose vorhandene Volumes nicht automatisch. Vor L3 einen benötigten Altbestand bei gestoppter Datenbank in das leere Zielvolume übertragen und die Kopie prüfen.
+Das lokale Compose-Projekt heißt standardmäßig `mira-app-local`. PostgreSQL verwendet dann das Volume `mira-app-local_data`. Die [Datenbankrollen](docs/adr/0002-database-roles.md) entstehen nur beim ersten Start mit leerem Volume. Eine Änderung der `.env` ändert keine bestehenden Rollen oder Passwörter.
+
+**Wechsel von W03 zu LA-K** · W03-Volumes enthalten keinen Importzugang und schalten die Rolle automatisch um. Das W03-Volume unverändert lassen und keine Datenverzeichnisse daraus übernehmen. Vor L3 für LA-K einen neuen `COMPOSE_PROJECT_NAME` und bei Parallelbetrieb einen freien `MIRA_DB_PORT` setzen. Den Projektnamen für L3–L5 beibehalten. So startet LA-K mit einem eigenen leeren Volume.
 
 | ID | Schritt |
 |---|---|
 | L1 | Nach Prüfung der Konfiguration einmal `mise trust mise.toml`, dann `mise install` ausführen. Einzelbefehle wie `mise exec -- pnpm --version` verwenden die Projektversionen. |
 | L1a | `mise run setup` installiert beide Projekte mit `pnpm install --frozen-lockfile` aus dem [gemeinsamen Lockfile](pnpm-lock.yaml). |
-| L2 | Für eine dauerhafte lokale Datenbank [die Vorlage](.env.example) als `.env` anlegen und drei verschiedene Passwörter für `mira_app` (`MIRA_DB_PASSWORD`), `mira_migrator` (`MIRA_DB_MIGRATOR_PASSWORD`) und `postgres` (`MIRA_DB_ADMIN_PASSWORD`) setzen. Alternativ die Variablen in der Shell setzen. Alle drei Passwörter beim nächsten Start beibehalten. |
+| L2 | Für eine dauerhafte lokale Datenbank [die Vorlage](.env.example) als `.env` anlegen und vier verschiedene Passwörter für `mira_app` (`MIRA_DB_PASSWORD`), `mira_migrator` (`MIRA_DB_MIGRATOR_PASSWORD`), `mira_importer` (`MIRA_DB_IMPORTER_PASSWORD`) und `postgres` (`MIRA_DB_ADMIN_PASSWORD`) setzen. Alternativ die Variablen in der Shell setzen. Alle vier Passwörter beim nächsten Start beibehalten. |
 | L3 | `mise run db:up` startet PostgreSQL unter `postgresql://127.0.0.1:55432/mira` mit dem BFF-Benutzernamen `mira_app` und wartet auf Bereitschaft. `MIRA_DB_PORT` überschreibt den Port. |
-| L4 | `mise run db:check` zeigt Datenbank, Login `mira_migrator`, aktive Rolle `mira_owner` und Version. |
+| L4 | `mise run db:check` aktiviert ausdrücklich `mira_owner` und zeigt Datenbank, Login `mira_migrator`, aktive Rolle `mira_owner` und Version. |
 | L5 | `mise run db:down` stoppt das Compose-Projekt. Das Datenvolume bleibt erhalten. |
-
-Die [Datenbankrollen](docs/adr/0002-database-roles.md) entstehen nur beim ersten Start mit leerem Volume. Bei einem alten Volume mit dem Benutzer `mira` vor dem Wechsel die Daten sichern und in ein frisch eingerichtetes Volume ohne alte Eigentümer und Berechtigungen übertragen. Eine Änderung der `.env` ändert keine bestehenden Rollen oder Passwörter.
 
 ### Frontend und Storybook starten
 
@@ -51,11 +51,12 @@ Nach L1a lassen sich beide Befehle unabhängig voneinander ausführen. Für die 
 | Q5 | `mise run storybook:build` | Statische Storybook-Ausgabe |
 | Q6–Q8 | `mise run backend:check` | tsc, ESLint, typisierte Importproben und Prettier |
 | Q9a | `mise run test:unit` | Vue-Tests mit Vitest |
+| Q9b | `mise run test:roles` | DB17–DB21 auf frischem PostgreSQL mit Docker Compose und PowerShell 7.4 oder neuer |
 | Q10a | `mise run test:stories` | Playwright startet Storybook auf Port 6006. Port freihalten und bei Bedarf vorher `mise exec -- pnpm --dir frontend exec playwright install chromium` ausführen. |
 
-`mise run check` bündelt die obigen Prüfungen außer Q10a. Für alle genügt L1a mit den jeweiligen Browser-Voraussetzungen. Die [Prüfmatrix](instructions/quality.md) führt fehlende Nachweise getrennt.
+`mise run check` bündelt die obigen Prüfungen außer Q9b und Q10a. Für Q9b genügt auch `pwsh -NoProfile -File db/test-roles.ps1` mit Docker Compose im Repo-Root. Der Lauf erzeugt eigene Testpasswörter, nutzt `.env.example`, einen zufälligen lokalen Port und ein eigenes Compose-Projekt. Er entfernt anschließend seine Container, sein Netzwerk und sein Volume. L1a und L2 sind dafür entbehrlich. Die [Prüfmatrix](instructions/quality.md) führt fehlende Nachweise getrennt.
 
-**W03** · Die [Browserfälle](frontend/e2e/w03/) und der [OpenAPI-Vertrag](specs/w03/openapi.json) dokumentieren den alten Stand. Die App-Fälle sind von der Testsuche ausgenommen. Q9b für PostgreSQL und den neuen Vertrag sowie Q10 für Browser, Backend und PostgreSQL stehen noch aus. Der vollständige Leseweg folgt mit LA1.
+**W03** · Die [Browserfälle](frontend/e2e/w03/) und der [OpenAPI-Vertrag](specs/w03/openapi.json) dokumentieren den alten Stand. Die App-Fälle sind von der Testsuche ausgenommen. Die übrigen Q9b-Prüfungen für Migrationen, Persistenz und den neuen Vertrag sowie Q10 für Browser, Backend und PostgreSQL stehen noch aus. Der vollständige Leseweg folgt mit LA1.
 
 ## Projektübersicht
 

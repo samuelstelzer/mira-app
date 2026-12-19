@@ -1,4 +1,5 @@
 #!/bin/sh
 set -eu
 export PGPASSWORD="$MIRA_DB_MIGRATOR_PASSWORD"
-exec psql -X -v ON_ERROR_STOP=1 -U mira_migrator -d mira "$@"
+unset POSTGRES_PASSWORD MIRA_DB_PASSWORD MIRA_DB_IMPORTER_PASSWORD MIRA_DB_MIGRATOR_PASSWORD
+exec psql -X -w -v ON_ERROR_STOP=1 -h 127.0.0.1 -U mira_migrator -d mira "$@"

@@ -10,7 +10,7 @@
 | Q5 | storybook:build | Komponenten und Stories gemeinsam baubar. |
 | Q6–Q8 | backend:check | tsc, ESLint mit Importgrenzen und ausführbaren Gegenproben, Prettier im Prüfmodus. |
 | Q9a | test:unit | Vitest mit Vue Test Utils. Fachregeln und Entscheidungen der Anwendungsfälle ohne Netzwerk und Datenbank prüfen. |
-| Q9b | Offen ab LA-K, HTTP ab LA1 | OpenAPI-Schema automatisch mit dem Referenzstand vergleichen. API-Antworten, Migrationen und Persistenz gegen isoliertes PostgreSQL prüfen. |
+| Q9b | `test:roles` für DB17–DB21 | Login, Rollenwechsel und verweigerte Zugriffe gegen frisches PostgreSQL prüfen. Offen ab den jeweiligen Schnittstellen in LA-K und LA1 bleiben folgende Prüfungen. OpenAPI-Schema automatisch mit dem Referenzstand vergleichen. API-Antworten, Migrationen und Persistenz gegen isoliertes PostgreSQL prüfen. |
 | Q10 | Offen bis LA1 | Playwright über Frontend und BFF bis zur DB. Separat lokal ausführbar und in CI. |
 | Q10a | test:stories | Storybook-Szenen mit Playwright gegen lokale Beispieldaten prüfen. |
 
@@ -20,7 +20,7 @@
 - **QA2c** Prüfe zusätzlich die Risiken des Zusammenspiels. Ein Fake am Port belegt die Entscheidung des Anwendungsfalls. Erst die echte Datenbank belegt die Abfrage. Für die Abnahme einer App-Funktion bleibt Q10 erforderlich. Wiederhole eine vollständige Fallmatrix nur dort, wo sie ein eigenes Risiko prüft.
 - **QA2d** Befolge die [Testanleitung](testing.md). Halte pro Kriterium Testart, beobachtetes Ergebnis und offene Nachweise fest. Übersprungene Fälle bleiben offen, bis der passende Lauf sie tatsächlich ausgeführt hat.
 
-**QA2e · Aktuelle Ausführung** `mise run check` führt Q1–Q8, den Vue-Build und Q9a aus. Die typisierten Gegenproben sind Teil von Q6–Q8. Q10a läuft separat. Die [W03-Fälle](../frontend/e2e/w03/) dienen als Referenz. Q9b und Q10 erfordern eigene isolierte Läufe, sobald die jeweiligen Schnittstellen verfügbar sind.
+**QA2e · Aktuelle Ausführung** `mise run check` führt Q1–Q8, den Vue-Build und Q9a aus. Die typisierten Gegenproben sind Teil von Q6–Q8. Q9b (`mise run test:roles`) und Q10a laufen separat. Die [W03-Fälle](../frontend/e2e/w03/) dienen als Referenz. Weitere Teile von Q9b und Q10 erfordern eigene isolierte Läufe, sobald die jeweiligen Schnittstellen verfügbar sind.
 
 **QA3 · Ablaufvorschlag** Lokale Hooks und CI nutzen dieselben Tasks für Q1–Q9. Den genauen Hook-Umfang der zeitintensiven Builds und Integrationstests beim ersten Durchstich messen. Mindestens vollständige Parität bei Lint, Typen und Importgrenzen wahren. Ein gemeinsames check-Ziel und die tatsächlich implementierten Befehle im README dokumentieren. Keine Checks per --no-verify umgehen.
 

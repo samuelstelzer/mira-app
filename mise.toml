@@ -9,7 +9,10 @@ run = "pnpm install --frozen-lockfile"
 run = "docker compose up --wait db"
 
 [tasks."db:check"]
-run = 'docker compose exec -T db sh /migrator-psql.sh -c "SELECT current_database(), session_user, current_user, version()"'
+run = 'docker compose exec -T db sh /migrator-psql.sh -c "SET ROLE mira_owner" -c "SELECT current_database(), session_user, current_user, version()"'
+
+[tasks."test:roles"]
+run = "pwsh -NoProfile -File db/test-roles.ps1"
 
 [tasks."db:down"]
 run = "docker compose down"
