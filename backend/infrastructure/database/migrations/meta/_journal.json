@@ -15,6 +15,13 @@
       "when": 1797717584907,
       "tag": "0001_install_package",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797720228564,
+      "tag": "0002_rule_context",
+      "breakpoints": true
     }
   ]
 }

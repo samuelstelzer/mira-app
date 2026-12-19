@@ -109,7 +109,21 @@ $tables = 'drizzle.__drizzle_migrations', 'compendium.packages', 'compendium.ent
 $snapshot = ($tables | ForEach-Object {
     "SELECT '$_', t.xmin, to_jsonb(t) FROM $_ t"
 }) -join ' UNION ALL '
-# Den Stand von 05 mit Testbestand rekonstruieren und nur 0001 nachziehen.
+$dropContext = 'DROP TABLE app.rule_context_rule_sets, app.rule_context_packages, app.rule_contexts; REVOKE USAGE ON SCHEMA app FROM mira_app;'
+Invoke-OwnerSql $dropContext
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[2].when)"
+$old = @(Invoke-OwnerSql $snapshot)
+Invoke-Migration
+Assert-Journal
+if (Compare-Object $old @(Invoke-OwnerSql $snapshot) -CaseSensitive | Where-Object SideIndicator -eq '<=') { throw '0002 änderte Altbestand.' }
+Write-Output '07d Migration ab 06 bestanden'
+Invoke-OwnerSql "$dropContext DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[2].when)"
+# Auch die Funktion von 06 darf ihrem Journal nicht voraus sein.
+Invoke-OwnerSql "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[1].when)"
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[1])',$($journal[1].when))"
+# Stand 05 mit Testbestand rekonstruieren.
 Invoke-OwnerSql 'DROP FUNCTION compendium.install_package(jsonb)'
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[1].when)"
@@ -121,9 +135,9 @@ if ($existing.Count -ne 12 -or (Compare-Object $existing $before -CaseSensitive 
     throw 'Folgemigration änderte den Altbestand.'
 }
 Write-Output '06c Migration von 05 mit Testbestand bestanden'
-Invoke-OwnerSql "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[1].when)"
+Invoke-OwnerSql "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[2].when)"
 Invoke-Migration -ExpectNonEmpty
-Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[1])',$($journal[1].when))"
+Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[2])',$($journal[2].when))"
 Assert-Journal
 $before = @(Invoke-OwnerSql $snapshot)
 Invoke-Migration

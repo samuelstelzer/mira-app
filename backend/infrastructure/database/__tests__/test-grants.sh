@@ -20,6 +20,28 @@ owners=$(query mira_migrator -c "SELECT DISTINCT pg_get_userbyid(owner) FROM (
     WHERE nspname IN ('app','homebrew','compendium','drizzle')) AS objects")
 [ "$owners" = mira_owner ] || { echo "Eigentümer: $owners" >&2; exit 1; }
 
+for table in rule_contexts rule_context_packages rule_context_rule_sets; do
+    key=rule_context_id
+    if [ "$table" = rule_contexts ]; then key=id; fi
+    query mira_migrator -c 'SET ROLE mira_owner' -c "ALTER TABLE app.$table ADD COLUMN hidden text"
+    deny mira_importer "SELECT $key FROM app.$table"
+    for role in mira_app mira_importer; do
+        # Über die OID prüfen, auch wenn DB21 kein USAGE auf app hat.
+        writable=$(query "$role" -c "SELECT has_any_column_privilege(c.oid, 'INSERT,UPDATE')
+            FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+            WHERE n.nspname='app' AND c.relname='$table'")
+        [ "$writable" = f ] || { echo "$role: Schreibrecht auf Spalten von app.$table" >&2; exit 1; }
+        deny "$role" "SELECT hidden FROM app.$table"
+        deny "$role" "INSERT INTO app.$table DEFAULT VALUES"
+        deny "$role" "UPDATE app.$table SET $key=NULL"
+        deny "$role" "DELETE FROM app.$table"
+        deny "$role" "TRUNCATE app.$table"
+    done
+done
+deny mira_app 'SELECT created_at FROM app.rule_contexts'
+deny mira_app 'SELECT updated_at FROM app.rule_contexts'
+echo '07d Kontextrechte geprüft'
+
 tables='packages entry_identities package_entries entry_references'
 for table in $tables; do
     query mira_migrator -c 'SET ROLE mira_owner' -c "ALTER TABLE compendium.$table ADD COLUMN hidden text"

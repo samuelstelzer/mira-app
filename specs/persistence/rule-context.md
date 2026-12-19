@@ -13,13 +13,15 @@ Bereits in F01 besitzt die unabhängige Figur Mira einen eigenen `RuleContext`. 
 | ID | Ort | Aufgabe |
 |---|---|---|
 | Q134.12-RK1 | `app.rule_contexts` | Identität und Änderungsstand des Regelkontexts mit `id`, `revision`, `created_at` und `updated_at`. |
-| Q134.12-RK2 | `app.rule_context_packages` | Ordnet dem Kontext über `rule_context_id` und `package_id` genau einen Paketstand je verwendeter Sammlung zu. Zwei Versionen derselben Sammlung im selben Kontext sind unzulässig. |
+| Q134.12-RK2 | `app.rule_context_packages` | Ordnet dem Kontext über `rule_context_id` und den Paketschlüssel `(namespace, version)` gemäß Q118 genau einen Paketstand je verwendeter Sammlung zu. Zwei Versionen derselben Sammlung im selben Kontext sind unzulässig. |
 | Q134.12-RK3 | `homebrew.entries.rule_context_id` | Verbindet jede eigene Definition mit genau einem Regelkontext gemäß Q134.11. |
 | Q134.12-RK4 | `app.rule_context_rule_sets` | Ordnet dem vollständig eingerichteten Kontext genau einen Regelsatz gemäß Q208 zu. |
 | Q134.12-RK5 | `app.rule_context_rule_replacements` | Ab GM3 je Kontext und ersetzter Mechanik genau eine Grundregel gemäß Q209. |
 | Q134.12-RK6 | `app.characters.rule_context_id` | Ab LA1 erhält jede Figur genau einen persönlichen Regelkontext gemäß Q210 zu. |
 
 Das Backend ermittelt für den Abruf den zuständigen Kontext, löst die ausgewählten Paketstände auf und berücksichtigt nur die dort verfügbaren Homebrew-Definitionen. Die Mechanics erhalten weiterhin die fachlichen Eingaben gemäß Q80. Später wird der aktive Kontext eines Kampagnenmitglieds über die Kampagne ermittelt. Es gibt keine zweite aktive Paketauswahl an der Figur. LA-K stellt den Paketstand gemäß Q135 über den Import bereit.
+
+**RK2a · Umsetzung in LA-K** Der zusammengesetzte Fremdschlüssel verweist direkt auf `compendium.packages`. Eine zusätzliche `package_id` entfällt. Der Primärschlüssel aus Kontext und Namensraum schließt konkurrierende Versionen aus. RK4 verwendet bis GM3 ausschließlich die verpflichtende `compendium_entry_id`. Der Seed prüft die Auflösung einschließlich GR01 vor dem Commit.
 
 ## Q210 · Persönlicher Regelkontext einer Figur
 

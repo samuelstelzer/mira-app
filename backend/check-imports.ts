@@ -120,6 +120,10 @@ const schema = "infrastructure/database/schema.ts";
 const command = "app/import-compendium.ts";
 const artifact = "infrastructure/compendium/artifact.ts";
 const store = "infrastructure/database/package-store.ts";
+const rules = "application/rule-context.ts";
+const reader = "infrastructure/database/rule-context.ts";
+const seed = "infrastructure/database/seed.ts";
+const owner = "infrastructure/database/owner.ts";
 const installation = "application/install-package.ts";
 for (const [file, source] of [
   [
@@ -129,6 +133,17 @@ for (const [file, source] of [
   [
     command,
     'import {withPackageStore} from "../infrastructure/database/package-store.ts"',
+  ],
+  [
+    reader,
+    'import type {RuleContextReader} from "../../application/rule-context.ts"',
+  ],
+  [seed, 'import {withOwner} from "./owner.ts"'],
+  [migration, 'import {withOwner} from "./owner.ts"'],
+  [owner, 'import {Client} from "pg"'],
+  [
+    "app/seed.ts",
+    'import {seedContext} from "../infrastructure/database/seed.ts"',
   ],
   [command, 'import {installPackage} from "../application/install-package.ts"'],
   [artifact, 'import {isEntry,type Entry} from "@mira/compendium-schema"'],
@@ -152,6 +167,13 @@ for (const [file, source] of [
 
 for (const [file, source] of [
   [command, 'import {isEntry} from "@mira/compendium-schema"'],
+  [rules, 'export type {Client} from "pg"'],
+  [rules, 'import "../infrastructure/database/rule-context.ts"'],
+  [reader, 'export * from "./owner.ts"'],
+
+  [seed, 'import "./migrate.ts"'],
+
+  [command, 'import "./seed.ts"'],
   [command, 'import {Client} from "pg"'],
   [command, 'import "../infrastructure/database/migrate.ts"'],
   [artifact, 'import type {Entry} from "../../../compendium/schema/index.ts"'],
@@ -209,6 +231,12 @@ await checkImport(eslint, migration, 'import "../../app/migrate.ts"', [
   "import-x/no-cycle",
   "boundaries/dependencies",
 ]);
+for (const file of [reader, owner]) {
+  await checkImport(eslint, file, 'import "./seed.ts"', [
+    "import-x/no-cycle",
+    "boundaries/dependencies",
+  ]);
+}
 await checkImport(eslint, migration, 'import "./missing.ts"', [
   "import-x/no-unresolved",
   "boundaries/no-unknown-dependencies",

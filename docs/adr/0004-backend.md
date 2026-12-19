@@ -33,6 +33,8 @@ Ziel ist ein TypeScript-Backend mit Node.js und Fastify.
 
 Die PostgreSQL-Adapter des TypeScript-Backends verwenden Drizzle ORM. Die fachlichen Ports bleiben unabhängig von Drizzle und vom Tabellenschema. Die [Speichergrenzen aus Q89](../../specs/persistence/README.md) werden ab LA-K schrittweise eingeführt.
 
+**Q88a · Regelkontext in LA-K** Der [Port](../../backend/application/rule-context.ts) löst Pflichtziele über die in [RK2a](../../specs/persistence/rule-context.md) ausgewählten Paketstände auf. Der [Adapter](../../backend/infrastructure/database/rule-context.ts) liest für DB20 die Auswahl und ihre Definitionen in einer gemeinsamen schreibgeschützten Transaktion mit `REPEATABLE READ`. Damit stammen Revision und Fassungen aus demselben Datenbankstand. Der [Seed](../../backend/infrastructure/database/seed.ts) verwendet dieselbe Auflösung innerhalb seiner Schreibtransaktion als DB19 mit aktiver DB18. Ein Fehlschlag hinterlässt keinen neuen Kontext.
+
 ## Q90 · SQL-Migrationen mit Drizzle Kit
 
 - **Q90-MG1** Das Drizzle-Schema definiert die Tabellenstruktur.

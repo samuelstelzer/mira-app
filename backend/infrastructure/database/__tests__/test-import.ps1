@@ -1,4 +1,5 @@
 # Läuft ausschließlich nach der Migration im isolierten Aufbau von test-migration.ps1.
+. "$PSScriptRoot/test-context.ps1"
 function Invoke-PackageImport([string]$Path, [string]$ExpectedError) {
     Invoke-TestCommand @('run','import-compendium',$Path) 'MIRA_DB_IMPORTER_PASSWORD' $ExpectedError
 }
@@ -62,6 +63,7 @@ foreach ($table in $tables) {
 }
 Invoke-PackageImport $a
 Assert-Installed $a 'A'
+Test-ContextA
 $first = @(Get-PackageRows)
 $writes = Invoke-OwnerSql 'SELECT last_value FROM compendium.writes WHERE is_called'
 if ($first.Count -ne 8 -or !$writes) { throw 'Stand A oder Schreibprobe unvollständig.' }
@@ -81,6 +83,7 @@ try {
 
     Invoke-PackageImport $b
     Assert-Installed $b 'B'
+    Test-ContextB
     $both = @(Get-PackageRows)
     if ($both.Count -ne 15 -or (Compare-Object $first $both -CaseSensitive | Where-Object SideIndicator -eq '<=')) {
         throw 'Altstand A verändert oder B unvollständig.'

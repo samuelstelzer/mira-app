@@ -36,7 +36,7 @@ Das lokale Compose-Projekt heißt standardmäßig `mira-app-local`. PostgreSQL v
 
 **L4b · Schema ändern** Nach Änderungen am [Drizzle-Schema](backend/infrastructure/database/schema.ts) mit `mise run db:generate` SQL erzeugen. Die [Migrationen](backend/infrastructure/database/migrations/) prüfen, Spaltenrechte explizit ergänzen und mit den Metadaten versionieren. Die [isolierte Rückmigration](backend/infrastructure/database/__tests__/rollback.sql) und Q9b mitführen. L4a setzt beim ersten Lauf eine leere Datenbank mit den Rollen aus L3 voraus. Der Befehl enthält keinen Reset und startet weder Import noch Seed.
 
-**L4c · Ziel prüfen** Beim ersten Lauf verhindern auch Funktionen oder Typen in `public` die Migration. Bei Wiederholung müssen die Mira-Schemas und die fünf Tabellen einschließlich Journal vorhanden sein. Die Tabellen müssen `mira_owner` gehören. Zeitstempel und SQL-Hashes der Journalzeilen müssen in Reihenfolge zu den versionierten Migrationen passen. Ab `0001` muss die Installationsfunktion als `SECURITY DEFINER` unter `mira_owner` vorhanden sein. Ein leeres oder abweichendes Journal führt zum Abbruch. Auch nach einem abgebrochenen Erstlauf zuerst Ziel, Bestand und Migrationsdateien prüfen. Vorhandene Volumes erhalten.
+**L4c · Ziel prüfen** Beim ersten Lauf verhindern auch Funktionen oder Typen in `public` die Migration. Bei Wiederholung müssen die Mira-Schemas und die fünf Basistabellen einschließlich Journal und ab `0002` die drei Kontexttabellen vorhanden sein. Die Tabellen müssen `mira_owner` gehören. Zeitstempel und SQL-Hashes der Journalzeilen müssen in Reihenfolge zu den versionierten Migrationen passen. Ab `0001` muss die Installationsfunktion als `SECURITY DEFINER` unter `mira_owner` vorhanden sein. Ein leeres oder abweichendes Journal führt zum Abbruch. Auch nach einem abgebrochenen Erstlauf zuerst Ziel, Bestand und Migrationsdateien prüfen. Vorhandene Volumes erhalten.
 
 ### Frontend und Storybook starten
 
@@ -64,6 +64,8 @@ Nach L1a pro Aufruf genau einen Stand auswählen. Beide enthalten den Standardre
 
 **L4d · Import als DB21** Nach L4a und K1a in einer separaten Shell nur `MIRA_DB_IMPORTER_PASSWORD` aus L2 und gegebenenfalls den Port aus L3 setzen. Im Repo-Root `mise run import-compendium compendium/dist/core-A.json` ausführen. Für B nach K1b den Pfad `compendium/dist/core-B.json` übergeben. Der Aufruf liest genau ein JSON-Artefakt und benötigt keine Quellen, Prüfsummendatei oder `.env`.
 
+**L4e · Regelkontext als DB19** Nach L4d mit A die Shell aus L4a verwenden. `mise run db:seed` wählt für Miras feste synthetische Kontext-UUID `core` in Version A und Standard 2024. Ein optionales Argument bezeichnet die gewünschte Paketversion. Nach Installation von B führt `mise run db:seed B` bei bestehender Auswahl A zum Konflikt. Ein identischer Lauf prüft die Auswahl und belässt den Änderungsstand. Fehlende Pflichtziele brechen die Transaktion ab. Der Leseport verwendet ausschließlich DB20 (`MIRA_DB_PASSWORD`) und den Port aus L3.
+
 **K7 · Wiederholung** Derselbe Stand mit identischen Bytes bleibt unverändert. Andere Bytes unter demselben Namensraum und derselben Version führen zum Versionskonflikt. In diesem Fall eine neue Version bauen. Bei Fehlerstatus den Ablauf stoppen. Der Import migriert nichts und trifft keine Paketauswahl.
 
 ### Lokal prüfen
@@ -81,7 +83,7 @@ Nach L1a pro Aufruf genau einen Stand auswählen. Beide enthalten den Standardre
 | Q9a-I | `mise run backend:test` | Vitest für das feste Beispiel A, Fehlerfälle und die Installation am Port |
 | Q9b | `mise run test:roles` | DB17–DB21 auf frischem PostgreSQL mit Docker Compose und PowerShell 7.4 oder neuer |
 | Q9b-M | `mise run test:migration` | Nach L1a mit denselben Voraussetzungen wie Q9b. Vorwärts, Wiederholung, Rückweg und erneute Migration, SQL-Invarianten und Spaltenrechte mit echten Logins |
-| Q9b-I | `mise run test:import` | Wie Q9b-M mit frischem PostgreSQL. Baut A und B, migriert und prüft den separaten Import einschließlich Wiederholung, Konflikt und Rollback. |
+| Q9b-I | `mise run test:import` | Wie Q9b-M mit frischem PostgreSQL. Baut A und B, migriert und prüft den separaten Import einschließlich Wiederholung, Konflikt und Rollback. Prüft auch L4e und den DB20-Leseport vor und nach Installation von B. |
 | Q10a | `mise run test:stories` | Playwright startet Storybook auf Port 6006. Port freihalten und bei Bedarf vorher `mise exec -- pnpm --dir frontend exec playwright install chromium` ausführen. |
 
 `mise run check` bündelt die obigen Prüfungen außer Q9b, Q9b-M, Q9b-I und Q10a. Alle drei Datenbankprüfungen erzeugen eigene Testpasswörter und nutzen `.env.example`, einen zufälligen lokalen Port und je ein eigenes Compose-Projekt. Sie entfernen anschließend ihre Container, ihr Netzwerk und ihr Volume. L2 entfällt. Für die Rollenprobe allein genügt auch `pwsh -NoProfile -File db/test-roles.ps1` mit Docker Compose im Repo-Root ohne L1a. Die [Prüfmatrix](instructions/quality.md) führt fehlende Nachweise getrennt.
@@ -90,7 +92,7 @@ Nach L1a pro Aufruf genau einen Stand auswählen. Beide enthalten den Standardre
 
 **K10 · Verweise** · `extractReferences` erhält den geprüften Eintrag oder die geprüften Gegenstandsdaten. Bei Paketeinträgen vor `isEntry` und `extractReferences` die Felder `contentHash` und `schemaVersion` abtrennen. Jeder Verweis enthält `targetId`, `expectedType` und `relationship`. Der Verbraucher prüft Verfügbarkeit und Zieltyp. Eine Vorlagen-ID bleibt außerhalb der fachlichen Daten gemäß [Q205](specs/compendium/sources.md). Im Backend darf nur der [Artefaktadapter](backend/infrastructure/compendium/artifact.ts) über den öffentlichen Paketnamen zugreifen. Der ESLint-Alias im Frontend dient ausschließlich der Prüfung verbotener Zugriffe.
 
-**W03** · Die [Browserfälle](frontend/e2e/w03/) und der [OpenAPI-Vertrag](specs/w03/openapi.json) dokumentieren den alten Stand. Die App-Fälle sind von der Testsuche ausgenommen. Die übrigen Q9b-Prüfungen für Seed, Datenabruf und den neuen Vertrag sowie Q10 für Browser, Backend und PostgreSQL stehen noch aus. Der vollständige Leseweg folgt mit LA1.
+**W03** · Die [Browserfälle](frontend/e2e/w03/) und der [OpenAPI-Vertrag](specs/w03/openapi.json) dokumentieren den alten Stand. Die App-Fälle sind von der Testsuche ausgenommen. Die übrigen Q9b-Prüfungen für Charakter-Seed, Charakterabruf und den neuen Vertrag sowie Q10 für Browser, Backend und PostgreSQL stehen noch aus. Der vollständige Leseweg folgt mit LA1.
 
 ## Projektübersicht
 

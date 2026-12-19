@@ -10,6 +10,10 @@ const external = (source, internalPath) => ({
   module: { origin: "external", source, ...(internalPath && { internalPath }) },
 });
 const migration = backend("infrastructure/database/migrate.ts");
+const owner = backend("infrastructure/database/owner.ts");
+const reader = backend("infrastructure/database/rule-context.ts");
+const rules = backend("application/rule-context.ts");
+const seed = backend("infrastructure/database/seed.ts");
 const schema = backend("infrastructure/database/schema.ts");
 const command = backend("app/import-compendium.ts");
 const installation = backend("application/install-package.ts");
@@ -63,7 +67,38 @@ export default [
         allow: { to: backend("check-import.ts") },
       },
       { from: backend("app/migrate.ts"), allow: { to: migration } },
-      { from: migration, allow: { to: external("pg") } },
+      { from: migration, allow: { to: [external("pg"), owner] } },
+      { from: owner, allow: { to: external("pg") } },
+      {
+        from: reader,
+        allow: {
+          to: [
+            rules,
+            external("pg"),
+            external("drizzle-orm", [null, "node-postgres"]),
+          ],
+        },
+      },
+      {
+        from: seed,
+        allow: {
+          to: [
+            rules,
+            reader,
+            owner,
+            external("drizzle-orm", [null, "node-postgres"]),
+          ],
+        },
+      },
+      { from: backend("app/seed.ts"), allow: { to: seed } },
+      {
+        from: backend("application/__tests__/rule-context.spec.ts"),
+        allow: { to: [rules, external("vitest")] },
+      },
+      {
+        from: backend("infrastructure/database/__tests__/read-context.ts"),
+        allow: { to: [rules, reader] },
+      },
       {
         from: migration,
         allow: {

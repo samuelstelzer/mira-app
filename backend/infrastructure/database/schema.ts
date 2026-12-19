@@ -7,6 +7,8 @@ import {
   pgSchema,
   primaryKey,
   text,
+  timestamp,
+  uuid,
 } from "drizzle-orm/pg-core";
 
 export const app = pgSchema("app");
@@ -55,6 +57,49 @@ export const packageEntries = compendium.table(
     check("content_sha256", sql`${t.contentHash} ~ '^[0-9a-f]{64}$'`),
   ],
 );
+
+export const ruleContexts = app.table(
+  "rule_contexts",
+  {
+    id: uuid().primaryKey(),
+    revision: integer().notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [check("positive_revision", sql`${t.revision}>0`)],
+);
+
+export const ruleContextPackages = app.table(
+  "rule_context_packages",
+  {
+    ruleContextId: uuid("rule_context_id")
+      .notNull()
+      .references(() => ruleContexts.id),
+    namespace: text().notNull(),
+    version: text().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.ruleContextId, t.namespace] }),
+    foreignKey({
+      name: "context_package",
+      columns: [t.namespace, t.version],
+      foreignColumns: [packages.namespace, packages.version],
+    }),
+  ],
+);
+
+export const ruleContextRuleSets = app.table("rule_context_rule_sets", {
+  ruleContextId: uuid("rule_context_id")
+    .primaryKey()
+    .references(() => ruleContexts.id),
+  compendiumEntryId: text("compendium_entry_id")
+    .notNull()
+    .references(() => entryIdentities.id),
+});
 
 export const entryReferences = compendium.table(
   "entry_references",
