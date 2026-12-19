@@ -11,6 +11,7 @@ if (import.meta.main) {
       "477ea8a2-8732-49e4-a6a2-e33dc9cf21db",
       version,
       "core:rule-set:standard:2024",
+      "116dd77d-4c0f-44de-ba89-24c1b3993501",
     );
   } catch (error) {
     console.error(

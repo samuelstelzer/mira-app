@@ -39,7 +39,11 @@ function Assert-Installed([string]$Path, [string]$Version) {
 }
 
 foreach ($version in 'A','B') {
+    $path = "compendium/dist/core-$version.json"
     Invoke-TestCommand @('run','builder:build',$version)
+    $hash = (Get-FileHash $path).Hash
+    Invoke-TestCommand @('run','builder:build',$version)
+    if ((Get-FileHash $path).Hash -cne $hash) { throw "Build $version nicht reproduzierbar." }
 }
 $a = 'compendium/dist/core-A.json'
 $b = 'compendium/dist/core-B.json'
@@ -92,6 +96,10 @@ try {
     Invoke-PackageImport $a
     Assert-Unchanged $both
     if ((Invoke-OwnerSql 'SELECT last_value FROM compendium.writes') -ne $writes) { throw 'Schreibversuch bei I6.' }
+    Invoke-Seed
+    Assert-ContextStable
+    Invoke-Read B
+    Test-ShieldTargets
     Write-Output '06b I4/I6/I7 A und B nach Rückkehr zu A unverändert'
 
     $candidate = $original.Replace('"version":"A"', '"version":"C"').Replace('moonbeam','new-spell')

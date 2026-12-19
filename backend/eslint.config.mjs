@@ -18,6 +18,8 @@ const schema = backend("infrastructure/database/schema.ts");
 const command = backend("app/import-compendium.ts");
 const installation = backend("application/install-package.ts");
 const store = backend("infrastructure/database/package-store.ts");
+const homebrew = backend("application/homebrew.ts");
+const ownSchema = backend("infrastructure/compendium/homebrew.ts");
 const artifact = backend("infrastructure/compendium/artifact.ts");
 const artifactTest = backend(
   "infrastructure/compendium/__tests__/artifact.spec.ts",
@@ -74,6 +76,8 @@ export default [
         allow: {
           to: [
             rules,
+            homebrew,
+            ownSchema,
             external("pg"),
             external("drizzle-orm", [null, "node-postgres"]),
           ],
@@ -84,6 +88,8 @@ export default [
         allow: {
           to: [
             rules,
+            homebrew,
+            ownSchema,
             reader,
             owner,
             external("drizzle-orm", [null, "node-postgres"]),
@@ -97,7 +103,7 @@ export default [
       },
       {
         from: backend("infrastructure/database/__tests__/read-context.ts"),
-        allow: { to: [rules, reader] },
+        allow: { to: [rules, reader, homebrew] },
       },
       {
         from: migration,
@@ -114,7 +120,20 @@ export default [
         allow: { to: external("drizzle-orm", [null, "pg-core"]) },
       },
       {
-        from: artifact,
+        from: homebrew,
+        allow: { to: rules },
+      },
+      {
+        from: backend("application/__tests__/homebrew.spec.ts"),
+        allow: { to: [homebrew, external("vitest")] },
+      },
+      {
+        from: backend("infrastructure/compendium/__tests__/homebrew.spec.ts"),
+        allow: { to: [ownSchema, external("vitest")] },
+      },
+      { from: ownSchema, allow: { to: external("typebox", [null, "value"]) } },
+      {
+        from: [artifact, ownSchema],
         allow: {
           to: { element: { type: "schema", fileInternalPath: "index.ts" } },
           dependency: { source: "@mira/compendium-schema" },

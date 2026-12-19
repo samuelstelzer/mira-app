@@ -118,6 +118,7 @@ await checkImport(eslint, "check-import.ts", "const { argv } = process", []);
 const migration = "infrastructure/database/migrate.ts";
 const schema = "infrastructure/database/schema.ts";
 const command = "app/import-compendium.ts";
+const ownSchema = "infrastructure/compendium/homebrew.ts";
 const artifact = "infrastructure/compendium/artifact.ts";
 const store = "infrastructure/database/package-store.ts";
 const rules = "application/rule-context.ts";
@@ -146,6 +147,8 @@ for (const [file, source] of [
     'import {seedContext} from "../infrastructure/database/seed.ts"',
   ],
   [command, 'import {installPackage} from "../application/install-package.ts"'],
+  [reader, 'import {parseHomebrew} from "../compendium/homebrew.ts"'],
+  [ownSchema, 'import {ItemDataSchema} from "@mira/compendium-schema"'],
   [artifact, 'import {isEntry,type Entry} from "@mira/compendium-schema"'],
   [
     store,
@@ -167,6 +170,19 @@ for (const [file, source] of [
 
 for (const [file, source] of [
   [command, 'import {isEntry} from "@mira/compendium-schema"'],
+  [ownSchema, 'export * from "../../../compendium/schema/index.ts"'],
+  [ownSchema, 'type Source = import("@mira/compendium-builder").SourceFile'],
+  [ownSchema, 'import "../../../compendium/builder/serialization.ts"'],
+  [reader, 'export type {Entry} from "@mira/compendium-schema"'],
+  [
+    "application/homebrew.ts",
+    'import {ItemDataSchema} from "@mira/compendium-schema"',
+  ],
+  [
+    "application/homebrew.ts",
+    'export * from "../infrastructure/compendium/homebrew.ts"',
+  ],
+  [store, 'import "../compendium/homebrew.ts"'],
   [rules, 'export type {Client} from "pg"'],
   [rules, 'import "../infrastructure/database/rule-context.ts"'],
   [reader, 'export * from "./owner.ts"'],

@@ -71,6 +71,8 @@ const SpellEntrySchema = closedObject({
   }),
 });
 
+export const SpellDataSchema = SpellEntrySchema.properties.data;
+
 const SpellGrantSchema = closedObject({
   key: Type.String({ pattern: "^[a-z][a-zA-Z0-9]*$" }),
   spellId: reference({ expectedType: "spell", relationship: "grantSpell" }),

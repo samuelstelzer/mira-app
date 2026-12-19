@@ -35,6 +35,8 @@ Die PostgreSQL-Adapter des TypeScript-Backends verwenden Drizzle ORM. Die fachli
 
 **Q88a · Regelkontext in LA-K** Der [Port](../../backend/application/rule-context.ts) löst Pflichtziele über die in [RK2a](../../specs/persistence/rule-context.md) ausgewählten Paketstände auf. Der [Adapter](../../backend/infrastructure/database/rule-context.ts) liest für DB20 die Auswahl und ihre Definitionen in einer gemeinsamen schreibgeschützten Transaktion mit `REPEATABLE READ`. Damit stammen Revision und Fassungen aus demselben Datenbankstand. Der [Seed](../../backend/infrastructure/database/seed.ts) verwendet dieselbe Auflösung innerhalb seiner Schreibtransaktion als DB19 mit aktiver DB18. Ein Fehlschlag hinterlässt keinen neuen Kontext.
 
+**Q88b · HB1** Der [Homebrew-Adapter](../../backend/infrastructure/compendium/homebrew.ts) kombiniert eigene Metadaten und öffentliche Datenschemas gemäß DG2. Der Seed schreibt Definition und abgeleitete Pflichtbeziehungen gemeinsam. Die beiden optionalen Zielspalten in T6 sichern per Fremdschlüssel und Exklusivitätsprüfung genau eine Zielherkunft. Die [Auflösung](../../backend/application/homebrew.ts) prüft im selben Datenbankstand die Übereinstimmung mit den fachlichen Verweisen, Sichtbarkeit im Kontext und Zieltyp. Eine installierte Identität allein genügt nicht. Vorlagen-ID und Inhalts-Hash bleiben gemäß Q206 als JSONB in T5 ohne Fremdschlüssel.
+
 ## Q90 · SQL-Migrationen mit Drizzle Kit
 
 - **Q90-MG1** Das Drizzle-Schema definiert die Tabellenstruktur.

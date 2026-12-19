@@ -9,6 +9,7 @@ import {
   text,
   timestamp,
   uuid,
+  unique,
 } from "drizzle-orm/pg-core";
 
 export const app = pgSchema("app");
@@ -127,5 +128,46 @@ export const entryReferences = compendium.table(
         packageEntries.entryId,
       ],
     }),
+  ],
+);
+
+export const homebrewEntries = homebrew.table(
+  "entries",
+  {
+    id: uuid().primaryKey(),
+    ruleContextId: uuid("rule_context_id")
+      .notNull()
+      .references(() => ruleContexts.id),
+    revision: integer().notNull().default(1),
+    type: text().notNull(),
+    source: jsonb(),
+    data: jsonb().notNull(),
+  },
+  (t) => [check("positive_revision", sql`${t.revision}>0`)],
+);
+
+export const homebrewReferences = homebrew.table(
+  "entry_references",
+  {
+    sourceId: uuid("source_id")
+      .notNull()
+      .references(() => homebrewEntries.id),
+    compendiumEntryId: text("compendium_entry_id").references(
+      () => entryIdentities.id,
+    ),
+    homebrewEntryId: uuid("homebrew_entry_id").references(
+      () => homebrewEntries.id,
+    ),
+    relationship: text().notNull(),
+    expectedType: text("expected_type").notNull(),
+  },
+  (t) => [
+    check(
+      "one_target",
+      sql`num_nonnulls(${t.compendiumEntryId},${t.homebrewEntryId})=1`,
+    ),
+    unique("homebrew_reference")
+      .on(t.sourceId, t.relationship, t.compendiumEntryId, t.homebrewEntryId)
+      .nullsNotDistinct(),
   ],
 );

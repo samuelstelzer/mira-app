@@ -5,7 +5,8 @@
   "dependencies": {
     "drizzle-orm": "catalog:",
     "@mira/compendium-schema": "workspace:*",
-    "pg": "catalog:"
+    "pg": "catalog:",
+    "typebox": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",

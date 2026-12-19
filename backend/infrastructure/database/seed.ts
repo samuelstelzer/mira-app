@@ -1,3 +1,5 @@
+import { parseHomebrew } from "../compendium/homebrew.ts";
+import { readHomebrew } from "../../application/homebrew.ts";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { withOwner } from "./owner.ts";
@@ -10,6 +12,7 @@ export async function seedContext(
   id: string,
   version: string,
   ruleSet: string,
+  shieldId?: string,
 ) {
   await withOwner(async (client) => {
     await drizzle(client).transaction(async (tx) => {
@@ -32,8 +35,36 @@ export async function seedContext(
         )
           throw new SelectionConflict();
       }
-      const rules = await readStandardRules(contextReader(tx), id);
+      const reader = contextReader(tx);
+      const rules = await readStandardRules(reader, id);
       if (rules.ruleSet.identity.id !== ruleSet) throw new SelectionConflict();
+      if (!shieldId) return;
+      const shield = parseHomebrew({
+        id: shieldId,
+        contextId: id,
+        type: "item",
+        revision: 1,
+        source: {
+          sourceDefinitionId: "core:item:missing-shield:2024",
+          contentHash: "a".repeat(64),
+        },
+        data: {
+          spells: [{ key: "moonlight", spellId: "core:spell:moonbeam:2024" }],
+        },
+      });
+      const created = await tx.execute(sql`
+        INSERT INTO homebrew.entries(id,rule_context_id,type,revision,source,data)
+        VALUES (${shield.id},${shield.contextId},${shield.type},${shield.revision},
+          ${JSON.stringify(shield.source)}::jsonb,${JSON.stringify(shield.data)}::jsonb)
+        ON CONFLICT (id) DO NOTHING`);
+      if (created.rowCount) {
+        for (const ref of shield.references) {
+          await tx.execute(sql`
+            INSERT INTO homebrew.entry_references(source_id,compendium_entry_id,relationship,expected_type)
+            VALUES (${shield.id},${ref.targetId},${ref.relationship},${ref.expectedType})`);
+        }
+      }
+      await readHomebrew(reader, id, shieldId, "item");
     });
   });
 }

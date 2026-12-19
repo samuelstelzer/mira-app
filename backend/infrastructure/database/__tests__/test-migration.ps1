@@ -109,6 +109,22 @@ $tables = 'drizzle.__drizzle_migrations', 'compendium.packages', 'compendium.ent
 $snapshot = ($tables | ForEach-Object {
     "SELECT '$_', t.xmin, to_jsonb(t) FROM $_ t"
 }) -join ' UNION ALL '
+$dropHomebrew = 'DROP TABLE homebrew.entry_references, homebrew.entries; REVOKE USAGE ON SCHEMA homebrew FROM mira_app;'
+$forgetHomebrew = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[3].when)"
+Invoke-OwnerSql $forgetHomebrew
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[3])',$($journal[3].when))"
+Invoke-OwnerSql $dropHomebrew
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql $forgetHomebrew
+Invoke-OwnerSql 'INSERT INTO app.rule_contexts(id) VALUES(gen_random_uuid())'
+$withContext = "$snapshot UNION ALL SELECT 'context',xmin,to_jsonb(c) FROM app.rule_contexts c"
+$previous = @(Invoke-OwnerSql $withContext)
+Invoke-Migration
+Assert-Journal
+if (Compare-Object $previous @(Invoke-OwnerSql $withContext) -CaseSensitive | Where-Object SideIndicator -eq '<=') { throw '0003 änderte Altbestand.' }
+Write-Output '08c Migration ab 07 mit Kontext bestanden'
+Invoke-OwnerSql "$dropHomebrew $forgetHomebrew"
 $dropContext = 'DROP TABLE app.rule_context_rule_sets, app.rule_context_packages, app.rule_contexts; REVOKE USAGE ON SCHEMA app FROM mira_app;'
 Invoke-OwnerSql $dropContext
 Invoke-Migration -ExpectNonEmpty
@@ -118,7 +134,7 @@ Invoke-Migration
 Assert-Journal
 if (Compare-Object $old @(Invoke-OwnerSql $snapshot) -CaseSensitive | Where-Object SideIndicator -eq '<=') { throw '0002 änderte Altbestand.' }
 Write-Output '07d Migration ab 06 bestanden'
-Invoke-OwnerSql "$dropContext DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[2].when)"
+Invoke-OwnerSql "$dropHomebrew $forgetHomebrew; $dropContext DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[2].when)"
 # Auch die Funktion von 06 darf ihrem Journal nicht voraus sein.
 Invoke-OwnerSql "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[1].when)"
 Invoke-Migration -ExpectNonEmpty
@@ -135,9 +151,11 @@ if ($existing.Count -ne 12 -or (Compare-Object $existing $before -CaseSensitive 
     throw 'Folgemigration änderte den Altbestand.'
 }
 Write-Output '06c Migration von 05 mit Testbestand bestanden'
+Invoke-OwnerSql "$dropHomebrew $forgetHomebrew"
 Invoke-OwnerSql "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[2].when)"
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[2])',$($journal[2].when))"
+Invoke-Migration
 Assert-Journal
 $before = @(Invoke-OwnerSql $snapshot)
 Invoke-Migration
