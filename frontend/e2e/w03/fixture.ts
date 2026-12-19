@@ -27,7 +27,7 @@ function sql(statement: string) {
       statement,
     ],
     {
-      cwd: fileURLToPath(new URL("../../", import.meta.url)),
+      cwd: fileURLToPath(new URL("../../../", import.meta.url)),
       encoding: "utf8",
     },
   ).trim();

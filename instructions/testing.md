@@ -1,6 +1,6 @@
 # Tests schreiben und prüfen
 
-Diese Regeln gelten beim Schreiben, Erweitern und Prüfen von Tests. Die [Prüfmatrix](quality.md) definiert die Läufe. Die [BFF-Regeln](../bff/AGENTS.md#test-ownership) und [Frontend-Regeln](../frontend/AGENTS.md#tests-and-stories) ordnen Testgrenzen, Dateinamen und Ablage zu.
+Diese Regeln gelten beim Schreiben, Erweitern und Prüfen von Tests. Die [Prüfmatrix](quality.md) definiert die Läufe. Die [Backend-Regeln](../backend/AGENTS.md#test-ownership) und [Frontend-Regeln](../frontend/AGENTS.md#tests-and-stories) ordnen Testgrenzen, Dateinamen und Ablage zu.
 
 ## Verhalten und Isolation
 
@@ -11,11 +11,9 @@ Diese Regeln gelten beim Schreiben, Erweitern und Prüfen von Tests. Die [Prüfm
 - **TS5** Übergib Abhängigkeiten explizit. Verwende kleine Stubs oder Fakes an Ports. Setze Mocks, Spies und Interaktionsprüfungen nur für vertraglich erforderliche Interaktionen ein. Vermeide selbst erzeugte Abhängigkeiten, Singletons und Service-Locators in isoliert geprüfter Logik. Halte Hilfscode und Daten klein.
 - **TS6** Bewahre bei bestehenden Tests den fachlichen Zweck. Behalte die Struktur bei gezielten Korrekturen bei und melde Abweichungen separat, sofern der Auftrag keine Umstrukturierung umfasst. Aktualisiere veraltete Testnamen. Kommentare und Docstrings erklären nur schwer erkennbare Hintergründe.
 
-## Python und pytest
+## Architekturproben
 
-- **PY1** Gruppiere Fälle einer Funktion, Methode oder Klasse in `Test<Unit>`, etwa `TestReadCharacter`. Benenne die Fälle nach der Vorbedingung oder Aktion, etwa `test_given_two_characters` oder `test_when_source_is_unavailable`. Lass den Zusatz `_then_<expected_result>` weg.
-- **PY2** Nutze für einfache Daten Konstanten oder Funktionsaufrufe. Verwende Fixtures für gemeinsam benötigte Ressourcen mit eigenem Lebenszyklus. Bevorzuge explizite Abhängigkeiten. Nutze `patch` und `monkeypatch` nur bei bewusst enger Kopplung.
-- **PY3** Parametrisiere gleichartige Fälle mit `@pytest.mark.parametrize`. Gib komplexen Fällen über `pytest.param(..., id="...")` sprechende IDs. Trenne unterschiedliche Abläufe in eigene Tests. Vermeide Fallunterscheidungen im Test.
+**AT-IMP** Verwende die jeweilige Projektkonfiguration und existierende Dateien als Ausgangspunkt und Ziel. Vergleiche bei isolierten Beispielen die erwarteten Regel-IDs mit allen Befunden. Weise die fehlende Auflösung gesondert nach. Bei einem Umweg muss die erlaubte erste Verbindung gelingen und die verletzte Grenze am aufgelösten Ziel scheitern.
 
 ## TypeScript, Vue und Vitest
 

@@ -1,4 +1,0 @@
-packages:
-  - "."
-strictPeerDependencies: true
-saveExact: true

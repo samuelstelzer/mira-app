@@ -37,9 +37,11 @@ sources:
     resource: ../frontend/AGENTS.md
     title: "Frontend · Importgrenzen und Rollen"
   - id: BE
-    resource: ../bff/AGENTS.md
+    resource: ../backend/AGENTS.md
     title: "BFF · Schichten und Zugriff"
 ---
+
+**W03 · Historische Referenz.** Die [Browserfälle](../frontend/e2e/w03/) und N2 beschreiben das damalige Verhalten. Für die verfügbaren Aufrufe gilt das [aktuelle Setup](../README.md#lokales-setup).
 
 ## Problem Statement
 
@@ -131,4 +133,4 @@ Der lesende Charakterbogen zeigt im Kopf Mira Thalwind, Stufe 5 und 42 maximale 
 
 **N1** W03 zeigt ausschließlich maximale TP. Aktuelle TP und Kampfzustände gehören zum späteren Spielbetrieb.
 
-**N2** Der [OpenAPI-Vertrag](../bff/openapi.json) beschreibt GET /api/character, die feste synthetische Figur und die Fehlerantworten.
+**N2** Der [OpenAPI-Vertrag](w03/openapi.json) beschreibt GET /api/character, die feste synthetische Figur und die Fehlerantworten.

@@ -1,4 +1,5 @@
 import { images } from "./mondwacht.ts";
+import { componentSources } from "./component-sources.mjs";
 import { resolve } from "node:path";
 import boundaries from "eslint-plugin-boundaries";
 import { importX } from "eslint-plugin-import-x";
@@ -46,6 +47,7 @@ export default [
       ],
       "boundaries/root-path": resolve(import.meta.dirname, ".."),
       "boundaries/elements": [
+        element("backend", "backend"),
         element("app", "frontend/src/app"),
         element("shared", "frontend/src/shared"),
         element("character-sheet", "frontend/src/features/character-sheet"),
@@ -61,6 +63,15 @@ export default [
     rules: {
       "no-restricted-syntax": [
         "error",
+        {
+          selector: "ImportExpression[source.type!='Literal']",
+          message: "Use a string literal so the import target can be checked.",
+        },
+        {
+          selector:
+            "CallExpression[callee.object.meta.name='import'][callee.property.name='glob']",
+          message: "Use explicit imports so every target can be checked.",
+        },
         {
           selector:
             "NewExpression[callee.name='URL'] > MemberExpression.arguments > MetaProperty.object",
@@ -126,6 +137,12 @@ export default [
                 },
               },
             },
+            {
+              from: { file: { path: "!**/{__stories__,__tests__}/**" } },
+              disallow: {
+                to: { file: { path: "**/{__stories__,__tests__}/**" } },
+              },
+            },
           ],
         },
       ],
@@ -133,6 +150,8 @@ export default [
   },
   {
     files: ["src/**/*.vue"],
+    plugins: { mira: { rules: { "component-sources": componentSources } } },
+    rules: { "mira/component-sources": "error" },
     languageOptions: {
       parser: vue,
       parserOptions: { parser: ts.parser },

@@ -14,9 +14,9 @@
 
 **W01 · Ausgangspunkt** Lies [AGENTS.md](../AGENTS.md). Prüfe Branch, Status, lokale mise-Konfiguration, globale Tool-Auswahl und installierte Versionen. Die Befehle im [README](../README.md) gelten für den ausführbaren Stand.
 
-**G02 · Lokale Betriebsarten** Für W03 die getrennten Entwicklungsstarts von BFF, Frontend und Storybook gemäß [QA6](../instructions/quality.md#qa6--lokale-entwicklung) vorsehen. Im Prototyp laufen Vue und FastAPI über mise mit automatischem Neuladen und PostgreSQL in Docker Compose. Für die lokale Abnahme vor W05 läuft derselbe Playwright-Test zusätzlich gegen die gebauten Frontend- und BFF-Images mit PostgreSQL in einem eigenen Compose-Projekt.
+**G02 · Lokale Betriebsarten** W03 verwendete Vue, FastAPI und PostgreSQL. Aktuell starten Frontend und Storybook getrennt gemäß [QA6](../instructions/quality.md#qa6--lokale-entwicklung). Der Backend-Start folgt mit LA1. Für die lokale Abnahme vor W05 läuft derselbe Playwright-Test zusätzlich gegen die gebauten Frontend- und BFF-Images mit PostgreSQL in einem eigenen Compose-Projekt.
 
-**W02 · Reproduzierbares Setup** Lege die benötigten mise-Tasks, pnpm-Konfiguration und uv-Projektdateien mit Lockfiles an. Ergänze die Befehle im README erst nach Ausführung. Docker Compose startet lokal ein isoliertes PostgreSQL. Dokumentiere alle benötigten Variablen in einer zugangsdatenfreien Vorlage.
+**W02 · Reproduzierbares Setup** Pflege die mise-Tasks, den pnpm-Katalog und das gemeinsame Lockfile im Repository-Root. Ergänze die Befehle im README erst nach Ausführung. Docker Compose startet lokal ein isoliertes PostgreSQL. Dokumentiere alle benötigten Variablen in einer zugangsdatenfreien Vorlage.
 
 **W03 · Erste echte Strecke** Migration, synthetische Testfigur, FastAPI-Leseoperation, Fetch-Client gemäß G06-D, Vue und Storybook zeigen die erste Übersicht des [Charakterbogens F01](product.md). Playwright prüft die Werte über den BFF aus PostgreSQL. Keine privaten Daten oder schreibenden Demo-Endpunkte öffentlich bereitstellen.
 
@@ -24,7 +24,7 @@
 
 **W04 · Prüfungen** Richte die [Prüfmatrix](../instructions/quality.md) für die ersten Module ein. Belege funktionierende Importgrenzen durch positive und negative Tests. Halte die Staging-Vorbereitung parallel zum ersten lokalen Durchstich klein. Keine CI-Erfolge behaupten, solange nur lokal getestet wurde.
 
-**W04a · Bestehende BFF-Tests** Die Python-Tests dokumentieren frühere Fehlerfälle. Bei der jeweiligen neuen Schnittstelle Auswahl, HTTP-Fehler, Schreibschutz, Migration und wiederholten Seed erneut fachlich prüfen. Eine vollständige Abnahme des alten Backends ist keine Voraussetzung.
+**W04a · W03-Referenz** Die [Browserfälle](../frontend/e2e/w03/), [OpenAPI](../specs/w03/openapi.json) und [T02–T14](../specs/2026-12-14_W03_character-play-view.md) dokumentieren frühere Ergebnisse und Fehlerfälle. Bei der jeweiligen neuen Schnittstelle Auswahl, HTTP-Fehler, Schreibschutz, Migration und wiederholten Seed erneut fachlich prüfen. Eine vollständige Abnahme des alten Backends ist keine Voraussetzung.
 
 ## Lokale Erweiterung und Auslieferung
 

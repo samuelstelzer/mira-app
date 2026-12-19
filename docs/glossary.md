@@ -10,7 +10,7 @@
 | G06 | Gegenstandsdefinition | Wiederverwendbare Eigenschaften eines Gegenstandstyps. |
 | G07 | Inventareintrag | Konkreter Besitz mit Menge, eigenen Eigenschaften und eindeutiger Referenz zur Definition. |
 | G08 | Loot | Später vom DM für einen Encounter geplante Beute. Erst mit der Vergabe entsteht Besitz. |
-| G09 | BFF | Backend for Frontend. Das Backend bündelt die für eine Ansicht benötigten Daten. Der W03-Prototyp verwendet FastAPI. Die Zielarchitektur sieht Fastify vor. |
+| G09 | BFF | Backend for Frontend. Das Backend bündelt die für eine Ansicht benötigten Daten. Der W03-Prototyp verwendete FastAPI. Die Zielarchitektur sieht Fastify vor. |
 | G10 | Port | Vom Fachmodul definierte Schnittstelle zu einer externen Datenquelle oder Wirkung. |
 | G11 | Synchronisation | Lokale und serverseitige Änderungen zusammenführen. Ein Backup erlaubt zusätzlich die Rückkehr zu einem älteren Stand. |
 | G12 | Bloodied | Im Live-Profil des Session-Modus und im späteren Initiative-Tracker erscheint ein visueller Hinweis, wenn die bekannten aktuellen TP unter der Hälfte der maximalen TP liegen. Er hat keine Regelauswirkung und wird nicht gespeichert. |

@@ -1,5 +1,5 @@
 import { expect, test } from "./fixture";
-import { checkPresentation } from "./presentation";
+import { checkPresentation } from "../presentation";
 
 for (const locale of ["en", "en-GB", "de-DE", "fr-FR"]) {
   test.describe(locale, () => {

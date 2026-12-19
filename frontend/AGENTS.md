@@ -13,7 +13,8 @@ Read the [repo rules](../AGENTS.md) and [quality matrix](../instructions/quality
 
 - **FE4a** Use `@/` for imports across directories under `frontend/src`, including type imports, tests and stories. Use `@/features/character-sheet` from the app. A sibling such as `./CombatStats.vue` may stay relative. Inside a feature, target the owning module directly. Apply FE1–FE4 to the resolved file regardless of spelling.
 - **FE4b** Keep paths outside `src` out of components and their styles. Give approved external images stable import names and centralize the file mapping in [mondwacht.ts](mondwacht.ts). Use static image imports and CSS URLs. Limit access to the three approved images. Keep example JSON restricted to the tests and stories allowed by FE5.
-- **FE4c** Keep the alias configuration aligned across the toolchain. Verify changes with [QA4a](../instructions/quality.md) and the examples in [check-imports.mjs](check-imports.mjs).
+- **FE4c** Keep the alias configuration aligned across the toolchain. Verify changes with [QA4a](../instructions/quality.md) and the examples in [check-imports.mjs](check-imports.mjs). Keep Vue blocks inline. Use literal import targets. Keep glob imports, backend modules, tests and stories out of production code.
+- **FE4d** Bind template images to static script imports, e.g. `<img :src="portrait">`. Avoid literal asset paths in template attributes such as `src`, `srcset`, `poster` and SVG image links. Vue can turn them into imports after script linting.
 
 - **FE5** Use eslint-plugin-boundaries. Deny imports by default and explicitly list exceptions. Reject unknown files, unknown targets and unresolved local paths. Classify all source formats and entry points. Check aliases, relative imports, type-only imports, re-exports and statically resolvable dynamic imports.
 - **FE6** Enforce public entry points even for permitted dependencies. Prevent deep imports and cycles. Add focused tests for gaps in plugin coverage.
@@ -34,7 +35,7 @@ Read the [repo rules](../AGENTS.md) and [quality matrix](../instructions/quality
 - **FE13** Follow the [testing guide](../instructions/testing.md#typescript-vue-und-vitest). Keep Vitest tests and Storybook stories in separate folders within the owning feature or module. Keep components and business logic in the module directory.
   - **FE13a** Put `<Name>.spec.ts`, test helpers and fakes in `__tests__/`. Examples include `CharacterSheet.spec.ts`, `characterAdapter.spec.ts` and `FakeCharacterSource.ts`.
   - **FE13b** Put `<Name>.stories.ts` and story helpers in `__stories__/`. Examples include `CharacterSheet.stories.ts` and `withCharacter.ts`.
-  - **FE13c** Keep Playwright tests in `frontend/e2e/`.
+  - **FE13c** Keep Playwright tests in `frontend/e2e/`. Files in `e2e/w03/` preserve the historical browser cases outside test discovery. Only the Storybook suite runs until LA1 restores the real app path.
 - **FE14** Keep Vitest discovery and ESLint import rules in sync when moving or renaming tests and stories. Preserve coverage and import boundaries. Verify test discovery and the Storybook build.
 - **FE15** Give each production file one unit of behavior, such as a component, composable, class or function. Name calculations and workflows after the action they perform. Keep private helpers and types with their owner.
 - **FE16** Test pure decisions with input and expected output, state transitions through their public operations, and async workflows with fake ports. Verify rendering and interactions at the component boundary. Test DTO and error mapping at the adapter. Keep required browser checks against the real BFF.
