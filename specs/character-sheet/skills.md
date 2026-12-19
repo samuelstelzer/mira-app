@@ -1,6 +1,6 @@
 ---
 type: Specification
-title: "F01 · Rettungswürfe, Fertigkeiten und weitere Übung"
+title: "SP04 · Rettungswürfe, Fertigkeiten und weitere Übung"
 description: "Die Spielerin kann einen Rettungswurf von einer Fertigkeitsprobe unterscheiden und bei beiden den Beitrag aus Übung nachvollziehen."
 status: draft
 scope: ["LA4 · Rettungswürfe, Fertigkeiten und weitere Übung"]
@@ -9,22 +9,22 @@ generated:
   by: "OpenAI Codex (GPT-6)"
   at: "2026-12-18T14:57:46.2434735+01:00"
 sources:
-  - id: D1
+  - id: SRC-F01
     resource: "README.md"
     title: "F01 und zugehörige Quellen"
-  - id: D2
+  - id: SRC-F01-TESTS
     resource: "testing.md"
     title: "Prüfplan für F01"
-  - id: D8
+  - id: SRC-PLAN
     resource: "Planungsgespräch F01, Dezember 2026"
     title: "Bestätigte Entscheidungen Q01–Q108, Q188, Q229 und Q231"
 ---
 
-# F01 · Rettungswürfe, Fertigkeiten und weitere Übung
+# SP04 · Rettungswürfe, Fertigkeiten und weitere Übung
 
 Die Spielerin kann einen Rettungswurf von einer Fertigkeitsprobe unterscheiden und bei beiden den Beitrag aus Übung nachvollziehen.
 
-[Gesamtumfang und Stories](README.md) · LA4 · US03 · [Prüfplan CT04, CT05](testing.md)
+[Gesamtumfang und Stories](README.md) · LA4 · F01-US03 · [Prüfplan CT04, CT05](testing.md)
 
 ## Auswertung
 

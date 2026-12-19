@@ -78,4 +78,4 @@ Beide Browserprüfungen decken T07 mit je acht Kombinationen ab. Sie vergleichen
 | D7 | [Testanleitung](instructions/testing.md) und [Prüfmatrix](instructions/quality.md) | Testfälle auswählen, schreiben, prüfen und ausführen |
 | D8 | [Spezifikationen](specs/README.md) | Liefergrenzen, fachliche Verträge, Abnahmen und offene Entscheidungen |
 
-**Festgelegt**, **Vorschlag** und **Offen** unterscheiden Nutzerentscheidungen, Arbeitshypothesen und ausstehende Entscheidungen. Die Referenz-IDs gelten innerhalb ihres Themenbereichs.
+**Festgelegt**, **Vorschlag** und **Offen** unterscheiden Nutzerentscheidungen, Arbeitshypothesen und ausstehende Entscheidungen. Für Specs und ADRs gelten gemeinsame [Referenz-IDs](specs/README.md#referenz-ids).

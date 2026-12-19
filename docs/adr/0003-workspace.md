@@ -1,6 +1,6 @@
 # ADR 0003 · Gemeinsamer TypeScript-Workspace
 
-**Beschlossen am 19.12.2026 · Zielarchitektur.** Ersetzt die frühere Aufteilung RS1–RS2 mit einem separaten Rules-Repository. Infrastruktur und private Spielunterlagen bleiben außerhalb der App.
+**Beschlossen am 19.12.2026 · Zielarchitektur.** Ersetzt die frühere Aufteilung ADR-RS1–ADR-RS2 mit einem separaten Rules-Repository. Infrastruktur und private Spielunterlagen bleiben außerhalb der App.
 
 ## Kontext
 
@@ -33,7 +33,7 @@ Maßgeblich sind klare Zuständigkeiten und geringe laufende Pflege für einen S
 
 **Kompendium (NAM1, compendium)**
 
-Die fachlich getrennte Wissensbasis des Monorepos enthält Regelwissen, Einträge, Quellen, Schemas und die Aufbereitung der Regelpakete gemäß [Glossar G04](../glossary.md).
+Die fachlich getrennte Wissensbasis des Monorepos enthält Regelwissen, Einträge, Quellen, Schemas und die Aufbereitung der Regelpakete gemäß [Glossar/G04](../glossary.md).
 
 **Charaktermechaniken (NAM2, character-mechanics)**
 

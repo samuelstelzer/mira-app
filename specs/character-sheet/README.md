@@ -9,28 +9,28 @@ generated:
   by: "OpenAI Codex (GPT-6)"
   at: "2026-12-18T14:57:46.2434735+01:00"
 sources:
-  - id: D1
+  - id: SRC-PRODUCT
     resource: "../../docs/product.md"
     title: "Produkt und Abgrenzung von F01"
-  - id: D2
+  - id: SRC-W03
     resource: "../2026-12-14_W03_character-play-view.md"
     title: "Bestehende Spielansicht und Regression"
-  - id: D3
+  - id: SRC-ADR1
     resource: "../../docs/adr/0001-foundation.md"
     title: "Architekturgrundlage und Zielentscheidungen"
-  - id: D4
+  - id: SRC-ADR2
     resource: "../../docs/adr/0002-database-roles.md"
     title: "PostgreSQL-Rollen"
-  - id: D5
+  - id: SRC-TESTS
     resource: "../../instructions/testing.md"
     title: "Testgrenzen und Isolation"
-  - id: D6
+  - id: QA
     resource: "../../instructions/quality.md"
     title: "Prüfmatrix"
-  - id: D7
+  - id: SRC-DELIVERY
     resource: "../../docs/delivery.md"
     title: "Lieferreihenfolge und W03/W04"
-  - id: D8
+  - id: SRC-PLAN
     resource: "Planungsgespräch F01, Dezember 2026"
     title: "Planungsentscheidungen Q01–Q108 und Review bis Q233"
 ---
@@ -45,39 +45,39 @@ Die [bisherige Übersicht](../2026-12-14_W03_character-play-view.md) zeigt Miras
 
 ## Q108 · Wegweiser
 
-Die folgenden Teile bilden den gemeinsamen Planungsentwurf. Die [gemeinsamen Grundlagen](../README.md#gemeinsame-grundlagen) beschreiben Kompendium, Eintragsschemas, Datenhaltung und Berechnungen. Die Q-IDs verweisen auf die Entscheidungen aus D8 und die jeweils ausdrücklich gekennzeichneten technischen Entwürfe. Die fachlichen Beispiele und Testgrenzen lassen sich über die stabilen IDs verfolgen.
+Die folgenden Teile bilden den gemeinsamen Planungsentwurf. Die [gemeinsamen Grundlagen](../README.md#gemeinsame-grundlagen) beschreiben Kompendium, Eintragsschemas, Datenhaltung und Berechnungen. Die Q-IDs verweisen auf die Entscheidungen aus SRC-PLAN und die jeweils ausdrücklich gekennzeichneten technischen Entwürfe. Die fachlichen Beispiele und Testgrenzen lassen sich über die stabilen IDs verfolgen.
 
 | ID | Teil | Lieferabschnitt | Story | Prüfungen |
 |---|---|---|---|---|
-| SP01 | [Datenfluss und Feature-Grenzen](frontend.md) | LA1–LA12 | US01, US06, US11 | CT03, CT08, CT18, CT19 |
-| SP02 | [Lesevertrag und Medien](api.md) | LA1, LA6, LA10, LA11 | US01, US10, US12 | CT14, CT16, CT17, CT21 |
-| SP03 | [Identität, Grundwerte und Attribute](character-basics.md) | LA1, LA2, LA7 | US01, US02, US06 | CT01–CT03, CT21 |
-| SP04 | [Rettungswürfe, Fertigkeiten und weitere Übung](skills.md) | LA4 | US03 | CT04, CT05 |
-| SP05 | [Merkmale, Fähigkeiten und Ressourcen](features-and-resources.md) | LA5, LA8 | US04, US07 | CT06, CT09 |
-| SP06 | [Inventar, Ausrüstung und Vermögen](inventory.md) | LA1, LA6, LA7 | US05, US06 | CT07, CT08, CT21 |
-| SP07 | [Zauber, Quellen und Vorschau](spells.md) | LA8 | US07 | CT09, CT10 |
-| SP08 | [Kampfansicht und Angriffe](combat.md) | LA9 | US08 | CT11 |
-| SP09 | [Persönlichkeit, Biografie und Beziehungen](profile.md) | LA10 | US09 | CT12, CT14 |
-| SP10 | [Persönliche Notizen und Verweise](notes.md) | LA11 | US10 | CT13, CT14 |
-| SP11 | [Navigation, Charakterkopf und Details](navigation.md) | LA3, LA12 | US11, US12 | CT15, CT20–CT23 |
-| SP12 | [Prüfplan und Abnahme](testing.md) | LA-K, LA1–LA12 | US01–US12 | TS1–TS8 |
+| SP01 | [Datenfluss und Feature-Grenzen](frontend.md) | LA1–LA12 | F01-US01, F01-US06, F01-US11 | CT03, CT08, CT18, CT19 |
+| SP02 | [Lesevertrag und Medien](api.md) | LA1, LA6, LA10, LA11 | F01-US01, F01-US10, F01-US12 | CT14, CT16, CT17, CT21 |
+| SP03 | [Identität, Grundwerte und Attribute](character-basics.md) | LA1, LA2, LA7 | F01-US01, F01-US02, F01-US06 | CT01–CT03, CT21 |
+| SP04 | [Rettungswürfe, Fertigkeiten und weitere Übung](skills.md) | LA4 | F01-US03 | CT04, CT05 |
+| SP05 | [Merkmale, Fähigkeiten und Ressourcen](features-and-resources.md) | LA5, LA8 | F01-US04, F01-US07 | CT06, CT09 |
+| SP06 | [Inventar, Ausrüstung und Vermögen](inventory.md) | LA1, LA6, LA7 | F01-US05, F01-US06 | CT07, CT08, CT21 |
+| SP07 | [Zauber, Quellen und Vorschau](spells.md) | LA8 | F01-US07 | CT09, CT10 |
+| SP08 | [Kampfansicht und Angriffe](combat.md) | LA9 | F01-US08 | CT11 |
+| SP09 | [Persönlichkeit, Biografie und Beziehungen](profile.md) | LA10 | F01-US09 | CT12, CT14 |
+| SP10 | [Persönliche Notizen und Verweise](notes.md) | LA11 | F01-US10 | CT13, CT14 |
+| SP11 | [Navigation, Charakterkopf und Details](navigation.md) | LA3, LA12 | F01-US11, F01-US12 | CT15, CT20–CT23 |
+| SP12 | [Prüfplan und Abnahme](testing.md) | LA-K, LA1–LA12 | F01-US01–F01-US12 | TS1–TS8 |
 
 ## Nutzerziele
 
 | ID | Bereich | Ziel |
 |---|---|---|
-| US01 | B01–B03 | Als Spielerin möchte ich Miras Stufe, maximale TP, RK, Initiative, Gehbewegung und alle Attribute auf einen Blick sehen und ihre Herkunft nachvollziehen. |
-| US02 | B01–B03, B11 | Ich möchte bei mehreren Klassen die Gesamtstufe, die einzelnen Klassen, die TP je Stufe und die Trefferwürfel unterscheiden. |
-| US03 | B04–B06 | Ich möchte Rettungswürfe, die 18 Fertigkeiten, passive Wahrnehmung und weitere Übungsarten samt Bonus und Quelle nachschlagen. |
-| US04 | B07, B11 | Ich möchte erkennen, welche Fähigkeiten ein Merkmal gewährt, wie sie aktiviert werden und welche Kosten und Kapazitäten zusammengehören. |
-| US05 | B09 | Ich möchte Gegenstände und Vermögen auch in verschachtelten Behältern finden, getragene Last und belegte Einstimmungsplätze erkennen. |
-| US06 | B02–B04, B09 | Ich möchte für jedes Exemplar nachvollziehen, welche Wirkungen aktiv sind und wie sie abhängige Werte beeinflussen. |
-| US07 | B10, B11 | Ich möchte Zauber über unterschiedliche Quellen finden, ihre Verfügbarkeit und Plätze prüfen und andere Grade ohne Verbrauch ansehen. |
-| US08 | B08 | Ich möchte verfügbare Angriffe vergleichen und die Beiträge zu Angriffswurf und Schaden bis zu ihren Quellen verfolgen. |
-| US09 | B12, B13 | Ich möchte Miras Persönlichkeit, Aussehen, Biografie, Beziehungen und Organisationen im Zusammenhang lesen. |
-| US10 | B14 | Ich möchte Notizen durchsuchen, filtern und ihren Verweisen in beide Richtungen folgen. |
-| US11 | NAV1–NAV8 | Ich möchte von einer berechneten Zahl zu ihrer Quelle und zurück gelangen und dabei den Kontext behalten. |
-| US12 | NAV1–NAV8 | Ich möchte den Bogen in beiden Sprachen und Farbschemata mit Touch oder Tastatur verwenden und einen fehlgeschlagenen Abruf wiederholen. |
+| F01-US01 | B01–B03 | Als Spielerin möchte ich Miras Stufe, maximale TP, RK, Initiative, Gehbewegung und alle Attribute auf einen Blick sehen und ihre Herkunft nachvollziehen. |
+| F01-US02 | B01–B03, B11 | Ich möchte bei mehreren Klassen die Gesamtstufe, die einzelnen Klassen, die TP je Stufe und die Trefferwürfel unterscheiden. |
+| F01-US03 | B04–B06 | Ich möchte Rettungswürfe, die 18 Fertigkeiten, passive Wahrnehmung und weitere Übungsarten samt Bonus und Quelle nachschlagen. |
+| F01-US04 | B07, B11 | Ich möchte erkennen, welche Fähigkeiten ein Merkmal gewährt, wie sie aktiviert werden und welche Kosten und Kapazitäten zusammengehören. |
+| F01-US05 | B09 | Ich möchte Gegenstände und Vermögen auch in verschachtelten Behältern finden, getragene Last und belegte Einstimmungsplätze erkennen. |
+| F01-US06 | B02–B04, B09 | Ich möchte für jedes Exemplar nachvollziehen, welche Wirkungen aktiv sind und wie sie abhängige Werte beeinflussen. |
+| F01-US07 | B10, B11 | Ich möchte Zauber über unterschiedliche Quellen finden, ihre Verfügbarkeit und Plätze prüfen und andere Grade ohne Verbrauch ansehen. |
+| F01-US08 | B08 | Ich möchte verfügbare Angriffe vergleichen und die Beiträge zu Angriffswurf und Schaden bis zu ihren Quellen verfolgen. |
+| F01-US09 | B12, B13 | Ich möchte Miras Persönlichkeit, Aussehen, Biografie, Beziehungen und Organisationen im Zusammenhang lesen. |
+| F01-US10 | B14 | Ich möchte Notizen durchsuchen, filtern und ihren Verweisen in beide Richtungen folgen. |
+| F01-US11 | NAV1–NAV8 | Ich möchte von einer berechneten Zahl zu ihrer Quelle und zurück gelangen und dabei den Kontext behalten. |
+| F01-US12 | NAV1–NAV8 | Ich möchte den Bogen in beiden Sprachen und Farbschemata mit Touch oder Tastatur verwenden und einen fehlgeschlagenen Abruf wiederholen. |
 
 ## Q02 · Umfang von F01
 

@@ -1,4 +1,4 @@
-# ADR 0002 · A2 · Rollen für die lokale PostgreSQL-Datenbank
+# ADR 0002 · DB-A2 · Rollen für die lokale PostgreSQL-Datenbank
 
 Beschlossen am 15.12.2026 für Mira und die isolierten Testdatenbanken. Die Rollentrennung gilt auch nach dem Backendwechsel.
 
@@ -17,7 +17,7 @@ Das [lokale Setup](../../README.md#lokales-setup) benötigt drei verschiedene Pa
 
 Die PostgreSQL-Instanz ist für Mira reserviert. Der Compose-Dienst und lokale Entwicklungswerkzeuge laufen in einer vertrauenswürdigen Umgebung. Der Uvicorn-Prozess erhält nur das Passwort für die Laufzeitrolle. Wer Zugriff auf Docker oder die lokale Konfigurationsdatei hat, kann auch die administrativen Zugangsdaten einsehen.
 
-Q9b prüft die tatsächlichen Rollen und verweigerte Zugriffe gegen PostgreSQL. Q10 verändert Testdaten über den Migrationszugang und liest sie über den BFF.
+Q9b prüft die tatsächlichen Rollen und verweigerte Zugriffe gegen PostgreSQL. [QA/Q10](../../instructions/quality.md) verändert Testdaten über den Migrationszugang und liest sie über den BFF.
 
 ## Übergang zum TypeScript-Backend
 

@@ -1,6 +1,6 @@
 ---
 type: Specification
-title: "F01 · Navigation, Charakterkopf und Details"
+title: "SP11 · Navigation, Charakterkopf und Details"
 description: "Die Spielerin kann den Charakterbogen auf einem schmalen Telefon und einem breiten Bildschirm nutzen. Ein direkter Verweis öffnet dieselben Details wie die Navigation in der App."
 status: draft
 scope: ["LA3, LA12 · Navigation, Charakterkopf und Details"]
@@ -9,22 +9,22 @@ generated:
   by: "OpenAI Codex (GPT-6)"
   at: "2026-12-18T14:57:46.2434735+01:00"
 sources:
-  - id: D1
+  - id: SRC-F01
     resource: "README.md"
     title: "F01 und zugehörige Quellen"
-  - id: D2
+  - id: SRC-F01-TESTS
     resource: "testing.md"
     title: "Prüfplan für F01"
-  - id: D8
+  - id: SRC-PLAN
     resource: "Planungsgespräch F01, Dezember 2026"
     title: "Bestätigte Entscheidungen Q01–Q108 und Q214"
 ---
 
-# F01 · Navigation, Charakterkopf und Details
+# SP11 · Navigation, Charakterkopf und Details
 
 Die Spielerin kann den Charakterbogen auf einem schmalen Telefon und einem breiten Bildschirm nutzen. Ein direkter Verweis öffnet dieselben Details wie die Navigation in der App.
 
-[Gesamtumfang und Stories](README.md) · LA3, LA12 · US11, US12 · [Prüfplan CT15, CT20–CT23](testing.md)
+[Gesamtumfang und Stories](README.md) · LA3, LA12 · F01-US11, F01-US12 · [Prüfplan CT15, CT20–CT23](testing.md)
 
 ## Verhalten über Ansichtsgrenzen hinweg
 

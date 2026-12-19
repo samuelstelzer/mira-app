@@ -1,6 +1,6 @@
 ---
 type: Specification
-title: "F01 · Identität, Grundwerte und Attribute"
+title: "SP03 · Identität, Grundwerte und Attribute"
 description: "Die Spielerin sieht, wie sich Miras Gesamtstufe, Attribute und Grundwerte zusammensetzen. Eine Änderung der Eingaben muss sich konsistent auf alle abhängigen Werte auswirken."
 status: draft
 scope: ["LA1, LA2, LA7 · Identität, Grundwerte und Attribute"]
@@ -9,24 +9,24 @@ generated:
   by: "OpenAI Codex (GPT-6)"
   at: "2026-12-18T14:57:46.2434735+01:00"
 sources:
-  - id: D1
+  - id: SRC-F01
     resource: "README.md"
     title: "F01 und zugehörige Quellen"
-  - id: D2
+  - id: SRC-F01-TESTS
     resource: "testing.md"
     title: "Prüfplan für F01"
-  - id: D8
+  - id: SRC-PLAN
     resource: "Planungsgespräch F01, Dezember 2026"
     title: "Bestätigte Entscheidungen Q01–Q108, Q141.2, Q142–Q147, Q151–Q153, Q159, Q162, Q164, Q166–Q168, Q168.1, Q171–Q174, Q174.1, Q175–Q180, Q180.1, Q181–Q185, Q192.2, Q209 und Q213"
 ---
 
-# F01 · Identität, Grundwerte und Attribute
+# SP03 · Identität, Grundwerte und Attribute
 
 Die Spielerin sieht, wie sich Miras Gesamtstufe, Attribute und Grundwerte zusammensetzen. Eine Änderung der Eingaben muss sich konsistent auf alle abhängigen Werte auswirken.
 
-[Gesamtumfang und Stories](README.md) · LA1, LA2, LA7 · US01, US02, US06 · [Prüfplan CT01–CT03, CT21](testing.md)
+[Gesamtumfang und Stories](README.md) · LA1, LA2, LA7 · F01-US01, F01-US02, F01-US06 · [Prüfplan CT01–CT03, CT21](testing.md)
 
-## Q141.2 · N01 – Attribut (`Ability`)
+## Attribut (`Ability`) gemäß [Q141.2 · N01](../compendium/entries.md#q1412--n01--attribut-ability)
 
 Im englischen Fachmodell bezeichnet `Ability` genau eines der sechs Attribute Stärke, Geschicklichkeit, Konstitution, Intelligenz, Weisheit oder Charisma. Das Feld `abilities` in Miras W03-Beispiel enthält die Werte dieser Attribute.
 
@@ -350,9 +350,9 @@ Mira Thalwind ist gemäß Q21 Waldläuferin der Stufe 5. Der Hintergrund Wegfind
 | ML4 | 4 | 7 | +2 | 36 |
 | ML5 | 5 | 4 | +2 | 42 |
 
-- **W1** 32 Basis-TP und fünfmal der KON-Modifikator +2 ergeben 42 maximale TP.
-- **W2** Angelegtes beschlagenes Leder +1 und kein Schild ergeben 12 + 1 aus der Rüstung und +3 aus Geschicklichkeit, zusammen RK 16.
-- **W3** Der Geschicklichkeitsmodifikator ergibt ohne weitere Boni Initiative +3.
-- **W4** Die angelegten Stiefel der Mondwacht erhöhen die Gehbewegung von 30 auf 35 Fuß.
+- **[W1](#q105--berechnungen-der-bestehenden-übersicht-ab-la1)** 32 Basis-TP und fünfmal der KON-Modifikator +2 ergeben 42 maximale TP.
+- **[W2](#q105--berechnungen-der-bestehenden-übersicht-ab-la1)** Angelegtes beschlagenes Leder +1 und kein Schild ergeben 12 + 1 aus der Rüstung und +3 aus Geschicklichkeit, zusammen RK 16.
+- **[W3](#q105--berechnungen-der-bestehenden-übersicht-ab-la1)** Der Geschicklichkeitsmodifikator ergibt ohne weitere Boni Initiative +3.
+- **[W4](#q105--berechnungen-der-bestehenden-übersicht-ab-la1)** Die angelegten Stiefel der Mondwacht erhöhen die Gehbewegung von 30 auf 35 Fuß.
 
 Der Schild des Mondes (B2), das Amulett der Gesundheit (Q51) und der Multiclassing-Fall aus Q17 bleiben separate Testszenarien.

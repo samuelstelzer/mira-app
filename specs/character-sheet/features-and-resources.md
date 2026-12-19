@@ -1,6 +1,6 @@
 ---
 type: Specification
-title: "F01 · Merkmale, Fähigkeiten und Ressourcen"
+title: "SP05 · Merkmale, Fähigkeiten und Ressourcen"
 description: "Die Spielerin erkennt, welche Fähigkeiten ein Merkmal gewährt, welche Kosten sie haben und welche Kapazitäten sie gemeinsam nutzen."
 status: draft
 scope: ["LA5, LA8 · Merkmale, Fähigkeiten und Ressourcen"]
@@ -9,22 +9,22 @@ generated:
   by: "OpenAI Codex (GPT-6)"
   at: "2026-12-18T14:57:46.2434735+01:00"
 sources:
-  - id: D1
+  - id: SRC-F01
     resource: "README.md"
     title: "F01 und zugehörige Quellen"
-  - id: D2
+  - id: SRC-F01-TESTS
     resource: "testing.md"
     title: "Prüfplan für F01"
-  - id: D8
+  - id: SRC-PLAN
     resource: "Planungsgespräch F01, Dezember 2026"
     title: "Bestätigte Entscheidungen Q01–Q108, Q130, Q136, Q141.3, Q141.5–Q141.11, Q153.3, Q191–Q192, Q192.1, Q193–Q197, Q202–Q203, Q227, Q229 und Q232"
 ---
 
-# F01 · Merkmale, Fähigkeiten und Ressourcen
+# SP05 · Merkmale, Fähigkeiten und Ressourcen
 
 Die Spielerin erkennt, welche Fähigkeiten ein Merkmal gewährt, welche Kosten sie haben und welche Kapazitäten sie gemeinsam nutzen.
 
-[Gesamtumfang und Stories](README.md) · LA5, LA8 · US04, US07 · [Prüfplan CT06, CT09](testing.md)
+[Gesamtumfang und Stories](README.md) · LA5, LA8 · F01-US04, F01-US07 · [Prüfplan CT06, CT09](testing.md)
 
 ## Darstellung
 

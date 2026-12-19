@@ -124,7 +124,7 @@ Ein Umbenennen oder Verschieben der Überschrift „Auf höheren Graden“ ände
 
 ## Q129 · Redaktioneller Umfang des Kompendiums
 
-Das Kompendium unterstützt vollständige Regelbeschreibungen pro Eintrag. Der Umfang umfasst A1–A4 und B1–B5. Einzelne Einträge dürfen je nach Inhalt kürzer ausfallen.
+Das Kompendium unterstützt vollständige Regelbeschreibungen pro Eintrag. Der Umfang umfasst Q129-A1–Q129-A4 und Q129-B1–Q129-B5. Einzelne Einträge dürfen je nach Inhalt kürzer ausfallen.
 
 | ID | Unterstützter Inhalt |
 |---|---|

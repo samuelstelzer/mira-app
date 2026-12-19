@@ -1,6 +1,6 @@
 ---
 type: Specification
-title: "F01 · Persönlichkeit, Biografie und Beziehungen"
+title: "SP09 · Persönlichkeit, Biografie und Beziehungen"
 description: "Die Spielerin kann nachlesen, was Mira motiviert, wie sie aussieht und wen sie kennt. Leere optionale Angaben nehmen keinen Platz ein."
 status: draft
 scope: ["LA10 · Persönlichkeit, Biografie und Beziehungen"]
@@ -9,22 +9,22 @@ generated:
   by: "OpenAI Codex (GPT-6)"
   at: "2026-12-18T14:57:46.2434735+01:00"
 sources:
-  - id: D1
+  - id: SRC-F01
     resource: "README.md"
     title: "F01 und zugehörige Quellen"
-  - id: D2
+  - id: SRC-F01-TESTS
     resource: "testing.md"
     title: "Prüfplan für F01"
-  - id: D8
+  - id: SRC-PLAN
     resource: "Planungsgespräch F01, Dezember 2026"
     title: "Bestätigte Entscheidungen Q01–Q108, Q147–Q150 und Q214–Q215"
 ---
 
-# F01 · Persönlichkeit, Biografie und Beziehungen
+# SP09 · Persönlichkeit, Biografie und Beziehungen
 
 Die Spielerin kann nachlesen, was Mira motiviert, wie sie aussieht und wen sie kennt. Leere optionale Angaben nehmen keinen Platz ein.
 
-[Gesamtumfang und Stories](README.md) · LA10 · US09 · [Prüfplan CT12, CT14](testing.md)
+[Gesamtumfang und Stories](README.md) · LA10 · F01-US09 · [Prüfplan CT12, CT14](testing.md)
 
 ## Profil und Verknüpfungen
 

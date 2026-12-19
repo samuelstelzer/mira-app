@@ -50,7 +50,7 @@ Die Bilddateien liegen im Zielbetrieb in einem S3-kompatiblen Objektspeicher. Po
 |---|---|---|
 | PR1a | Charakterporträt | `portraitId` an der Figur |
 | PR1b | Ganzkörperillustration | `illustrationId` an der Figur |
-| BE6 | Porträt einer Beziehung | `portraitId` am jeweiligen Beziehungseintrag |
+| [BE6](profile.md) | Porträt einer Beziehung | `portraitId` am jeweiligen Beziehungseintrag |
 
 Die Referenzen enthalten die UUID des Mediums. Die Bilddateien, internen Objektschlüssel und Auslieferungs-URLs bleiben außerhalb des Charakterdokuments. Der Browser lädt die Bilder gemäß DL3 separat über URLs. Die Anzeigedaten bleiben außerhalb der Eingaben für die Mechanics. Ein Bild-Upload gehört gemäß P17 weiterhin nicht zum lesenden Umfang von F01.
 

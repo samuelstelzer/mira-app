@@ -1,6 +1,6 @@
 ---
 type: Specification
-title: "F01 · Kampfansicht und Angriffe"
+title: "SP08 · Kampfansicht und Angriffe"
 description: "Im Kampf findet die Spielerin verfügbare Angriffe, ihre Reichweite, Angriffs- und Schadenswerte und die jeweils zugrunde liegenden Entscheidungen."
 status: draft
 scope: ["LA9 · Kampfansicht und Angriffe"]
@@ -9,22 +9,22 @@ generated:
   by: "OpenAI Codex (GPT-6)"
   at: "2026-12-18T14:57:46.2434735+01:00"
 sources:
-  - id: D1
+  - id: SRC-F01
     resource: "README.md"
     title: "F01 und zugehörige Quellen"
-  - id: D2
+  - id: SRC-F01-TESTS
     resource: "testing.md"
     title: "Prüfplan für F01"
-  - id: D8
+  - id: SRC-PLAN
     resource: "Planungsgespräch F01, Dezember 2026"
     title: "Bestätigte Entscheidungen Q01–Q108, Q222–Q223, Q229–Q231 und Q233"
 ---
 
-# F01 · Kampfansicht und Angriffe
+# SP08 · Kampfansicht und Angriffe
 
 Im Kampf findet die Spielerin verfügbare Angriffe, ihre Reichweite, Angriffs- und Schadenswerte und die jeweils zugrunde liegenden Entscheidungen.
 
-[Gesamtumfang und Stories](README.md) · LA9 · US08 · [Prüfplan CT11](testing.md)
+[Gesamtumfang und Stories](README.md) · LA9 · F01-US08 · [Prüfplan CT11](testing.md)
 
 ## Zusammenspiel der Quellen
 

@@ -21,11 +21,11 @@ Regeldefinitionen beschreiben ihre Wirkungen als Liste typisierter Effekte. In T
 
 Die Beispiele legen keinen vollständigen Katalog fest. Neue Kombinationen unterstützter Effekte lassen sich in den Definitionen ausdrücken. Neue Wirkungsweisen erfordern eine Erweiterung der zuständigen Mechaniken samt Tests.
 
-## Q228 · Modifikatoren als Variante von Effect
+## Modifikatoren als Variante von Effect gemäß [Q228](../compendium/entries.md#q228--typisierte-modifikatoren-in-effektgruppen)
 
 Die in [MT1–MT7](../compendium/entries.md) beschriebenen Modifikatoren liegen in den Effektgruppen aus Q97. Der Adapter übersetzt die typisierten Daten nach Q138. Die zuständige Mechanik wertet nur die für ihr Ziel vorgesehenen Operationen aus und erhält die Herkunft gemäß Q81. Ein `Modifier` ist von dem berechneten Attributmodifikator gemäß Q50 und den Formelparametern `ArmorClassModifierParameters` gemäß Q192.2 zu unterscheiden.
 
-## Q229 · Strukturierte Schutzwirkungen und Würfelbedingungen
+## Strukturierte Schutzwirkungen und Würfelbedingungen gemäß [Q229](../character-sheet/features-and-resources.md#q229--schutzwirkungen-vorteil-und-nachteil)
 
 Der technische Entwurf für [RI1–RI12](../character-sheet/features-and-resources.md) ergänzt die Effektvarianten gemäß Q96. `damageResistance`, `damageImmunity` und `damageVulnerability` verwenden `damageTypeId` als typisierten Verweis auf einen Eintrag vom Typ `damage-type`. Eine sonstige Immunität wie RI4 enthält eine genaue Beschreibung ihres Geltungsbereichs. Die Immunität gegen Giftschaden aus RI2 lässt keine weitere Immunität ableiten.
 
@@ -40,9 +40,9 @@ Der technische Entwurf für [RI1–RI12](../character-sheet/features-and-resourc
 
 Die beiden Beispiele zeigen die Effekte einzeln. Für RI6 verlangt die zugehörige Effektgruppe zusätzlich `equipped`.
 
-## Q227 · Auswertung der Merkmalsgewährungen
+## Auswertung der Merkmalsgewährungen gemäß [Q227](../compendium/entries.md#q227--ersetzung-einer-merkmalsgewährung)
 
-Die Mechanics bestimmen anhand der gespeicherten Wahl die wirksamen Gewährungen gemäß [Q227](../compendium/entries.md). Erst danach prüfen sie die Voraussetzungen der Effektgruppen. Die Herkunft der Ersetzung bleibt für Q81 erhalten.
+Die Mechanics bestimmen anhand der gespeicherten Wahl die wirksamen Gewährungen. Erst danach prüfen sie die Voraussetzungen der Effektgruppen. Die Herkunft der Ersetzung bleibt für Q81 erhalten.
 
 | ID | Entscheidung | Verhalten in F01 |
 |---|---|---|
@@ -90,9 +90,9 @@ Ist der Schild des Mondes im Prüffall B2 angelegt und nicht eingestimmt, gilt `
 
 Die zuständige Mechanik kombiniert die Beiträge nach der fachlichen Regel für die jeweilige Wirkung. Für feste Reichweiten der Dunkelsicht ermittelt `creature-mechanics` das Maximum der aktiven Quellen gemäß D4–D6. Die Adapter erhalten die einzelnen Beiträge samt Herkunft für die Berechnung. Das Kompendium gibt keine allgemeine Aggregationsstrategie vor.
 
-## Q139 · Feste Reichweiten der Dunkelsicht
+### Feste Reichweiten der Dunkelsicht
 
-Die jeweilige Mechanik legt fest, wie mehrere Beiträge zusammenwirken. Für Dunkelsicht bestimmt `creature-mechanics` die größte feste Reichweite aller aktiven Quellen. Das Berechnungsergebnis weist auch kleinere Reichweiten mit ihrer Herkunft aus. Eine ausdrückliche Erhöhung der Reichweite ist eine eigene Wirkung und fällt nicht unter diese Maximumsregel.
+Das Berechnungsergebnis weist auch kleinere Reichweiten mit ihrer Herkunft aus. Eine ausdrückliche Erhöhung der Reichweite ist eine eigene Wirkung und fällt nicht unter diese Maximumsregel.
 
 | ID | Aktive Quellen | Wirksame Reichweite |
 |---|---|---|

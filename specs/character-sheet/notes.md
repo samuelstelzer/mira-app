@@ -1,6 +1,6 @@
 ---
 type: Specification
-title: "F01 · Persönliche Notizen und Verweise"
+title: "SP10 · Persönliche Notizen und Verweise"
 description: "Die Spielerin findet ihre Notizen über Suche und Filter und gelangt aus der Notiz zum erwähnten Eintrag und zurück."
 status: draft
 scope: ["LA11 · Persönliche Notizen und Verweise"]
@@ -9,22 +9,22 @@ generated:
   by: "OpenAI Codex (GPT-6)"
   at: "2026-12-18T14:57:46.2434735+01:00"
 sources:
-  - id: D1
+  - id: SRC-F01
     resource: "README.md"
     title: "F01 und zugehörige Quellen"
-  - id: D2
+  - id: SRC-F01-TESTS
     resource: "testing.md"
     title: "Prüfplan für F01"
-  - id: D8
+  - id: SRC-PLAN
     resource: "Planungsgespräch F01, Dezember 2026"
     title: "Bestätigte Entscheidungen Q01–Q108 und Q218–Q219"
 ---
 
-# F01 · Persönliche Notizen und Verweise
+# SP10 · Persönliche Notizen und Verweise
 
 Die Spielerin findet ihre Notizen über Suche und Filter und gelangt aus der Notiz zum erwähnten Eintrag und zurück.
 
-[Gesamtumfang und Stories](README.md) · LA11 · US10 · [Prüfplan CT13, CT14](testing.md)
+[Gesamtumfang und Stories](README.md) · LA11 · F01-US10 · [Prüfplan CT13, CT14](testing.md)
 
 ## Beispiel Fährglocke
 

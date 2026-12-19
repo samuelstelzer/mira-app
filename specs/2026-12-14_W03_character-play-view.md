@@ -12,19 +12,19 @@ generated:
   by: "OpenAI Codex (GPT-6)"
   at: "2026-12-14T20:19:36+01:00"
 sources:
-  - id: D1
+  - id: SRC-PRODUCT
     resource: ../docs/product.md
     title: "Produkt · E1, E2, P07, P11 und P13"
-  - id: D2
+  - id: SRC-ADR1
     resource: ../docs/adr/0001-foundation.md
     title: "Architektur · E6, E9, E12, G03–G05 und G06-D"
-  - id: D3
+  - id: SRC-DELIVERY
     resource: ../docs/delivery.md
     title: "Entwicklungsplan · G01, G02 und W03–W05"
-  - id: D4
+  - id: SRC-GLOSSARY
     resource: ../docs/glossary.md
     title: "Glossar · Charakter, Spielstand, BFF und Port"
-  - id: D6
+  - id: SRC-MONDWACHT
     resource: ../examples/mondwacht/README.md
     title: "Mondwacht · Storyboard SB2–SB6"
   - id: M1
@@ -80,15 +80,15 @@ Der lesende Charakterbogen zeigt im Kopf Mira Thalwind, Stufe 5 und 42 maximale 
 ## Implementation Decisions
 
 - **ID01 · Persistenz.** Die Alembic-Initialmigration `initial_character_sheet` legt die leere Charaktertabelle und die Leserechte an. Der separate Seed fügt Mira einmalig mit einer festen, vom Namen unabhängigen UUIDv4 ein. PostgreSQL verwendet `uuid` als Primärschlüssel. Die sechs Attributspalten tragen das Präfix `ability_`. Aktuelle TP gehören nicht in diese Tabelle.
-- **ID01a · Vollständigkeit.** Alle Spalten sind Pflicht. Namen müssen mindestens ein Zeichen außer Leerraum enthalten. Stufe und maximale TP sind mindestens 1, Bewegung mindestens 0. Editionsabhängige Obergrenzen bleiben offen. Die Übernahme unvollständiger Papierbögen gemäß E2 ist für P03 separat zu klären.
+- **ID01a · Vollständigkeit.** Alle Spalten sind Pflicht. Namen müssen mindestens ein Zeichen außer Leerraum enthalten. Stufe und maximale TP sind mindestens 1, Bewegung mindestens 0. Editionsabhängige Obergrenzen bleiben offen. Die Übernahme unvollständiger Papierbögen gemäß [Produkt/E2](../docs/product.md) ist für P03 separat zu klären.
 - **ID02 · Leserecht.** Vor dem Kontensystem ist ausschließlich die synthetische Testfigur in der abgeschirmten Testumgebung lesbar. Keine allgemeine Freigabe beliebiger Charaktere. Die Antwort enthält nur die für W03 benötigten Angaben. Notizen und andere private Daten bleiben ausgeschlossen.
 - **ID03 · Vertrag.** GET /api/character liefert den Text `name`, die Ganzzahlen `level`, `maxHitPoints`, `armorClass`, `initiativeBonus`, `speedFeet` und das Objekt `abilities` mit sechs Ganzzahlen (`strength`, `dexterity`, `constitution`, `intelligence`, `wisdom`, `charisma`). Alle Angaben sind Pflicht. Eine fehlende Figur ergibt 404, eine nicht verfügbare Quelle ergibt 503. Die UUID bleibt intern.
 - **ID03a · Darstellung.** Maximale TP, RK, Initiativebonus (`initiative_bonus`), Bewegung und Attributwerte sind die eingetragenen Gesamtwerte des Bogens. Der Initiativebonus kann vom Geschicklichkeitsmodifikator abweichen. Ein gewürfeltes Initiativeergebnis gehört zum Tracker. Das Frontend berechnet je Attribut den Modifikator als abgerundetes (Wert − 10) / 2. Beide Boni tragen ein Vorzeichen, auch +0. Die Sprache bestimmt nur die Beschriftung der Einheit.
 - **ID04 · BFF.** Die API übersetzt HTTP-Eingaben und Ergebnisse. Der Anwendungsfall liest über einen Port. Die Infrastruktur kapselt SQLAlchemy und Datenbankzugriffe. Fachliche Zustände bleiben unabhängig von HTTP und ORM.
-- **G06-D · Client.** Wir pflegen TypeScript-DTOs und typisierte HTTP-Funktionen mit der nativen Fetch API von Hand nach dem OpenAPI-Vertrag. Der App-Adapter übersetzt Antworten und technische Fehler für den Feature-Port. Er prüft zur Laufzeit alle Pflichtfelder einschließlich der einzelnen Attribute. Das Feature verantwortet Fachtypen, Query-Fabrik und fachliche Fehlerbehandlung.
+- **[G06-D](../docs/adr/0001-foundation.md) · Client.** Wir pflegen TypeScript-DTOs und typisierte HTTP-Funktionen mit der nativen Fetch API von Hand nach dem OpenAPI-Vertrag. Der App-Adapter übersetzt Antworten und technische Fehler für den Feature-Port. Er prüft zur Laufzeit alle Pflichtfelder einschließlich der einzelnen Attribute. Das Feature verantwortet Fachtypen, Query-Fabrik und fachliche Fehlerbehandlung.
 - **ID05 · Anzeige.** Eine asynchrone Vue-Komponente koordiniert Pinia Colada, initiales Laden, Fehler und erneuten Abruf. Die synchrone Spielansicht erhält die Anzeigedaten über Props. Es gibt keine zweite vollständige Charakterkopie im UI-Store. Ein erneuter Aufruf muss den aktuellen Datenbankstand abrufen können. Beim Mounten immer abrufen. Bei Rückkehr zum Tab oder Wiederverbindung aktualisieren, sobald der letzte Abruf mindestens 60 Sekunden zurückliegt. Währenddessen bleiben vorhandene Werte lesbar. Bei einem technischen Fehler den letzten Stand kennzeichnen und Wiederholung anbieten. Bei fehlender Figur keine alten Daten zeigen.
-- **G03 · Sprache.** Beim ersten Öffnen führt eine englische Browsersprache einschließlich regionaler Varianten zur englischen Ansicht. Sonst startet sie auf Deutsch. Der sichtbare Sprachwechsel erhält die fachlichen Werte. Ladehinweis, Fehlermeldungen, Wiederholung und Werte sind in beiden Sprachen verständlich.
-- **G05 · Darstellung.** Die erste Ansicht übernimmt den relevanten Ausschnitt aus Mondwacht. Sie startet im dunklen Modus mit Dunkelblau, Gold und Türkis. Der helle Modus verwendet warme, helle Flächen mit grünen Akzenten. Der Schalter „Dunkelmodus“ („Dark mode“) zeigt im aktiven Zustand den Mond (`dark`), sonst die Sonne (`light`). Die Symbole wechseln animiert an derselben Stelle. Bei reduzierter Bewegung entfällt die Animation. Storybook verwendet Miras Porträt, die Landschaft und im breiten Entwurf die Ganzkörperillustration. Name, Stufe und maximale TP bleiben auch ohne Bild verständlich. Bedienelemente haben sichtbaren Tastaturfokus.
+- **[G03](../docs/adr/0001-foundation.md) · Sprache.** Beim ersten Öffnen führt eine englische Browsersprache einschließlich regionaler Varianten zur englischen Ansicht. Sonst startet sie auf Deutsch. Der sichtbare Sprachwechsel erhält die fachlichen Werte. Ladehinweis, Fehlermeldungen, Wiederholung und Werte sind in beiden Sprachen verständlich.
+- **[G05](../docs/adr/0001-foundation.md) · Darstellung.** Die erste Ansicht übernimmt den relevanten Ausschnitt aus Mondwacht. Sie startet im dunklen Modus mit Dunkelblau, Gold und Türkis. Der helle Modus verwendet warme, helle Flächen mit grünen Akzenten. Der Schalter „Dunkelmodus“ („Dark mode“) zeigt im aktiven Zustand den Mond (`dark`), sonst die Sonne (`light`). Die Symbole wechseln animiert an derselben Stelle. Bei reduzierter Bewegung entfällt die Animation. Storybook verwendet Miras Porträt, die Landschaft und im breiten Entwurf die Ganzkörperillustration. Name, Stufe und maximale TP bleiben auch ohne Bild verständlich. Bedienelemente haben sichtbaren Tastaturfokus.
 
 ## Testing Decisions
 
@@ -105,22 +105,22 @@ Der lesende Charakterbogen zeigt im Kopf Mira Thalwind, Stufe 5 und 42 maximale 
 | T06 | Komponententests steuern den Feature-Port mit lokalen Testantworten. | Laden, fehlende Figur, technischer Fehler und ein erfolgreicher zweiter Versuch sind unterscheidbar. Bei einem Fehler erscheint kein fiktiver TP-Wert. |
 | T07 | In App und Storybook je acht Kombinationen aus 320/1280 px, DE/EN und Hell/Dunkel prüfen. | Alle Werte bleiben ohne horizontales Scrollen lesbar. Touch, Tastatur und Fokus funktionieren. In Storybook wechseln Sonne und Mond am selben Platz, bei reduzierter Bewegung ohne Animation. |
 
-**T08 · Aufteilung.** Q10 belegt die gespeicherten Werte über PostgreSQL. Die folgenden gezielten Prüfungen ergänzen die Abnahme gemäß QA2 und W04a.
+**T08 · Aufteilung.** [QA/Q10](../instructions/quality.md) belegt die gespeicherten Werte über PostgreSQL. Die folgenden gezielten Prüfungen ergänzen die Abnahme gemäß QA2 und W04a.
 
 | ID | Grenze | Erwartung |
 |---|---|---|
-| T09 | Use Case mit Fake und HTTP-Router ohne DB (BT2–3) | Feste ID auch bei umbenannter Figur, keine fremden Pfade oder Schreibmethoden, getrennte 404 und 503. |
+| T09 | Use Case mit Fake und HTTP-Router ohne DB (BT2–BT3) | Feste ID auch bei umbenannter Figur, keine fremden Pfade oder Schreibmethoden, getrennte 404 und 503. |
 | T10 | Isoliertes PostgreSQL (BT4, ADR 0002) | Nach dem Upgrade ist die Tabelle leer, nach dem Downgrade auf `base` entfernt. Der Seed erhält UUID und geänderte Werte. Pflichtfelder und Grenzen aus ID01a gelten auch für direkte Schreibzugriffe. Negative Initiativeboni, Bewegung 0 und Stärke 21 bleiben möglich. Laufzeitrolle liest freigegebene Spalten, Schreibzugriff und neue Spalten bleiben gesperrt. |
 | T11 | Vue mit Fake und kontrollierter Zeit | Frische Daten bleiben beim Tabwechsel erhalten. Bei Aktualisierung und technischem Fehler bleibt der letzte Stand lesbar. Bei 404 verschwindet er. |
 | T12 | Sprachwahl, synchrone Komponenten und isolierte Berechnungen | Regionale englische Sprachcodes starten englisch, sonst Deutsch. Einheit, Kürzel, Vorzeichen und Abrundung auch für negative Ergebnisse stimmen. |
 | T13 | Fetch-Adapter | Ungültiges JSON bei Erfolg ist ein Vertragsfehler. Netzwerkfehler und Abbruch bleiben unterscheidbar. |
-| T14 | QA4a und Browser | Öffentliche Imports und drei Bilder zulassen, tiefe Imports und andere Bilder sperren. App und Storybook zeigen dieselben Abstände und Ausrichtung. Q10 setzt Testdaten vor jedem Fall zurück und prüft den unveränderten Seed separat. |
+| T14 | QA4a und Browser | Öffentliche Imports und drei Bilder zulassen, tiefe Imports und andere Bilder sperren. App und Storybook zeigen dieselben Abstände und Ausrichtung. QA/Q10 setzt Testdaten vor jedem Fall zurück und prüft den unveränderten Seed separat. |
 
 **G02 · Ausführung.** Im Entwicklungsbetrieb starten Frontend und BFF unabhängig über mise mit automatischem Neuladen und PostgreSQL in Compose. Storybook lässt sich separat mit lokalen Beispieldaten öffnen. Die Start- und Abnahmekriterien stehen in QA6. Vor W05 läuft dieselbe Browserabnahme zusätzlich gegen die drei Dienste im isolierten Compose-Projekt mit gebauten App-Images. Lokale, CI- und Staging-Ergebnisse werden getrennt dokumentiert.
 
 ## Out of Scope
 
-- **O1** Bearbeiten, Heilen, Rasten, aktuelle TP, TP-Balken und Umschaltung oder Umrechnung der Entfernungseinheit. SB2–SB6 bleiben historische Entwürfe.
+- **O1** Bearbeiten, Heilen, Rasten, aktuelle TP, TP-Balken und Umschaltung oder Umrechnung der Entfernungseinheit. [Mondwacht/SB2–Mondwacht/SB6](../examples/mondwacht/README.md) bleiben historische Entwürfe.
 - **O2** Konten, Anmeldung, Besitzprüfung für mehrere Nutzer und Zugriff auf echte Charakterdaten.
 - **O3** Offline-Speicherung, Synchronisation, Konfliktauflösung und Installation als PWA.
 - **O4** Vollständiger Charakterbogen, weitere Spielwerte, Inventar, Wiki, Notizen und Bilder-Upload.

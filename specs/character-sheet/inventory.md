@@ -1,6 +1,6 @@
 ---
 type: Specification
-title: "F01 · Inventar, Ausrüstung und Vermögen"
+title: "SP06 · Inventar, Ausrüstung und Vermögen"
 description: "Die Spielerin erkennt, was Mira besitzt, mitführt, angelegt oder eingestimmt hat und welche Auswirkungen sich daraus ergeben."
 status: draft
 scope: ["LA1, LA6, LA7 · Inventar, Ausrüstung und Vermögen"]
@@ -9,22 +9,22 @@ generated:
   by: "OpenAI Codex (GPT-6)"
   at: "2026-12-18T14:57:46.2434735+01:00"
 sources:
-  - id: D1
+  - id: SRC-F01
     resource: "README.md"
     title: "F01 und zugehörige Quellen"
-  - id: D2
+  - id: SRC-F01-TESTS
     resource: "testing.md"
     title: "Prüfplan für F01"
-  - id: D8
+  - id: SRC-PLAN
     resource: "Planungsgespräch F01, Dezember 2026"
     title: "Bestätigte Entscheidungen Q01–Q108, Q144, Q147, Q186–Q187, Q189–Q190, Q209 und Q219–Q221"
 ---
 
-# F01 · Inventar, Ausrüstung und Vermögen
+# SP06 · Inventar, Ausrüstung und Vermögen
 
 Die Spielerin erkennt, was Mira besitzt, mitführt, angelegt oder eingestimmt hat und welche Auswirkungen sich daraus ergeben.
 
-[Gesamtumfang und Stories](README.md) · LA1, LA6, LA7 · US05, US06 · [Prüfplan CT07, CT08, CT21](testing.md)
+[Gesamtumfang und Stories](README.md) · LA1, LA6, LA7 · F01-US05, F01-US06 · [Prüfplan CT07, CT08, CT21](testing.md)
 
 ## Vom Gegenstand zur Wirkung
 

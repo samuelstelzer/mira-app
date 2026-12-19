@@ -74,7 +74,7 @@ Beim Anlegen des eingestimmten Amuletts ändert sich Miras Konstitution von 14 a
 - **PS7** creature-mechanics bleibt unabhängig für weitere Mechanics-Pakete verwendbar.
 - **PS8** Öffentliche Operationen entstehen erst mit dem jeweiligen Anwendungsfall.
 
-## Q192.1 · Fachliche Feldnamen und Parametertypen
+## Fachliche Feldnamen und Parametertypen gemäß [Q192.1](spellcasting.md#q1921--mc3--beitrag-zur-gemeinsamen-zauberwirkerstufe)
 
 Felder für Berechnungsparameter tragen den fachlichen Namen der Größe, die sie bestimmen. Der TypeScript-Typ des Parameterobjekts erhält den Zusatz `Parameters`. Die ausführbare Berechnung liegt in den Mechanics. Für MC3 heißen das Feld `casterLevelContribution`, der fachliche Eingabetyp `CasterLevelContributionParameters` und die Funktion `calculateCasterLevelContribution`. Die Paketgrenzen aus Q138 bleiben bestehen.
 
@@ -82,16 +82,16 @@ Felder für Berechnungsparameter tragen den fachlichen Namen der Größe, die si
 
 Für die RK-Formel gemäß Q183 liefern sowohl `unarmored` in GR05 als auch `armorClass` auf einer Rüstung die Eingaben für `calculateArmorClass`. Der gemeinsame Eingabetyp heißt `ArmorClassParameters`, die Einträge in `modifiers` haben den Typ `ArmorClassModifierParameters`. Die Mechanics begrenzen die Beiträge und addieren sie zum Basiswert. Zusätzliche Effekte bleiben gesondert nachvollziehbar.
 
-## Q175 · Stufenprogression in Schema und Mechanics
+## Stufenprogression in Schema und Mechanics gemäß [Q175](basic-stats.md#q175--wiederverwendbare-stufenprogression)
 
 Gemäß Q79 gehören der fachliche Typ `LevelProgression<T>` und die gemeinsame Auswertung `resolveProgression` zunächst zu `character-mechanics`. Die Auswertung erhält die Progression und die von der aufrufenden Mechanik bestimmte Stufe. Die [Anwendungsfälle LP1–LP5](basic-stats.md) unterscheiden sich in Bezugsgröße und Werttyp.
 
 In `compendium/schema/` beschreibt ein wiederverwendbares Schema die Struktur aus `levelFrom` und `value`. Die jeweilige Definition liefert das Schema für `value`. Der Adapter überführt die geprüften Daten in die fachlichen Eingaben gemäß Q138. Die vorhandenen Importgrenzen gelten auch für Typen. Ein zusätzliches Paket entfällt.
 
-## Q176 · Rückgabewert vor der ersten Stufengrenze
+## Rückgabewert vor der ersten Stufengrenze gemäß [Q176](basic-stats.md#q176--verfügbarkeit-und-beginn-einer-progression)
 
 Der Rückgabetyp von `resolveProgression<T>` ist `T | undefined`. Die Prüfung der Gewährung und die fachliche Behandlung eines fehlenden Werts gehören zur aufrufenden Mechanik. Die Anforderung an GR02, bereits auf Gesamtstufe 1 einen Wert zu liefern, gehört zur Prüfung dieser Regeldefinition gemäß LP9.
 
-## Q177 · Prüfung vor der Auswertung
+## Prüfung vor der Auswertung gemäß [Q177](basic-stats.md#q177--gültige-stufenprogressionen)
 
 Die gemeinsame Prüfung gemäß [LP10–LP15](basic-stats.md) gilt für Kompendium und Homebrew. Sie prüft insbesondere die streng aufsteigenden Stufengrenzen in der gelieferten Reihenfolge. Die Mechanics erhalten die geprüfte Progression. Für `resolveProgression` entfällt eine Sortierung bei jedem Aufruf.

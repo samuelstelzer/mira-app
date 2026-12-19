@@ -140,7 +140,7 @@ Die Matrix regelt die direkten Aufrufe im Frontend. Sie ergänzt IM1–IM10 und 
 
 `AsyncCharacterSheet.vue` bezieht Anfragezustände und Aktionen ausschließlich über `useCharacterSheet.ts`.
 
-## Q163 · Temporäre Indizes für Referenzen
+## Temporäre Indizes für Referenzen gemäß [Q163](../persistence/character-document.md#q163--charakterdokument-als-aggregat)
 
 Gemäß [Q163-PG6 und Q163-PG7](../persistence/character-document.md) prüft der Backend-Adapter die Integrität der eingebetteten Referenzen. Die Mechanics dürfen aus ihren Eingaben lokale Indizes für die Berechnung bilden. Die frameworkunabhängige Frontend-Anwendungsschicht darf Referenzen für die Darstellung und Navigation auflösen. Diese Indizes bleiben auf den jeweiligen Datenstand beschränkt. Die Vue-Komponenten erhalten weiterhin die aufbereiteten Darstellungsdaten gemäß Q99–Q100 und Q113.
 

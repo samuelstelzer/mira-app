@@ -1,6 +1,6 @@
 ---
 type: Specification
-title: "F01 · Zauber, Quellen und Vorschau"
+title: "SP07 · Zauber, Quellen und Vorschau"
 description: "Die Spielerin erkennt, aus welcher Quelle ein Zauber stammt, ob er verfügbar ist und was sich bei einem höheren Grad ändert."
 status: draft
 scope: ["LA8 · Zauber, Quellen und Vorschau"]
@@ -9,22 +9,22 @@ generated:
   by: "OpenAI Codex (GPT-6)"
   at: "2026-12-18T14:57:46.2434735+01:00"
 sources:
-  - id: D1
+  - id: SRC-F01
     resource: "README.md"
     title: "F01 und zugehörige Quellen"
-  - id: D2
+  - id: SRC-F01-TESTS
     resource: "testing.md"
     title: "Prüfplan für F01"
-  - id: D8
+  - id: SRC-PLAN
     resource: "Planungsgespräch F01, Dezember 2026"
     title: "Bestätigte Entscheidungen Q01–Q108, Q202–Q203, Q222–Q226, Q230 und Q232–Q233"
 ---
 
-# F01 · Zauber, Quellen und Vorschau
+# SP07 · Zauber, Quellen und Vorschau
 
 Die Spielerin erkennt, aus welcher Quelle ein Zauber stammt, ob er verfügbar ist und was sich bei einem höheren Grad ändert.
 
-[Gesamtumfang und Stories](README.md) · LA8 · US07 · [Prüfplan CT09, CT10](testing.md)
+[Gesamtumfang und Stories](README.md) · LA8 · F01-US07 · [Prüfplan CT09, CT10](testing.md)
 
 ## Zusammenspiel der Ansichten
 

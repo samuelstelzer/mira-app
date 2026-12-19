@@ -277,12 +277,12 @@ Die Referenz eines Zauberfavoriten enthält neben `spellId` eine typisierte `sou
 
 | ID | Direkte Quelle | Identität innerhalb der Figur |
 |---|---|---|
-| ZQ1 | Klasse | `classId` |
-| ZQ2 | Unterklasse | `subclassId` |
-| ZQ3 | Spezies | `speciesId` |
-| ZQ4 | Erworbenes Talent | `acquisitionId` gemäß Q154 |
-| ZQ5 | Gegenstand | `itemId` gemäß Q94 |
-| ZQ6 | Gespeicherter Merkmalserwerb | `acquisitionId` gemäß Q154 |
+| [ZQ1](../character-sheet/spells.md) | Klasse | `classId` |
+| [ZQ2](../character-sheet/spells.md) | Unterklasse | `subclassId` |
+| [ZQ3](../character-sheet/spells.md) | Spezies | `speciesId` |
+| [ZQ4](../character-sheet/spells.md) | Erworbenes Talent | `acquisitionId` gemäß Q154 |
+| [ZQ5](../character-sheet/spells.md) | Gegenstand | `itemId` gemäß Q94 |
+| [ZQ6](../character-sheet/spells.md) | Gespeicherter Merkmalserwerb | `acquisitionId` gemäß Q154 |
 
 Ein eigener synthetischer Prüffall ergänzt B2. Dasselbe Schild gewährt Moonbeam einmal über Weisheit (`moonbeamWisdom`) und einmal mit festem SG 17 (`moonbeamFixed`). Nur die zweite Gewährung ist favorisiert.
 

@@ -33,7 +33,7 @@ Ein Langschwert aus dem Kompendium belegt GI7. Der Schild des Mondes aus B2 bele
 
 Der optionale Eigenname gemäß [Q219](../character-sheet/inventory.md) wird am Inventareintrag als `app.items.custom_name` gespeichert und in API8 als `customName` übertragen. Die Spalte ist vom Typ `text` und darf `NULL` sein. Die Anzeigetexte werden bei der Darstellung gebildet. Eine eigene Homebrew-Definition ist dafür entbehrlich.
 
-## Q220 · Zuordnung von Inventareinträgen zu Lagerorten
+## Zuordnung von Inventareinträgen zu Lagerorten gemäß [Q220](../character-sheet/inventory.md#q220--benannte-externe-lagerorte)
 
 Für [LO2–LO4](../character-sheet/inventory.md) sieht der Entwurf `app.storage_locations` mit UUID `id`, `character_id` als Verweis auf `app.characters` und `name` vor. LO1 bezeichnet das Mitführen durch die Figur und benötigt keinen Lagerdatensatz. API8 liefert die persönlichen Lagerorte mit ID und Name.
 

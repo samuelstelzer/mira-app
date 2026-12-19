@@ -234,7 +234,7 @@ Die Quelldatei `core/rule/initiative.json` enthält die Grundregel für IN1.
 
 Der Standardregelsatz verweist über `data.rules.initiative` auf `core:rule:initiative`. Der Regelkontext kann GR06 gemäß Q209 ersetzen. Die Mechanics verwenden den Modifikator des wirksamen Werts genau eines Attributs. Homebrew kann dafür etwa `wisdom` wählen. Zusätzliche permanente Beiträge aus Effekten zählen weiterhin unter IN2 mit ihrer jeweiligen Herkunft. IN3 bleibt abgeleitet.
 
-## Q188 · GR09 – Passive Wahrnehmung aus dem Fertigkeitsbonus
+## Passive Wahrnehmung aus dem Fertigkeitsbonus gemäß GR09 und [Q188](../compendium/entries.md)
 
 Die Quelldatei `core/rule/passive-perception.json` verweist auf die Fertigkeitsdefinition für Wahrnehmung.
 
