@@ -1,6 +1,6 @@
 # LA-K · Vom Quellbestand zum aufgelösten Eintrag
 
-**Entwurf · Q135.** In LA-K soll sich ohne Browser belegen lassen, welche Fassung eines Eintrags Miras Regelkontext liefert. Der Abschnitt endet am lesenden Backend-Port. Erst [LA1](../character-sheet/README.md) verbindet ihn mit Charakterdokument und HTTP-Antwort.
+**Lieferumfang · Q135.** LA-K ist abgenommen, wenn K6–K10 belegen, welche Fassung eines Eintrags Miras Regelkontext liefert und welche Zugriffe ausgeschlossen sind. Der Abschnitt endet am lesenden Backend-Port. Erst [LA1](../character-sheet/README.md) verbindet ihn mit Charakterdokument und HTTP-Antwort.
 
 | ID | Schritt | Vertrag und Grenze |
 |---|---|---|
@@ -14,11 +14,11 @@
 
 ## Q135 · CP16 – Technische Kompendium-Grundlage vor LA1
 
-LA-K baut auf dem [Workspace](../../docs/adr/0003-workspace.md) und den Backend-Grenzen aus LA0 auf. Die Initialmigration gemäß Q72 beginnt hier auf leerer Datenbank. Die Abnahme braucht weder HTTP noch einen lauffähigen W03-Pfad.
+**LA0** ist die vorbereitende Taskgruppe innerhalb von LA-K. Sie richtet den [Workspace](../../docs/adr/0003-workspace.md), die Backend-Grenzen und die lokalen [Rollen DB17–DB21](../../docs/adr/0002-database-roles.md) ein. Paketbau und Datenbankaufbau lassen sich bis zum Import getrennt prüfen. Die Initialmigration gemäß Q72 beginnt auf leerer Datenbank. Die Abnahme braucht weder HTTP noch einen lauffähigen W03-Pfad.
 
 | ID | Ergebnis in LA-K |
 |---|---|
-| Q135-CI1 | Technisch geprüfte Paketgrenzen und Eintragsschemas für die in K6–K8 benötigten Typen gemäß Q134.1–Q134.4. |
+| Q135-CI1 | Technisch geprüfte Paketgrenzen und Eintragsschemas für die in K6–K10 benötigten Typen gemäß Q134.1–Q134.4. |
 | Q135-CI2 | Der Builder prüft Quellen und Manifest, erzeugt IDs und Inhalts-Hashes und liefert ein reproduzierbares JSON-Regelpaket. Die Prüfsumme gilt für das gesamte Artefakt. |
 | Q135-CI3 | Drizzle legt die benötigten Tabellen, Zuordnungen und Rechte der drei Schemas gemäß Q132–Q134 an. |
 | Q135-CI4 | Der Backend-Importer installiert das Paket transaktional. Erneuter Import desselben Artefakts lässt den Bestand unverändert. Abweichende Inhalte unter derselben installierten Version werden abgewiesen. |
@@ -26,7 +26,9 @@ LA-K baut auf dem [Workspace](../../docs/adr/0003-workspace.md) und den Backend-
 | Q135-CI6 | Der Seed verknüpft Miras eigenen Regelkontext mit dem importierten Paket. Der Leseweg ist unabhängig vom Frontend prüfbar. |
 | Q135-CI7 | Ein minimaler synthetischer Bestand deckt die Prüffälle ab und wächst mit den fachlichen Abschnitten. |
 
-Der lokale Ablauf lautet Migration, Paketimport, Seed und Leseprüfung. Das Backend liest die installierten Einträge aus PostgreSQL. Ein separater Bestand in BFF-Dateien entfällt. Der vollständige Regelbestand, Kompendiumsoberfläche, Homebrew-Editor, Kampagnenverwaltung, interaktive Paketwechsel, Regelmigrationen und automatisierte Auslieferung bleiben außerhalb von F01.
+**Mindestbestand für Q135-CI7.** Eine synthetische Sammlung enthält einen Standardregelsatz mit mindestens einem typisierten Grundregelverweis und Moonbeam. Zwei Teststände derselben Sammlung liefern unter derselben Zauber-ID unterscheidbare Inhalte. Der Seed richtet Miras Kontext und für K8 einen zweiten isolierten Testkontext ein. Beide besitzen je eine eigene Schilddefinition gemäß [HB1](../homebrew/README.md). Bereits am Port sind die gewählte Fassung, die aufgelösten Regelparameter und die Herkunft erkennbar. Ein Figurendatensatz, ein Inventarexemplar und die Auswertung der Regeln folgen erst in LA1.
+
+Der lokale Ablauf umfasst Build, Migration, Paketimport, Seed und Leseprüfung. Das Backend liest die installierten Einträge aus PostgreSQL. Ein separater Bestand in BFF-Dateien entfällt. Der vollständige Regelbestand, Kompendiumsoberfläche, Homebrew-Editor, Kampagnenverwaltung, interaktive Paketwechsel, Regelmigrationen und automatisierte Auslieferung bleiben außerhalb von F01.
 
 ## Q66 · Speicherung lokaler Regeldefinitionen
 

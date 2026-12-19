@@ -56,7 +56,7 @@ Das Backend nutzt Drizzle ORM mit `node-postgres` (`pg`).
 
 Mit Drizzle lassen sich Schema und Abfragen in TypeScript pflegen. Die Prüfung des erzeugten SQL, der Berechtigungen und der Rückmigration bleibt eigene Arbeit. SQL, Tabellen- und Treibertypen bleiben innerhalb der Infrastruktur.
 
-**Review-AR4 · Neustart.** LA0 legt den TypeScript-Workspace und die Grenzen des neuen Backends an. Das Python-Backend wird bei der Umstellung vollständig abgelöst. Weder ein W03-Nachbau noch ein paralleler Betrieb, eine Übernahme alter Daten oder ein kompatibles HTTP-Schema sind erforderlich. LA-K führt die erste Migration auf leerer Datenbank, Import und Auflösung ein. Fastify-Routen und der erste gemeinsame OpenAPI-Vertrag folgen mit LA1. [W03](../../specs/2026-12-14_W03_character-play-view.md) bleibt Referenz für sichtbare Ergebnisse und Fehlerverhalten.
+**Review-AR4 · Neustart.** Innerhalb von [LA-K](../../specs/compendium/README.md) bereitet LA0 den TypeScript-Workspace, die Backend-Grenzen und die lokalen Datenbankrollen vor. Das Python-Backend wird bei der Umstellung vollständig abgelöst. Weder ein W03-Nachbau noch ein paralleler Betrieb, eine Übernahme alter Daten oder ein kompatibles HTTP-Schema sind erforderlich. LA-K führt die erste Migration auf leerer Datenbank, Import und Auflösung ein. Fastify-Routen und der erste gemeinsame OpenAPI-Vertrag folgen mit LA1. [W03](../../specs/2026-12-14_W03_character-play-view.md) bleibt Referenz für sichtbare Ergebnisse und Fehlerverhalten.
 
 Setup, Entwicklung, Migrationen, Seed und Prüfungen wechseln mit dem jeweiligen Bedarf zur TypeScript-Werkzeugkette. Das konkrete Rückmigrationswerkzeug bleibt offen.
 

@@ -14,7 +14,7 @@ Review-IDs tragen außerhalb des Reviews das Präfix `Review-`. So bleibt etwa A
 
 | ID | KAT1 · Entscheidung | KAT2 · Erste Grundlage | KAT3 · Anwendung und späterer Ausbau |
 |---|---|---|---|
-| ARC | [Workspace](../docs/adr/0003-workspace.md), [Backend](../docs/adr/0004-backend.md), [Frontend](../docs/adr/0008-character-read.md) und Rollen | LA0 mit Paketgrenzen, ab LA-K Migrationen und Rollenprüfung | HTTP-Operation, Adapter und Anzeige mit dem jeweiligen Feature |
+| ARC | [Workspace](../docs/adr/0003-workspace.md), [Backend](../docs/adr/0004-backend.md), [Frontend](../docs/adr/0008-character-read.md) und Rollen | LA-K einschließlich LA0 mit Paketgrenzen, Migrationen und Rollenprüfung | HTTP-Operation, Adapter und Anzeige mit dem jeweiligen Feature |
 | GM | [Game Mechanics](mechanics/README.md) mit Creature- und Character-Mechanics | Ab LA1 reine Berechnung aus typisierten Eingaben mit Wert, Rechenschritten und Herkunft | W1–W4 zuerst, danach z. B. Traglast mit LA6, Gradkosten mit LA8 |
 | CP | [Kompendium und Regelbau](compendium/README.md), Schema und Builder getrennt | LA-K mit kleinem Paket, Manifest, Import und Auflösung | Eintragstypen mit dem ersten Verbraucher, Freigabevergleich später |
 | HB | [Homebrew](homebrew/README.md) im gewählten Kontext | Synthetische eigene Definition mit UUID, Revision und typisiertem Verweis | Stiefel in LA1, später eigene Definitionen anlegen, kopieren und bearbeiten |
@@ -31,8 +31,7 @@ Als Vorschlag für spätere Features stehen **F04** für Charakterbearbeitung, *
 |---|---|---|
 | W01–W02 | [Lokaler Aufbau](../README.md#lokales-setup) | Werkzeuge, leere Datenbank und getrennte Rollen lassen sich reproduzieren. |
 | W03–W04 | [Lesender Prototyp](2026-12-14_W03_character-play-view.md) | Referenz für Darstellung, Werte und Fehlerfälle. |
-| LA0 | [Technischer Einstieg](../docs/adr/0004-backend.md) | Workspace und Backend-Grenzen lassen sich ohne W03-Vertrag prüfen. |
-| LA-K | [Synthetisches Regelpaket auflösen](compendium/README.md) | Vom reproduzierbaren Build über den wiederholbaren Import bis zu Miras Regelkontext am Backend-Port. Q135-CI1–Q135-CI7 benötigen keine neue Oberfläche. |
+| LA-K | [Synthetisches Regelpaket auflösen](compendium/README.md) | Die Taskgruppe LA0 bereitet Workspace und Rollen vor. K6–K10 prüfen den Weg vom reproduzierbaren Build über den wiederholbaren Import bis zu Miras Regelkontext am Backend-Port. |
 | LA1 | [Berechnete Übersicht](character-sheet/character-basics.md) | Erster sichtbarer Ausbau. Der neue Vertrag liefert Eingaben. Mira erreicht Stufe 5, 42 maximale TP, RK 16, Initiative +3 und 35 Fuß. Die Seeds E1–E3 unterscheiden sich jeweils in einer Grundlage. |
 | LA2–LA11 | [Vollständiger lesender Bogen F01](character-sheet/README.md) | Spielerinnen können Werte erklären, Ausrüstung, Zauber und Angriffe vergleichen und von der Fährglocken-Notiz zu Oda und zurück navigieren. |
 | LA12 | [Gesamtabnahme](character-sheet/testing.md) | Alle 14 Bereiche, 12 Nutzerziele und acht Ansichten greifen zusammen. Die sichtbaren Referenzwerte bleiben erhalten. |

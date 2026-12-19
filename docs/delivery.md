@@ -5,7 +5,7 @@
 **G01 · Lokale Entwicklung vor Staging** Die lokale Abnahme des vollständigen lesenden Bogens geht der Auslieferung nach Staging voraus. Die [Spezifikationen](../specs/README.md) verknüpfen die Liefergrenzen mit den zugehörigen Prüfungen.
 
 - **DP1** W03 dokumentiert den Prototyp. Die vorhandenen Nachweise genügen als Ausgangspunkt. W04 begleitet die jeweils neu eingeführten Grenzen.
-- **DP2** LA0 richtet die [TypeScript-Grundlage](adr/0004-backend.md) für [LA-K](../specs/compendium/README.md) ein. LA-K endet am Backend-Port. LA1 liefert den ersten sichtbaren Leseweg. Danach gilt [Q74](../specs/character-sheet/README.md#q74--lieferabschnitte-und-abnahme) mit LA3 vor LA2.
+- **DP2** [LA-K](../specs/compendium/README.md) umfasst die vorbereitende Taskgruppe LA0 und endet am lesenden Backend-Port. LA1 liefert den ersten sichtbaren Leseweg. Danach gilt [Q74](../specs/character-sheet/README.md#q74--lieferabschnitte-und-abnahme) mit LA3 vor LA2.
 - **DP3** Storybook und Playwright mit jedem betroffenen Abschnitt erweitern.
 - **DP4** Anschließend die [Infrastruktur für Mira](#inf--infrastruktur) und W05 angehen. Jede kostenpflichtige Bestellung separat freigeben lassen.
 - **DP5** Konten, Bearbeitung und Session-Modus bleiben eigenständige spätere Vorhaben.
@@ -28,7 +28,7 @@
 
 ## Lokale Erweiterung und Auslieferung
 
-**Q74 · Abnahmegrenzen** LA0 braucht nur einen startbaren Workspace und prüfbare Paketgrenzen. LA-K prüft CT16 und CT19 gegen eine frische Datenbank. Erst LA1 verbindet Browser, Fastify und PostgreSQL. Die isolierte Testvorbereitung stellt E1–E3 vor dem Abruf bereit. LA12 führt die [Nachweise](../specs/character-sheet/testing.md) zusammen.
+**Q74 · Abnahmegrenzen** Die erste gemeinsame Abnahme erfolgt in LA-K gemäß K6–K10. CT16 prüft den Paketweg gegen frisches PostgreSQL, CT19 die tatsächlich eingeführten Modulgrenzen. LA0 hat keine eigene Abnahme. Erst LA1 verbindet Browser, Fastify und PostgreSQL. Die isolierte Testvorbereitung stellt E1–E3 vor dem Abruf bereit. LA12 führt die [Nachweise](../specs/character-sheet/testing.md) zusammen.
 
 **Q132 · Images und Datenbank** Die App-CI prüft Migrationen und Regelpaketimport gegen isoliertes PostgreSQL. Die unveränderlichen Images für Frontend (CI1) und Backend (CI2) werden gemeinsam freigegeben. CI2 enthält Migrationen, Importer und Regelpaket. Das Infrastruktur-Repository steuert Migration und Import als separate Aufrufe des Backend-Images vor dem Start der neuen Version. Für Produktion werden dieselben in Staging geprüften Images verwendet. Für die getrennten Aufrufe gelten [DB19–DB21](adr/0002-database-roles.md) und R4c/R4d im Infrastruktur-Repo. Ein Importfehler stoppt die Auslieferung. Ein Rollback ändert keine Paketauswahl.
 
