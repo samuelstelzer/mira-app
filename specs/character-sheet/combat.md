@@ -1,25 +1,3 @@
----
-type: Specification
-title: "SP08 · Kampfansicht und Angriffe"
-description: "Im Kampf findet die Spielerin verfügbare Angriffe, ihre Reichweite, Angriffs- und Schadenswerte und die jeweils zugrunde liegenden Entscheidungen."
-status: draft
-scope: ["LA9 · Kampfansicht und Angriffe"]
-tags: [character, F01]
-generated:
-  by: "OpenAI Codex (GPT-6)"
-  at: "2026-12-18T14:57:46.2434735+01:00"
-sources:
-  - id: SRC-F01
-    resource: "README.md"
-    title: "F01 und zugehörige Quellen"
-  - id: SRC-F01-TESTS
-    resource: "testing.md"
-    title: "Prüfplan für F01"
-  - id: SRC-PLAN
-    resource: "Planungsgespräch F01, Dezember 2026"
-    title: "Bestätigte Entscheidungen Q01–Q108, Q222–Q223, Q229–Q231 und Q233"
----
-
 # SP08 · Kampfansicht und Angriffe
 
 Im Kampf findet die Spielerin verfügbare Angriffe, ihre Reichweite, Angriffs- und Schadenswerte und die jeweils zugrunde liegenden Entscheidungen.
@@ -28,7 +6,7 @@ Im Kampf findet die Spielerin verfügbare Angriffe, ihre Reichweite, Angriffs- u
 
 ## Zusammenspiel der Quellen
 
-Die Kampfansicht kombiniert [Ausrüstung](inventory.md), [Zauber](spells.md) sowie [aktive Fähigkeiten und Ressourcen](features-and-resources.md). Für denselben Zauber können unterschiedliche Quellen unterschiedliche Werte liefern. Die Herkunft bleibt in den Details erhalten. Das Auslösen von Angriffen, Würfeln und Verbrauch gehört nicht zum Leseumfang.
+Die Kampfansicht kombiniert [Ausrüstung](../inventory/README.md), [Zauber](../spells/README.md) sowie [aktive Fähigkeiten](features.md) und [Ressourcen](../resources/README.md). Für denselben Zauber können unterschiedliche Quellen unterschiedliche Werte liefern. Die Herkunft bleibt in den Details erhalten. Das Auslösen von Angriffen, Würfeln und Verbrauch gehört nicht zum Leseumfang.
 
 ## Q31 · B08 – Kombinierte Angriffsliste
 
@@ -45,22 +23,11 @@ Die Angriffsliste setzt sich aus angelegten Waffen und weiteren definierten Angr
 
 ## Q32 · B08/B10 – Zauber in der Angriffsliste
 
-Verfügbare Zauber mit Angriffswurf erscheinen automatisch in der Angriffsliste. Weitere Zauber können über eine persönliche Favoritenmarkierung für den jeweiligen Zauber aus einer konkreten Quelle gemäß [Q223](spells.md) hinzukommen. F01 liest die hinterlegte Markierung. Änderungen folgen mit der Bearbeitung. Die vollständigen Zauberdetails bleiben in B10 verfügbar.
+Verfügbare Zauber mit Angriffswurf erscheinen automatisch in der Angriffsliste. Weitere Zauber können über eine persönliche Favoritenmarkierung für den jeweiligen Zauber aus einer konkreten Quelle gemäß [Q223](../spells/README.md) hinzukommen. F01 liest die hinterlegte Markierung. Änderungen folgen mit der Bearbeitung. Die vollständigen Zauberdetails bleiben in B10 verfügbar.
 
 ## Q33 · B08/B10 – Verfügbarkeit von Zaubern
 
-B08 prüft jede Zauberquelle einzeln. Eine inaktive Gegenstandsquelle gemäß [Q222](spells.md) entfällt auch bei einem Angriffswurf oder einer Favoritenmarkierung. Für eine aktive Quelle muss der Zauber gemäß Q32 einen Angriffswurf haben oder als Favorit markiert sein. Zusätzlich gilt die folgende Verfügbarkeitsprüfung.
-
-| ID | Zauberstatus | Verfügbar für B08 |
-|---|---|---|
-| ZV1 | Bekannter Zaubertrick | Ja |
-| ZV2 | Vorbereiteter Zauber | Ja |
-| ZV3 | Dauerhaft vorbereiteter Zauber | Ja |
-| ZV4 | Bekannter Zauber ohne Vorbereitungspflicht | Ja |
-| ZV5 | Bekannter, aber nicht vorbereiteter Zauber mit Vorbereitungspflicht | Nein |
-| ZV6 | Nicht vorbereiteter Favorit mit Vorbereitungspflicht | Nein, die Markierung bleibt erhalten |
-
-Verbrauchte Zauberplätze beeinflussen die lesende Angriffsliste nicht. Ihr Verbrauch gehört zum Session-Modus.
+B08 übernimmt die [gemeinsame Verfügbarkeit je Quelle](../mechanics/spellcasting.md#q33-v--verfügbarkeit-je-gewährung). Von diesen Gewährungen zeigt B08 genau die mit Angriffswurf oder mit Favorit an dieser konkreten Quelle. Die Filter und der Vorschaugrad aus B10 ändern die Auswahl nicht.
 
 ## Q48 · B08 – Attributwahl bei Waffenangriffen
 
@@ -88,7 +55,7 @@ Prüffall für Mira mit Übung in einer Finesse-Waffe, Übungsbonus +3 und ohne 
 - **AS8** Jede Schadenskomponente mit ihrer Herkunft ausweisen.
 - **AS9** Permanente Boni automatisch einrechnen.
 - **AS10** Situative Boni separat mit ihrer Bedingung anzeigen.
-- **AS12** Vorteil und Nachteil gemäß [RI9–RI12](features-and-resources.md) direkt am betroffenen Angriff mit Quelle und möglicher Einschränkung anzeigen. Der Angriffsbonus bleibt unverändert.
+- **AS12** Vorteil und Nachteil gemäß [RI9–RI12](features.md) direkt am betroffenen Angriff mit Quelle und möglicher Einschränkung anzeigen. Der Angriffsbonus bleibt unverändert.
 - **AS11** Würfelformeln darstellen, ohne tatsächlich zu würfeln.
 
 ## Q230 · Getrennte Berechnung von Angriff und Schaden

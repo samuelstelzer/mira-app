@@ -1,6 +1,6 @@
 # Traglast, Einstimmung und Währungen
 
-[Grundregeln](README.md) · [Inventaransicht](../character-sheet/inventory.md) · [Prüffälle](testing.md)
+[Grundregeln](README.md) · [Inventaransicht](../inventory/README.md) · [Prüffälle](testing.md)
 
 Die Mechaniken verwenden den tatsächlichen Besitz mit den [direkten Ortsverweisen](../persistence/inventory-and-notes.md). Die Aktivierung einzelner Wirkungen regeln die [Effektgruppen](effects.md).
 

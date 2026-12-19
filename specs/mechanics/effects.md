@@ -25,9 +25,9 @@ Die Beispiele legen keinen vollständigen Katalog fest. Neue Kombinationen unter
 
 Die in [MT1–MT7](../compendium/entries.md) beschriebenen Modifikatoren liegen in den Effektgruppen aus Q97. Der Adapter übersetzt die typisierten Daten nach Q138. Die zuständige Mechanik wertet nur die für ihr Ziel vorgesehenen Operationen aus und erhält die Herkunft gemäß Q81. Ein `Modifier` ist von dem berechneten Attributmodifikator gemäß Q50 und den Formelparametern `ArmorClassModifierParameters` gemäß Q192.2 zu unterscheiden.
 
-## Strukturierte Schutzwirkungen und Würfelbedingungen gemäß [Q229](../character-sheet/features-and-resources.md#q229--schutzwirkungen-vorteil-und-nachteil)
+## Strukturierte Schutzwirkungen und Würfelbedingungen gemäß [Q229](../character-sheet/features.md#q229--schutzwirkungen-vorteil-und-nachteil)
 
-Der technische Entwurf für [RI1–RI12](../character-sheet/features-and-resources.md) ergänzt die Effektvarianten gemäß Q96. `damageResistance`, `damageImmunity` und `damageVulnerability` verwenden `damageTypeId` als typisierten Verweis auf einen Eintrag vom Typ `damage-type`. Eine sonstige Immunität wie RI4 enthält eine genaue Beschreibung ihres Geltungsbereichs. Die Immunität gegen Giftschaden aus RI2 lässt keine weitere Immunität ableiten.
+Der technische Entwurf für [RI1–RI12](../character-sheet/features.md) ergänzt die Effektvarianten gemäß Q96. `damageResistance`, `damageImmunity` und `damageVulnerability` verwenden `damageTypeId` als typisierten Verweis auf einen Eintrag vom Typ `damage-type`. Eine sonstige Immunität wie RI4 enthält eine genaue Beschreibung ihres Geltungsbereichs. Die Immunität gegen Giftschaden aus RI2 lässt keine weitere Immunität ableiten.
 
 `advantage` und `disadvantage` benennen den betroffenen Wurf über ein typisiertes `target`. Voraussetzungen der Gruppe kommen aus Q97. Situative Einschränkungen werden als lokalisierte Beschreibungen mitgeführt. Die Mechanics liefern die Beiträge mit Herkunft und Aktivierungsstatus gemäß Q81. Die Mapper ordnen sie den Anzeigen zu. Die Effekte durchlaufen keine numerische Modifikatoroperation.
 

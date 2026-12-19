@@ -1,6 +1,6 @@
 ---
 type: Specification
-title: "F01 · Vollständiger lesender Charakterbogen"
+title: "F01 · Berechneten Charakterbogen anzeigen"
 description: "Mira Thalwind wird als synthetische Figur mit 14 Bereichen in acht verknüpften Ansichten spielbereit dargestellt."
 status: draft
 scope: ["Erweiterung von F01 · LA1–LA12"]
@@ -14,7 +14,7 @@ sources:
     title: "Produkt und Abgrenzung von F01"
   - id: SRC-W03
     resource: "../2026-12-14_W03_character-play-view.md"
-    title: "Bestehende Spielansicht und Regression"
+    title: "Referenzwerte und Darstellung"
   - id: SRC-ADR1
     resource: "../../docs/adr/0001-foundation.md"
     title: "Architekturgrundlage und Zielentscheidungen"
@@ -35,13 +35,13 @@ sources:
     title: "Planungsentscheidungen Q01–Q108 und Review bis Q233"
 ---
 
-# F01 · Vollständiger lesender Charakterbogen
+# F01 · Berechneten Charakterbogen anzeigen
 
 ## Q01 · Problem und Lösung
 
 Die [bisherige Übersicht](../2026-12-14_W03_character-play-view.md) zeigt Miras Gesamtwerte. Am Spieltisch fehlen die zugehörigen Quellen, weitere Werte und die Wege zwischen Ausrüstung, Zaubern, Fähigkeiten und Notizen. F01 erweitert den lesenden Bogen um diese Zusammenhänge. Der Einstieg bleibt vertraut. Ein Klick auf die 35 Fuß Gehbewegung führt beispielsweise zu 30 Fuß Basisbewegung und den 5 Fuß aus den Stiefeln der Mondwacht.
 
-[LA-K](../compendium/README.md) prüft den Weg vom synthetischen Regelpaket bis zu Miras Regelkontext. Ab LA1 liefert das Backend die Grundlagen für die Berechnung im Frontend. Der Bogen bleibt durchgehend lesend. Sämtliche Beispiele verwenden synthetische Daten.
+[LA-K](../compendium/README.md) prüft den Weg vom synthetischen Regelpaket bis zu Miras Regelkontext. Ab LA1 liefert das Backend die Grundlagen für die Berechnung im Frontend. Der Bogen bleibt durchgehend lesend. Sämtliche Beispiele verwenden synthetische Daten. Benutzeridentität, Anmeldung, Bearbeitung, Speichern und Datenbankänderungen durch den Abruf entfallen. Migration, Paketimport und Seed laufen separat vor dem Lesen.
 
 ## Q108 · Wegweiser
 
@@ -50,15 +50,15 @@ Die folgenden Teile bilden den gemeinsamen Planungsentwurf. Die [gemeinsamen Gru
 | ID | Teil | Lieferabschnitt | Story | Prüfungen |
 |---|---|---|---|---|
 | SP01 | [Datenfluss und Feature-Grenzen](frontend.md) | LA1–LA12 | F01-US01, F01-US06, F01-US11 | CT03, CT08, CT18, CT19 |
-| SP02 | [Lesevertrag und Medien](api.md) | LA1, LA6, LA10, LA11 | F01-US01, F01-US10, F01-US12 | CT14, CT16, CT17, CT21 |
+| SP02 | [Lesevertrag](api.md) und [Medien](../media/README.md) | LA1, LA6, LA10, LA11 | F01-US01, F01-US10, F01-US12 | CT14, CT16, CT17, CT21 |
 | SP03 | [Identität, Grundwerte und Attribute](character-basics.md) | LA1, LA2, LA7 | F01-US01, F01-US02, F01-US06 | CT01–CT03, CT21 |
 | SP04 | [Rettungswürfe, Fertigkeiten und weitere Übung](skills.md) | LA4 | F01-US03 | CT04, CT05 |
-| SP05 | [Merkmale, Fähigkeiten und Ressourcen](features-and-resources.md) | LA5, LA8 | F01-US04, F01-US07 | CT06, CT09 |
-| SP06 | [Inventar, Ausrüstung und Vermögen](inventory.md) | LA1, LA6, LA7 | F01-US05, F01-US06 | CT07, CT08, CT21 |
-| SP07 | [Zauber, Quellen und Vorschau](spells.md) | LA8 | F01-US07 | CT09, CT10 |
+| SP05 | [Merkmale und Fähigkeiten](features.md) sowie [Ressourcen](../resources/README.md) | LA5, LA8 | F01-US04, F01-US07 | CT06, CT09 |
+| SP06 | [Inventar, Ausrüstung und Vermögen](../inventory/README.md) | LA1, LA6, LA7 | F01-US05, F01-US06 | CT07, CT08, CT21 |
+| SP07 | [Zauber, Quellen und Vorschau](../spells/README.md) | LA8 | F01-US07 | CT09, CT10 |
 | SP08 | [Kampfansicht und Angriffe](combat.md) | LA9 | F01-US08 | CT11 |
 | SP09 | [Persönlichkeit, Biografie und Beziehungen](profile.md) | LA10 | F01-US09 | CT12, CT14 |
-| SP10 | [Persönliche Notizen und Verweise](notes.md) | LA11 | F01-US10 | CT13, CT14 |
+| SP10 | [Persönliche Notizen und Verweise](../notes/README.md) | LA11 | F01-US10 | CT13, CT14 |
 | SP11 | [Navigation, Charakterkopf und Details](navigation.md) | LA3, LA12 | F01-US11, F01-US12 | CT15, CT20–CT23 |
 | SP12 | [Prüfplan und Abnahme](testing.md) | LA-K, LA1–LA12 | F01-US01–F01-US12 | TS1–TS8 |
 
@@ -107,7 +107,7 @@ Die folgenden Teile bilden den gemeinsamen Planungsentwurf. Die [gemeinsamen Gru
 - **R05** Übernahme von Summen unbekannter Zusammensetzung zurückstellen.
 - **R06** Die automatische Auswertung sämtlicher Regeltexte und Wechselwirkungen zurückstellen.
 
-Der W03-Abruf liefert bis zur Umstellung in LA1 die gespeicherten Gesamtwerte. Ab LA1 gelten sie gemäß Q105 als Vergleichswerte für die berechnete Übersicht.
+Die sichtbaren W03-Werte dienen ab LA1 gemäß Q105 ausschließlich als Vergleichswerte.
 
 ## Q04 · Vollständige Eingaben für den ersten Ausbau
 
@@ -115,30 +115,32 @@ Für die neuen Berechnungen verwenden wir vollständige, widerspruchsfreie Beisp
 
 ## Verhalten beim Laden
 
-Der gemeinsame Abruf übernimmt W03/ID05. Beim Öffnen des Bogens lädt die App den aktuellen Stand. Interne Wechsel zwischen Ansichten und Details verwenden den gemeinsamen Datenstand und dessen Berechnung gemäß Q114 weiter. Bei Rückkehr zum Tab oder nach Wiederverbindung aktualisiert sie ab 60 Sekunden Datenalter. Während der Aktualisierung bleiben vorhandene Werte lesbar. Ein technischer Fehler kennzeichnet den letzten gültigen Stand und bietet einen erneuten Abruf an. Eine fehlende Figur entfernt veraltete Werte. Fehlen Pflichtdaten, zeigt die App keinen fiktiven Bogen. Q04 setzt vollständige fachliche Eingaben voraus.
+Für die sichtbaren Ladezustände dient W03/ID05 als Referenz. Beim Öffnen des Bogens lädt die App den aktuellen Stand. Interne Wechsel zwischen Ansichten und Details verwenden den gemeinsamen Datenstand und dessen Berechnung gemäß Q114 weiter. Bei Rückkehr zum Tab oder nach Wiederverbindung aktualisiert sie ab 60 Sekunden Datenalter. Während der Aktualisierung bleiben vorhandene Werte lesbar. Ein technischer Fehler kennzeichnet den letzten gültigen Stand und bietet einen erneuten Abruf an. Eine fehlende Figur entfernt veraltete Werte. Fehlen Pflichtdaten, zeigt die App keinen fiktiven Bogen. Q04 setzt vollständige fachliche Eingaben voraus.
 
 ## Q74 · Lieferabschnitte und Abnahme
 
-Die [Lieferreihenfolge Q73](../../docs/delivery.md) und die Voraussetzung [LA-K](../compendium/README.md) sind vereinbart. Der [Überblick](../README.md) verknüpft die gemeinsamen Grundlagen. Die Spalte „Benötigt“ ist ein Vorschlag für die Abhängigkeiten. Jeder Abschnitt umfasst die betroffenen Daten-, Vertrags- und Darstellungsschichten.
+**F01-A · Erste Abnahme mit LA1.** Mira öffnen, die berechneten Werte einschließlich der sechs Attribute und Modifikatoren lesen, neu laden und denselben Stand sehen. E1–E3 sind getrennte, vor dem Abruf vorbereitete Datenstände. Weder der Browser noch der BFF schreiben. Die spätere Grad- und Kostenvorschau bleibt lokal.
+
+**F01-B · Ausbau bis LA12.** Nach LA1 zuerst LA3 am Weg von 35 Fuß über 30 + 5 zu den Stiefeln und zurück prüfen. Die übrigen Ansichten entstehen nach ihren fachlichen Abhängigkeiten. Die LA-Nummern bleiben stabil. Die Spalte „Benötigt“ nennt die erforderlichen Fähigkeiten. Ein vollständiger Vorgänger ist nur für die Gesamtabnahme erforderlich.
 
 | ID | Ergebnis | Benötigt | Sichtbare Abnahme |
 |---|---|---|---|
-| LA1 | Charakterdokument, API und berechnete Übersicht (B01–B03) | LA-K | Mira erreicht aus MA1–MA6 und ML1–ML5 die Stufe 5, 42 TP, RK 16, Initiative +3 und 35 Fuß. E1–E3 prüfen geänderte Eingaben. |
+| LA1 | Charakterdokument, API und berechnete Übersicht (B01–B03) | LA-K | Mira erreicht aus MA1–MA6 und ML1–ML5 die Stufe 5, 42 TP, RK 16, Initiative +3 und 35 Fuß. E1–E3 prüfen vorab variierte Eingaben. |
+| LA3 | Navigation und erstes verlinkbares Detail | LA1, W4 und Stiefeldaten | Die 35 Fuß öffnen 30 Fuß Basis und +5 aus den Stiefeln. Das Detail führt zum Exemplar und zurück gemäß DT1–DT5. |
 | LA2 | Charaktergrundlagen, Multiclassing und Berechnungsdetails (B01–B03, B11) | LA1 | Waldläufer 3 und Schurke 2 ergeben im separaten Prüffall Stufe 5, Übungsbonus +3 sowie 3W10 und 2W8. |
-| LA3 | Navigation und verlinkbare Details (NAV1–NAV8) | LA1–LA2 | Details öffnen seitlich oder mobil im Vollbild. Zurück erhält Suche, Filter und Scrollposition gemäß DT1–DT5. |
-| LA4 | Rettungswürfe, Fertigkeiten und weitere Übung (B04–B06) | LA2–LA3 | Heimlichkeit ergibt je Übungsgrad +3, +4, +6 oder +9. Passive Wahrnehmung ergibt 10 plus Wahrnehmungsbonus. |
-| LA5 | Merkmale, Fähigkeiten, Kosten und Kapazitäten (B07, B11) | LA2–LA4 | Eine vom Übungsbonus abhängige Ressource zeigt drei maximale Anwendungen. Herkunft und Kosten sind erkennbar. |
-| LA6 | Inventar, Behälter, Vermögen und Einstimmung (B09) | LA1–LA3, LA5 | Bei 180 von 180 Pfund erscheint keine Warnung, bei 181 Pfund schon. Ein abgelegter eingestimmter Gegenstand belegt weiter einen Platz. |
-| LA7 | Ausrüstungswirkungen und weitere Boni (B02–B04, B09) | LA5–LA6 | Das eingestimmte, angelegte Amulett im Prüffall Q51 hebt KON auf 19 und maximale TP auf 52. |
-| LA8 | Zauber, Quellen, Plätze und Vorschau (B10, B11) | LA2, LA5–LA7 | Miras Waldläuferzauber ergeben ohne weitere Boni einen Zauberangriffsbonus von +5 und SG 13. |
-| LA9 | Angriffe und Kampfspielwerte (B08) | LA4–LA8 | Die Finesse-Waffe zeigt in der Übersicht GES mit +6 Angriff und +3 Schaden. Im Detail erscheint auch STR mit +4 und +1. |
+| LA4 | Rettungswürfe, Fertigkeiten und weitere Übung (B04–B06) | LA1, LA3 und Übungsgrad | Heimlichkeit ergibt je Übungsgrad +3, +4, +6 oder +9. Passive Wahrnehmung ergibt 10 plus Wahrnehmungsbonus. |
+| LA5 | Merkmale, Fähigkeiten, Kosten und Kapazitäten (B07, B11) | LA1, LA3 und Übungsbonus | Eine vom Übungsbonus abhängige Ressource zeigt drei maximale Anwendungen. Herkunft und Kosten sind erkennbar. |
+| LA6 | Inventar, Behälter, Vermögen und Einstimmung (B09) | LA1, LA3 und Besitzdaten | Bei 180 von 180 Pfund erscheint keine Warnung, bei 181 Pfund schon. Ein abgelegter eingestimmter Gegenstand belegt weiter einen Platz. |
+| LA7 | Ausrüstungswirkungen und weitere Boni (B02–B04, B09) | LA3, Ausrüstungszustand und Effektgruppen | Das eingestimmte, angelegte Amulett im Prüffall Q51 hebt KON auf 19 und maximale TP auf 52. |
+| LA8 | Zauber, Quellen, Plätze und Vorschau (B10, B11) | LA3, Zauberquellen, Vorräte und Aktivitätsprüfung | Miras Waldläuferzauber ergeben ohne weitere Boni einen Zauberangriffsbonus von +5 und SG 13. |
+| LA9 | Angriffe und Kampfspielwerte (B08) | LA3, Waffen, Angriffsprofile und verfügbare Zauberquellen | Die Finesse-Waffe zeigt in der Übersicht GES mit +6 Angriff und +3 Schaden. Im Detail erscheint auch STR mit +4 und +1. |
 | LA10 | Persönlichkeit, Biografie und Beziehungen (B12–B13) | LA1, LA3 | Oda Kupfergrund erscheint als Verbündete. Persönliche Freitexte bleiben beim Sprachwechsel erhalten. |
-| LA11 | Strukturierte Notizen, Suche, Filter und Rückverweise (B14) | LA3, LA10 sowie verfügbare Verweisziele | Eine Notiz verlinkt auf Oda. Von Oda aus lässt sich die Notiz über den Rückverweis öffnen. |
-| LA12 | Gesamtabnahme aller 14 Bereiche | LA-K, LA1–LA11 | Die Referenzfigur bleibt über alle Ansichten konsistent. Die Testmatrix TS1–TS8 und die W03-Regression sind abgedeckt. |
+| LA11 | Strukturierte Notizen, Suche, Filter und Rückverweise (B14) | LA3 und ansteuerbare Ziele wie Oda aus LA10 | Eine Notiz verlinkt auf Oda. Von Oda aus lässt sich die Notiz über den Rückverweis öffnen. |
+| LA12 | Gesamtabnahme aller 14 Bereiche | LA-K, LA1–LA11 | Die Referenzfigur bleibt über alle Ansichten konsistent. Die Testmatrix TS1–TS8 und die sichtbaren W03-Referenzfälle sind abgedeckt. |
 
 ## Prüfplan
 
-[Q107 und die Prüftabelle](testing.md) verbinden die Stories mit ihren Testgrenzen. LA-K prüft den Paketweg bis zum Backend-Port mit CT16 und CT19. LA1 erhält die sichtbaren W03-Werte aus den Eingaben der Referenzfigur. LA12 prüft die zusammenhängenden Benutzerwege und die vollständige Darstellungsmatrix. Der Entwurf dokumentiert geplante Abnahmen.
+[Q107 und die Prüftabelle](testing.md) verbinden die Stories mit ihren Testgrenzen. LA-K prüft den Paketweg bis zum Backend-Port mit CT16 und CT19. LA1 erhält die sichtbaren W03-Werte aus den Eingaben der Referenzfigur. LA12 prüft die zusammenhängenden Benutzerwege und die vollständige Darstellungsmatrix. Der Entwurf dokumentiert geplante Abnahmen. Die drei [Designprüfungen](navigation.md#r9--designprüfung) begleiten die betreffenden Wege.
 
 ## Abgrenzung und offene Entscheidungen
 

@@ -1,25 +1,3 @@
----
-type: Specification
-title: "SP04 · Rettungswürfe, Fertigkeiten und weitere Übung"
-description: "Die Spielerin kann einen Rettungswurf von einer Fertigkeitsprobe unterscheiden und bei beiden den Beitrag aus Übung nachvollziehen."
-status: draft
-scope: ["LA4 · Rettungswürfe, Fertigkeiten und weitere Übung"]
-tags: [character, F01]
-generated:
-  by: "OpenAI Codex (GPT-6)"
-  at: "2026-12-18T14:57:46.2434735+01:00"
-sources:
-  - id: SRC-F01
-    resource: "README.md"
-    title: "F01 und zugehörige Quellen"
-  - id: SRC-F01-TESTS
-    resource: "testing.md"
-    title: "Prüfplan für F01"
-  - id: SRC-PLAN
-    resource: "Planungsgespräch F01, Dezember 2026"
-    title: "Bestätigte Entscheidungen Q01–Q108, Q188, Q229 und Q231"
----
-
 # SP04 · Rettungswürfe, Fertigkeiten und weitere Übung
 
 Die Spielerin kann einen Rettungswurf von einer Fertigkeitsprobe unterscheiden und bei beiden den Beitrag aus Übung nachvollziehen.
@@ -48,7 +26,7 @@ Prüfbeispiel für Mira auf Stufe 5 mit Übungsbonus +3 ohne zusätzliche Boni.
 | WIS | Weisheit | +2 | nein | +2 |
 | CHA | Charisma | −1 | nein | −1 |
 
-[RI5–RI7](features-and-resources.md) ergänzen die betroffenen Rettungswürfe und Fertigkeitsproben um Hinweise zu Vorteil und Nachteil. Anwendbare Voraussetzungen aus dem Charakterzustand sind bereits ausgewertet. Situative Einschränkungen bleiben mit Herkunft sichtbar. Die Hinweise verändern den angezeigten Zahlenbonus nicht.
+[RI5–RI7](features.md) ergänzen die betroffenen Rettungswürfe und Fertigkeitsproben um Hinweise zu Vorteil und Nachteil. Anwendbare Voraussetzungen aus dem Charakterzustand sind bereits ausgewertet. Situative Einschränkungen bleiben mit Herkunft sichtbar. Die Hinweise verändern den angezeigten Zahlenbonus nicht.
 
 ## Q09 · B05 – Übungsgrade bei Fertigkeiten
 
@@ -79,7 +57,7 @@ Der Charakterbogen zeigt als einzigen passiven Fertigkeitswert die passive Wahrn
 
 PW2, PW3 und weitere passive Fertigkeitswerte entfallen im ersten Ausbau von F01.
 
-[GR09](../rules/basic-stats.md) bestimmt den Basiswert und die referenzierte Fertigkeit.
+[GR09](../mechanics/basic-stats.md) bestimmt den Basiswert und die referenzierte Fertigkeit.
 
 ## Q30 · B06 – Weitere Übungsarten
 

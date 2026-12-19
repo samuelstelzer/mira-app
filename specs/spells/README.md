@@ -1,34 +1,12 @@
----
-type: Specification
-title: "SP07 · Zauber, Quellen und Vorschau"
-description: "Die Spielerin erkennt, aus welcher Quelle ein Zauber stammt, ob er verfügbar ist und was sich bei einem höheren Grad ändert."
-status: draft
-scope: ["LA8 · Zauber, Quellen und Vorschau"]
-tags: [character, F01]
-generated:
-  by: "OpenAI Codex (GPT-6)"
-  at: "2026-12-18T14:57:46.2434735+01:00"
-sources:
-  - id: SRC-F01
-    resource: "README.md"
-    title: "F01 und zugehörige Quellen"
-  - id: SRC-F01-TESTS
-    resource: "testing.md"
-    title: "Prüfplan für F01"
-  - id: SRC-PLAN
-    resource: "Planungsgespräch F01, Dezember 2026"
-    title: "Bestätigte Entscheidungen Q01–Q108, Q202–Q203, Q222–Q226, Q230 und Q232–Q233"
----
-
 # SP07 · Zauber, Quellen und Vorschau
 
 Die Spielerin erkennt, aus welcher Quelle ein Zauber stammt, ob er verfügbar ist und was sich bei einem höheren Grad ändert.
 
-[Gesamtumfang und Stories](README.md) · LA8 · F01-US07 · [Prüfplan CT09, CT10](testing.md)
+[Gesamtumfang und Stories](../character-sheet/README.md) · LA8 · F01-US07 · [Prüfplan CT09, CT10](../character-sheet/testing.md)
 
 ## Zusammenspiel der Ansichten
 
-Jede Quelle verbindet die gemeinsame Zauberdefinition mit ihren eigenen Angaben. Die Vorschau verwendet die ausgewählte Quelle. [Zauberplätze und Kosten](features-and-resources.md) stammen aus der gemeinsamen Berechnung. Für den Übergang in die [Angriffsliste](combat.md) gelten ZV1–ZV6. Eine Vorschau verändert weder die Vorbereitung noch die Verfügbarkeit.
+Jede Quelle verbindet die gemeinsame Zauberdefinition mit ihren eigenen Angaben. Die Vorschau verwendet die ausgewählte Quelle. [Zauberplätze und Kosten](../resources/README.md) stammen aus der gemeinsamen Berechnung. Für den Übergang in die [Angriffsliste](../character-sheet/combat.md) gelten ZV1–ZV6. Eine Vorschau verändert weder die Vorbereitung noch die Verfügbarkeit.
 
 ## Q34 · B10 – Zauberquellen
 
@@ -76,7 +54,7 @@ Prüfwerte für Miras Waldläuferklasse ohne zusätzliche Boni.
 
 ## Q222 · Inaktive Gegenstandsquellen in der Zauberliste
 
-B10 zeigt standardmäßig auch Zauber aus inaktiven Gegenstandsquellen, selbst wenn es für den Zauber keine aktive Quelle gibt. Der Eintrag nennt den Grund. Die Details zeigen die fehlenden Voraussetzungen und bei externer Lagerung den Lagerort. Der Filter „Nur verfügbare“ aus ZL5 prüft jede Quelle einzeln.
+B10 zeigt standardmäßig auch Zauber aus inaktiven Gegenstandsquellen, selbst wenn es für den Zauber keine aktive Quelle gibt. Der Eintrag nennt den Grund. Die Details zeigen die fehlenden Voraussetzungen und bei externer Lagerung den Lagerort. Der Filter „Nur verfügbare“ aus ZL5 verwendet [Q33-V](../mechanics/spellcasting.md#q33-v--verfügbarkeit-je-gewährung) für jede Gewährung einzeln.
 
 Im synthetischen Prüffall B2 erhält Mira Moonbeam über zwei Quellen. Der eingestimmte Schild liegt gemäß IS5 im Familienanwesen.
 
@@ -85,7 +63,7 @@ Im synthetischen Prüffall B2 erhält Mira Moonbeam über zwei Quellen. Der eing
 | ZQ7 | Waldläufer, im Prüffall vorbereitet | Vorbereitet | Sichtbar |
 | ZQ8 | Schild des Mondes | Nicht mitgeführt | Ausgeblendet |
 
-Die Details zu ZQ8 nennen das Familienanwesen (LO3). Die inaktive Quelle bleibt gemäß Q81 nachvollziehbar. Für B08 berücksichtigen Q32 und Q33 nur aktive Quellen. Die Filterauswahl in B10 ändert die Angriffsliste nicht.
+Die Details zu ZQ8 nennen das Familienanwesen (LO3). Die inaktive Quelle bleibt gemäß Q81 nachvollziehbar. Für B08 berücksichtigen Q32 und Q33 nur verfügbare Gewährungen. Die Filterauswahl in B10 ändert die Angriffsliste nicht.
 
 ## Q223 · Favoriten je Zauber und konkreter Quelle
 
@@ -93,7 +71,7 @@ Eine Favoritenmarkierung gehört zur Kombination aus Zauber und konkreter Quelle
 
 Im Prüffall Q222 ist nur Moonbeam über den Schild (ZQ8) favorisiert. Der Favoritenfilter in B10 zeigt ZQ8 auch im Familienanwesen (IS5). Zusammen mit „Nur verfügbare“ entfällt ZQ8. Die verfügbare Klassenquelle ZQ7 bleibt bei aktivem Favoritenfilter ausgeblendet.
 
-B08 berücksichtigt die Markierung gemäß Q32 nur für ZQ8. Bleibt der Schild eingestimmt und wird wieder mitgeführt (IS3), erscheint diese Variante wieder in B08. Eine inaktive Quelle behält ihre Markierung. Die Regeln für Zauber mit Angriffswurf gelten je Quelle unabhängig vom Favoritenstatus.
+B08 berücksichtigt die Markierung gemäß Q32 nur für ZQ8. Bleibt der Schild eingestimmt und wird wieder mitgeführt (IS3), erscheint diese Variante bei passender Kapazität und Vorbereitung wieder in B08. Eine inaktive Quelle behält ihre Markierung. Die Regeln für Zauber mit Angriffswurf gelten je Quelle unabhängig vom Favoritenstatus.
 
 [Q224](../persistence/character-document.md) ordnet die Markierungen der Figur zu. Die Liste `favoriteSpells` im Charakterdokument enthält je Favorit einen Verweis auf den Zauber und seine konkrete Quelle. [Q225](../persistence/character-document.md) unterscheidet über `source.grantKey` zwei Gewährungen desselben Zaubers durch dieselbe Quelle. Alternative Kostenoptionen einer Gewährung teilen die Favoritenmarkierung. Bei verschachtelten Gewährungen unterscheidet der Entwurf aus Q226 die Wege zum gleichen Merkmal über `source.featurePath`.
 
@@ -122,13 +100,13 @@ Rechnerisch relevante Eigenschaften strukturiert erfassen. Komplexe Wirkungen un
 - **SK4** Die Vorschau verbraucht keine Ressourcen.
 - **SK5** Komplexe Sonderwirkungen bleiben zunächst Beschreibungstext.
 
-Bei mehreren getrennten Angriffen gemäß [Q230](combat.md) kann die Skalierung die Anzahl der Angriffe erhöhen. Die Vorschau zeigt die Anzahl sowie die Formel je Angriff. Für den Prüffall WK18 steigt die Anzahl von drei Angriffen auf Grad 2 auf vier Angriffe auf Grad 3. Je Angriff bleiben es 2W6.
+Bei mehreren getrennten Angriffen gemäß [Q230](../character-sheet/combat.md) kann die Skalierung die Anzahl der Angriffe erhöhen. Die Vorschau zeigt die Anzahl sowie die Formel je Angriff. Für den Prüffall WK18 steigt die Anzahl von drei Angriffen auf Grad 2 auf vier Angriffe auf Grad 3. Je Angriff bleiben es 2W6.
 
 Synthetischer Prüffall für einen Heilzauber mit Modifikator +2. Die Vorschau ergibt auf Grad 1 bis 4 der Reihe nach 2W8 + 2, 4W8 + 2, 6W8 + 2 und 8W8 + 2.
 
 ## Q39 · B10 – Alle zulässigen Grade mit Kennzeichnung
 
-Die Vorschau lässt alle für den Zauber zulässigen Grade auswählen. Sie kennzeichnet, welche Grade die Figur über die betreffende Quelle grundsätzlich einsetzen kann. Ausschlaggebend ist die Kapazität, unabhängig vom aktuellen Verbrauch. Im Prüffall Q38 mit Kapazität bis Grad 2 sind Grad 1 und 2 verfügbar. Grad 3 und 4 bleiben mit dem Hinweis „Noch nicht verfügbar“ auswählbar.
+Die Vorschau lässt alle für den Zauber zulässigen Grade auswählen. Sie kennzeichnet, welche Grade die Figur über die betreffende Quelle grundsätzlich einsetzen kann. Q33-V gilt für den einzelnen Grad. Die Vorschau unterscheidet fehlende Kapazität und über diese Quelle verbotene Grade. Im Prüffall Q38 mit Kapazität bis Grad 2 sind Grad 1 und 2 verfügbar. Grad 3 und 4 bleiben mit dem Hinweis „Noch nicht verfügbar“ auswählbar.
 
 ## Q232 · Quellenspezifische Gradgrenzen und Kosten
 
@@ -145,4 +123,4 @@ Im zweiten Prüffall gewährt ein Talent denselben Zauber über zwei alternative
 
 Die Zahl regulär vorbereiteter Zauber, freie Anwendungen und Zauberplätze bleiben getrennt. Im Prüffall WK10 belegt ein zusätzlich dauerhaft vorbereiteter Zauber keinen der sechs regulären Plätze der Vorbereitungsliste. Seine drei freien Anwendungen erhöhen weder die Zahl der vorbereitbaren Zauber noch die Zauberplätze.
 
-Für Schadensboni gelten [SB1–SB3](combat.md). Bei höherem Grad kann sich die Anzahl der Angriffe ändern. Die Vorschau wendet den Bonus entsprechend seiner Häufigkeit an.
+Für Schadensboni gelten [SB1–SB3](../character-sheet/combat.md). Bei höherem Grad kann sich die Anzahl der Angriffe ändern. Die Vorschau wendet den Bonus entsprechend seiner Häufigkeit an.

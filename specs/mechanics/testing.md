@@ -2,7 +2,7 @@
 
 [Fachliche Auswertung](README.md) · [Gemeinsame Kriterien CT01–CT23 und Testgrenzen](../character-sheet/testing.md)
 
-Die folgenden Fälle konkretisieren die genannten CT-IDs. Sie gelten ab dem Abschnitt, der die jeweilige Fähigkeit einführt. Die Berechnung erhält feste fachliche Eingaben. Wo ein Fall zusätzlich eine Auflösung oder die Anzeige verlangt, prüft die jeweilige Integration diese Grenze.
+Die folgenden Fälle konkretisieren die genannten CT-IDs. Sie gelten ab dem Abschnitt, der die jeweilige Fähigkeit einführt. Die Berechnung erhält feste fachliche Eingaben. Wo ein Fall zusätzlich eine Auflösung oder die Anzeige verlangt, prüft die jeweilige Integration diese Grenze. Eigene Regelsätze, Ersetzungen von Grundregeln und historische Neuvalidierung folgen mit GM3. Abweichende Parameter können schon vorher über feste synthetische Eingaben geprüft werden.
 
 ## Regelauswahl und Progression
 
@@ -49,6 +49,8 @@ Die Herkunftsprüfung anhand der [Matrix EK1–EK8](../character-sheet/character
 Ein synthetischer Hintergrund enthält als Startoption einen Kurzbogen und 3 GM. Die Figur hat diese Option gewählt, besitzt inzwischen nur noch 1 GM und keinen Bogen. Auch nach erneutem Laden und Neuberechnen ergibt sich ein Vermögen von 1 GM. Der Bogen erscheint weder im Inventar noch in der Traglast. Die gewählten Attributsboni des Hintergrunds bleiben genau einmal wirksam. Der Prüffall setzt den aktuellen Bestand voraus und benötigt keinen Erschaffungs- oder Verkaufsvorgang.
 
 ### CT03 · Erwerbskontext und aktueller Attributswert gemäß Q166
+
+In F01 die aktuellen Beiträge VA4–VA5 für eine gültige Wahl prüfen. Ab GM3 zusätzlich die Zulässigkeit der Wahl und die Gegenproben aus Q166–Q168 prüfen. Die Berechnung der aktuellen Obergrenze gemäß Q168.1 bleibt Teil von F01.
 
 VA1–VA5 mit angelegtem und abgelegtem Schild prüfen. Bei KON 18 ist die Wahl von +2 in beiden Fällen gültig. Mit Schild ergeben die Beiträge 22 vor AR5 und 20 danach. Ohne Schild ergeben sie 20. Die Detailansicht weist mit Schild dessen vollen Beitrag und die Begrenzung aus. Ein Gegenstand mit unverändertem Bonus darf die gespeicherte Wahl beim An- oder Ablegen nicht verändern.
 
@@ -193,6 +195,17 @@ Eine synthetische Klasse gewährt auf Klassenstufe 1 Zauberwirken gemäß Q195 u
 ### CT09 und CT10 · Gradgrenzen und Kosten gemäß Q232
 
 ZK1 und ZK2 für Grad 3 bis 6 vergleichen. Bei ZK1 fehlt für Grad 6 die Kapazität. Bei ZK2 verbietet die Grenze von drei Ladungen je Einsatz diesen Grad auch mit sieben Ladungen und einem zusätzlich verfügbaren Klassenplatz Grad 6. Grad 3, 4 und 5 kosten beim Stab eine, zwei und drei Ladungen bei unverändertem SG 15. ZK3 und ZK4 als Alternativen derselben Gewährung anzeigen. Wechsel zwischen Grad, Quelle und Kostenoption verändert keinen Vorrat. Bei WK10 bleiben sechs regulär vorbereitete Zauber, ein zusätzlicher dauerhaft vorbereiteter Zauber und drei freie Anwendungen getrennt.
+
+### CT09–CT11 · Gemeinsame Verfügbarkeit gemäß Q33-V
+
+| ID | Isolierter Fall | Erwartung im Filter von B10 und in B08 |
+|---|---|---|
+| ZV-T1 | Vorbereiteter Angriffszauber, aktive Quelle, einzige Option kostet eine Anwendung, Kapazität null | In beiden ausgeschlossen. Ungefiltert sichtbar. |
+| ZV-T2 | Stattdessen eine weitere zulässige Option mit einem verfügbaren Platz | In beiden enthalten, auch bei Vorschau eines verbotenen höheren Grades. |
+| ZV-T3 | Kombinierte Kosten 2 + 2 aus demselben Vorrat mit Maximum 3 | In beiden ausgeschlossen. Bei zwei unabhängigen Vorräten mit je 2 Einheiten in beiden enthalten. |
+| ZV-T4 | Aktiver bekannter Zaubertrick mit KO6 ohne Angriffswurf | Im Filter enthalten. In B08 nur mit Favorit genau dieser Gewährung. |
+| ZV-T5 | Zwei Quellen desselben Zaubers mit Angriffswurf. In einem Fall ist nur eine vorbereitet, im anderen nur eine aktiv. | Jeweils nur die passende Gewährung. Ein Favorit der anderen ändert daran nichts. |
+| ZV-T6 | Ausreichende Kapazität, aber kein über diese Gewährung erlaubter Grad mit zulässiger Option | In beiden ausgeschlossen. Keine Übernahme einer Option von einer anderen Quelle. |
 
 ### CT10 und CT11 · Häufigkeit gemäß Q233
 

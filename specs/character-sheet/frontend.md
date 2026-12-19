@@ -2,7 +2,7 @@
 
 [F01](README.md) · [ADR 0008](../../docs/adr/0008-character-read.md) · [Abnahme CT03, CT08, CT18, CT19](testing.md)
 
-Ab LA1 gelten die folgenden Vorgaben für die Anbindung des [Regelkerns](../rules/mechanics.md).
+Ab LA1 gelten die folgenden Vorgaben für die Anbindung des [Regelkerns](../mechanics/mechanics.md).
 
 ## Vom Abruf zur Anzeige
 
@@ -54,7 +54,7 @@ Der Weg vom fachlichen Eingabemodell zum ViewModel ist ohne Vue, Browser, HTTP u
 
 Der API-Adapter übersetzt die Antwort gemäß API5 direkt in die öffentlichen fachlichen Eingabetypen von `character-mechanics`. Das Feature-Modell ergänzt bei Bedarf reine Anzeigedaten wie Porträts oder Notizen. Ein weiteres gleichartiges Fachmodell mit separatem Mapping entfällt. Queries und Composables können diese Daten über die Feature-Schnittstellen weiterreichen.
 
-Für Bilder bildet der Frontend-Adapter gemäß [Q217](api.md) die URL aus der Medien-ID. Synchrone und asynchrone Vue-Komponenten erhalten fertige Bild-URLs als Anzeigedaten. Die Mechanics bleiben von Medien-IDs, Speicherzugriff und URL-Bildung unabhängig.
+Für Bilder bildet der Frontend-Adapter gemäß [MED2, später Q217](../media/README.md) die URL aus der Medien-ID. Synchrone und asynchrone Vue-Komponenten erhalten fertige Bild-URLs als Anzeigedaten. Die Mechanics bleiben von Medien-IDs, Speicherzugriff und URL-Bildung unabhängig.
 
 Die Matrix regelt direkte Mechanics-Importe im Frontend. Jede Freigabe gilt ausschließlich für öffentliche Einstiegspunkte von `character-mechanics`. Direkte Importe aus `creature-mechanics`, interne Paketpfade und Umgehungen über Re-Exporte sind ausgeschlossen.
 

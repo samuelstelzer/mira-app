@@ -25,7 +25,7 @@ Für die Anzeige eines Regeltexts und für eine Berechnung braucht Mira untersch
 - **CG12** Eine generische Unterstützung weiterer Regelsysteme ist zurückgestellt.
 - **CG13** Eindeutige Schnittstellen und unabhängige Prüfungen sollen die spätere Auslagerung aus dem Monorepo ermöglichen.
 
-LA-K verbindet gemäß Q135 die beiden Kompendiumspakete, den PostgreSQL-Import und die Auflösung über den Backend-Port vor LA1.
+LA-K verbindet gemäß Q135 die beiden Kompendiumspakete, den PostgreSQL-Import und die Auflösung über den Backend-Port vor LA1. Für den ersten Import gilt [CP14a](../../specs/compendium/README.md). Der Vergleich mit früheren Freigaben folgt in CP14c.
 
 ## Q121 · CP02 – Deklarative Eigenschaften und ausführbare Mechaniken
 

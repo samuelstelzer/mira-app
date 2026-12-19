@@ -8,8 +8,9 @@ Beschlossen am 15.12.2026 für Mira und die isolierten Testdatenbanken. Die Roll
 |---|---|---|
 | DB17 | `postgres` | Initialisiert den Cluster und richtet die Rollen ein. Nur für Administration verwenden. |
 | DB18 | `mira_owner` | Besitzt Datenbank und Anwendungsobjekte. Kein direkter Login. |
-| DB19 | `mira_migrator` | Meldet sich für Migrationen, Seed und die isolierte Testvorbereitung an. PostgreSQL aktiviert in `mira` automatisch `mira_owner`. |
-| DB20 | `mira_app` | Liest im BFF die für W03 freigegebenen Spalten. Keine Schreib- oder Schemaänderungen. |
+| DB19 | `mira_migrator` | Meldet sich für Migrationen, Seed und die isolierte Testvorbereitung an. In W03 aktiviert PostgreSQL in `mira` automatisch `mira_owner`. |
+| DB20 | `mira_app` | Liest im BFF die je Lesevertrag freigegebenen Spalten. Keine Schreib- oder Schemaänderungen. |
+| DB21 | `mira_importer` | Ab LA-K eigener Login für `import-compendium`. Liest Paketstände und Prüfsummen und darf ein vollständiges neues Paket atomar installieren. |
 
 ## W03 · Lokale Einrichtung
 
@@ -19,8 +20,10 @@ Die PostgreSQL-Instanz ist für Mira reserviert. Der Compose-Dienst und lokale E
 
 Q9b prüft die tatsächlichen Rollen und verweigerte Zugriffe gegen PostgreSQL. [QA/Q10](../../instructions/quality.md) verändert Testdaten über den Migrationszugang und liest sie über den BFF.
 
-## Übergang zum TypeScript-Backend
+## Review-AR1 · Rechte ab LA-K
 
-Das [TypeScript-Backend](0004-backend.md) übernimmt die Rollen und W03-Spaltenrechte. Drizzle Kit erzeugt SQL. Die Berechtigungen bleiben expliziter Bestandteil der geprüften Migration. Migration und Seed nutzen getrennte Aufrufe außerhalb des Anwendungspools. Der Node-Prozess für das Backend erhält nur den Laufzeitzugang. Die Integrationstests prüfen gewährte und verweigerte Rechte einschließlich einer neu hinzugefügten Spalte.
+Der lokale Bootstrap ergänzt DB21 mit eigenem Zugang. Im Betrieb richtet das Infrastruktur-Repo die Rolle je Umgebung gemäß R4d ein. Mira vergibt die Objektrechte in geprüften Migrationen als DB18. DB19 führt Migration und synthetischen Seed getrennt aus und aktiviert für das Zielmodell explizit `mira_owner`. DB20 erhält ausschließlich die benötigten Leserechte. Jeder Aufruf erhält nur seinen eigenen Zugang.
 
-Ab [LA-K](../../specs/compendium/README.md) richtet die Migration die drei Schemas aus [ADR 0006](0006-persistence.md) ein. Der Paketimport läuft getrennt vom Anwendungsstart. Die Schreibberechtigung für den Import gehört außerhalb von `mira_app`. Das konkrete Rechteprofil des Importers ist noch festzulegen. CT16 prüft den Import und die Leserechte gegen isoliertes PostgreSQL.
+DB21 erhält nur Verbindungsrecht auf `mira`, Zugriff auf die benötigten Paketinformationen und das Recht zur Installation in `compendium`. Keine Eigentümerrolle, kein DDL, kein Zugriff auf `app` oder `homebrew`. Die Datenbank muss Änderungen, Löschungen und spätere Ergänzungen veröffentlichter Stände verhindern. Als Umsetzung bietet sich eine eng begrenzte Installationsfunktion ohne direkte Tabellen-Schreibrechte an.
+
+CT16 prüft gegen isoliertes PostgreSQL R4d/P1–P7 auch mit direktem SQL. Insbesondere müssen ein nachträglicher Eintrag oder Verweis, ein Rollenwechsel und der Import mit DB20 scheitern. Die Prüfung umfasst auch eine neu hinzugefügte, noch nicht freigegebene Spalte. Die [Importfälle](../../specs/compendium/README.md) prüfen die fachliche Wiederholbarkeit getrennt davon.

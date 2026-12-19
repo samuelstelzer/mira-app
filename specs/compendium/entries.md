@@ -1,6 +1,6 @@
 # Merkmale, Wahlen und Gewährungen
 
-[Eintragsschemas](schema.md) · [Regelwirkungen](../rules/effects.md) · [Antworten und Erwerbe](../persistence/character-document.md)
+[Eintragsschemas](schema.md) · [Regelwirkungen](../mechanics/effects.md) · [Antworten und Erwerbe](../persistence/character-document.md)
 
 Eine Definition legt fest, was gewährt werden kann. Die konkrete Figur speichert ihre Wahl. Dieselbe Definition kann aus mehreren Quellen stammen. Für jede Gewährung müssen die richtige Quelle und ihre Kosten erhalten bleiben. Die folgenden Typen beschreiben den Ausbau für F01. LA-K beginnt mit dem für seine Prüffälle notwendigen Bestand.
 
@@ -83,11 +83,15 @@ Die konkrete Quelle legt fest, wo eine Antwort oder ein Erwerb steht. Der lokale
 
 | ID | Ort | Zuordnung |
 |---|---|---|
-| KS1 | Kompendium | `choices` und `features` sind geordnete Listen. Jede `Choice` und jeder `FeatureGrant` hat einen stabilen `key` in `camelCase`. Der Schlüssel muss innerhalb der jeweiligen Liste eindeutig sein. |
+| KS1 | Kompendium | `choices` und `features` sind geordnete Listen. Jede `Choice` und jeder `FeatureGrant` hat einen stabilen `key` in `camelCase`. Wahlen und Gewährungen haben getrennte Schlüsselräume je unmittelbarem Eigentümer. |
 | KS2 | Charakterdokument | `selections[choice.key]` enthält die Antwort gemäß GA1, auch bei einer Mehrfachwahl. Für eine feste Gewährung enthält `acquisitions[grant.key]` den Erwerb gemäß GA2, sofern Q157 seine Speicherung erfordert. |
 | KS3 | Mechanics | Für die Auswertung können temporäre Indizes je Quelle und Liste entstehen. Die Position eines Eintrags bestimmt die Anzeigereihenfolge. Die Zuordnung bleibt beim Umsortieren erhalten. |
 
-Ein durch eine Wahl erworbenes Merkmal steht genau einmal unter `selections`. Bei einem fest gewährten Merkmal mit innerer Wahl führt der Pfad über `acquisitions[grant.key].selections[choice.key]`. Eine reine Gewährung ohne individuellen Speicherbedarf bleibt trotz ihres Schlüssels abgeleitet. Zwei Gewährungen derselben `featureId` innerhalb einer Liste brauchen verschiedene Schlüssel.
+**Q197-G · Geltungsbereich.** Alle Gewährungen derselben unmittelbar gewährenden Definition teilen einen Schlüsselraum, auch über getrennte Listen, Stufen und Effektgruppen hinweg. Eine Gruppe oder Stufe eröffnet keinen neuen Pfad. Verschiedene Klassen, Unterklassen und eingebettete oder referenzierte Merkmale sind eigene Eigentümer. Wahlantworten sind je zugehörigem `selections` eindeutig. Ein veröffentlichter Schlüssel bleibt derselben Gewährung zugeordnet.
+
+Konkrete Exemplare, Erwerbe und unabhängige Pfade dürfen dieselben lokalen Schlüssel verwenden. [Q225–Q226](../persistence/character-document.md) unterscheiden sie über die typisierte Quelle und den geordneten Pfad. Q227 löst `replaces` nur innerhalb desselben Eigentümers auf.
+
+Ein durch eine Wahl erworbenes Merkmal steht genau einmal unter `selections`. Bei einem fest gewährten Merkmal mit innerer Wahl führt der Pfad über `acquisitions[grant.key].selections[choice.key]`. Eine reine Gewährung ohne individuellen Speicherbedarf bleibt trotz ihres Schlüssels abgeleitet. Zwei Gewährungen derselben `featureId` desselben Eigentümers brauchen verschiedene Schlüssel.
 
 ## Q200 · Eindeutige Klassenzugehörigkeit einer Unterklasse
 
@@ -121,7 +125,7 @@ Die Tabellenwahl für Zauberplätze folgt weiterhin Q194. Der BFF ermittelt die 
 
 ## Q165 · Erlaubte Verteilungen für Attributserhöhungen
 
-Die `Choice` enthält die wählbaren Attribute in `abilities` und die zulässigen Verteilungsmuster als Zahlenlisten in `allowedDistributions`. Das optionale Feld `maximum` enthält eine feste Zahl. Ohne dieses Feld ermitteln die Mechanics die dauerhafte Grenze je Attribut. Die Prüfung verwendet die ungekürzte Summe im Erwerbskontext gemäß [Q166–Q168](../rules/basic-stats.md). AV1 zeigt eine solche Definition im Kompendium gemäß Q121.
+Die `Choice` enthält die wählbaren Attribute in `abilities` und die zulässigen Verteilungsmuster als Zahlenlisten in `allowedDistributions`. Das optionale Feld `maximum` enthält eine feste Zahl. Ohne dieses Feld ermitteln die Mechanics die dauerhafte Grenze je Attribut. Die spätere Prüfung in GM3 verwendet die ungekürzte Summe im Erwerbskontext gemäß [Q166–Q168](../mechanics/basic-stats.md). AV1 zeigt eine solche Definition im Kompendium gemäß Q121.
 
 ```json
 {
@@ -166,7 +170,7 @@ Eine alternative Merkmalsgewährung kann über `replaces` den lokalen `key` eine
 
 Wählt Mira Q227-FM2, entfällt Q227-FM1 aus dieser Quelle samt seinen Beiträgen. Die ersetzte Gewährung erfüllt auch keine Merkmalsvoraussetzung mehr. Gewährt eine unabhängige Quelle dasselbe Merkmal, bleibt deren Beitrag erhalten. Die Details weisen die Ersetzung mit ihrer Herkunft aus.
 
-Der technische Entwurf löst den Schlüssel im lokalen Geltungsbereich der Gewährung gemäß Q197 auf. Die Prüfung der Definitionen verlangt dort ein eindeutiges Ziel und schließt Selbstverweise und Zyklen aus. Die Mechanics wenden die Ersetzung auf die konkrete Quelle an. Das Charakterdokument benötigt neben der gespeicherten Wahl kein zusätzliches Kennzeichen für die Ersetzung.
+Die Auflösung sucht den Schlüssel im lokalen Geltungsbereich der Gewährung gemäß Q197. Die Prüfung der Definitionen verlangt dort ein eindeutiges Ziel und schließt Selbstverweise und Zyklen aus. Die Mechanics wenden die Ersetzung auf die konkrete Quelle an. Das Charakterdokument benötigt neben der gespeicherten Wahl kein zusätzliches Kennzeichen für die Ersetzung.
 
 ## Q228 · Typisierte Modifikatoren in Effektgruppen
 

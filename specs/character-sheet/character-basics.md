@@ -1,25 +1,3 @@
----
-type: Specification
-title: "SP03 · Identität, Grundwerte und Attribute"
-description: "Die Spielerin sieht, wie sich Miras Gesamtstufe, Attribute und Grundwerte zusammensetzen. Eine Änderung der Eingaben muss sich konsistent auf alle abhängigen Werte auswirken."
-status: draft
-scope: ["LA1, LA2, LA7 · Identität, Grundwerte und Attribute"]
-tags: [character, F01]
-generated:
-  by: "OpenAI Codex (GPT-6)"
-  at: "2026-12-18T14:57:46.2434735+01:00"
-sources:
-  - id: SRC-F01
-    resource: "README.md"
-    title: "F01 und zugehörige Quellen"
-  - id: SRC-F01-TESTS
-    resource: "testing.md"
-    title: "Prüfplan für F01"
-  - id: SRC-PLAN
-    resource: "Planungsgespräch F01, Dezember 2026"
-    title: "Bestätigte Entscheidungen Q01–Q108, Q141.2, Q142–Q147, Q151–Q153, Q159, Q162, Q164, Q166–Q168, Q168.1, Q171–Q174, Q174.1, Q175–Q180, Q180.1, Q181–Q185, Q192.2, Q209 und Q213"
----
-
 # SP03 · Identität, Grundwerte und Attribute
 
 Die Spielerin sieht, wie sich Miras Gesamtstufe, Attribute und Grundwerte zusammensetzen. Eine Änderung der Eingaben muss sich konsistent auf alle abhängigen Werte auswirken.
@@ -79,7 +57,7 @@ F01 liest die getroffenen Entscheidungen. Die Auswertung in `character-mechanics
 
 Gemäß [Q153](../persistence/character-document.md) liegen ergänzende Entscheidungen aus EC2 und EC3 in `origin.selections`. Für Mira stammt die Attributswahl aus dem Hintergrund M05 und liegt daher in `origin.background.selections`.
 
-Gemäß [Q171](../rules/README.md) können sowohl EK1 als auch EK3 mit einem Regelsatz von 2024 gelten. Die Auswahl des Regelsatzes ändert die gespeicherten Erschaffungsregeln der Figur nicht.
+Gemäß [Q171](../mechanics/README.md) können sowohl EK1 als auch EK3 mit einem Regelsatz von 2024 gelten. Die Auswahl des Regelsatzes ändert die gespeicherten Erschaffungsregeln der Figur nicht.
 
 ## Q152 · RV14 – Editionskombinationen der Herkunft
 
@@ -139,7 +117,7 @@ In F01 stehen zusätzliche Klassifizierungen wie „Goblinoid“ bei Bedarf in d
 
 Die Spezies gibt eine feste Größenkategorie vor oder bietet eine Auswahl über `Choice` an. Im zweiten Fall hält OR1 die getroffene Wahl fest. Profil (PR3) und Traglast (TL1) verwenden dieselbe wirksame Größenkategorie. Miras Halbelfin (M01) hat die Kategorie `medium`. Körpergröße und Körpergewicht sind unabhängige persönliche Angaben.
 
-`CreatureSize` besitzt sechs geordnete Werte. Die Mechanics bestimmen die Reihenfolge und berechnen die Traglast mit den Faktoren aus GR07 gemäß [Q173](../rules/README.md). Das Speziesschema prüft die zulässigen Werte. Ein eigener `SizeEntry` entfällt.
+`CreatureSize` besitzt sechs geordnete Werte. Die Mechanics bestimmen die Reihenfolge und berechnen die Traglast mit den Faktoren aus GR07 gemäß [Q173](../mechanics/README.md). Das Speziesschema prüft die zulässigen Werte. Ein eigener `SizeEntry` entfällt.
 
 | ID | Wert | Anzeige | Standardtraglast in Pfund |
 |---|---|---|---|
@@ -182,7 +160,7 @@ Die Gesamtstufe ergibt sich aus den Klassenstufen gemäß Q05. Erfahrungspunkte,
 
 **Übungsbonus**
 
-Die Mechanics ermitteln den Übungsbonus anhand der Gesamtstufe gemäß Q05 und der Progression aus GR02 gemäß [Q173](../rules/README.md). Der Bogen zeigt ihn als eigenen Grundwert an. Ü1–Ü5 beschreiben die Standardprogression.
+Die Mechanics ermitteln den Übungsbonus anhand der Gesamtstufe gemäß Q05 und der Progression aus GR02 gemäß [Q173](../mechanics/README.md). Der Bogen zeigt ihn als eigenen Grundwert an. Ü1–Ü5 beschreiben die Standardprogression.
 
 | ID | Gesamtstufe | Übungsbonus |
 |---|---|---|
@@ -194,7 +172,7 @@ Die Mechanics ermitteln den Übungsbonus anhand der Gesamtstufe gemäß Q05 und 
 
 Waldläufer 5 und Waldläufer 3 mit Schurke 2 ergeben jeweils +3. Fertigkeiten (B05), Rettungswürfe (B04), Angriffe (B08) und Zauber (B10) verwenden diesen Wert, soweit Übung in die jeweilige Berechnung eingeht.
 
-Die [Stufenprogression Q174–Q177](../rules/basic-stats.md) bestimmt die Grenzwerte von GR02.
+Die [Stufenprogression Q174–Q177](../mechanics/basic-stats.md) bestimmt die Grenzwerte von GR02.
 
 ## Q17 · B01/B02/B11 – Stufenhistorie als gemeinsame Datenquelle
 
@@ -214,13 +192,13 @@ Klassenstufen und Gesamtstufe werden aus der Historie abgeleitet und nicht zusä
 
 ## Q15 · B02 – Maximale Trefferpunkte
 
-Die maximalen TP werden anhand der Stufenhistorie berechnet. Manuell wird je weiterer Stufe ausschließlich der TP-Wurf erfasst. Der aktuelle Modifikator des in GR04 gewählten Attributs wird dynamisch je Stufe berücksichtigt, der ursprüngliche Ausgleich gemäß Q178 und zusätzliche permanente Boni jeweils separat. Die Beispiele verwenden die Standardregel mit Konstitution gemäß [Q182](../rules/basic-stats.md). Für die erste Charakterstufe gilt Q16.
+Die maximalen TP werden anhand der Stufenhistorie berechnet. Manuell wird je weiterer Stufe ausschließlich der TP-Wurf erfasst. Der aktuelle Modifikator des in GR04 gewählten Attributs wird dynamisch je Stufe berücksichtigt, der ursprüngliche Ausgleich gemäß Q178 und zusätzliche permanente Boni jeweils separat. Die Beispiele verwenden die Standardregel mit Konstitution gemäß [Q182](../mechanics/basic-stats.md). Für die erste Charakterstufe gilt Q16.
 
 ## Q16 · B02 – Erste Charakterstufe
 
 Auf Charakterstufe 1 verwendet Mira automatisch den Maximalwert des Trefferwürfels der Startklasse. Es wird kein TP-Wurf hinterlegt. Für Mira als Waldläuferin mit W10 und Konstitution 14 ergeben sich 10 + 2 = 12 TP. Ab Charakterstufe 2 gilt Q15 auch für die erste Stufe einer weiteren Klasse.
 
-Für den [Mindestzuwachs Q178–Q179](../rules/basic-stats.md) zählt die dauerhafte Konstitution zum Zeitpunkt des Aufstiegs.
+Für den [Mindestzuwachs Q178–Q179](../mechanics/basic-stats.md) zählt die dauerhafte Konstitution zum Zeitpunkt des Aufstiegs.
 
 ## Q50 · B03 – Basiswert und Boni
 
@@ -270,7 +248,7 @@ Prüffall für Mira auf Stufe 5 mit 32 Basis-TP. Das Amulett der Gesundheit ist 
 
 Komplexere Wechselwirkungen einzelner Sonderregeln bleiben dem späteren Regelkonzept vorbehalten.
 
-Die [Regeln für Erwerb und Attributsobergrenzen](../rules/basic-stats.md) unterscheiden die ursprüngliche Entscheidung vom aktuell wirksamen Wert.
+Die [Regeln für Erwerb und Attributsobergrenzen](../mechanics/basic-stats.md) unterscheiden die ursprüngliche Entscheidung vom aktuell wirksamen Wert.
 
 ## Q12 · B02 und B09 – Ausrüstungsabhängige Rüstungsklasse
 
@@ -285,7 +263,7 @@ Für die Erweiterung von F01 ersetzt die Berechnung den in W03 eingetragenen Ges
 | RK3 | Bonus der angelegten Rüstung „Beschlagenes Leder +1“ | +1 |
 | RK4 | Rüstungsklasse | 16 |
 
-[Q183–Q184](../rules/basic-stats.md) regeln die Auswertung und Auswahl der höchsten zulässigen RK.
+[Q183–Q184](../mechanics/basic-stats.md) regeln die Auswertung und Auswahl der höchsten zulässigen RK.
 
 ## Q13 · B02 – Initiative
 
@@ -299,7 +277,7 @@ Für die Erweiterung von F01 ersetzt die Berechnung den in W03 eingetragenen Ini
 
 Die automatische Auswertung von Regeltexten entfällt gemäß R06.
 
-Die [Grundregel GR06](../rules/basic-stats.md) legt das maßgebliche Attribut fest.
+Die [Grundregel GR06](../mechanics/basic-stats.md) legt das maßgebliche Attribut fest.
 
 ## Q14 · B02 – Bewegung
 

@@ -1,6 +1,6 @@
 # Besitz, Lagerorte und persönliche Notizen
 
-[Speichergrenzen und Metadaten](README.md) · [Inventar](../character-sheet/inventory.md) · [Notizen](../character-sheet/notes.md) · [Prüffälle](testing.md)
+[Speichergrenzen und Metadaten](README.md) · [Inventar](../inventory/README.md) · [Notizen](../notes/README.md) · [Prüffälle](testing.md)
 
 Die Figur, die Definition eines Gegenstands, das konkrete Exemplar und einzelne Notizen können sich unabhängig ändern. Die Darstellung verwendet den [gemeinsamen Lesevertrag](../character-sheet/api.md).
 
@@ -31,11 +31,11 @@ Der Adapter übergibt die belegte ID als `definitionId` an das fachliche Modell.
 
 Ein Langschwert aus dem Kompendium belegt GI7. Der Schild des Mondes aus B2 belegt ausschließlich GI8 mit der UUID seiner fertigen Homebrew-Definition. Die ursprüngliche Schildvorlage bleibt gemäß Q206 in deren Herkunftsangaben.
 
-Der optionale Eigenname gemäß [Q219](../character-sheet/inventory.md) wird am Inventareintrag als `app.items.custom_name` gespeichert und in API8 als `customName` übertragen. Die Spalte ist vom Typ `text` und darf `NULL` sein. Die Anzeigetexte werden bei der Darstellung gebildet. Eine eigene Homebrew-Definition ist dafür entbehrlich.
+Der optionale Eigenname gemäß [Q219](../inventory/README.md) wird am Inventareintrag als `app.items.custom_name` gespeichert und in API8 als `customName` übertragen. Die Spalte ist vom Typ `text` und darf `NULL` sein. Die Anzeigetexte werden bei der Darstellung gebildet. Eine eigene Homebrew-Definition ist dafür entbehrlich.
 
-## Zuordnung von Inventareinträgen zu Lagerorten gemäß [Q220](../character-sheet/inventory.md#q220--benannte-externe-lagerorte)
+## Zuordnung von Inventareinträgen zu Lagerorten gemäß [Q220](../inventory/README.md#q220--benannte-externe-lagerorte)
 
-Für [LO2–LO4](../character-sheet/inventory.md) sieht der Entwurf `app.storage_locations` mit UUID `id`, `character_id` als Verweis auf `app.characters` und `name` vor. LO1 bezeichnet das Mitführen durch die Figur und benötigt keinen Lagerdatensatz. API8 liefert die persönlichen Lagerorte mit ID und Name.
+Für [LO2–LO4](../inventory/README.md) sieht der Entwurf `app.storage_locations` mit UUID `id`, `character_id` als Verweis auf `app.characters` und `name` vor. LO1 bezeichnet das Mitführen durch die Figur und benötigt keinen Lagerdatensatz. API8 liefert die persönlichen Lagerorte mit ID und Name.
 
 Ein Inventareintrag gehört zur Figur und speichert nur seine unmittelbare Zuordnung. Der technische Vorschlag für `app.items` verwendet zwei optionale Fremdschlüssel.
 
@@ -64,17 +64,19 @@ Der Schild des Mondes in B2 enthält den angepassten RK-Bonus von +2, den Bonus 
 
 `app.items` erhält neben MD1–MD4 und GI7–GI8 die Zuordnung `character_id`, eine positive ganzzahlige `quantity`, `equipped`, `attuned`, `custom_name` und die beiden direkten Ortsverweise gemäß Q220. Der Adapter prüft Menge 1 bei individuellen Exemplaren, die Eigenschaft als Behälter bei referenzierten Eltern, eine zyklenfreie Kette und die Zugehörigkeit zur Figur. `carried`, Gesamtgewicht und aktive Boni bleiben abgeleitet. Die Wahl der Waffenmeisterschaft liegt bei der gewährenden Quelle gemäß WM3.
 
+**F05 · Spätere Schreibprüfungen.** Bei Inventar-, Lager- oder Kampagnenverwaltung ungültige Mengen, fremde Behälter oder Lagerorte, Nichtbehälter als Eltern, doppelte Ortszuordnung und direkte oder indirekte Zyklen jeweils ohne Teiländerung ablehnen. F01 benötigt sichere Auflösung und konsistente Lesedaten. Es führt keine Verschiebeoperation ein.
+
 ## Q68 · B14 – Separate Notizdatensätze
 
 Jede persönliche Notiz erhält in PostgreSQL einen eigenen Datensatz mit Verweis auf die zugehörige Figur. Der BFF liefert Notizen und Charakterdaten gemeinsam gemäß Q64. Die Trennung ermöglicht später die unabhängige Bearbeitung und Synchronisation einzelner Notizen.
 
-**R8-NO · Technischer Entwurf zu PS-D5.** `app.notes` trägt `id`, `character_id` und die Metadaten DV1–DV4. Das JSONB-Dokument `data` enthält Titel, strukturierte Abschnitte mit eingebetteten Verweisen, Kategorie, Schlagwörter, optionale Sitzungsnummer, Anheftung, Status und gesondert verknüpfte Inhalte. Die Beziehungen und Organisationszugehörigkeiten in PS-D2 haben jeweils eine stabile UUID. Der gemeinsame Abruf liefert die Notizen und die Ziele im Kontext der Figur. Für F01 ermittelt die frameworkunabhängige Frontend-Anwendungsschicht die Rückverweise aus beiden Verweisarten anhand von Zieltyp und ID. Jede Notiz erscheint pro Ziel einmal. Bei fehlenden Zielen gilt VT4.
+**R8-NO · Technischer Entwurf zu PS-D5.** `app.notes` trägt `id`, `character_id` und die Metadaten DV1–DV4. Das JSONB-Dokument `data` enthält Titel, strukturierte Abschnitte mit eingebetteten Verweisen, Kategorie, Schlagwörter, optionale Sitzungsnummer, Anheftung, Status und gesondert verknüpfte Inhalte. Die Beziehungen und Organisationszugehörigkeiten in PS-D2 haben jeweils eine stabile UUID. Der gemeinsame Abruf liefert die Notizen und die Ziele im Kontext der Figur. Für F01 ermittelt die frameworkunabhängige Frontend-Anwendungsschicht die Rückverweise aus beiden Verweisarten anhand von Zieltyp und ID. Jede Notiz erscheint pro Ziel einmal. Bei fehlenden Zielen gilt VT4. Für LA11 genügen Absätze und typisierte interne Verweise. Die Dokumentversion und erweiterbare Abschnittsstruktur erlauben spätere Formatierungen ohne Änderung der Ziel-IDs.
 
 ## Q69 · B14 – Strukturierter Notizinhalt
 
-Der Inhalt jeder Notiz wird als editorunabhängiges JSON mit strukturierten Textabschnitten und internen Verweisen gespeichert. Ein Verweis enthält Zieltyp, stabile Ziel-ID, Ersatztext und optional eine eigene Beschriftung. Die unterstützten Formate stehen in [Q70](../character-sheet/notes.md).
+Der Inhalt jeder Notiz wird als editorunabhängiges JSON mit strukturierten Textabschnitten und internen Verweisen gespeichert. Ein Verweis enthält Zieltyp, stabile Ziel-ID, Ersatztext und optional eine eigene Beschriftung. Die unterstützten Formate stehen in [Q70](../notes/README.md).
 
-Für [Gegenstandsverweise gemäß Q218](../character-sheet/notes.md) enthält `targetId` bei `targetType: "item"` die UUID aus `app.items.id`. Die Auflösung verwendet die über API8 geladenen Inventareinträge. `definitionId` gemäß Q119 dient ausschließlich der Zuordnung zur Definition und bleibt bei der Ermittlung der Rückverweise außer Betracht.
+Für [Gegenstandsverweise gemäß Q218](../notes/README.md) enthält `targetId` bei `targetType: "item"` die UUID aus `app.items.id`. Die Auflösung verwendet die über API8 geladenen Inventareinträge. `definitionId` gemäß Q119 dient ausschließlich der Zuordnung zur Definition und bleibt bei der Ermittlung der Rückverweise außer Betracht.
 
 - **NF1** Automatisch aktualisierte Anzeigenamen ermöglichen.
 - **NF2** Individuelle Linkbeschriftungen unterstützen.

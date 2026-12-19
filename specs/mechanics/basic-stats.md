@@ -4,6 +4,8 @@
 
 Die Eingaben und Sollwerte für Mira stehen in [Q105–Q106](../character-sheet/character-basics.md). Das [Charakterdokument](../persistence/character-document.md) bewahrt historische Entscheidungen. Die folgenden Regeln berechnen daraus die wirksamen Werte.
 
+**Liefergrenze.** F01 wertet gespeicherte, gültige Wahlen aus und zeigt die aktuell wirksamen Grenzen und Beiträge. Bei Q166–Q168 gehören die erneute Zulässigkeitsprüfung zum Erwerbszeitpunkt und das Ablehnen einer Wahl zum späteren Ausbau GM3. Reihenfolge, Herkunft und explizite Grenzen bleiben dafür erhalten.
+
 ## Q166 · Entscheidungen im Erwerbskontext prüfen
 
 `character-mechanics` prüft eine Wahl anhand der für ihren Erwerb maßgeblichen Voraussetzungen. Bei einer Attributserhöhung zählen der Basiswert und die bis zur Wahl wirksamen dauerhaften Erhöhungen. Ausrüstungsboni bleiben bei dieser Prüfung auch dann außen vor, wenn der Gegenstand bereits angelegt ist. Spätere Änderungen fließen nicht rückwirkend in die Prüfung ein.

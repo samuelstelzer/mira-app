@@ -8,7 +8,7 @@
 | G04 | Regelpaket | Unveränderlicher, versionierter JSON-Bestand einer Sammlung. Eine Version kann mehrere Editionen enthalten. |
 | G05 | Override | Nachvollziehbare Ausnahme zu einem berechneten Wert oder einer Regel. |
 | G06 | Gegenstandsdefinition | Wiederverwendbare Eigenschaften eines Gegenstandstyps. |
-| G07 | Inventareintrag | Konkreter Besitz mit Menge, eigenen Eigenschaften und optionaler Referenz zur Definition. |
+| G07 | Inventareintrag | Konkreter Besitz mit Menge, eigenen Eigenschaften und eindeutiger Referenz zur Definition. |
 | G08 | Loot | Später vom DM für einen Encounter geplante Beute. Erst mit der Vergabe entsteht Besitz. |
 | G09 | BFF | Backend for Frontend. Das Backend bündelt die für eine Ansicht benötigten Daten. Der W03-Prototyp verwendet FastAPI. Die Zielarchitektur sieht Fastify vor. |
 | G10 | Port | Vom Fachmodul definierte Schnittstelle zu einer externen Datenquelle oder Wirkung. |
@@ -28,7 +28,7 @@
 | G24 | Homebrew | Eigene Definitionen mit UUID und Revision innerhalb eines Regelkontexts. Eine kopierte Vorlage bleibt als Herkunft nachvollziehbar. |
 | G25 | Regelkern / Mechanics | Reine TypeScript-Funktionen für gemeinsame Kreaturenregeln und charakterspezifische Berechnungen. Ergebnisse enthalten Beiträge und Quellen. |
 | G26 | Charakterdokument | JSONB-Daten der Figur mit Basiswerten, Herkunft, Stufen und Entscheidungen. Teilt seine Revision mit der Charakterzeile. |
-| G27 | Gewährung / Grant | Eine konkrete Quelle stellt ein Merkmal, einen Zauber oder eine andere Wirkung bereit. Kosten und Bedingungen können je Gewährung abweichen. |
+| G27 | Gewährung / Grant | Eine konkrete Quelle stellt ein Merkmal, einen Zauber oder eine andere Wirkung bereit. Kosten und Bedingungen können je Gewährung abweichen. Der Gewährungsschlüssel ist innerhalb der unmittelbar gewährenden Definition über alle Listen und Stufen hinweg eindeutig. |
 | G28 | Erwerb | Konkretes Vorkommen einer erworbenen Option bei einer Figur. Gespeicherte Erwerbe besitzen eine stabile UUID. Rein abgeleitete Gewährungen entstehen aus den Definitionen. |
 | G29 | Revision | Änderungsstand eines Datensatzes. Die Strukturversion beschreibt das Format seines Dokuments. |
 | G30 | Attribut / Ability | Eine der sechs Grundeigenschaften. Ein Merkmal heißt im Fachmodell `feature`, ein Talent `feat`. |
@@ -41,7 +41,7 @@
 | G32 | Auswahl / Selection | Die tatsächlich gegebene Antwort einer Figur im jeweiligen Erwerbskontext. |
 | G33 | Effekt / Effect | Einzelne typisierte Wirkung einer Quelle. Eine Effektgruppe bündelt Wirkungen mit denselben Voraussetzungen. |
 | G34 | Modifikator / Modifier | Ein typisierter Effekt verändert eine bestimmte Größe. Der Attributmodifikator ist dagegen das aus dem Attributswert berechnete Ergebnis. |
-| G35 | Zauberquelle | Konkrete Gewährung eines Zaubers mit eigenen Bedingungen und Kosten. Mehrere Quellen können auf dieselbe Definition verweisen. |
+| G35 | Zauberquelle | Konkrete Gewährung eines Zaubers mit eigenen Bedingungen und Kosten. Mehrere Quellen können auf dieselbe Definition verweisen. Eine Quelle ist in F01 verfügbar, wenn sie aktiv ist, der Vorbereitungsstatus passt und mindestens ein zulässiger Einsatz mit den maximalen Kapazitäten möglich ist. |
 | G36 | Ressourcenvorrat | Konkrete Ressource einer Quelle. Eine Bindung ordnet den Ressourceneingang eines Merkmals einem Vorrat zu. |
 | G37 | Stufenhistorie | Geordnete Charakterstufen mit eigener ID. Ihre Anzahl bestimmt die Gesamtstufe. Die Anzahl je Klasse bestimmt deren Klassenstufe. |
 | G38 | Stufenprogression | Fachliche Werte ab bestimmten Stufengrenzen. Die Mechanik legt fest, welche Stufe zählt. |

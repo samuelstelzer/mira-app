@@ -5,7 +5,7 @@
 | ID | Ab wann | Daten und Abnahme |
 |---|---|---|
 | PDB1 | [LA-K](../compendium/README.md) | Paketstände, Verweise und [Regelkontext](rule-context.md) bis zur Auflösung am Port. |
-| PDB2 | LA1 | [Charakterdokument](character-document.md), benötigte Ausrüstung und [Medien](../character-sheet/api.md) für die berechnete Übersicht. |
+| PDB2 | LA1 | [Charakterdokument](character-document.md), benötigte Ausrüstung und optionale [Bild-IDs](../media/README.md) für die berechnete Übersicht. |
 | PDB3 | Mit den jeweiligen Ansichten | [Inventar, Lagerorte und Notizen](inventory-and-notes.md) mit eigenen Revisionsgrenzen. |
 | PDB4 | Fortlaufend | [Prüffälle](testing.md) ergänzen die Rollen- und Migrationsprüfungen aus [ADR 0002](../../docs/adr/0002-database-roles.md). |
 
@@ -74,7 +74,9 @@ Q134.1 regelt die Erzeugung der Referenzen, Q134.5–Q134.7 deren Auflösung und
 
 ## Q134.6 · CP14 – Getrennte Paket- und Eintragsversionen
 
-Das Kompendium trennt stabile Identitäten, unveränderliche Inhalte und Paketzugehörigkeit. Damit können beliebig viele Paketstände dieselbe Fassung eines Eintrags nutzen. Q134.7 ersetzt die im Vergleich verwendete fortlaufende Revisionsnummer durch einen Inhalts-Hash.
+**CP14a** benötigt T1 mit einer Prüfsumme für das gesamte Artefakt, stabile Identitäten T2, die benötigten Beziehungen T5–T7 und je Paket und Eintrags-ID genau eine unveränderliche Fassung. T3 und T4 dürfen dafür zunächst in einer Tabelle mit Paketbezug, ID, Hash und JSONB zusammenliegen. T7 bezieht sich dann auf diese paketgebundene Quellfassung. Die Auflösung darf niemals die zuletzt installierte Fassung als Ersatz wählen.
+
+**CP14b** trennt T3 und T4 bei Bedarf physisch. Das Kompendium trennt stabile Identitäten, unveränderliche Inhalte und Paketzugehörigkeit. Damit können beliebig viele Paketstände dieselbe Fassung eines Eintrags nutzen. Q134.7 ersetzt die im Vergleich verwendete fortlaufende Revisionsnummer durch einen Inhalts-Hash.
 
 | ID | Tabelle | Bedeutung |
 |---|---|---|
@@ -99,7 +101,7 @@ Beim Laden wählt die Anwendung über die Paketzuordnungen des Regelkontexts die
 
 Für [Q145](../character-sheet/character-basics.md) kennzeichnet das Speziesschema `data.creatureTypeId` als Verweis auf den Zieltyp `creature-type`. Die Referenzextraktion erfasst die Beziehung zur Typdefinition. API11 liefert die benötigte Definition mit der Spezies im gemeinsamen Abruf. In API7 genügt dafür die Spezieszuordnung OR1.
 
-Bei den [Ressourcenreferenzen gemäß Q141.6](../character-sheet/features-and-resources.md) verweist nur `classId` in RS2 auf einen Eintrag. Das Schema kennzeichnet das Feld für die Referenzextraktion mit Zieltyp `class`. Die lokalen Schlüssel aus RS1 und RS2 sowie der Zauberplatzgrad aus RS3 erzeugen keine eigenen Eintragsverweise. Bei RS1 bleibt die Zuordnung zum gewährenden Exemplar gemäß API8 erhalten, auch wenn API11 die gemeinsame Definition nur einmal liefert.
+Bei den [Ressourcenreferenzen gemäß Q141.6](../resources/README.md) verweist nur `classId` in RS2 auf einen Eintrag. Das Schema kennzeichnet das Feld für die Referenzextraktion mit Zieltyp `class`. Die lokalen Schlüssel aus RS1 und RS2 sowie der Zauberplatzgrad aus RS3 erzeugen keine eigenen Eintragsverweise. Bei RS1 bleibt die Zuordnung zum gewährenden Exemplar gemäß API8 erhalten, auch wenn API11 die gemeinsame Definition nur einmal liefert.
 
 Für den Schild des Mondes enthält `data.spells[0].spellId` die ID `core:spell:moonbeam:2024`. Die abgeleitete Beziehung führt zum Kompendium. Die konkrete Fassung von Moonbeam ergibt sich aus dem ausgewählten Stand von `core`. Ein Wechsel des Paketstands allein verändert die Homebrew-Definition nicht.
 

@@ -40,7 +40,7 @@ Die PostgreSQL-Adapter des TypeScript-Backends verwenden Drizzle ORM. Die fachli
 - **Q90-MG3** PostgreSQL-Berechtigungen werden explizit in SQL gepflegt.
 - **Q90-MG4** `mise run db:migrate` führt Migrationen mit dem Login `mira_migrator` und der aktiven Rolle `mira_owner` aus.
 - **Q90-MG5** Der Seed läuft separat über `mise run db:seed`.
-- **Q90-MG6** Rückmigrationen bleiben Teil der isolierten PostgreSQL-Tests gemäß W03/T10.
+- **Q90-MG6** Rückmigrationen des neuen Modells isoliert gegen dessen eigenen Ausgangsstand prüfen.
 - **Q90-MG7** Beim Backend-Start wird das Datenbankschema niemals automatisch verändert.
 
 ## Q91 · PostgreSQL-Treiber und Verbindungen
@@ -50,13 +50,15 @@ Das Backend nutzt Drizzle ORM mit `node-postgres` (`pg`).
 - **PG1** Pro Backend-Prozess gibt es einen gemeinsamen Verbindungspool für die Anwendung.
 - **PG2** Der Backend-Prozess initialisiert den Pool beim Start und schließt ihn beim Beenden.
 - **PG3** Nur die Datenbankinfrastruktur greift direkt auf den Treiber zu.
-- **PG4** Die Anwendung verwendet `mira_app`. Migrationen nutzen separate Verbindungen mit `mira_migrator` und der aktiven Rolle `mira_owner` gemäß Q90-MG4.
+- **PG4** Die Anwendung verwendet `mira_app`. Migrationen nutzen separate Verbindungen mit `mira_migrator` und der aktiven Rolle `mira_owner` gemäß Q90-MG4. Der Importprozess erhält eine eigene Verbindung als `mira_importer` gemäß [DB21](0002-database-roles.md).
 
 ## Folgen
 
 Mit Drizzle lassen sich Schema und Abfragen in TypeScript pflegen. Die Prüfung des erzeugten SQL, der Berechtigungen und der Rückmigration bleibt eigene Arbeit. SQL, Tabellen- und Treibertypen bleiben innerhalb der Infrastruktur.
 
-Das [W03-Verhalten](../../specs/2026-12-14_W03_character-play-view.md) bleibt bis zum neuen Lesevertrag in LA1 die Vergleichsbasis. Für Setup, Entwicklung, Migrationen, Seed und Prüfungen der App gilt dieselbe TypeScript-Werkzeugkette. Das konkrete Rückmigrationswerkzeug bleibt offen.
+**Review-AR4 · Neustart.** LA0 legt den TypeScript-Workspace und die Grenzen des neuen Backends an. Das Python-Backend wird bei der Umstellung vollständig abgelöst. Weder ein W03-Nachbau noch ein paralleler Betrieb, eine Übernahme alter Daten oder ein kompatibles HTTP-Schema sind erforderlich. LA-K führt die erste Migration auf leerer Datenbank, Import und Auflösung ein. Fastify-Routen und der erste gemeinsame OpenAPI-Vertrag folgen mit LA1. [W03](../../specs/2026-12-14_W03_character-play-view.md) bleibt Referenz für sichtbare Ergebnisse und Fehlerverhalten.
+
+Setup, Entwicklung, Migrationen, Seed und Prüfungen wechseln mit dem jeweiligen Bedarf zur TypeScript-Werkzeugkette. Das konkrete Rückmigrationswerkzeug bleibt offen.
 
 ## Q77 · Ausblick auf spätere Schreiboperationen
 

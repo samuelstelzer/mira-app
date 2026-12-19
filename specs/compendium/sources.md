@@ -59,10 +59,10 @@ Die Einträge `core:class:ranger:2014` und `core:class:ranger:2024` teilen sich 
 
 Ein lesbarer Schlüssel folgt dem Schema `<namespace>:<type>:<slug>`. Das Schema beschreibt den gemeinsamen Teil möglicher Varianten. Q125 lässt die spätere Gruppierung offen.
 
-| ID | Namensraum in F01 | Beispiel |
+| ID | Namensraum für Paketquellen | Beispiel |
 |---|---|---|
 | NR1 | `core` für allgemeine Einträge | `core:class:ranger` |
-| NR2 | `custom` für neue lokale Einträge | `custom:item:moon-shield` |
+| NR2 | `custom` als spätere eigene Paketsammlung. [Dynamisches Homebrew](../homebrew/README.md) erhält UUIDs. | `custom:item:moon-shield` |
 
 - **NR3** Das gepflegte Kompendium verwendet für die globalen ID-Segmente englische Schlüssel in `kebab-case`. Für lokale Schlüssel gilt Q153.3.
 - **NR4** Beim späteren Anlegen eigener Einträge darf die Anwendung einen Schlüssel aus dem Namen vorschlagen.
@@ -257,7 +257,7 @@ Q66 und Q135 beschreiben den Einstieg mit einem synthetischen Paket aus den Quel
 
 Der Compendium-Build erzeugt `contentHash` deterministisch aus dem normalisierten Eintragsinhalt. Er benötigt weder die Datenbank noch die Historie vorheriger Builds. Paketversion, Build-Zeitpunkt und der Hash selbst gehen nicht in die Berechnung ein. Die Paketprüfsumme gilt separat für das gesamte Artefakt.
 
-Kehrt ein Eintrag bei gleicher Schema-Version zum ursprünglichen Inhalt zurück, ordnet der Import die bereits vorhandene Fassung erneut zu. Die zeitliche Abfolge ergibt sich aus den Paketständen. Homebrew, Charakterdokumente, Notizen und Inventareinträge behalten ihre fortlaufenden Revisionen.
+Kehrt ein Eintrag bei gleicher Schema-Version zum ursprünglichen Inhalt zurück, entsteht derselbe Inhalts-Hash. Ab CP14b ordnet der Import die bereits vorhandene Fassung erneut zu. Die zeitliche Abfolge ergibt sich aus den Paketständen. Homebrew, Charakterdokumente, Notizen und Inventareinträge behalten ihre fortlaufenden Revisionen.
 
 ## Q134.8 · CP14 – Gemeinsamer Inhalts-Hash
 
@@ -274,7 +274,7 @@ Eine korrigierte Übersetzung erzeugt eine neue Fassung. Der Hash allein gibt ke
 
 ## Q134.9 · CP14 – Explizite Paketversion im Collection-Manifest
 
-Je Sammlung enthält `compendium/sources/<namespace>/collection.json` die Felder `namespace`, `version` und `schemaVersion`. Die Paketversion wird bewusst im Manifest gesetzt. Der Builder prüft die Übereinstimmung des Namensraums mit dem Quellpfad und behandelt das Manifest getrennt von den Einträgen.
+Je Sammlung enthält `compendium/sources/<namespace>/collection.json` die Felder `namespace`, `version` und `schemaVersion`. Die Paketversion wird bewusst im Manifest gesetzt. Der Builder prüft die Übereinstimmung des Namensraums mit dem Quellpfad und behandelt das Manifest getrennt von den Einträgen. In LA-K prüft der Import Q134.9-CI5 gegen installierte Artefakte. Die folgenden Freigabefälle gelten vollständig ab CP14c.
 
 | ID | Fall | Verhalten |
 |---|---|---|
@@ -286,4 +286,4 @@ Je Sammlung enthält `compendium/sources/<namespace>/collection.json` die Felder
 
 Die Prüfung vergleicht den freizugebenden Stand mit dem bisherigen Stand der Sammlung. Sie berücksichtigt hinzugefügte und entfernte IDs, deren Inhalts-Hashes und veröffentlichungsrelevante Metadaten wie die Schema-Version. Die neue Paketversionsnummer selbst zählt nicht als Inhaltsänderung. Q134.9-CI5 schützt die Unveränderlichkeit des vollständigen veröffentlichten Artefakts unabhängig von diesem Vergleich.
 
-LA-K enthält Manifest und lokal ausführbare Prüfung. Die spätere CI führt dieselbe Prüfung vor dem Merge aus. Installation und Aktivierung bleiben gemäß Q134.10 getrennt.
+In CP14c läuft der Vergleich zuerst lokal und später auch in CI. Installation und Aktivierung bleiben gemäß Q134.10 getrennt.

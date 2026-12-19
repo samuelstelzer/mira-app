@@ -4,8 +4,8 @@
 
 **G01 · Lokale Entwicklung vor Staging** Die lokale Abnahme des vollständigen lesenden Bogens geht der Auslieferung nach Staging voraus. Die [Spezifikationen](../specs/README.md) verknüpfen die Liefergrenzen mit den zugehörigen Prüfungen.
 
-- **DP1** W03 und W04 einschließlich der lokalen Abnahme abschließen.
-- **DP2** Das [TypeScript-Backend](adr/0004-backend.md) muss zunächst den W03-Vertrag erfüllen. [LA-K](../specs/compendium/README.md) prüft gemäß Q135 den Paketweg bis zum Backend-Port. Erst danach folgen [LA1–LA12](../specs/character-sheet/README.md) für F01.
+- **DP1** W03 dokumentiert den Prototyp. Die vorhandenen Nachweise genügen als Ausgangspunkt. W04 begleitet die jeweils neu eingeführten Grenzen.
+- **DP2** LA0 richtet die [TypeScript-Grundlage](adr/0004-backend.md) für [LA-K](../specs/compendium/README.md) ein. LA-K endet am Backend-Port. LA1 liefert den ersten sichtbaren Leseweg. Danach gilt [Q74](../specs/character-sheet/README.md#q74--lieferabschnitte-und-abnahme) mit LA3 vor LA2.
 - **DP3** Storybook und Playwright mit jedem betroffenen Abschnitt erweitern.
 - **DP4** Anschließend die [Infrastruktur für Mira](#inf--infrastruktur) und W05 angehen. Jede kostenpflichtige Bestellung separat freigeben lassen.
 - **DP5** Konten, Bearbeitung und Session-Modus bleiben eigenständige spätere Vorhaben.
@@ -24,13 +24,13 @@
 
 **W04 · Prüfungen** Richte die [Prüfmatrix](../instructions/quality.md) für die ersten Module ein. Belege funktionierende Importgrenzen durch positive und negative Tests. Halte die Staging-Vorbereitung parallel zum ersten lokalen Durchstich klein. Keine CI-Erfolge behaupten, solange nur lokal getestet wurde.
 
-**W04a · Bestehende BFF-Tests** Prüfe W03 anhand der [BFF-Testregeln](../bff/AGENTS.md#test-ownership). Trenne unabhängige Fälle für Figurenauswahl, HTTP-Fehler, Schreibschutz, Migration und wiederholtes Laden der Beispieldaten. Ergänze fehlende isolierte Nachweise und erhalte die PostgreSQL- und Vertragsprüfungen. Belege für Q9a und Q9b, welche Fälle jeweils ausgeführt wurden.
+**W04a · Bestehende BFF-Tests** Die Python-Tests dokumentieren frühere Fehlerfälle. Bei der jeweiligen neuen Schnittstelle Auswahl, HTTP-Fehler, Schreibschutz, Migration und wiederholten Seed erneut fachlich prüfen. Eine vollständige Abnahme des alten Backends ist keine Voraussetzung.
 
 ## Lokale Erweiterung und Auslieferung
 
-**Q74 · Abnahmegrenzen** Die [W03-Abnahme](../specs/2026-12-14_W03_character-play-view.md) sichert den bestehenden Leseweg ab. CT16 und CT19 beginnen mit den Paket- und Datenbankgrenzen von LA-K. Ab LA1 ändern die Browserprüfungen Eingaben der Berechnung. LA12 führt die [Nachweise](../specs/character-sheet/testing.md) zusammen.
+**Q74 · Abnahmegrenzen** LA0 braucht nur einen startbaren Workspace und prüfbare Paketgrenzen. LA-K prüft CT16 und CT19 gegen eine frische Datenbank. Erst LA1 verbindet Browser, Fastify und PostgreSQL. Die isolierte Testvorbereitung stellt E1–E3 vor dem Abruf bereit. LA12 führt die [Nachweise](../specs/character-sheet/testing.md) zusammen.
 
-**Q132 · Images und Datenbank** Die App-CI prüft Migrationen und Regelpaketimport gegen isoliertes PostgreSQL. Die unveränderlichen Images für Frontend (CI1) und Backend (CI2) werden gemeinsam freigegeben. CI2 enthält Migrationen, Importer und Regelpaket. Das Infrastruktur-Repository steuert Migration und Import als separate Aufrufe des Backend-Images vor dem Start der neuen Version. Für Produktion werden dieselben in Staging geprüften Images verwendet. Trigger, Übergabe der Versionen und Rollback bleiben in INF zu klären.
+**Q132 · Images und Datenbank** Die App-CI prüft Migrationen und Regelpaketimport gegen isoliertes PostgreSQL. Die unveränderlichen Images für Frontend (CI1) und Backend (CI2) werden gemeinsam freigegeben. CI2 enthält Migrationen, Importer und Regelpaket. Das Infrastruktur-Repository steuert Migration und Import als separate Aufrufe des Backend-Images vor dem Start der neuen Version. Für Produktion werden dieselben in Staging geprüften Images verwendet. Für die getrennten Aufrufe gelten [DB19–DB21](adr/0002-database-roles.md) und R4c/R4d im Infrastruktur-Repo. Ein Importfehler stoppt die Auslieferung. Ein Rollback ändert keine Paketauswahl.
 
 **W05 · Staging** Nutze die Infrastruktur unten, sobald sie bereitsteht. Baue unveränderliche Images, deploye in die isolierte Staging-Umgebung und prüfe über HTTPS. Vor der Anmeldung nur synthetische Daten in einer zugriffsbeschränkten Testumgebung. Dokumentiere Ziel, getestete Revision, Ergebnis und Rollback.
 

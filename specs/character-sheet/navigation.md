@@ -1,25 +1,3 @@
----
-type: Specification
-title: "SP11 · Navigation, Charakterkopf und Details"
-description: "Die Spielerin kann den Charakterbogen auf einem schmalen Telefon und einem breiten Bildschirm nutzen. Ein direkter Verweis öffnet dieselben Details wie die Navigation in der App."
-status: draft
-scope: ["LA3, LA12 · Navigation, Charakterkopf und Details"]
-tags: [character, F01]
-generated:
-  by: "OpenAI Codex (GPT-6)"
-  at: "2026-12-18T14:57:46.2434735+01:00"
-sources:
-  - id: SRC-F01
-    resource: "README.md"
-    title: "F01 und zugehörige Quellen"
-  - id: SRC-F01-TESTS
-    resource: "testing.md"
-    title: "Prüfplan für F01"
-  - id: SRC-PLAN
-    resource: "Planungsgespräch F01, Dezember 2026"
-    title: "Bestätigte Entscheidungen Q01–Q108 und Q214"
----
-
 # SP11 · Navigation, Charakterkopf und Details
 
 Die Spielerin kann den Charakterbogen auf einem schmalen Telefon und einem breiten Bildschirm nutzen. Ein direkter Verweis öffnet dieselben Details wie die Navigation in der App.
@@ -80,3 +58,15 @@ Berechnete Werte öffnen bei Aktivierung die responsive Detailansicht gemäß Q6
 - **BD5** Bedienung per Maus, Touch und Tastatur ermöglichen.
 - **BD6** Interaktive Werte dezent visuell kennzeichnen.
 - **BD7** Eigenständige, wiederverwendbare Komponenten für die Darstellung der Berechnungen vorsehen.
+
+## R9 · Designprüfung
+
+**Stand 19.12.2026.** Sichtung der [Mondwacht-Studie](../../examples/mondwacht/README.md) und Abgleich mit den [W03-Anforderungen](../2026-12-14_W03_character-play-view.md). Playwright öffnete die fünf Studien Spielansicht, Gegenstand, Zauber, Notizen und Person jeweils bei 320 und 1280 px auf Deutsch und Englisch in beiden Farbschemata. Alle 40 Seiten blieben innerhalb der Fensterbreite und luden ihre Bilder. Bei 320 px war von der zweiten englischen Notizkarte nur der Anfang sichtbar. Für LA11 sollte die Liste auch per Tastatur erreichbar sein und weitere Treffer erkennbar machen. Keiner der drei vollständigen Wege ist damit abgenommen.
+
+| ID | Beobachtung | Empfehlung und noch offener Nachweis |
+|---|---|---|
+| UX1 | Die [Spielansicht](../../examples/mondwacht/mobil/spiel.html) betont änderbare TP. Bewegung steht als „9 m“ in der Wertezeile. Ein Weg zur Berechnung ist dort nicht erkennbar. | LA1 zeigt nur maximale TP und 35 Fuß. Ab LA3 den gesamten Wert mit Beschriftung als bedienbares Ziel kennzeichnen. Von 35 Fuß über 30 Fuß Basis und +5 zu den Stiefeln und schrittweise zurück. Der Fokus kehrt zur auslösenden Zahl zurück. Die vollständige Inventarliste kann später folgen. |
+| UX2 | [Gegenstand](../../examples/mondwacht/mobil/gegenstand.html) und [Zauber](../../examples/mondwacht/mobil/zauber.html) stehen als einzelne Wiki-Seiten nebeneinander. Bei zwei gleichen Zaubern fehlt die Unterscheidung nach Exemplar und Quelle. | LA6–LA9 am Schild prüfen. In IS5 bleibt Moonbeam mit Lagerort erklärbar und fehlt als Schildvariante in B08. In einem separaten IS3-Stand die verfügbare favorisierte Schildvariante in B08 öffnen und zur selben Quelle zurückkehren. Grad, Kostenoption, Filter und Scrollposition erhalten. Alternative Kosten zusätzlich am Talent ZK3/ZK4 prüfen. |
+| UX3 | [Mobil](../../examples/mondwacht/mobil/notizen.html) ist die Notizenauswahl horizontal, [am Desktop](../../examples/mondwacht/desktop/notizen.html) links. „Neu“ und der Stift bieten Bearbeitung an. Die Glockennotiz nennt Oda im Text und verlinkt die Nebelmark. | LA11 ohne Schreibaktionen prüfen. Über „Mehr“ zu Notizen, Suche und Filter setzen, die Fährglocken-Notiz öffnen und Oda folgen. Den Rückverweis als eigenen Link prüfen. Browser-Zurück stellt dagegen den vorigen Lesekontext samt Auswahl wieder her. |
+
+**CT23 bleibt vorläufig.** Auf 320 und 1280 px in Deutsch und Englisch mit Touch und Tastatur prüfen, ob Fokus, Rückweg und ausgewähltes Ziel erkennbar bleiben. Bei einem direkt geöffneten Detail ohne Verlauf führt der sichtbare Rückweg zur zugehörigen Übersicht. Die reguläre Browsernavigation bleibt erhalten. Vor Festlegung der mobilen Leiste die Auffindbarkeit von NAV2, NAV6, NAV7 und NAV8 unter „Mehr“ prüfen. Die Darstellungsmatrix aus [CT20](testing.md) bleibt bestehen.

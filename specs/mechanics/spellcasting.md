@@ -1,6 +1,27 @@
-# Zauberplätze und Klassenprogression
+# Zauberplätze, Klassenprogression und Verfügbarkeit
 
-[Grundregeln](README.md) · [Merkmale und Ressourcen](../character-sheet/features-and-resources.md) · [Prüffälle](testing.md)
+[Grundregeln](README.md) · [Merkmale](../character-sheet/features.md) · [Ressourcen](../resources/README.md) · [Prüffälle](testing.md)
+
+## Q33-V · Verfügbarkeit je Gewährung
+
+[Q222 und Q232](../spells/README.md) sowie [Q32–Q33](../character-sheet/combat.md) verwenden dieselbe Berechnung. Eine konkrete Gewährung ist verfügbar, wenn alle drei Bedingungen erfüllt sind.
+
+- **ZV-A** Die Quelle ist aktiv. Maßgeblich sind die Voraussetzungen dieser Gewährung einschließlich Ausrüstung und Einstimmung.
+- **ZV-B** Der Vorbereitungsstatus erlaubt den Einsatz gemäß ZV1–ZV6.
+- **ZV-C** Für mindestens einen über die Quelle erlaubten Grad gibt es mindestens eine [Kostenoption](../resources/README.md), für die alle Kapazitäten ausreichen. Für einen Zaubertrick gilt sein eigener Einsatz ohne erforderlichen Platz. Zusätzliche explizite Kosten gelten weiter.
+
+| ID | Zauberstatus | Vorbereitung erfüllt |
+|---|---|---|
+| ZV1 | Bekannter Zaubertrick | Ja |
+| ZV2 | Vorbereiteter Zauber | Ja |
+| ZV3 | Dauerhaft vorbereiteter Zauber | Ja |
+| ZV4 | Bekannter Zauber ohne Vorbereitungspflicht | Ja |
+| ZV5 | Bekannter, aber nicht vorbereiteter Zauber mit Vorbereitungspflicht | Nein |
+| ZV6 | Nicht vorbereiteter Favorit mit Vorbereitungspflicht | Nein, die Markierung bleibt erhalten |
+
+Pro Option die Kosten zuerst an konkrete Vorräte binden. Mengen für denselben Vorrat addieren und jede Summe mit dessen maximaler Kapazität vergleichen. Bei variablen Kosten genügt eine zulässige Belegung. Alle Bestandteile einer Option müssen zusammen erfüllbar sein. Zwischen Optionen genügt eine einzige. KO6 ist kostenlos. Ein freier Einsatz mit begrenzten Anwendungen braucht Kapazität im eigenen Vorrat. F01 berücksichtigt keinen aktuellen Verbrauch und bucht nichts ab.
+
+Die Vorschau erklärt den gewählten Grad separat. Ein dort unzulässiger oder zu teurer Grad schließt einen anderen nutzbaren Grad nicht aus. Ein Favorit übergeht keine der Bedingungen.
 
 Q40 und Q41 unterscheiden klasseneigene und gemeinsame Zauberplätze. Die folgenden Regeln legen fest, welche Tabelle gilt und wie die einzelnen Klassen zur gemeinsamen Zauberwirkerstufe beitragen.
 

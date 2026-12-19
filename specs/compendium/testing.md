@@ -16,11 +16,11 @@ Beide Sprachfassungen eines Zaubers unterschiedlich gliedern. Je Sprache muss de
 
 ### CT16 · Inhalts-Hash gemäß Q134.8
 
-Ab Einführung des Builders ein festes Beispiel mit erwartetem SHA-256-Wert prüfen. Umordnen verschachtelter Objektschlüssel, ein neuer Build-Zeitpunkt, ein anderer Paketstand und geänderte Inhalte eines referenzierten Ziels müssen den Hash der Quelle erhalten. Änderungen an Übersetzung, Schema-Version, Ziel-ID oder Reihenfolge verschiedener Arrayelemente müssen ihn jeweils ändern. Bei Rückkehr zu denselben Daten und derselben Schema-Version verwendet der Import die bereits gespeicherte Fassung.
+Ab Einführung des Builders ein festes Beispiel mit erwartetem SHA-256-Wert prüfen. Umordnen verschachtelter Objektschlüssel, ein neuer Build-Zeitpunkt, ein anderer Paketstand und geänderte Inhalte eines referenzierten Ziels müssen den Hash der Quelle erhalten. Änderungen an Übersetzung, Schema-Version, Ziel-ID oder Reihenfolge verschiedener Arrayelemente müssen ihn jeweils ändern. Bei Rückkehr zu denselben Daten und derselben Schema-Version bleibt der Hash identisch. Erst CP14b prüft zusätzlich die Wiederverwendung einer gespeicherten Fassung.
 
 ### CT16 · Manifest und Freigabe gemäß Q134.9
 
-Die lokale Versionsprüfung in LA-K mit zwei synthetischen Ständen derselben Sammlung prüfen. Reine App-Änderungen lassen die Version unverändert. Eine Übersetzungskorrektur, eine hinzugefügte ID und eine entfernte ID erfordern jeweils eine erhöhte Paketversion zur Freigabe. Ein Entwurfsbuild bleibt möglich. Eine reine Versionserhöhung erzeugt eine Warnung. Ein abweichendes Artefakt mit bereits veröffentlichter Version muss scheitern.
+Die lokale Versionsprüfung ab CP14c mit zwei synthetischen Ständen derselben Sammlung prüfen. Reine App-Änderungen lassen die Version unverändert. Eine Übersetzungskorrektur, eine hinzugefügte ID und eine entfernte ID erfordern jeweils eine erhöhte Paketversion zur Freigabe. Ein Entwurfsbuild bleibt möglich. Eine reine Versionserhöhung erzeugt eine Warnung. Ein abweichendes Artefakt mit bereits veröffentlichter Version muss scheitern.
 
 ## Quellen und Publikationen
 
@@ -40,7 +40,7 @@ Für die synthetische Anpassung aus Q201 die Beschreibung in beiden Sprachen mit
 
 Die Anpassung aus Q204 im Builder mit gültiger Unterklassen-ID und ohne `sourceId` akzeptieren. In getrennten Fällen eine unbekannte ID und die ID der zugehörigen Klasse angeben. Beide Builds müssen scheitern.
 
-Mit gültigem Build einen Paketwechsel prüfen, bei dem ausschließlich das Original im neuen Regelkontext fehlt. Der Wechsel gelingt, die Anpassung bleibt mit Beschreibung, unveränderter ID der Vorlage und eigener Progression verfügbar. Die Anzeige bietet keinen Link zum Original an. In einem zweiten Fall fehlt die über `classId` benötigte Klasse. Der Wechsel scheitert gemäß RF5.
+Ab CP14c den Wechsel gesondert prüfen. Mit gültigem Build einen Paketwechsel prüfen, bei dem ausschließlich das Original im neuen Regelkontext fehlt. Der Wechsel gelingt, die Anpassung bleibt mit Beschreibung, unveränderter ID der Vorlage und eigener Progression verfügbar. Die Anzeige bietet keinen Link zum Original an. In einem zweiten Fall fehlt die über `classId` benötigte Klasse. Der Wechsel scheitert gemäß RF5.
 
 ## Eintragstypen, Parameter und Gewährungen
 
@@ -78,7 +78,9 @@ Ohne die angepasste Variante im aktiven Regelkontext entsteht aus der 2014er Def
 
 Zwei synthetische Gewährungen desselben Merkmals haben die Schlüssel `firstTraining` und `secondTraining`. Beide Erwerbe haben eine eigene UUID und unter `selections.spellcastingAbility` unterschiedliche Antworten. Die Listen der Gewährungen und der inneren Wahlen umsortieren. Die Antworten müssen über `acquisitions.firstTraining` und `acquisitions.secondTraining` unverändert bei ihren Erwerbs-IDs bleiben. Ebenso muss die Auswahl aus SA5 unter einem einzigen Wahlschlüssel bleiben. Ein abgeleitetes passives Merkmal gemäß Q157-PE1 hat einen Schlüssel und erzeugt keinen gespeicherten Erwerb.
 
-Fehlende oder innerhalb derselben Liste doppelte Schlüssel für Wahlen und Gewährungen bei der Prüfung der Definition zurückweisen. Denselben Wahlschlüssel bei verschiedenen Erwerbsquellen zulassen. Einen gewählten Erwerb gemäß SA4 ausschließlich unter `selections` erwarten.
+Fehlende oder gemäß Q197 doppelte Schlüssel bei der Prüfung der Definition zurückweisen. Denselben Wahlschlüssel bei verschiedenen Erwerbsquellen zulassen. Einen gewählten Erwerb gemäß SA4 ausschließlich unter `selections` erwarten.
+
+**CT06 und CT16 · Gewährungen.** Zwei identische Gewährungsschlüssel in verschiedenen Stufen, Listen oder Effektgruppen desselben Eigentümers bereits beim Build und bei der Validierung eigener Definitionen zurückweisen. Denselben Schlüssel an Klasse und Unterklasse oder in verschiedenen Merkmalen zulassen. Bei Q227 fehlendes Ziel, Mehrdeutigkeit, Selbstverweis und Zyklus einzeln ablehnen.
 
 ### CT01 und CT16 · Verteilungsmuster gemäß Q165
 

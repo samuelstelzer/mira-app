@@ -4,6 +4,14 @@
 
 Für LA-K muss die Auswahl aus den installierten Einträgen auflösbar sein. LA1 benötigt die Regeln für Miras bisherige Übersicht einschließlich ihrer Ausrüstung. Die übrigen Einträge und Berechnungen folgen mit dem jeweiligen [Lieferabschnitt](../character-sheet/README.md).
 
+| ID | Umfang | Prüfgrenze |
+|---|---|---|
+| GM1 | LA-K wählt den Standardregelsatz explizit und löst dessen benötigte Grundregeln auf. | Zieltyp, Kontext und vollständige Pflichtverweise am Port |
+| GM2 | LA1 und weitere Abschnitte führen nur die jeweils genutzten typisierten Parameter und Berechnungen ein. Q173 beschreibt den Ausbau. | Werte, Rechenschritte und Herkunft ohne I/O. Ein abweichender synthetischer Parameter belegt die Auswertbarkeit. |
+| GM3 | Später eigene Regelsätze, Austausch einzelner Regeln, Vergleich früherer Erschaffungsstände und erneute Validierung. | Q169, Q207–Q209 und historische Prüffälle bei diesem Ausbau |
+
+Edition, Herkunft, Stufenfolge und getroffene Wahlen bleiben erhalten. Die Berechnung des vorliegenden gültigen Zustands verlangt keine Rekonstruktion früherer Regelpakete. Die nachfolgenden Zielentscheidungen gelten gemäß dieser Staffelung.
+
 ## Q169 · Regelsatz mit gezieltem Austausch einzelner Grundregeln
 
 | ID | Begriff | Aufgabe |
@@ -78,7 +86,7 @@ GR07 präzisiert Q147. Die sechs Größenkategorien und ihre Reihenfolge bleiben
 | ID | Regeln und Beispiele | Sichtbare Ergebnisse |
 |---|---|---|
 | GR01–GR06, GR09 | [Attribute, Stufen, TP, Rüstung, Initiative und passive Wahrnehmung](basic-stats.md) | [Übersicht](../character-sheet/character-basics.md) und [Fertigkeiten](../character-sheet/skills.md) |
-| GR07–GR08, GR10 | [Traglast, Einstimmung und Währungen](inventory.md) | [Inventar](../character-sheet/inventory.md) |
-| GR11 | [Zauberwirken und Klassenprogression](spellcasting.md) | [Kapazitäten](../character-sheet/features-and-resources.md) und [Zauber](../character-sheet/spells.md) |
+| GR07–GR08, GR10 | [Traglast, Einstimmung und Währungen](inventory.md) | [Inventar](../inventory/README.md) |
+| GR11 | [Zauberwirken und Klassenprogression](spellcasting.md) | [Kapazitäten](../resources/README.md) und [Zauber](../spells/README.md) |
 
 Auch wenn mehrere Grundregeln dasselbe Attribut verwenden, entscheidet jede Mechanik über ihre Eingaben. Die [Prüffälle](testing.md) verfolgen die Beiträge bis zum Ergebnis.

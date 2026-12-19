@@ -2,7 +2,7 @@
 
 [LA-K](README.md) · [Eintragstypen](entries.md) · [Prüffälle](testing.md)
 
-Drei Prüfungen greifen ineinander. Das Schema prüft die Form des Eintrags und liefert seine Verweise. Builder oder Backend prüfen die Ziele im jeweils erlaubten Bestand. Der Adapter übergibt die fachlichen Eingaben an die [Mechanics](../rules/mechanics.md). Für die Speicherung der Beziehungen gilt [GT5](../persistence/README.md).
+Drei Prüfungen greifen ineinander. Das Schema prüft die Form des Eintrags und liefert seine Verweise. Builder oder Backend prüfen die Ziele im jeweils erlaubten Bestand. Der Adapter übergibt die fachlichen Eingaben an die [Mechanics](../mechanics/mechanics.md). Für die Speicherung der Beziehungen gilt [GT5](../persistence/README.md).
 
 ## Q134.3 · CP11 – Zwei Workspace-Pakete im Kompendium
 
@@ -75,9 +75,9 @@ Der Adapter speichert den Inhalt von `data` direkt in der JSONB-Spalte `data` ge
 | Q123-IM2 | Lokal identifizierbarer Bestandteil | Ein stabiler Schlüssel innerhalb der Definition, etwa für eine einzeln adressierbare Kostenoption. Gemeinsam mit der Definitions-ID bleibt der Bestandteil nach Umsortierung oder Übersetzung erreichbar. |
 | Q123-IM3 | Eingebetteter Wert | Keine eigene Identität, etwa für die Reichweite der Dunkelsicht aus MF1. |
 
-[Ressourcendefinitionen gemäß Q141.7](../character-sheet/features-and-resources.md) folgen Q123-IM2. Der lokale Schlüssel bleibt bei Umsortierung und Übersetzung stabil. Verschiedene Quellen dürfen denselben Schlüssel verwenden. Eine Ressourcendefinition erhält in F01 keine eigene Eintrags-ID.
+[Ressourcendefinitionen gemäß Q141.7](../resources/README.md) folgen Q123-IM2. Der lokale Schlüssel bleibt bei Umsortierung und Übersetzung stabil. Verschiedene Quellen dürfen denselben Schlüssel verwenden. Eine Ressourcendefinition erhält in F01 keine eigene Eintrags-ID.
 
-Bei [Ressourcenbindungen gemäß Q141.8](../character-sheet/features-and-resources.md) benennt RS4 einen lokalen Eingang. Nach Auflösung des gewährten Merkmals lässt sich im jeweiligen Bestand gemäß GV4 prüfen, ob alle benötigten Eingänge gebunden sind und die verwendeten Schlüssel existieren. Nur die in einer Bindung enthaltenen Eintragsverweise, etwa `classId` aus RS2, fließen in die Referenzextraktion ein. Welches konkrete Schild die Ladungen bereitstellt, ergibt sich erst aus Miras Inventar und der jeweiligen Gewährung.
+Bei [Ressourcenbindungen gemäß Q141.8](../resources/README.md) benennt RS4 einen lokalen Eingang. Nach Auflösung des gewährten Merkmals lässt sich im jeweiligen Bestand gemäß GV4 prüfen, ob alle benötigten Eingänge gebunden sind und die verwendeten Schlüssel existieren. Nur die in einer Bindung enthaltenen Eintragsverweise, etwa `classId` aus RS2, fließen in die Referenzextraktion ein. Welches konkrete Schild die Ladungen bereitstellt, ergibt sich erst aus Miras Inventar und der jeweiligen Gewährung.
 
 Fachliche Eigenständigkeit entscheidet über eine eigene Definition. Eine Detailansicht allein erfordert keine eigene Definition. Für Fähigkeiten gilt Q130.
 

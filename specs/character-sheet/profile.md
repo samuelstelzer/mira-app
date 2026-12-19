@@ -1,25 +1,3 @@
----
-type: Specification
-title: "SP09 · Persönlichkeit, Biografie und Beziehungen"
-description: "Die Spielerin kann nachlesen, was Mira motiviert, wie sie aussieht und wen sie kennt. Leere optionale Angaben nehmen keinen Platz ein."
-status: draft
-scope: ["LA10 · Persönlichkeit, Biografie und Beziehungen"]
-tags: [character, F01]
-generated:
-  by: "OpenAI Codex (GPT-6)"
-  at: "2026-12-18T14:57:46.2434735+01:00"
-sources:
-  - id: SRC-F01
-    resource: "README.md"
-    title: "F01 und zugehörige Quellen"
-  - id: SRC-F01-TESTS
-    resource: "testing.md"
-    title: "Prüfplan für F01"
-  - id: SRC-PLAN
-    resource: "Planungsgespräch F01, Dezember 2026"
-    title: "Bestätigte Entscheidungen Q01–Q108, Q147–Q150 und Q214–Q215"
----
-
 # SP09 · Persönlichkeit, Biografie und Beziehungen
 
 Die Spielerin kann nachlesen, was Mira motiviert, wie sie aussieht und wen sie kennt. Leere optionale Angaben nehmen keinen Platz ein.
@@ -28,7 +6,7 @@ Die Spielerin kann nachlesen, was Mira motiviert, wie sie aussieht und wen sie k
 
 ## Profil und Verknüpfungen
 
-NAV7 verwendet die Identität aus [B01](character-basics.md) und verbindet sie mit den erzählerischen Angaben. Eine Beziehung ist über ihre stabile ID als [Verweisziel](notes.md) erreichbar. Änderungen an Sprache oder Darstellung verändern persönliche Texte nicht.
+NAV7 verwendet die Identität aus [B01](character-basics.md) und verbindet sie mit den erzählerischen Angaben. Eine Beziehung ist über ihre stabile ID als [Verweisziel](../notes/README.md) erreichbar. Änderungen an Sprache oder Darstellung verändern persönliche Texte nicht.
 
 ## Q53 · B12 – Persönlichkeit
 

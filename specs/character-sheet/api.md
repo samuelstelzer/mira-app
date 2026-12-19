@@ -1,12 +1,12 @@
-# SP02 · Lesevertrag und Medien
+# SP02 · Lesevertrag
 
 [F01](README.md) · [Speichergrenzen](../persistence/README.md) · [Abnahme CT14, CT16, CT17, CT21](testing.md)
 
-Der gemeinsame Abruf versorgt alle acht Ansichten mit denselben Daten. [ADR 0008](../../docs/adr/0008-character-read.md) beschreibt die Abgrenzung zwischen BFF, Adapter und Anzeige.
+Im vollständigen Ausbau versorgt der gemeinsame Abruf alle acht Ansichten mit denselben Daten. [ADR 0008](../../docs/adr/0008-character-read.md) beschreibt die Abgrenzung zwischen BFF, Adapter und Anzeige.
 
 ## Vertrag ab LA1
 
-`GET /api/character` liefert die synthetische Figur. Ab LA1 ersetzt die neue Antwort den [W03-Summenvertrag ID03](../2026-12-14_W03_character-play-view.md). Die gespeicherte Charakter-UUID bleibt intern. Fachliche Referenzen in der Antwort müssen innerhalb ihres Zieltyps eindeutig auflösbar sein. Bilder lädt der Browser separat. Die Regeln für fehlende Figuren und technische Fehler aus W03/ID05 bleiben erhalten.
+Der Abruf liefert die fest konfigurierte synthetische Figur ohne Benutzerbezug. `GET /api/character` ist ein Vorschlag für die Route. Ab LA1 ersetzt die neue Antwort den [W03-Summenvertrag ID03](../2026-12-14_W03_character-play-view.md). Die gespeicherte Charakter-UUID bleibt intern. Fachliche Referenzen in der Antwort müssen innerhalb ihres Zieltyps eindeutig auflösbar sein. Bilder lädt der Browser separat. Die Regeln für fehlende Figuren und technische Fehler aus W03/ID05 bleiben erhalten.
 
 | ID | Fachlicher Abschnitt | Inhalt und Invariante |
 |---|---|---|
@@ -16,7 +16,7 @@ Der gemeinsame Abruf versorgt alle acht Ansichten mit denselben Daten. [ADR 0008
 | API10 | Profil und Notizen | Optionale persönliche Angaben unter anderem in `appearance` mit `heightCm`, `weightKg` und `description` gemäß [Q148–Q149](profile.md), stabile Verweisziele und strukturierte Inhalte. Die Testfigur enthält ausschließlich synthetische Beispiele. |
 | API11 | Definitionen | Nur zur Auswertung und Anzeige benötigte Varianten. Abgeleitete Summen wie RK und maximale TP werden im Frontend ermittelt. |
 
-Die Tabelle beschreibt fachliche Gruppen. Der OpenAPI-Vertrag legt pro Abschnitt die konkreten Feldnamen, Pflichtfelder und Typen fest. Der manuelle Fetch-Client prüft die Antwort einschließlich verschachtelter Pflichtdaten. Ein Vertragsfehler folgt dem technischen Fehlerpfad. Die Anwendung ergänzt keine erfundenen Standardwerte.
+Die Tabelle beschreibt den Ausbau bis LA12. LA1 benötigt aus API7, API8 und API11 nur die Eingaben und Quellen für Q105 sowie optionale [Bild-IDs](../media/README.md). API9 und API10 folgen mit den jeweiligen Ansichten. Ein Abruf ändert keine Daten. Der OpenAPI-Vertrag legt pro Abschnitt die konkreten Feldnamen, Pflichtfelder und Typen fest. Der manuelle Fetch-Client prüft die Antwort einschließlich verschachtelter Pflichtdaten. Ein Vertragsfehler folgt dem technischen Fehlerpfad. Die Anwendung ergänzt keine erfundenen Standardwerte.
 
 ### Integrität und Zuständigkeit
 
@@ -41,31 +41,3 @@ Das Backend führt die getrennten Datensätze für den gemeinsamen Abruf zusamme
 - **API4** Einfache Werte direkt einbetten.
 - **API5** Der Frontend-Adapter übersetzt die API-Antwort in das interne Fachmodell.
 - **API6** OpenAPI bleibt der verbindliche Schnittstellenvertrag.
-
-## Q215 · Zielarchitektur für Bilder
-
-Die Bilddateien liegen im Zielbetrieb in einem S3-kompatiblen Objektspeicher. PostgreSQL hält die zugehörigen Metadaten in `app.media`. Die Tabelle enthält die stabile UUID `id`, den internen Objektschlüssel `storage_key`, den Medientyp `content_type` sowie `created_at` und `updated_at`. Der Backend-Adapter kapselt den Zugriff auf den Speicher.
-
-| ID | Bild | Optionale Referenz in PS-D2 |
-|---|---|---|
-| PR1a | Charakterporträt | `portraitId` an der Figur |
-| PR1b | Ganzkörperillustration | `illustrationId` an der Figur |
-| [BE6](profile.md) | Porträt einer Beziehung | `portraitId` am jeweiligen Beziehungseintrag |
-
-Die Referenzen enthalten die UUID des Mediums. Die Bilddateien, internen Objektschlüssel und Auslieferungs-URLs bleiben außerhalb des Charakterdokuments. Der Browser lädt die Bilder gemäß DL3 separat über URLs. Die Anzeigedaten bleiben außerhalb der Eingaben für die Mechanics. Ein Bild-Upload gehört gemäß P17 weiterhin nicht zum lesenden Umfang von F01.
-
-## Q216 · Bilddateien in F01
-
-Der F01-Seed legt für die verwendeten synthetischen Bilder aus `examples/mondwacht/bilder/` stabile UUIDs und die Metadaten gemäß PS-D10 in `app.media` an. Das Backend liefert die zugehörigen Dateien in allen F01-Umgebungen mit. Die Anwendungsschicht definiert den lesenden Port `MediaStorage`. Der Adapter `FileSystemMediaStorage` liest die Dateien anhand des internen `storage_key` aus dem dafür vorgesehenen Verzeichnis.
-
-Der BFF ordnet eine Medien-ID der gespeicherten Datei und ihrem `content_type` zu. Die Vue-Komponenten erhalten für PR1a, PR1b und BE6 die aufbereiteten Bild-URLs. Direkte Importe dieser Bilder in den Komponenten entfallen. Rein dekorative Hintergrundbilder bleiben Frontend-Assets.
-
-Beim späteren Wechsel zu `S3MediaStorage` bleiben die Medien-IDs, PS-D2 und der API-Vertrag erhalten. F01 benötigt weder einen Bucket noch Schreibzugriff auf die Bilddateien.
-
-## Q217 · Separater Bildabruf über die Medien-ID
-
-`GET /api/character` liefert für PR1a, PR1b und BE6 die optionalen UUIDs gemäß Q215. Die Antwort enthält weder Bild-URLs noch interne Speicherschlüssel. Der Frontend-Adapter bildet gemäß API5 für jede vorhandene Referenz die URL `/api/media/{mediaId}`. Fehlt die Referenz, entfällt der Abruf.
-
-Der Browser lädt das Bild gemäß DL3 über `GET /api/media/{mediaId}`. Der BFF prüft bei jedem Abruf den Zugriff auf das konkrete Medium. Für F01 sind ausschließlich die der synthetischen Referenzfigur zugeordneten Bilder freigegeben. Der BFF liest das Bild über `MediaStorage` und liefert die Bilddaten mit dem in `app.media.content_type` hinterlegten Medientyp. API6 umfasst beide Endpunkte.
-
-Die URL bleibt beim Wechsel des Speicheradapters stabil. Eine spätere Weiterleitung auf eine kurzlebige signierte URL wäre am Medienendpunkt möglich. Die gemäß DL4 wiederverwendeten Charakterdaten bleiben davon unabhängig.

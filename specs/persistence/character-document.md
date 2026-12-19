@@ -160,7 +160,7 @@ Bei EC3 bezeichnet `origin.selections.originFeat.featId` das gewählte Talent. D
 
 Im Charakterdokument und in API7 enthält jede Charakterstufe ab Stufe 2 das ganzzahlige Feld `hitPointRoll` direkt am Stufeneintrag. Es enthält ausschließlich den gewürfelten Wert vor allen Modifikatoren. Das gilt auch beim Einstieg in eine weitere Klasse. Auf Charakterstufe 1 fehlt das Feld gemäß Q16.
 
-Der Wurf gehört zur Stufenhistorie gemäß Q17. Er benötigt weder einen Eintrag in `selections` noch einen Erwerb oder eine UUID. Die Klasse bestimmt den Würfeltyp. `character-mechanics` berücksichtigt gemäß [Q15](../character-sheet/character-basics.md) und [Q178–Q179](../rules/basic-stats.md) den aktuellen wirksamen Modifikator je Stufe und den ursprünglichen Ausgleich auf Basis des damals maßgeblichen dauerhaften Attributs gemäß Q182. Der gespeicherte Wurf bleibt unverändert.
+Der Wurf gehört zur Stufenhistorie gemäß Q17. Er benötigt weder einen Eintrag in `selections` noch einen Erwerb oder eine UUID. Die Klasse bestimmt den Würfeltyp. `character-mechanics` berücksichtigt gemäß [Q15](../character-sheet/character-basics.md) und [Q178–Q179](../mechanics/basic-stats.md) den aktuellen wirksamen Modifikator je Stufe und den ursprünglichen Ausgleich auf Basis des damals maßgeblichen dauerhaften Attributs gemäß Q182. Der gespeicherte Wurf bleibt unverändert.
 
 ## Q180 · Gespeicherter Ausgleich für den TP-Mindestzuwachs
 
@@ -255,7 +255,7 @@ Jeder Eintrag der Stufenhistorie hat ab der ersten Charakterstufe eine eigene UU
 
 Bei einer Korrektur des TP-Wurfs oder einer Umsortierung bleibt die UUID beim selben Eintrag. Ein neu angelegter Stufeneintrag erhält eine neue UUID. Für eine Wahl an der Stufe bilden die UUID des Stufeneintrags, die Quelle (KS4 oder KS5) und der lokale `choiceKey` die Zuordnung gemäß Q161 und Q198. Ein gewählter Erwerb behält seine eigene Identität gemäß Q154.
 
-Für [Q196](../rules/spellcasting.md) bezeichnet `progression[].level` in der Klassendefinition die Klassenstufe der Gewährung. Im Charakterdokument bestimmt die Reihenfolge der Einträge mit derselben `classId`, welcher Stufeneintrag diese Klassenstufe erreicht. Die Gewährungen aus der Klassendefinition bleiben gemäß Q157 ableitbar.
+Für [Q196](../mechanics/spellcasting.md) bezeichnet `progression[].level` in der Klassendefinition die Klassenstufe der Gewährung. Im Charakterdokument bestimmt die Reihenfolge der Einträge mit derselben `classId`, welcher Stufeneintrag diese Klassenstufe erreicht. Die Gewährungen aus der Klassendefinition bleiben gemäß Q157 ableitbar.
 
 ## Q164 · Direkte Zuordnung von Attributserhöhungen
 
@@ -277,12 +277,12 @@ Die Referenz eines Zauberfavoriten enthält neben `spellId` eine typisierte `sou
 
 | ID | Direkte Quelle | Identität innerhalb der Figur |
 |---|---|---|
-| [ZQ1](../character-sheet/spells.md) | Klasse | `classId` |
-| [ZQ2](../character-sheet/spells.md) | Unterklasse | `subclassId` |
-| [ZQ3](../character-sheet/spells.md) | Spezies | `speciesId` |
-| [ZQ4](../character-sheet/spells.md) | Erworbenes Talent | `acquisitionId` gemäß Q154 |
-| [ZQ5](../character-sheet/spells.md) | Gegenstand | `itemId` gemäß Q94 |
-| [ZQ6](../character-sheet/spells.md) | Gespeicherter Merkmalserwerb | `acquisitionId` gemäß Q154 |
+| [ZQ1](../spells/README.md) | Klasse | `classId` |
+| [ZQ2](../spells/README.md) | Unterklasse | `subclassId` |
+| [ZQ3](../spells/README.md) | Spezies | `speciesId` |
+| [ZQ4](../spells/README.md) | Erworbenes Talent | `acquisitionId` gemäß Q154 |
+| [ZQ5](../spells/README.md) | Gegenstand | `itemId` gemäß Q94 |
+| [ZQ6](../spells/README.md) | Gespeicherter Merkmalserwerb | `acquisitionId` gemäß Q154 |
 
 Ein eigener synthetischer Prüffall ergänzt B2. Dasselbe Schild gewährt Moonbeam einmal über Weisheit (`moonbeamWisdom`) und einmal mit festem SG 17 (`moonbeamFixed`). Nur die zweite Gewährung ist favorisiert.
 
@@ -306,6 +306,8 @@ Zwei Gewährungen derselben Quelle für denselben Zauber haben verschiedene Schl
 ## Q226 · Verschachtelte Zaubergewährungen (technischer Entwurf zu Q225)
 
 Bei einer direkten Gewährung bleibt die Referenz aus Q225 unverändert. Bei verschachtelten Gewährungen enthält `source.featurePath` zusätzlich die geordnete Liste der lokalen Schlüssel der dazwischenliegenden Merkmalsgewährungen. Die Auflösung beginnt bei der konkreten Quelle und folgt je Schritt genau einem `FeatureGrant.key`. Am Ziel identifiziert `grantKey` die Zaubergewährung. Die zugehörige `spellId` muss übereinstimmen.
+
+Jeder Schritt folgt [Q197-G](../compendium/entries.md). Fehlt ein Schritt oder passt die Zielgewährung nicht zur gespeicherten `spellId`, darf keine andere gleichnamige Quelle einspringen. Ein ungültiger Verweis ist ein Integritätsfehler. Eine lediglich inaktive Quelle behält ihren Favoriten. Bei einem späteren Paketwechsel verhindert ein ungültig werdender Verweis die Aktivierung, bis er geklärt ist.
 
 Beispiel gemäß Q141.9 mit zwei Wegen vom selben Schild zum selben Merkmal. Beide Wege enden bei `grantKey: "moonbeam"`. Die Pfade `["moonBlessing", "moonMagic"]` und `["nightWard", "moonMagic"]` unterscheiden die Markierungen. Eine direkte Gewährung am Schild verwendet keinen `featurePath`. Weder Positionen in Listen noch übersetzte Namen kommen im Pfad vor.
 

@@ -1,6 +1,6 @@
 # Regelkontext, Paketauswahl und Homebrew
 
-[Speichergrenzen](README.md) · [Grundregeln](../rules/README.md) · [Prüffälle](testing.md)
+[Speichergrenzen](README.md) · [Grundregeln](../mechanics/README.md) · [Prüffälle](testing.md)
 
 Der Seed richtet zuerst den Kontext mit Paketauswahl und Regelsatz ein. In LA-K prüft der Port diese Auswahl für Mira. In LA1 verbindet die [Charakterzeile](character-document.md) die Figur mit ihrem Kontext. Die Regeln für Kampagnen und spätere Wechsel beschreiben die Zielarchitektur. F01 liest den bestehenden Stand.
 
@@ -16,8 +16,8 @@ Bereits in F01 besitzt die unabhängige Figur Mira einen eigenen `RuleContext`. 
 | Q134.12-RK2 | `app.rule_context_packages` | Ordnet dem Kontext über `rule_context_id` und `package_id` genau einen Paketstand je verwendeter Sammlung zu. Zwei Versionen derselben Sammlung im selben Kontext sind unzulässig. |
 | Q134.12-RK3 | `homebrew.entries.rule_context_id` | Verbindet jede eigene Definition mit genau einem Regelkontext gemäß Q134.11. |
 | Q134.12-RK4 | `app.rule_context_rule_sets` | Ordnet dem vollständig eingerichteten Kontext genau einen Regelsatz gemäß Q208 zu. |
-| Q134.12-RK5 | `app.rule_context_rule_replacements` | Verweist je Kontext und ersetzter Mechanik auf genau eine Grundregel gemäß Q209. |
-| Q134.12-RK6 | `app.characters.rule_context_id` | Ordnet jeder Figur genau einen persönlichen Regelkontext gemäß Q210 zu. |
+| Q134.12-RK5 | `app.rule_context_rule_replacements` | Ab GM3 je Kontext und ersetzter Mechanik genau eine Grundregel gemäß Q209. |
+| Q134.12-RK6 | `app.characters.rule_context_id` | Ab LA1 erhält jede Figur genau einen persönlichen Regelkontext gemäß Q210 zu. |
 
 Das Backend ermittelt für den Abruf den zuständigen Kontext, löst die ausgewählten Paketstände auf und berücksichtigt nur die dort verfügbaren Homebrew-Definitionen. Die Mechanics erhalten weiterhin die fachlichen Eingaben gemäß Q80. Später wird der aktive Kontext eines Kampagnenmitglieds über die Kampagne ermittelt. Es gibt keine zweite aktive Paketauswahl an der Figur. LA-K stellt den Paketstand gemäß Q135 über den Import bereit.
 
@@ -41,41 +41,11 @@ Für IK7 zählt der für die Figur ausgewählte Datenbestand. Dieselbe ID kann i
 
 F01 verwendet gemäß Q66 und Q135 ein importiertes synthetisches Paket. Die Stiefel der Mondwacht sind gemäß GE2 eine eigene Definition. Für sie ist keine zusätzliche Paketversion erforderlich. Der Import unterstützt mehrere Stände. Interaktive Paketverwaltung und Regelmigrationen folgen später.
 
-## Q131 · CP10 – Dynamisches Homebrew
+[Homebrew](../homebrew/README.md) legt die Herkunft und Auflösung eigener Definitionen gemäß Q131 und Q134.11 fest.
 
-**Homebrew**
+## Liefergrenze für Regelsätze
 
-Homebrew umfasst eigene Regeldefinitionen, die in der Anwendung entstehen und in PostgreSQL gepflegt werden.
-
-- **HB9** Für Homebrew ist keine eigene Sammlung wie `mondwacht` vorgesehen. Weitere redaktionell gepflegte Sammlungen bleiben möglich.
-- **HB10** Jede Homebrew-Definition erhält eine eigene UUID gemäß IR5.
-- **HB11** Homebrew darf auf Einträge der ausgewählten Regelpakete verweisen.
-- **HB12** Homebrew darf auf andere Homebrew-Definitionen desselben Kontexts verweisen.
-- **HB13** Das Kompendium bleibt unabhängig von Homebrew. Seine Regelpakete müssen sich ohne Zugriff auf Anwendungsdaten prüfen und auflösen lassen.
-- **HB14** Beide Herkunftsarten verwenden kompatible fachliche Datenstrukturen. Die Mechanics werten unterstützte Wirkungen unabhängig von der Herkunft aus.
-- **HB15** F01 bleibt lesend. Eigene Klassen, ein Homebrew-Editor und weitere bisher ausgeschlossene Inhalte bleiben außerhalb des Umfangs.
-
-Beim Schild des Mondes dokumentiert `sourceDefinitionId` gemäß Q95 die ursprüngliche Vorlage. Der Verweis auf Moonbeam ist dagegen für den Zauber erforderlich. Der Schild kann ohne Nachladen der Vorlage ausgewertet werden. Q131 legt weder ein gemeinsames Tabellenschema noch den Speicherort der allgemeinen Regelpakete zur Laufzeit fest.
-
-## Q134.11 · Kontextgebundenes Homebrew
-
-**Regelkontext (`RuleContext`)**
-
-Ein Regelkontext bestimmt die verfügbaren Paketstände und eigenen Definitionen sowie den gewählten Regelsatz und den gezielten Austausch einzelner Grundregeln gemäß Q169.
-
-Eine Homebrew-Definition gehört genau einer Kampagne oder einer unabhängigen Figur. Die Wiederverwendung in einem anderen Kontext erfolgt durch eine ausdrückliche Kopie mit neuer UUID. Alle erforderlichen Referenzen müssen im Zielkontext auflösbar sein. Wie abhängige Homebrew-Definitionen übernommen werden, bleibt offen.
-
-- **HV1** Jede Homebrew-Definition besitzt eine eigene UUID und fortlaufende Revision.
-- **HV2** Eine Homebrew-Definition wählt keine eigene aktive Paketversion.
-- **HV3** Der zugehörige Regelkontext bestimmt die Auflösung von Kompendiumsverweisen.
-- **HV4** Eine Vorlage wird einmalig kopiert. Die eigene Definition bleibt unabhängig von späteren Änderungen der Vorlage.
-- **HV5** Die Herkunftsreferenz dokumentiert die konkrete Fassung der Vorlage. Bei einer Kompendiumsvorlage identifizieren Eintrags-ID und Inhalts-Hash diese Fassung gemäß CH8.
-- **HV6** Vor einem Wechsel der aktiven Paketstände sind alle erforderlichen Homebrew-Verweise einschließlich indirekter Abhängigkeiten zu prüfen.
-- **HV7** Ungelöste Inkompatibilitäten blockieren den Wechsel. Der bisherige Stand bleibt aktiv.
-- **HV8** Technische Schemamigrationen und fachliche Regelupdates werden getrennt behandelt.
-- **HV9** Ein kompatibler Paketwechsel verändert die Revision einer Homebrew-Definition nicht.
-
-Beispiel für die spätere Aktualisierung der Mondwacht. Fehlt Moonbeam im Zielstand, blockiert der aktive Verweis des Schilds den Wechsel. Fehlt nur die ursprüngliche Schildvorlage, darf die Herkunftsangabe gemäß Q95 verwaisen. Für F01 bleibt Q118 mit lokalem Paketstand maßgeblich. Eine Kampagnenverwaltung und Kopier- oder Aktualisierungsdialoge gehören nicht zu F01.
+LA-K speichert eine eindeutige Auswahl je Seed-Kontext. Q208 beschreibt auch die spätere Auswahl eigener Regelsätze. Die zusätzlichen Zuordnungen für Homebrew-Regelsätze und Q209 folgen mit [GM3](../mechanics/README.md). Q134.10 trennt die Auswahl schon im ersten Import vom Installationsvorgang.
 
 ## Q208 · Eigene Zuordnung für den gewählten Regelsatz
 

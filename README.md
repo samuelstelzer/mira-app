@@ -12,7 +12,7 @@ App und Storybook verwenden dasselbe [SCSS-Theme](frontend/src/app/theme.scss). 
 
 ## Planung
 
-Die [Spezifikationen](specs/README.md) beschreiben den Prototyp, die Kompendium-Grundlage LA-K und den vollständigen lesenden Charakterbogen F01. [ADR 0001–0008](docs/adr/0001-foundation.md) beschreiben die Zielarchitektur mit Fastify, Drizzle und gemeinsamen TypeScript-Paketen. Die folgenden Befehle gelten für den ausführbaren W03-Stand mit Python und FastAPI.
+Die [Spezifikationen](specs/README.md) beschreiben Architektur, Regelsystem, Medien und das erste vertikale Feature F01 „Berechneten Charakterbogen anzeigen“. [ADR 0001–0008](docs/adr/0001-foundation.md) beschreiben die Zielarchitektur mit Fastify, Drizzle und gemeinsamen TypeScript-Paketen. Die folgenden Befehle gelten für den ausführbaren W03-Stand mit Python und FastAPI.
 
 ## Lokales Setup
 

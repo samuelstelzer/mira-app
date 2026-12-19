@@ -1,34 +1,12 @@
----
-type: Specification
-title: "SP06 · Inventar, Ausrüstung und Vermögen"
-description: "Die Spielerin erkennt, was Mira besitzt, mitführt, angelegt oder eingestimmt hat und welche Auswirkungen sich daraus ergeben."
-status: draft
-scope: ["LA1, LA6, LA7 · Inventar, Ausrüstung und Vermögen"]
-tags: [character, F01]
-generated:
-  by: "OpenAI Codex (GPT-6)"
-  at: "2026-12-18T14:57:46.2434735+01:00"
-sources:
-  - id: SRC-F01
-    resource: "README.md"
-    title: "F01 und zugehörige Quellen"
-  - id: SRC-F01-TESTS
-    resource: "testing.md"
-    title: "Prüfplan für F01"
-  - id: SRC-PLAN
-    resource: "Planungsgespräch F01, Dezember 2026"
-    title: "Bestätigte Entscheidungen Q01–Q108, Q144, Q147, Q186–Q187, Q189–Q190, Q209 und Q219–Q221"
----
-
 # SP06 · Inventar, Ausrüstung und Vermögen
 
 Die Spielerin erkennt, was Mira besitzt, mitführt, angelegt oder eingestimmt hat und welche Auswirkungen sich daraus ergeben.
 
-[Gesamtumfang und Stories](README.md) · LA1, LA6, LA7 · F01-US05, F01-US06 · [Prüfplan CT07, CT08, CT21](testing.md)
+[Gesamtumfang und Stories](../character-sheet/README.md) · LA1, LA6, LA7 · F01-US05, F01-US06 · [Prüfplan CT07, CT08, CT21](../character-sheet/testing.md)
 
 ## Vom Gegenstand zur Wirkung
 
-Die [Definition](../persistence/README.md) liefert Eigenschaften und Effektgruppen. Das konkrete Exemplar liefert den Zustand. Die [Mechaniken](../rules/effects.md) prüfen die Gruppen unabhängig und weisen die Quelle jedes Beitrags aus.
+Die [Definition](../persistence/README.md) liefert Eigenschaften und Effektgruppen. Das konkrete Exemplar liefert den Zustand. Die [Mechaniken](../mechanics/effects.md) prüfen die Gruppen unabhängig und weisen die Quelle jedes Beitrags aus.
 
 | ID | Schild des Mondes im Prüffall B2 | Aktive Wirkungen des Schilds | Belegte Plätze durch den Schild |
 |---|---|---|---:|
@@ -42,7 +20,7 @@ Andere Quellen von Moonbeam behalten ihre eigene Verfügbarkeit. Diese Kombinati
 
 ## Q25 · B09 – Stapelbare und individuelle Gegenstände
 
-Für Besitz, Vermögen und Traglast zählen die aktuellen Inventareinträge. Die Startausrüstung aus [Q144](character-basics.md) beschreibt eine einmalige Zuteilung bei der Erschaffung. Eine Neuberechnung darf weder verkaufte Gegenstände noch ausgegebene Münzen wieder hinzufügen.
+Für Besitz, Vermögen und Traglast zählen die aktuellen Inventareinträge. Die Startausrüstung aus [Q144](../character-sheet/character-basics.md) beschreibt eine einmalige Zuteilung bei der Erschaffung. Eine Neuberechnung darf weder verkaufte Gegenstände noch ausgegebene Münzen wieder hinzufügen.
 
 **Stapel**
 
@@ -110,14 +88,14 @@ Gewichte und Traglast werden in Pfund geführt. Der Sprachwechsel ändert nur di
 
 Die Traglast ist das maximale Gewicht, das eine Figur gemäß dem Attribut aus GR07 und ihrer Größenkategorie tragen kann. Standardmäßig zählt Stärke.
 
-- **TL1** Die Standardtraglast ergibt sich aus der wirksamen Stärke und dem Faktor der [Größenkategorie gemäß Q147](character-basics.md). Für kleine und mittelgroße Figuren gilt Stärke × 15 Pfund. Mira hat mit Stärke 12 eine Traglast von 180 Pfund.
+- **TL1** Die Standardtraglast ergibt sich aus der wirksamen Stärke und dem Faktor der [Größenkategorie gemäß Q147](../character-sheet/character-basics.md). Für kleine und mittelgroße Figuren gilt Stärke × 15 Pfund. Mira hat mit Stärke 12 eine Traglast von 180 Pfund.
 - **TL2** Angelegte und mitgeführte Gegenstände einschließlich Behälterinhalten einmalig berücksichtigen.
 - **TL3** Extern gelagerte Gegenstände ausschließen.
 - **TL4** Im Inventar mitgeführtes Gewicht und Traglast anzeigen, etwa „72 / 180 Pfund“.
 - **TL5** Bei Überschreitung visuell warnen. Bei 180 von 180 Pfund erscheint für Mira keine Warnung, bei 181 von 180 Pfund schon.
 - **TL6** Im ersten Ausbau keine automatischen Auswirkungen auf Bewegung oder Attribute.
 
-Die [Traglastregel GR07](../rules/inventory.md) bestimmt den Faktor je Größenkategorie.
+Die [Traglastregel GR07](../mechanics/inventory.md) bestimmt den Faktor je Größenkategorie.
 
 ## Q29 · B09 – Vermögen und Währungen
 
@@ -139,7 +117,7 @@ Die [Traglastregel GR07](../rules/inventory.md) bestimmt den Faktor je Größenk
 
 Prüffall mit 20 GM im mitgeführten Geldbeutel und 100 GM im Lager ergibt 120 GM Gesamtwert und 0,4 Pfund mitgeführtes Münzgewicht.
 
-Die [Währungsregel GR10](../rules/inventory.md) liefert Münzwerte, Gewicht und Anzeigewährung.
+Die [Währungsregel GR10](../mechanics/inventory.md) liefert Münzwerte, Gewicht und Anzeigewährung.
 
 ## Q22 · B02/B09 – Stiefel der Mondwacht
 
@@ -159,7 +137,7 @@ Mira trägt die Stiefel. Ihre Gehbewegung beträgt 30 Fuß Basisbewegung + 5 Fu�
 - **AU2** Angelegt bedeutet, dass die Figur den Gegenstand trägt oder verwendet.
 - **AU3** Ob mindestens eine Wirkung Einstimmung erfordert, ergibt sich aus den Effektgruppen der Gegenstandsdefinition gemäß Q98.
 - **AU4** Eingestimmt bedeutet, dass die Figur auf den konkreten Gegenstand eingestimmt ist.
-- **AU5** Mitgeführt (`carried`) bedeutet, dass die Figur den Gegenstand direkt oder in einem mitgeführten Behälter bei sich hat. Diese Voraussetzung wird gemäß [Q221](../rules/effects.md) für jede Effektgruppe einzeln geprüft.
+- **AU5** Mitgeführt (`carried`) bedeutet, dass die Figur den Gegenstand direkt oder in einem mitgeführten Behälter bei sich hat. Diese Voraussetzung wird gemäß [Q221](../mechanics/effects.md) für jede Effektgruppe einzeln geprüft.
 
 Die Tabelle beschreibt die Standardfälle für Ausrüstungsboni, die das Anlegen voraussetzen. Gemäß Q97 gelten die Voraussetzungen für die jeweilige Effektgruppe. F01 zeigt den Zustand und seine Auswirkungen lesend an. An- und Ablegen bleiben einer späteren Ausbaustufe vorbehalten.
 
@@ -185,4 +163,4 @@ Ein Einstimmungsplatz ist durch die Einstimmung auf einen konkreten Gegenstand b
 
 Im Prüffall ohne Kapazitätsbonus ergeben ES1 (eingestimmt und angelegt), ES2 (eingestimmt und abgelegt) und ES3 (Stiefel der Mondwacht, keine Einstimmung erforderlich) „Einstimmung · 2 von 3“. ES1 und ES2 sind Beispiele ohne Festlegung von Miras Besitz.
 
-Die [Einstimmungsregel GR08](../rules/inventory.md) bestimmt die Grundkapazität vor weiteren Boni.
+Die [Einstimmungsregel GR08](../mechanics/inventory.md) bestimmt die Grundkapazität vor weiteren Boni.

@@ -2,7 +2,7 @@
 
 [Persistenz und Referenzintegrität](README.md) · [Gemeinsame Kriterien CT01–CT23 und Testgrenzen](../character-sheet/testing.md)
 
-Die folgenden Fälle konkretisieren die genannten CT-IDs. Sie gelten ab dem Abschnitt, der die jeweilige Fähigkeit einführt. Für LA-K gilt der Umfang aus [Q135](../compendium/README.md). Über die Paketauflösung hinausgehende Fälle wie die Anzeige eines Zaubers oder die Speicherung der Stufenhistorie folgen mit dem jeweiligen Fachumfang.
+Die folgenden Fälle konkretisieren die genannten CT-IDs. Sie gelten ab dem Abschnitt, der die jeweilige Fähigkeit einführt. Für LA-K gilt der Umfang aus [Q135](../compendium/README.md). Über die Paketauflösung hinausgehende Fälle wie die Anzeige eines Zaubers oder die Speicherung der Stufenhistorie folgen mit dem jeweiligen Fachumfang. Q207–Q209 mit eigenen Regelsätzen und Ersetzungen gehören zu GM3. Für LA-K genügen genau ein gültiger Standardregelsatz je Seed-Kontext und die Ablehnung fehlender, fremder oder falsch typisierter Pflichtziele.
 
 ## Regelkontext und Herkunft
 
@@ -40,7 +40,7 @@ Für Mira nach Migration und Seed genau eine Zeile in `app.characters` mit Name,
 
 ### CT01 und CT16 · Speichergrenzen der Charakterzeile gemäß Q212
 
-Nach der Initialmigration die Spalten aus Q211 prüfen. Die W03-Spalten für Gesamtstufe, Attributswerte, maximale TP, RK, Initiative und Geschwindigkeit entfallen. ID und Name lassen sich ohne `data` abfragen. Der gemeinsame Abruf verwendet für CF5–CF10 das Charakterdokument. Die Mechanics liefern aus Miras Eingaben die Referenzwerte für CF11 und CF12, ohne sie im Dokument zu speichern.
+Ab LA1 nach der Migration für das Charakterdokument die Spalten aus Q211 prüfen. Die W03-Spalten für Gesamtstufe, Attributswerte, maximale TP, RK, Initiative und Geschwindigkeit entfallen. ID und Name lassen sich ohne `data` abfragen. Der gemeinsame Abruf verwendet für CF5–CF10 das Charakterdokument. Die Mechanics liefern aus Miras Eingaben die Referenzwerte für CF11 und CF12, ohne sie im Dokument zu speichern.
 
 ### CT01 und CT16 · Optionale Gesinnung gemäß Q213
 
@@ -129,6 +129,8 @@ Zwei direkte Moonbeam-Gewährungen desselben Exemplars über API9 laden. Nur `mo
 ### CT10 und CT17 · Verschachtelte Gewährungen gemäß Q226
 
 Zwei Pfade desselben Schilds zum selben Merkmal mit identischem `grantKey` und identischer `spellId` laden. Nur der über `moonBlessing` gewährte Zauber ist favorisiert. Die Reihenfolge der beiden Gewährungen ändern und die Markierung erneut prüfen. Eine direkte Gewährung gemäß Q225 bleibt ohne `featurePath` auflösbar.
+
+**CT10, CT16 und CT17.** Zwei Exemplare und zwei Erwerbe mit identischen lokalen Schlüsseln getrennt auflösen. Einen fehlenden Pfadschritt, eine mehrdeutige Gewährung und eine abweichende Zauber-ID getrennt zurückweisen. Beim späteren Wechsel in CP14c mit entfernter Gewährung bleibt der alte Kontext aktiv.
 
 ## Inventar und Notizen
 
