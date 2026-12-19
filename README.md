@@ -2,7 +2,7 @@
 
 Mobile Charakterverwaltung für private D&D-Gruppen. Spieler können ihren Papiercharakter übernehmen, ihn online sichern und am Tisch auch bei Verbindungsabbrüchen weiterspielen.
 
-**Stand LA-K · Vorbereitung** · Vue und Storybook sind mit lokalen Beispielen prüfbar. Das [Backend](backend/) migriert eine leere Datenbank mit Drizzle und prüft die Importgrenzen. Der [Builder](compendium/builder/) erzeugt mit dem [Schemapaket](compendium/schema/) zwei synthetische Paketstände. Paketinstallation, Server und durchgängiger Abruf stehen noch aus. Die folgenden Werte beschreiben die [W03-Referenz](specs/2026-12-14_W03_character-play-view.md).
+**Stand LA-K · Vorbereitung** · Vue und Storybook sind mit lokalen Beispielen prüfbar. Das [Backend](backend/) migriert eine leere Datenbank mit Drizzle und prüft die Importgrenzen. Der [Builder](compendium/builder/) erzeugt mit dem [Schemapaket](compendium/schema/) zwei synthetische Paketstände. Der Import installiert jeden Stand einmalig und erhält ältere Versionen. Server und durchgängiger Abruf stehen noch aus. Die folgenden Werte beschreiben die [W03-Referenz](specs/2026-12-14_W03_character-play-view.md).
 
 **Prototyp W03** · Der lesende [Charakterbogen W03](docs/delivery.md) zeigt Mira Thalwind, Stufe 5 und 42 maximale TP. Es folgen RK 16, Initiative +3 und Bewegung 35 Fuß sowie die sechs Attribute mit Modifikatoren. Die englische Ansicht zeigt 35 ft. Aktuelle TP, Balken und Kampfzustände bleiben dem Session-Modus vorbehalten.
 
@@ -36,7 +36,7 @@ Das lokale Compose-Projekt heißt standardmäßig `mira-app-local`. PostgreSQL v
 
 **L4b · Schema ändern** Nach Änderungen am [Drizzle-Schema](backend/infrastructure/database/schema.ts) mit `mise run db:generate` SQL erzeugen. Die [Migrationen](backend/infrastructure/database/migrations/) prüfen, Spaltenrechte explizit ergänzen und mit den Metadaten versionieren. Die [isolierte Rückmigration](backend/infrastructure/database/__tests__/rollback.sql) und Q9b mitführen. L4a setzt beim ersten Lauf eine leere Datenbank mit den Rollen aus L3 voraus. Der Befehl enthält keinen Reset und startet weder Import noch Seed.
 
-**L4c · Ziel prüfen** Beim ersten Lauf verhindern auch Funktionen oder Typen in `public` die Migration. Bei Wiederholung müssen die Mira-Schemas und die fünf Tabellen einschließlich Journal vorhanden sein. Die Tabellen müssen `mira_owner` gehören. Zeitstempel und SQL-Hashes der Journalzeilen müssen in Reihenfolge zu den versionierten Migrationen passen. Ein leeres oder abweichendes Journal führt zum Abbruch. Auch nach einem abgebrochenen Erstlauf zuerst Ziel, Bestand und Migrationsdateien prüfen. Vorhandene Volumes erhalten.
+**L4c · Ziel prüfen** Beim ersten Lauf verhindern auch Funktionen oder Typen in `public` die Migration. Bei Wiederholung müssen die Mira-Schemas und die fünf Tabellen einschließlich Journal vorhanden sein. Die Tabellen müssen `mira_owner` gehören. Zeitstempel und SQL-Hashes der Journalzeilen müssen in Reihenfolge zu den versionierten Migrationen passen. Ab `0001` muss die Installationsfunktion als `SECURITY DEFINER` unter `mira_owner` vorhanden sein. Ein leeres oder abweichendes Journal führt zum Abbruch. Auch nach einem abgebrochenen Erstlauf zuerst Ziel, Bestand und Migrationsdateien prüfen. Vorhandene Volumes erhalten.
 
 ### Frontend und Storybook starten
 
@@ -60,6 +60,12 @@ Nach L1a pro Aufruf genau einen Stand auswählen. Beide enthalten den Standardre
 
 **K6 · Formatvertrag** · Das [feste Beispiel A](compendium/fixtures/core-a.json) und sein [separater Sollwert](compendium/fixtures/core-a.sha256) sind unabhängig vom Build verfügbar. [ADR 0005](docs/adr/0005-compendium.md#paketformat-in-la-k) beschreibt die Felder und die exakten Hash-Eingaben. Ein Build ändert weder Beispiel noch Sollwert.
 
+### Regelpaket installieren
+
+**L4d · Import als DB21** Nach L4a und K1a in einer separaten Shell nur `MIRA_DB_IMPORTER_PASSWORD` aus L2 und gegebenenfalls den Port aus L3 setzen. Im Repo-Root `mise run import-compendium compendium/dist/core-A.json` ausführen. Für B nach K1b den Pfad `compendium/dist/core-B.json` übergeben. Der Aufruf liest genau ein JSON-Artefakt und benötigt keine Quellen, Prüfsummendatei oder `.env`.
+
+**K7 · Wiederholung** Derselbe Stand mit identischen Bytes bleibt unverändert. Andere Bytes unter demselben Namensraum und derselben Version führen zum Versionskonflikt. In diesem Fall eine neue Version bauen. Bei Fehlerstatus den Ablauf stoppen. Der Import migriert nichts und trifft keine Paketauswahl.
+
 ### Lokal prüfen
 
 | ID | Befehl | Umfang |
@@ -72,17 +78,19 @@ Nach L1a pro Aufruf genau einen Stand auswählen. Beide enthalten den Standardre
 | K1 | `mise run builder:test` | Vitest für Quellen, Manifest, Ziele, Inhalts-Hashes und reproduzierbare Artefakte einschließlich K6 |
 | K10 | `mise run schema:check` und `mise run builder:check` | Je Paket tsc, ESLint, Importproben und Prettier |
 | Q9a | `mise run test:unit` | Vue-Tests mit Vitest |
+| Q9a-I | `mise run backend:test` | Vitest für das feste Beispiel A, Fehlerfälle und die Installation am Port |
 | Q9b | `mise run test:roles` | DB17–DB21 auf frischem PostgreSQL mit Docker Compose und PowerShell 7.4 oder neuer |
 | Q9b-M | `mise run test:migration` | Nach L1a mit denselben Voraussetzungen wie Q9b. Vorwärts, Wiederholung, Rückweg und erneute Migration, SQL-Invarianten und Spaltenrechte mit echten Logins |
+| Q9b-I | `mise run test:import` | Wie Q9b-M mit frischem PostgreSQL. Baut A und B, migriert und prüft den separaten Import einschließlich Wiederholung, Konflikt und Rollback. |
 | Q10a | `mise run test:stories` | Playwright startet Storybook auf Port 6006. Port freihalten und bei Bedarf vorher `mise exec -- pnpm --dir frontend exec playwright install chromium` ausführen. |
 
-`mise run check` bündelt die obigen Prüfungen außer Q9b, Q9b-M und Q10a. Beide Datenbankprüfungen erzeugen eigene Testpasswörter und nutzen `.env.example`, einen zufälligen lokalen Port und je ein eigenes Compose-Projekt. Sie entfernen anschließend ihre Container, ihr Netzwerk und ihr Volume. L2 entfällt. Für die Rollenprobe allein genügt auch `pwsh -NoProfile -File db/test-roles.ps1` mit Docker Compose im Repo-Root ohne L1a. Die [Prüfmatrix](instructions/quality.md) führt fehlende Nachweise getrennt.
+`mise run check` bündelt die obigen Prüfungen außer Q9b, Q9b-M, Q9b-I und Q10a. Alle drei Datenbankprüfungen erzeugen eigene Testpasswörter und nutzen `.env.example`, einen zufälligen lokalen Port und je ein eigenes Compose-Projekt. Sie entfernen anschließend ihre Container, ihr Netzwerk und ihr Volume. L2 entfällt. Für die Rollenprobe allein genügt auch `pwsh -NoProfile -File db/test-roles.ps1` mit Docker Compose im Repo-Root ohne L1a. Die [Prüfmatrix](instructions/quality.md) führt fehlende Nachweise getrennt.
 
 **K2 · Einträge prüfen** · Importiere über `@mira/compendium-schema`. `isEntry(value)` prüft die Struktur und grenzt den Typ auf `Entry` ein. Unterstützt sind der Standardregelsatz mit Edition, GR01 mit numerischem `default`, Zauber mit deutschem Namen und Gegenstände mit Zaubergewährungen. Für eigenständige Gegenstandsdaten prüft `Value.Check(ItemDataSchema, data)` aus `typebox/value` dieselbe Form ohne Metadaten.
 
-**K10 · Verweise** · `extractReferences` erhält den geprüften Eintrag oder die geprüften Gegenstandsdaten. Jeder Verweis enthält `targetId`, `expectedType` und `relationship`. Der Verbraucher prüft Verfügbarkeit und Zieltyp. Eine Vorlagen-ID bleibt außerhalb der fachlichen Daten gemäß [Q205](specs/compendium/sources.md). Das Backend verwendet den Paketexport bisher nur in der Importprobe. Der ESLint-Alias im Frontend dient ausschließlich der Prüfung verbotener Zugriffe.
+**K10 · Verweise** · `extractReferences` erhält den geprüften Eintrag oder die geprüften Gegenstandsdaten. Bei Paketeinträgen vor `isEntry` und `extractReferences` die Felder `contentHash` und `schemaVersion` abtrennen. Jeder Verweis enthält `targetId`, `expectedType` und `relationship`. Der Verbraucher prüft Verfügbarkeit und Zieltyp. Eine Vorlagen-ID bleibt außerhalb der fachlichen Daten gemäß [Q205](specs/compendium/sources.md). Im Backend darf nur der [Artefaktadapter](backend/infrastructure/compendium/artifact.ts) über den öffentlichen Paketnamen zugreifen. Der ESLint-Alias im Frontend dient ausschließlich der Prüfung verbotener Zugriffe.
 
-**W03** · Die [Browserfälle](frontend/e2e/w03/) und der [OpenAPI-Vertrag](specs/w03/openapi.json) dokumentieren den alten Stand. Die App-Fälle sind von der Testsuche ausgenommen. Die übrigen Q9b-Prüfungen für Paketimport, Seed, Datenabruf und den neuen Vertrag sowie Q10 für Browser, Backend und PostgreSQL stehen noch aus. Der vollständige Leseweg folgt mit LA1.
+**W03** · Die [Browserfälle](frontend/e2e/w03/) und der [OpenAPI-Vertrag](specs/w03/openapi.json) dokumentieren den alten Stand. Die App-Fälle sind von der Testsuche ausgenommen. Die übrigen Q9b-Prüfungen für Seed, Datenabruf und den neuen Vertrag sowie Q10 für Browser, Backend und PostgreSQL stehen noch aus. Der vollständige Leseweg folgt mit LA1.
 
 ## Projektübersicht
 

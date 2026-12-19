@@ -8,6 +8,13 @@
       "when": 1797714975881,
       "tag": "0000_compendium",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797717584907,
+      "tag": "0001_install_package",
+      "breakpoints": true
     }
   ]
 }

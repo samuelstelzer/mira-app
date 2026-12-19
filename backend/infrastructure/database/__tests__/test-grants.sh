@@ -31,6 +31,10 @@ for role in mira_app mira_importer; do
     deny "$role" 'SELECT * FROM drizzle.__drizzle_migrations'
     deny "$role" 'CREATE TABLE compendium.forbidden (id int)'
     deny "$role" 'ALTER TABLE compendium.packages ADD COLUMN forbidden text'
+    deny "$role" 'DROP TABLE compendium.entry_references'
+    deny "$role" 'DROP FUNCTION compendium.install_package(jsonb)'
+    deny "$role" 'ALTER FUNCTION compendium.install_package(jsonb) OWNER TO mira_app'
+    deny "$role" 'CREATE SCHEMA forbidden'
     deny "$role" 'SET ROLE mira_owner'
     writable=$(query "$role" -c "SELECT count(*) FROM pg_class
         WHERE relnamespace='compendium'::regnamespace AND relkind='r'
@@ -68,3 +72,79 @@ done
 access=$(query mira_importer -c "SELECT has_schema_privilege('app','USAGE'), has_schema_privilege('homebrew','USAGE')")
 [ "$access" = 'f|f' ] || exit 1
 echo '05c DB18, DB20 und DB21 bestanden'
+
+# Direkter Aufruf mit separatem Login, ohne TypeScript und ohne Tabellenrechte.
+payload='{
+  "manifest":{"namespace":"probe","version":"A","schemaVersion":1},
+  "checksum":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "entries":[
+    {"id":"probe:item:lamp","type":"item","schemaVersion":1,
+     "contentHash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "data":{"spells":[{"key":"light","spellId":"probe:spell:light"}]}},
+    {"id":"probe:spell:light","type":"spell","schemaVersion":1,
+     "contentHash":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+     "data":{"translations":{"de":{"name":"Licht"}}}}
+  ],
+  "references":[{"sourceId":"probe:item:lamp","targetId":"probe:spell:light",
+    "relationship":"grantSpell","expectedType":"spell"}]
+}'
+install="SELECT compendium.install_package('$payload'::jsonb)"
+deny mira_app "$install"
+query mira_importer -c "$install"
+result=$(query mira_importer -c "SELECT current_user, artifact_checksum=repeat('a',64)
+    FROM compendium.packages WHERE namespace='probe' AND version='A'")
+[ "$result" = 'mira_importer|t' ] || exit 1
+result=$(query mira_app -c "SELECT count(*) FROM compendium.package_entries WHERE namespace='probe' AND version='A'" \
+    -c "SELECT source_id, target_id, relationship, expected_type FROM compendium.entry_references
+        WHERE namespace='probe' AND version='A'")
+[ "$result" = '2
+probe:item:lamp|probe:spell:light|grantSpell|spell' ] || exit 1
+echo '06c P1/P2 DB21 installiert und liest, DB20 kann nicht installieren'
+
+reject_install() {
+    if error=$(query mira_importer -c "SELECT compendium.install_package($1)" 2>&1) ||
+       ! echo "$error" | grep -q "ERROR:  $2:"; then
+        echo "DB21: SQLSTATE $2 erwartet, erhalten $error" >&2
+        exit 1
+    fi
+}
+reject_install "'$payload'::jsonb" 23505
+reject_install "jsonb_set('$payload','{entries,1,id}','\"probe:spell:later\"')" 23505
+reject_install "jsonb_set('$payload','{references,0,relationship}','\"later\"')" 23505
+next="jsonb_set('$payload','{manifest,version}','\"B\"')"
+reject_install "jsonb_set($next,'{entries}','[]')" P0001
+reject_install "jsonb_set($next,'{entries,0,schemaVersion}','2')" P0001
+reject_install "jsonb_set($next,'{entries,1,edition}','\"2024\"')" P0001
+reject_install "jsonb_set($next,'{references,0,expectedType}','\"rule\"')" P0001
+reject_install "jsonb_set($next,'{references,0,targetId}','\"demo:spell:light:2024\"')" P0001
+[ "$(query mira_importer -c "SELECT version FROM compendium.packages WHERE namespace='probe'")" = A ] || exit 1
+
+# Nur der Paketschlüssel kollidiert. Beide Fassungen und die Beziehung sind neu.
+addition=$(printf '%s' "$payload" | sed 's/probe:item:lamp/probe:item:ring/g;s/probe:spell:light/probe:spell:glow/g')
+package_rows() {
+    query mira_migrator -c 'SET ROLE mira_owner' -c "
+        SELECT 'packages', xmin, to_jsonb(p) FROM compendium.packages p
+        UNION ALL SELECT 'identities', xmin, to_jsonb(i) FROM compendium.entry_identities i
+        UNION ALL SELECT 'entries', xmin, to_jsonb(e) FROM compendium.package_entries e
+        UNION ALL SELECT 'references', xmin, to_jsonb(r) FROM compendium.entry_references r
+        ORDER BY 1, 3"
+}
+before=$(package_rows)
+reject_install "'$addition'::jsonb" 23505
+after=$(package_rows)
+[ "$before" = "$after" ] || { echo 'B3: Nachtrag änderte den Bestand' >&2; exit 1; }
+
+query mira_importer -c "SELECT compendium.install_package(jsonb_set('$addition','{manifest,version}','\"B\"'))"
+link=$(query mira_app -c "SELECT source_id, target_id FROM compendium.entry_references
+    WHERE namespace='probe' AND version='B'")
+[ "$link" = 'probe:item:ring|probe:spell:glow' ] || exit 1
+echo '06c B3 P3 Neue Fassungen mit neuer Beziehung in A abgewiesen und in B installiert'
+
+for role in mira_importer mira_app; do
+    deny "$role" "INSERT INTO compendium.package_entries (namespace,version,entry_id,content_hash,data)
+        VALUES ('probe','A','demo:item:lamp',repeat('a',64),'{}')"
+    deny "$role" "INSERT INTO compendium.entry_references
+        (namespace,version,source_id,target_id,relationship,expected_type)
+        VALUES ('probe','A','probe:item:lamp','probe:spell:light','later','spell')"
+done
+echo '06c P3/P4/P6 Nachträge, Änderungen, Löschen, DDL und Rollenwechsel verweigert'

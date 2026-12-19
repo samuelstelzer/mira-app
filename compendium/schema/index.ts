@@ -13,7 +13,7 @@ const CollectionManifestSchema = closedObject({
   schemaVersion: Type.Number({
     minimum: 1,
     multipleOf: 1,
-    maximum: Number.MAX_SAFE_INTEGER,
+    maximum: 2_147_483_647,
   }),
 });
 export type CollectionManifest = Type.Static<typeof CollectionManifestSchema>;
@@ -111,8 +111,14 @@ const collectors = new Map(
   ),
 );
 
+// PK2 excludes package metadata even when the caller passes a non-literal object.
+type ReferenceSource = (Entry | ItemData) & {
+  contentHash?: never;
+  schemaVersion?: never;
+};
+
 /** Pass an entry checked by isEntry or standalone data checked against ItemDataSchema. */
-export function extractReferences(value: Entry | ItemData): EntryReference[] {
+export function extractReferences(value: ReferenceSource): EntryReference[] {
   const collect = "type" in value ? collectors.get(value.type) : collectItem;
   if (!collect) throw new TypeError("Unknown entry type");
   const result: EntryReference[] = [];

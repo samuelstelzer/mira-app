@@ -13,8 +13,10 @@
 | K1, K6 | builder:test | Synthetische Quellen prüfen, Verweisziele auflösen und die gebauten Bytes mit dem festen Beispiel und der unabhängigen Prüfsumme vergleichen. |
 | K10 | schema:check, builder:check | Je Paket tsc, ESLint, Importproben und Prettier. Backend und Frontend prüfen die Gegenrichtungen in ihren eigenen Tasks. |
 | Q9a | test:unit | Vitest mit Vue Test Utils. Fachregeln und Entscheidungen der Anwendungsfälle ohne Netzwerk und Datenbank prüfen. |
-| Q9b | `test:roles` für DB17–DB21 | Login, Rollenwechsel und verweigerte Zugriffe gegen frisches PostgreSQL prüfen. Paketinstallation, Seed, Datenabruf, API-Antworten und automatischer OpenAPI-Vergleich bleiben bis zur jeweiligen Schnittstelle offen. |
+| Q9a-I | `backend:test` | PK1–PK4 mit festem Beispiel und separatem Sollwert, unabhängige Fehlerfälle sowie Installation mit Fake am Port. |
+| Q9b | `test:roles` für DB17–DB21 | Login, Rollenwechsel und verweigerte Zugriffe gegen frisches PostgreSQL prüfen. Seed, Datenabruf, API-Antworten und automatischer OpenAPI-Vergleich bleiben bis zur jeweiligen Schnittstelle offen. |
 | Q9b-M | `test:migration` | `db:migrate` gegen isoliertes PostgreSQL mit DB19 und aktiver DB18. Modulimport ohne Start, Abbruch bei fremdem Bestand oder unpassendem Journal gemäß L4c. Bei Wiederholung alle Zeilen einschließlich `xmin` in Journal und Kompendium vergleichen. Rückweg und erneuten Vorwärtslauf isoliert prüfen. CP14a einschließlich derselben Beziehung in zwei Quellfassungen mit direktem SQL prüfen. Eigentum und Spaltenrechte mit DB20 und DB21 einschließlich neuer Testspalte je Tabelle prüfen. |
+| Q9b-I | `test:import` | A → A → Konflikt → B → A als DB21. Vollständigen Bestand und Verweise, Schreibversuche bei Wiederholung und Rollback nach begonnenem Schreiben prüfen. Gewährt ein Gegenstand denselben Zauber zweimal, bleiben beide Schlüssel in `data` erhalten und es entsteht genau eine `grantSpell`-Beziehung. Version A mit unterschiedlichen Prüfsummen in zwei Namensräumen installieren und beide wiederholen. Dabei die Obergrenze von PK1 prüfen. Direkte SQL-Rechte separat in Q9b und Q9b-M prüfen. Über die Installationsfunktion ausschließlich neue Fassungen samt neuer Beziehung unter einem belegten Paketschlüssel abweisen und unter einer neuen Version zulassen. |
 | Q10 | Offen bis LA1 | Playwright über Frontend und BFF bis zur DB. Separat lokal ausführbar und in CI. |
 | Q10a | test:stories | Storybook-Szenen mit Playwright gegen lokale Beispieldaten prüfen. |
 
@@ -24,7 +26,7 @@
 - **QA2c** Prüfe zusätzlich die Risiken des Zusammenspiels. Ein Fake am Port belegt die Entscheidung des Anwendungsfalls. Erst die echte Datenbank belegt die Abfrage. Für die Abnahme einer App-Funktion bleibt Q10 erforderlich. Wiederhole eine vollständige Fallmatrix nur dort, wo sie ein eigenes Risiko prüft.
 - **QA2d** Befolge die [Testanleitung](testing.md). Halte pro Kriterium Testart, beobachtetes Ergebnis und offene Nachweise fest. Übersprungene Fälle bleiben offen, bis der passende Lauf sie tatsächlich ausgeführt hat.
 
-**QA2e · Aktuelle Ausführung** `mise run check` führt Q1–Q8, den Vue-Build, Q9a sowie K1, K2, K6 und K10 aus. Die typisierten Gegenproben sind Teil von Q6–Q8 und K10. Q9b (`mise run test:roles` und `mise run test:migration`) und Q10a laufen separat. Die [W03-Fälle](../frontend/e2e/w03/) dienen als Referenz. Weitere Teile von Q9b und Q10 erfordern eigene isolierte Läufe, sobald die jeweiligen Schnittstellen verfügbar sind.
+**QA2e · Aktuelle Ausführung** `mise run check` führt Q1–Q8, den Vue-Build, Q9a, Q9a-I sowie K1, K2, K6 und K10 aus. Die typisierten Gegenproben sind Teil von Q6–Q8 und K10. Q9b (`mise run test:roles`, `mise run test:migration` und `mise run test:import`) und Q10a laufen separat. Die [W03-Fälle](../frontend/e2e/w03/) dienen als Referenz. Weitere Teile von Q9b und Q10 erfordern eigene isolierte Läufe, sobald die jeweiligen Schnittstellen verfügbar sind.
 
 **QA3 · Ablaufvorschlag** Lokale Hooks und CI nutzen dieselben Tasks für Q1–Q9. Den genauen Hook-Umfang der zeitintensiven Builds und Integrationstests beim ersten Durchstich messen. Mindestens vollständige Parität bei Lint, Typen und Importgrenzen wahren. Ein gemeinsames check-Ziel und die tatsächlich implementierten Befehle im README dokumentieren. Keine Checks per --no-verify umgehen.
 
@@ -49,6 +51,7 @@ Nach dem [lokalen Setup](../README.md#lokales-setup) starten alle Befehle in `dn
 | L3 | `mise run db:up` | PostgreSQL in Compose starten und Bereitschaft abwarten. Eigenständiges Datenbank-Setup. |
 | L4a | `mise run db:migrate` | Nur mit dem Migrationszugang aus dem [lokalen Setup](../README.md#lokales-setup) ausführen. |
 | L4b | `mise run db:generate` | SQL aus dem Schema erzeugen, prüfen und um Rechte ergänzen. |
+| L4d | `import-compendium <Pfad>` | Gebautes Artefakt nach L4a mit eigenem DB21-Zugang separat installieren. |
 | L7 | `mise run frontend:dev` | Vue mit Hot Module Replacement. Bis LA1 fehlt die API. |
 | L8 | `mise run storybook:dev` | Storybook separat mit lokalen Beispieldaten starten. |
 

@@ -1,10 +1,11 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, expectTypeOf, beforeEach } from "vitest";
 import { Value } from "typebox/value";
 import {
   ItemDataSchema,
   extractReferences,
   isCollectionManifest,
   isEntry,
+  type Entry,
   type EntryReference,
 } from "@mira/compendium-schema";
 
@@ -17,6 +18,8 @@ const manifest = { namespace: "core", version: "A", schemaVersion: 1 };
 describe("isCollectionManifest", () => {
   describe.each([
     [manifest, true],
+    [{ ...manifest, schemaVersion: 2_147_483_647 }, true],
+    [{ ...manifest, schemaVersion: 2_147_483_648 }, false],
     [{ ...manifest, version: "  " }, false],
     [{ ...manifest, schemaVersion: 1.5 }, false],
     [{ ...manifest, schemaVersion: "1" }, false],
@@ -85,6 +88,8 @@ describe("isEntry", () => {
     ["text default", { ...rule, data: { ...rule.data, default: "20" } }],
     ["missing default", { ...rule, data: { mechanic: rule.data.mechanic } }],
     ["missing id", { type: rule.type, data: rule.data }],
+    ["package hash", { ...rule, contentHash: "a".repeat(64) }],
+    ["package schema version", { ...rule, schemaVersion: 1 }],
     ["wrong type", { ...rule, type: "spell" }],
     ["unknown type", { ...rule, type: "class" }],
     [
@@ -116,6 +121,14 @@ const moonbeam = {
 };
 
 describe("extractReferences", () => {
+  describe("given an entry with package metadata", () => {
+    it("requires callers to strip both package fields", () => {
+      type Input = Parameters<typeof extractReferences>[0];
+      expectTypeOf<Entry>().toExtend<Input>();
+      expectTypeOf<Entry & { contentHash: string }>().not.toExtend<Input>();
+      expectTypeOf<Entry & { schemaVersion: number }>().not.toExtend<Input>();
+    });
+  });
   describe.each([
     {
       entry: standard,

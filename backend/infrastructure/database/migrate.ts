@@ -49,6 +49,15 @@ async function assertMigrationTarget(client: Client) {
     throw new Error(
       "Zieldatenbank ist nicht leer und das Migrationsjournal passt nicht",
     );
+
+  // 0001 führt die einzige Schreibschnittstelle für DB21 ein.
+  const installer = await client.query(`
+    SELECT proowner = current_user::regrole AND prosecdef AS owned
+    FROM pg_proc WHERE oid = to_regprocedure('compendium.install_package(jsonb)')`);
+  if (applied.length >= 2 ? !installer.rows[0]?.owned : installer.rows.length)
+    throw new Error(
+      "Zieldatenbank ist nicht leer und die Installationsfunktion passt nicht zum Journal",
+    );
 }
 
 export async function migrateDatabase() {

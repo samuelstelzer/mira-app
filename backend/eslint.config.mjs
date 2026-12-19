@@ -11,6 +11,16 @@ const external = (source, internalPath) => ({
 });
 const migration = backend("infrastructure/database/migrate.ts");
 const schema = backend("infrastructure/database/schema.ts");
+const command = backend("app/import-compendium.ts");
+const installation = backend("application/install-package.ts");
+const store = backend("infrastructure/database/package-store.ts");
+const artifact = backend("infrastructure/compendium/artifact.ts");
+const artifactTest = backend(
+  "infrastructure/compendium/__tests__/artifact.spec.ts",
+);
+const installationTest = backend(
+  "application/__tests__/install-package.spec.ts",
+);
 
 export default [
   nodeConfig({
@@ -20,7 +30,30 @@ export default [
     importX,
     checkAllOrigins: true,
     policies: [
-      { allow: { to: { module: { origin: "core" } } } },
+      {
+        from: backend([
+          "check-import*.ts",
+          "app/*.ts",
+          "infrastructure/**/*.ts",
+        ]),
+        allow: { to: { module: { origin: "core" } } },
+      },
+      { from: command, allow: { to: [artifact, store, installation] } },
+      {
+        from: store,
+        allow: {
+          to: [
+            installation,
+            external("pg"),
+            external("drizzle-orm", [null, "node-postgres"]),
+          ],
+        },
+      },
+      {
+        from: installationTest,
+        allow: { to: [installation, external("vitest")] },
+      },
+      { from: artifactTest, allow: { to: [artifact, external("vitest")] } },
       {
         from: backend("check-import*.ts"),
         allow: { to: external("eslint") },
@@ -46,9 +79,10 @@ export default [
         allow: { to: external("drizzle-orm", [null, "pg-core"]) },
       },
       {
-        from: backend("check-imports.ts"),
+        from: artifact,
         allow: {
           to: { element: { type: "schema", fileInternalPath: "index.ts" } },
+          dependency: { source: "@mira/compendium-schema" },
         },
       },
     ],

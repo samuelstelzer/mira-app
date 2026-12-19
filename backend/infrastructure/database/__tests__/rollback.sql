@@ -1,5 +1,6 @@
 -- Isolierter Rückweg zu DB17–DB21 ohne Anwendungsobjekte.
 BEGIN;
+DROP FUNCTION compendium.install_package(jsonb);
 DROP TABLE compendium.entry_references;
 DROP TABLE compendium.package_entries;
 DROP TABLE compendium.entry_identities;

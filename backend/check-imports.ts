@@ -5,7 +5,10 @@ import { checkImport } from "./check-import.ts";
 const eslint = new ESLint();
 const filePath = "check-imports.ts";
 for (const [source, expected] of [
-  ['import { isEntry, type Entry } from "@mira/compendium-schema"', []],
+  [
+    'import { isEntry, type Entry } from "@mira/compendium-schema"',
+    ["boundaries/dependencies"],
+  ],
   ['import { checkImport } from "./check-import.ts"', []],
   ['import "./eslint.config.mjs"', ["boundaries/dependencies"]],
   [
@@ -114,7 +117,26 @@ await checkImport(eslint, "check-import.ts", "const { argv } = process", []);
 
 const migration = "infrastructure/database/migrate.ts";
 const schema = "infrastructure/database/schema.ts";
+const command = "app/import-compendium.ts";
+const artifact = "infrastructure/compendium/artifact.ts";
+const store = "infrastructure/database/package-store.ts";
+const installation = "application/install-package.ts";
 for (const [file, source] of [
+  [
+    command,
+    'import {parseArtifact} from "../infrastructure/compendium/artifact.ts"',
+  ],
+  [
+    command,
+    'import {withPackageStore} from "../infrastructure/database/package-store.ts"',
+  ],
+  [command, 'import {installPackage} from "../application/install-package.ts"'],
+  [artifact, 'import {isEntry,type Entry} from "@mira/compendium-schema"'],
+  [
+    store,
+    'import type {PackageStore} from "../../application/install-package.ts"',
+  ],
+  [store, 'import {drizzle} from "drizzle-orm/node-postgres"'],
   [
     "app/migrate.ts",
     'import { migrateDatabase } from "../infrastructure/database/migrate.ts"',
@@ -129,6 +151,31 @@ for (const [file, source] of [
 }
 
 for (const [file, source] of [
+  [command, 'import {isEntry} from "@mira/compendium-schema"'],
+  [command, 'import {Client} from "pg"'],
+  [command, 'import "../infrastructure/database/migrate.ts"'],
+  [artifact, 'import type {Entry} from "../../../compendium/schema/index.ts"'],
+  [
+    artifact,
+    'export type {EntryReference as Ref} from "../../../compendium/schema/references.ts"',
+  ],
+  [
+    artifact,
+    'import {buildPackage, type SourceFile} from "@mira/compendium-builder"',
+  ],
+  [
+    artifact,
+    'export {buildPackage as build} from "../../../compendium/builder/index.ts"',
+  ],
+  [artifact, 'type Source = import("@mira/compendium-builder").SourceFile'],
+  [artifact, 'import "../../../compendium/builder/serialization.ts"'],
+  [store, 'export type {Entry} from "@mira/compendium-schema"'],
+  [store, 'import "./migrate.ts"'],
+  [installation, 'import "node:fs"'],
+  [installation, 'import type {Client} from "pg"'],
+  [installation, 'import type {Entry} from "@mira/compendium-schema"'],
+  [installation, 'export * from "../infrastructure/compendium/artifact.ts"'],
+  [installation, 'export type {SourceFile} from "@mira/compendium-builder"'],
   ["check-import.ts", 'export type { Client as Reader } from "pg"'],
   ["check-import.ts", 'type Data = import("drizzle-orm").SQL'],
   ["check-import.ts", 'export * from "./infrastructure/database/schema.ts"'],

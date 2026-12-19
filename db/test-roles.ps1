@@ -1,4 +1,4 @@
-param([switch]$Migration)
+param([switch]$Migration, [switch]$PackageImport)
 
 $ErrorActionPreference = 'Stop'
 $project = "mira-roles-$([guid]::NewGuid().ToString('N'))"
@@ -29,8 +29,8 @@ try {
 
     docker @compose up -d --wait --wait-timeout 45 db
     if ($LASTEXITCODE) { throw 'PostgreSQL wurde nicht bereit.' }
-    if ($Migration) {
-        & ./backend/infrastructure/database/__tests__/test-migration.ps1 -Project $project
+    if ($Migration -or $PackageImport) {
+        & ./backend/infrastructure/database/__tests__/test-migration.ps1 -Project $project -PackageImport:$PackageImport
         return
     }
     docker @compose exec -T db sh -c (Get-Content -Raw db/test-roles.sh)

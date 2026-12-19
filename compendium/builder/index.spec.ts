@@ -183,6 +183,14 @@ describe("buildPackage sources", () => {
       /manifest/,
     ],
     [
+      "schema version above the package limit",
+      [
+        { ...collection, text: collection.text.replace("1", "2147483648") },
+        rule,
+      ],
+      /manifest/,
+    ],
+    [
       "invalid schema version",
       [{ ...collection, text: collection.text.replace("1", "0") }, rule],
       /manifest/,

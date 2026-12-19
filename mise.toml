@@ -20,6 +20,12 @@ run = "pwsh -NoProfile -File db/test-roles.ps1 -Migration"
 [tasks."db:down"]
 run = "docker compose down"
 
+[tasks.import-compendium]
+run = "node backend/app/import-compendium.ts"
+
+[tasks."test:import"]
+run = "pwsh -NoProfile -File db/test-roles.ps1 -PackageImport"
+
 [tasks."db:migrate"]
 dir = "backend"
 run = "node app/migrate.ts"
@@ -52,6 +58,10 @@ run = "pnpm exec vite build"
 dir = "backend"
 run = ["pnpm exec tsc --noEmit", "pnpm exec eslint .", "node check-imports.ts", "pnpm exec prettier --check . ../eslint-node.mjs"]
 
+[tasks."backend:test"]
+dir = "backend"
+run = "pnpm exec vitest run"
+
 [tasks."test:unit"]
 run = "pnpm --dir frontend exec vitest run"
 
@@ -60,7 +70,7 @@ dir = "frontend"
 run = "pnpm exec playwright test -c e2e/storybook.config.ts"
 
 [tasks.check]
-depends = ["builder:check", "builder:test", "schema:check", "schema:test", "frontend:check", "backend:check", "test:unit", "frontend:build", "storybook:build"]
+depends = ["backend:test", "builder:check", "builder:test", "schema:check", "schema:test", "frontend:check", "backend:check", "test:unit", "frontend:build", "storybook:build"]
 
 [tasks."schema:test"]
 dir = "compendium/schema"

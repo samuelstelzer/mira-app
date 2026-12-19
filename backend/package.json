@@ -4,10 +4,10 @@
   "type": "module",
   "dependencies": {
     "drizzle-orm": "catalog:",
+    "@mira/compendium-schema": "workspace:*",
     "pg": "catalog:"
   },
   "devDependencies": {
-    "@mira/compendium-schema": "workspace:*",
     "@types/node": "catalog:",
     "@types/pg": "catalog:",
     "drizzle-kit": "catalog:",
@@ -17,6 +17,7 @@
     "eslint-plugin-import-x": "catalog:",
     "prettier": "catalog:",
     "typescript": "catalog:",
-    "typescript-eslint": "catalog:"
+    "typescript-eslint": "catalog:",
+    "vitest": "catalog:"
   }
 }
