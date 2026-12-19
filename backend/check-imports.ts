@@ -4,6 +4,16 @@ import { ESLint } from "eslint";
 const eslint = new ESLint();
 const filePath = "check-imports.ts";
 for (const [source, expected] of [
+  ['import { isEntry, type Entry } from "@mira/compendium-schema"', []],
+  [
+    'export type { EntryReference as Link } from "../compendium/schema/references.ts"',
+    ["boundaries/dependencies"],
+  ],
+  [
+    'type Link = import("../compendium/schema/references.ts").EntryReference',
+    ["boundaries/dependencies"],
+  ],
+  ['import "../compendium/schema/references.ts"', ["boundaries/dependencies"]],
   ['import type { ESLint } from "eslint"', []],
   ['import { resolve } from "node:path"', []],
   [
@@ -43,3 +53,12 @@ for (const [source, expected] of [
     filePath + " → " + source + " " + JSON.stringify(result.messages),
   );
 }
+
+assert.equal(
+  import.meta.resolve("@mira/compendium-schema"),
+  new URL("../compendium/schema/index.ts", import.meta.url).href,
+);
+assert.throws(
+  () => import.meta.resolve("@mira/compendium-schema/references.ts"),
+  { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" },
+);

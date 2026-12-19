@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "devDependencies": {
+    "@mira/compendium-schema": "workspace:*",
     "@types/node": "catalog:",
     "eslint": "catalog:",
     "eslint-import-resolver-typescript": "catalog:",

@@ -1,0 +1,136 @@
+import { describe, it, expect, beforeEach } from "vitest";
+import { Value } from "typebox/value";
+import {
+  ItemDataSchema,
+  extractReferences,
+  isEntry,
+  type EntryReference,
+} from "@mira/compendium-schema";
+
+const rule = {
+  id: "core:rule:ability-score-maximum",
+  type: "rule",
+  data: { mechanic: "abilityScoreMaximum", default: 20 },
+};
+
+const standard = {
+  id: "core:rule-set:standard:2024",
+  edition: "2024",
+  type: "rule-set",
+  data: { rules: { abilityScoreMaximum: rule.id } },
+};
+const spell = {
+  id: "core:spell:moonbeam:2024",
+  edition: "2024",
+  type: "spell",
+  data: { translations: { de: { name: "Silberlicht" } } },
+};
+const shield = {
+  id: "core:item:moon-shield",
+  type: "item",
+  data: { spells: [{ key: "moonbeam", spellId: spell.id }] },
+};
+
+describe("isEntry", () => {
+  describe.each([rule, standard, spell, shield])("given $type", (entry) => {
+    let valid: boolean;
+    beforeEach(() => {
+      valid = isEntry(entry);
+    });
+    it("accepts the complete entry", () => {
+      expect(valid).toBe(true);
+    });
+  });
+  describe.each([
+    ["text default", { ...rule, data: { ...rule.data, default: "20" } }],
+    ["missing default", { ...rule, data: { mechanic: rule.data.mechanic } }],
+    ["missing id", { type: rule.type, data: rule.data }],
+    ["wrong type", { ...rule, type: "spell" }],
+    ["unknown type", { ...rule, type: "class" }],
+    [
+      "missing edition",
+      { id: standard.id, type: standard.type, data: standard.data },
+    ],
+    ["missing rule", { ...standard, data: { rules: {} } }],
+    [
+      "missing spell target",
+      { ...shield, data: { spells: [{ key: "moonbeam" }] } },
+    ],
+    ["nested data", { ...shield, data: { data: shield.data } }],
+    ["missing translation", { ...spell, data: {} }],
+  ])("given %s", (_, entry) => {
+    let valid: boolean;
+    beforeEach(() => {
+      valid = isEntry(entry);
+    });
+    it("rejects the entry", () => {
+      expect(valid).toBe(false);
+    });
+  });
+});
+
+const moonbeam = {
+  targetId: "core:spell:moonbeam:2024",
+  expectedType: "spell",
+  relationship: "grantSpell",
+};
+
+describe("extractReferences", () => {
+  describe.each([
+    {
+      entry: standard,
+      expected: [
+        {
+          targetId: "core:rule:ability-score-maximum",
+          expectedType: "rule",
+          relationship: "abilityScoreMaximum",
+        },
+      ],
+    },
+    { entry: shield, expected: [moonbeam] },
+    { entry: spell, expected: [] },
+    { entry: rule, expected: [] },
+  ])("given $entry.type", ({ entry, expected }) => {
+    let references: EntryReference[];
+    beforeEach(() => {
+      if (!isEntry(entry)) throw new Error("Invalid entry");
+      references = extractReferences(entry);
+    });
+    it("returns only declared references without resolving targets", () => {
+      expect(references).toEqual(expected);
+    });
+  });
+  describe("given a copy with separate sourceDefinitionId", () => {
+    let references: EntryReference[];
+    beforeEach(() => {
+      const copy = {
+        sourceDefinitionId: "core:item:template",
+        data: {
+          spells: [...shield.data.spells, { key: "other", spellId: "missing" }],
+        },
+      };
+      if (!Value.Check(ItemDataSchema, copy.data))
+        throw new Error("Invalid item data");
+      references = extractReferences(copy.data);
+    });
+    it("keeps every grant and omits the template", () => {
+      expect(references).toEqual([
+        moonbeam,
+        { ...moonbeam, targetId: "missing" },
+      ]);
+    });
+  });
+  describe.each([
+    shield,
+    { data: shield.data },
+    { ...shield.data, id: shield.id },
+  ])("given metadata or a wrapper ($#)", (value) => {
+    let valid: boolean;
+    beforeEach(() => {
+      valid = Value.Check(ItemDataSchema, value);
+    });
+    it("rejects it as standalone item data", () => {
+      expect(valid).toBe(false);
+    });
+  });
+});

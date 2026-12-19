@@ -1,10 +1,12 @@
 packages:
   - frontend
   - backend
+  - compendium/schema
 strictPeerDependencies: true
 saveExact: true
 
 catalog:
+  'typebox': 1.4.10
   '@pinia/colada': 2.0.3
   'pinia': 4.1.0
   'reka-ui': 2.12.0

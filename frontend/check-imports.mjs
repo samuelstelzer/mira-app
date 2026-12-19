@@ -143,3 +143,45 @@ await check(
   '<style scoped lang="scss">header { background: url("../../../../examples/mondwacht/bilder/karte.png") }</style>',
   "mira/component-sources",
 );
+
+await check(
+  app,
+  'import type { Entry } from "@mira/compendium-schema"',
+  "boundaries/dependencies",
+);
+await check(
+  feature,
+  'export {isEntry as validate} from "../../../../compendium/schema/index.ts"',
+  "boundaries/dependencies",
+);
+await check(
+  app,
+  'import "@/../../compendium/schema/references.ts"',
+  "boundaries/dependencies",
+);
+for (const file of [
+  component,
+  "src/features/character-sheet/AsyncCharacterSheet.vue",
+  "src/app/PlayFrame.vue",
+]) {
+  for (const source of [
+    'import type {Entry} from "@mira/compendium-schema"',
+    'import {isEntry} from "@mira/compendium-schema"',
+  ]) {
+    await check(
+      file,
+      '<script setup lang="ts">' + source + "</script>",
+      "boundaries/dependencies",
+    );
+  }
+}
+await check(
+  app,
+  'type Entry = import("@mira/compendium-schema").Entry',
+  "boundaries/dependencies",
+);
+await check(
+  "src/app/PlayFrame.vue",
+  `<template><button @click="import('../../../compendium/schema/index.ts')">Test</button></template>`,
+  "mira/component-sources",
+);

@@ -9,6 +9,8 @@
 | Q1–Q4 | frontend:check | ESLint inkl. Boundaries, vue-tsc, Prettier im Prüfmodus. Keine unbehandelten Promises oder Non-null Assertions. |
 | Q5 | storybook:build | Komponenten und Stories gemeinsam baubar. |
 | Q6–Q8 | backend:check | tsc, ESLint mit Importgrenzen und ausführbaren Gegenproben, Prettier im Prüfmodus. |
+| K2 | schema:test | Form und synchrone Referenzextraktion über den öffentlichen Paketnamen prüfen. |
+| K10 | schema:check | tsc, ESLint, Importproben und Prettier. Backend und Frontend prüfen die Gegenrichtungen in ihren eigenen Tasks. |
 | Q9a | test:unit | Vitest mit Vue Test Utils. Fachregeln und Entscheidungen der Anwendungsfälle ohne Netzwerk und Datenbank prüfen. |
 | Q9b | `test:roles` für DB17–DB21 | Login, Rollenwechsel und verweigerte Zugriffe gegen frisches PostgreSQL prüfen. Offen ab den jeweiligen Schnittstellen in LA-K und LA1 bleiben folgende Prüfungen. OpenAPI-Schema automatisch mit dem Referenzstand vergleichen. API-Antworten, Migrationen und Persistenz gegen isoliertes PostgreSQL prüfen. |
 | Q10 | Offen bis LA1 | Playwright über Frontend und BFF bis zur DB. Separat lokal ausführbar und in CI. |

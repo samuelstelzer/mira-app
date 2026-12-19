@@ -8,9 +8,14 @@ import vue from "vue-eslint-parser";
 
 const resolver = {
   typescript: {
-    alias: Object.fromEntries(
-      images.map((image) => [image.alias + "$", [image.path]]),
-    ),
+    alias: {
+      "@mira/compendium-schema$": [
+        resolve(import.meta.dirname, "../compendium/schema/index.ts"),
+      ],
+      ...Object.fromEntries(
+        images.map((image) => [image.alias + "$", [image.path]]),
+      ),
+    },
     project: resolve(import.meta.dirname, "tsconfig.json"),
   },
 };
@@ -48,6 +53,7 @@ export default [
       "boundaries/root-path": resolve(import.meta.dirname, ".."),
       "boundaries/elements": [
         element("backend", "backend"),
+        element("schema", "compendium/schema"),
         element("app", "frontend/src/app"),
         element("shared", "frontend/src/shared"),
         element("character-sheet", "frontend/src/features/character-sheet"),

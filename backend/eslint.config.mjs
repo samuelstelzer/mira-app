@@ -28,6 +28,7 @@ export default [
       "boundaries/root-path": resolve(import.meta.dirname, ".."),
       "boundaries/elements": [
         { type: "backend", pattern: "backend", partialMatch: false },
+        { type: "schema", pattern: "compendium/schema", partialMatch: false },
         { type: "frontend", pattern: "frontend", partialMatch: false },
       ],
       "boundaries/dependency-nodes": [
@@ -64,7 +65,24 @@ export default [
       "boundaries/no-unknown-dependencies": "error",
       "boundaries/dependencies": [
         "error",
-        { default: "disallow", policies: [] },
+        {
+          default: "disallow",
+          policies: [
+            {
+              from: {
+                element: {
+                  type: "backend",
+                  fileInternalPath: "check-imports.ts",
+                },
+              },
+              allow: {
+                to: {
+                  element: { type: "schema", fileInternalPath: "index.ts" },
+                },
+              },
+            },
+          ],
+        },
       ],
     },
   },

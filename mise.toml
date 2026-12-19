@@ -49,4 +49,12 @@ dir = "frontend"
 run = "pnpm exec playwright test -c e2e/storybook.config.ts"
 
 [tasks.check]
-depends = ["frontend:check", "backend:check", "test:unit", "frontend:build", "storybook:build"]
+depends = ["schema:check", "schema:test", "frontend:check", "backend:check", "test:unit", "frontend:build", "storybook:build"]
+
+[tasks."schema:test"]
+dir = "compendium/schema"
+run = "pnpm exec vitest run"
+
+[tasks."schema:check"]
+dir = "compendium/schema"
+run = ["pnpm exec tsc --noEmit", "pnpm exec eslint .", "node check-imports.ts", "pnpm exec prettier --check ."]

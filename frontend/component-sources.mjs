@@ -18,6 +18,13 @@ export const componentSources = {
     );
     const sheet = file.startsWith("src/features/character-sheet/");
     return context.sourceCode.parserServices.defineDocumentVisitor({
+      "VElement[name='template'] ImportExpression"(node) {
+        context.report({
+          node,
+          message:
+            "Move this import to the script so its target can be checked.",
+        });
+      },
       "VElement[name='template'] VAttribute[directive=false]"(node) {
         const tag = node.parent.parent.name;
         if (!Object.hasOwn(assetAttributes, tag)) return;
