@@ -7,6 +7,10 @@ strictPeerDependencies: true
 saveExact: true
 
 catalog:
+  'drizzle-orm': 0.45.4
+  'drizzle-kit': 0.31.11
+  'pg': 8.23.1
+  '@types/pg': 8.23.1
   'typebox': 1.4.10
   '@pinia/colada': 2.0.3
   'pinia': 4.1.0

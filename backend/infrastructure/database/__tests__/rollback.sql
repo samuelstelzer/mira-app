@@ -1,0 +1,10 @@
+-- Isolierter Rückweg zu DB17–DB21 ohne Anwendungsobjekte.
+BEGIN;
+DROP TABLE compendium.entry_references;
+DROP TABLE compendium.package_entries;
+DROP TABLE compendium.entry_identities;
+DROP TABLE compendium.packages;
+DROP SCHEMA compendium, homebrew, app;
+DROP TABLE drizzle.__drizzle_migrations;
+DROP SCHEMA drizzle;
+COMMIT;

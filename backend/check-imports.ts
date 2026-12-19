@@ -90,6 +90,83 @@ for (const source of [
   ]);
 }
 
+for (const access of [
+  "const { getBuiltinModule } = process",
+  "const { getBuiltinModule: builtin } = process",
+  'const { ["getBuiltinModule"]: builtin } = process',
+  'import { getBuiltinModule } from "node:process"',
+  'import { getBuiltinModule as builtin } from "node:process"',
+  'import { getBuiltinModule as builtin } from "process"',
+  'export { getBuiltinModule as builtin } from "node:process"',
+  'export * from "process"',
+]) {
+  await checkImport(eslint, "check-import.ts", access, [
+    "no-restricted-syntax",
+  ]);
+}
+await checkImport(
+  eslint,
+  "check-import.ts",
+  'import { cwd } from "node:process"',
+  [],
+);
+await checkImport(eslint, "check-import.ts", "const { argv } = process", []);
+
+const migration = "infrastructure/database/migrate.ts";
+const schema = "infrastructure/database/schema.ts";
+for (const [file, source] of [
+  [
+    "app/migrate.ts",
+    'import { migrateDatabase } from "../infrastructure/database/migrate.ts"',
+  ],
+  [migration, 'import { Client, type ClientConfig } from "pg"'],
+  [migration, 'import { readMigrationFiles } from "drizzle-orm/migrator"'],
+  [migration, 'import { migrate } from "drizzle-orm/node-postgres/migrator"'],
+  [schema, 'import { pgSchema } from "drizzle-orm/pg-core"'],
+  [schema, 'import { sql } from "drizzle-orm"'],
+] as const) {
+  await checkImport(eslint, file, source, []);
+}
+
+for (const [file, source] of [
+  ["check-import.ts", 'export type { Client as Reader } from "pg"'],
+  ["check-import.ts", 'type Data = import("drizzle-orm").SQL'],
+  ["check-import.ts", 'export * from "./infrastructure/database/schema.ts"'],
+  ["check-import.ts", 'void import("./app/migrate.ts")'],
+  [
+    "check-import.ts",
+    'import type { migrateDatabase } from "./infrastructure/database/migrate.ts"',
+  ],
+  ["app/migrate.ts", 'import { Client, type ClientConfig } from "pg"'],
+  ["app/migrate.ts", 'import type { SQL } from "drizzle-orm"'],
+  [
+    "app/migrate.ts",
+    'import { readMigrationFiles } from "drizzle-orm/migrator"',
+  ],
+  [
+    "app/migrate.ts",
+    'import { packages } from "../infrastructure/database/schema.ts"',
+  ],
+  [schema, 'void import("./migrate.ts")'],
+  [
+    schema,
+    'export { migrate as run } from "drizzle-orm/node-postgres/migrator"',
+  ],
+  [migration, 'import type { Entry } from "@mira/compendium-schema"'],
+  [migration, 'export * from "../../../compendium/builder/index.ts"'],
+] as const) {
+  await checkImport(eslint, file, source, ["boundaries/dependencies"]);
+}
+
+await checkImport(eslint, migration, 'import "../../app/migrate.ts"', [
+  "import-x/no-cycle",
+  "boundaries/dependencies",
+]);
+await checkImport(eslint, migration, 'import "./missing.ts"', [
+  "import-x/no-unresolved",
+  "boundaries/no-unknown-dependencies",
+]);
+
 assert.equal(
   import.meta.resolve("@mira/compendium-schema"),
   new URL("../compendium/schema/index.ts", import.meta.url).href,

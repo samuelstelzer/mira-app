@@ -1,0 +1,132 @@
+param([Parameter(Mandatory)][ValidatePattern('^mira-roles-[a-f0-9]{32}$')][string]$Project)
+$ErrorActionPreference = 'Stop'
+$compose = @('compose', '--env-file', '.env.example', '-f', 'compose.yaml', '-p', $Project)
+$endpoint = docker @compose port db 5432
+if ($LASTEXITCODE -or $endpoint -notmatch '^127\.0\.0\.1:(\d+)$') { throw 'Kein isolierter Testport.' }
+$port = $Matches[1]
+
+function Invoke-OwnerSql([string]$Sql) {
+    docker @compose exec -T db sh /migrator-psql.sh -qAt -c 'SET ROLE mira_owner' -c $Sql
+    if ($LASTEXITCODE) { throw 'SQL als DB18 fehlgeschlagen.' }
+}
+
+function Assert-DatabaseState([string]$Expected) {
+    $actual = Invoke-OwnerSql "SELECT string_agg(nspname, ',' ORDER BY nspname)
+        FROM pg_namespace WHERE nspname !~ '^pg_' AND nspname <> 'information_schema'"
+    if ($actual -cne $Expected) { throw "Schemas erwartet $Expected, erhalten $actual" }
+}
+
+function Invoke-Migration([switch]$ExpectNonEmpty, [switch]$ImportOnly) {
+    $start = [Diagnostics.ProcessStartInfo]::new('mise')
+    $start.WorkingDirectory = $PWD.Path
+    $start.RedirectStandardError = $true
+    $start.CreateNoWindow = $true
+    foreach ($name in 'MIRA_DB_PASSWORD','MIRA_DB_ADMIN_PASSWORD','MIRA_DB_IMPORTER_PASSWORD') {
+        [void]$start.Environment.Remove($name)
+    }
+    $start.Environment['MIRA_DB_PORT'] = $port
+    if ($ImportOnly) {
+        $arguments = 'exec','--','node','--input-type=module','--eval',"import './backend/app/migrate.ts'"
+    } else {
+        $arguments = 'run','db:migrate'
+    }
+    foreach ($argument in $arguments) { $start.ArgumentList.Add($argument) }
+    $process = [Diagnostics.Process]::Start($start)
+    try {
+        $stderr = $process.StandardError.ReadToEndAsync()
+        if (!$process.WaitForExit(30000)) {
+            $process.Kill($true)
+            throw 'Migrationsprozess beendet sich nicht.'
+        }
+        $output = $stderr.GetAwaiter().GetResult()
+        if ($ExpectNonEmpty) {
+            if (!$process.ExitCode -or !$output.Contains('Zieldatenbank ist nicht leer')) {
+                throw 'Fremder Bestand nicht erkannt.'
+            }
+        } elseif ($process.ExitCode) { throw "Migration fehlgeschlagen. $output" }
+    } finally {
+        $process.Dispose()
+    }
+}
+
+Invoke-Migration -ImportOnly
+Assert-DatabaseState 'public'
+Write-Output '05d Modul geladen ohne Migration'
+Invoke-OwnerSql 'CREATE TABLE public.marker AS SELECT 42 AS value'
+Invoke-Migration -ExpectNonEmpty
+Assert-DatabaseState 'public'
+if ((Invoke-OwnerSql 'SELECT value FROM public.marker') -ne '42') { throw 'Marker verändert.' }
+Invoke-OwnerSql 'DROP TABLE public.marker'
+Write-Output '05a Fremder Bestand geschützt'
+
+$initial = (Get-Content -Raw "$PSScriptRoot/../migrations/meta/_journal.json" | ConvertFrom-Json).entries[0]
+$hash = (Get-FileHash "$PSScriptRoot/../migrations/$($initial.tag).sql" -Algorithm SHA256).Hash.ToLowerInvariant()
+Invoke-OwnerSql "CREATE SCHEMA drizzle;
+    CREATE TABLE drizzle.__drizzle_migrations (id serial PRIMARY KEY, hash text NOT NULL, created_at bigint);
+    INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES (repeat('f',64), $($initial.when))"
+Invoke-Migration -ExpectNonEmpty
+Assert-DatabaseState 'drizzle,public'
+Invoke-OwnerSql 'DELETE FROM drizzle.__drizzle_migrations'
+Invoke-Migration -ExpectNonEmpty
+Assert-DatabaseState 'drizzle,public'
+Write-Output '05a B1 Fremdes und leeres Journal abgewiesen'
+Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ('$hash', $($initial.when))"
+Invoke-Migration -ExpectNonEmpty
+Assert-DatabaseState 'drizzle,public'
+Invoke-OwnerSql 'DROP TABLE drizzle.__drizzle_migrations; DROP SCHEMA drizzle'
+Write-Output '05a B1 Kopiertes Journal ohne Mira-Tabellen abgewiesen'
+
+Invoke-Migration
+Assert-DatabaseState 'app,compendium,drizzle,homebrew,public'
+Write-Output '05a Schemas erstellt'
+if ((Invoke-OwnerSql 'SELECT hash, created_at FROM drizzle.__drizzle_migrations') -cne "$hash|$($initial.when)") {
+    throw 'Unerwartetes Initialjournal.'
+}
+docker @compose exec -T db sh -c (Get-Content -Raw "$PSScriptRoot/test-packages.sh")
+if ($LASTEXITCODE) { throw 'Paketprobe fehlgeschlagen.' }
+
+$tables = 'drizzle.__drizzle_migrations', 'compendium.packages', 'compendium.entry_identities',
+    'compendium.package_entries', 'compendium.entry_references'
+$snapshot = ($tables | ForEach-Object {
+    "SELECT '$_', t.xmin, to_jsonb(t) FROM $_ t"
+}) -join ' UNION ALL '
+$before = @(Invoke-OwnerSql $snapshot)
+Invoke-Migration
+$after = @(Invoke-OwnerSql $snapshot)
+# 1 Journalzeile, 3 Pakete, 2 Identitäten, 4 Fassungen und 2 Beziehungen.
+if ($before.Count -ne 12) { throw 'Testbestand vor Wiederholung unvollständig.' }
+if (Compare-Object $before $after -CaseSensitive) { throw 'Wiederholung änderte den Bestand.' }
+Write-Output '05a P1 Journal, Pakete, Identitäten, Fassungen und Beziehungen unverändert'
+docker @compose exec -T db sh -c (Get-Content -Raw "$PSScriptRoot/test-grants.sh")
+if ($LASTEXITCODE) { throw 'Rechteprobe fehlgeschlagen.' }
+
+Invoke-OwnerSql "UPDATE drizzle.__drizzle_migrations SET hash=repeat('f',64)"
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "UPDATE drizzle.__drizzle_migrations SET hash='$hash', created_at=created_at+1"
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "UPDATE drizzle.__drizzle_migrations SET created_at=$($initial.when)"
+Write-Output '05a B1 Falscher SQL-Hash und abweichender Zeitstempel abgewiesen'
+Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ('$hash', $($initial.when))"
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql 'DELETE FROM drizzle.__drizzle_migrations'
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (id, hash, created_at) VALUES (1, '$hash', $($initial.when))"
+Write-Output '05a B1 Zusätzliche und fehlende Journalzeile auf migriertem Ziel abgewiesen'
+
+Invoke-OwnerSql (Get-Content -Raw "$PSScriptRoot/rollback.sql")
+Assert-DatabaseState 'public'
+Invoke-OwnerSql 'CREATE FUNCTION public.marker() RETURNS integer LANGUAGE SQL RETURN 42'
+Invoke-Migration -ExpectNonEmpty
+Assert-DatabaseState 'public'
+if ((Invoke-OwnerSql 'SELECT public.marker()') -ne '42') { throw 'Funktion verändert.' }
+Invoke-OwnerSql 'DROP FUNCTION public.marker()'
+Invoke-OwnerSql "CREATE TYPE public.marker AS ENUM ('keep')"
+Invoke-Migration -ExpectNonEmpty
+Assert-DatabaseState 'public'
+if ((Invoke-OwnerSql 'SELECT enum_range(NULL::public.marker)') -cne '{keep}') { throw 'Enum verändert.' }
+Invoke-OwnerSql 'DROP TYPE public.marker'
+Write-Output '05a B2 Funktion und Enum geschützt'
+Invoke-Migration
+Assert-DatabaseState 'app,compendium,drizzle,homebrew,public'
+if ((Invoke-OwnerSql 'SELECT count(*) FROM compendium.packages') -ne '0') { throw 'Paketbestand nicht leer.' }
+Write-Output '05a Rückmigration und erneute Migration bestanden'

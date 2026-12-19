@@ -4,6 +4,7 @@
     "module": "NodeNext",
     "types": ["node"],
     "strict": true,
+    "skipLibCheck": true,
     "noUncheckedIndexedAccess": true,
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true,

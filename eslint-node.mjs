@@ -8,7 +8,14 @@ const nodeElements = [
 
 // Each package loads its own plugins. The resolver alias gives forbidden
 // imports a real target without adding the builder as a dependency.
-export function nodeConfig({ directory, ts, boundaries, importX, policies }) {
+export function nodeConfig({
+  directory,
+  ts,
+  boundaries,
+  importX,
+  policies,
+  checkAllOrigins = false,
+}) {
   const resolver = {
     typescript: {
       project: resolve(directory, "tsconfig.json"),
@@ -60,8 +67,13 @@ export function nodeConfig({ directory, ts, boundaries, importX, policies }) {
             "Use ESM imports. Loaders from node:module bypass dependency checks.",
         },
         {
-          selector:
+          selector: [
             "MemberExpression:matches([property.name='getBuiltinModule'], [property.value='getBuiltinModule'])",
+            "ObjectPattern > Property:matches([key.name='getBuiltinModule'], [key.value='getBuiltinModule'])",
+            "ImportSpecifier:matches([imported.name='getBuiltinModule'], [imported.value='getBuiltinModule'])",
+            "ExportSpecifier:matches([local.name='getBuiltinModule'], [local.value='getBuiltinModule'])",
+            "ExportAllDeclaration[source.value=/^(node:)?process$/]",
+          ].join(", "),
           message: "Use ESM imports so built-in module access can be checked.",
         },
         {
@@ -80,14 +92,17 @@ export function nodeConfig({ directory, ts, boundaries, importX, policies }) {
         {
           default: "disallow",
           checkInternals: true,
+          checkAllOrigins,
           policies: [
             // Only .ts helpers are themselves checked by this configuration.
-            ...nodeElements.map(({ type }) => ({
-              from: { element: { type } },
-              allow: {
-                to: { element: { type, fileInternalPath: "**/*.ts" } },
-              },
-            })),
+            ...nodeElements
+              .filter(({ type }) => type !== "backend")
+              .map(({ type }) => ({
+                from: { element: { type } },
+                allow: {
+                  to: { element: { type, fileInternalPath: "**/*.ts" } },
+                },
+              })),
             ...policies,
           ],
         },

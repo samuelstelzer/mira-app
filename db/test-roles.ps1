@@ -1,3 +1,5 @@
+param([switch]$Migration)
+
 $ErrorActionPreference = 'Stop'
 $project = "mira-roles-$([guid]::NewGuid().ToString('N'))"
 $compose = @('compose', '--env-file', '.env.example', '-f', 'compose.yaml', '-p', $project)
@@ -27,6 +29,10 @@ try {
 
     docker @compose up -d --wait --wait-timeout 45 db
     if ($LASTEXITCODE) { throw 'PostgreSQL wurde nicht bereit.' }
+    if ($Migration) {
+        & ./backend/infrastructure/database/__tests__/test-migration.ps1 -Project $project
+        return
+    }
     docker @compose exec -T db sh -c (Get-Content -Raw db/test-roles.sh)
     if ($LASTEXITCODE) { throw 'Rollenprüfung fehlgeschlagen.' }
     $id = docker @compose ps -q db

@@ -14,8 +14,19 @@ run = 'docker compose exec -T db sh /migrator-psql.sh -c "SET ROLE mira_owner" -
 [tasks."test:roles"]
 run = "pwsh -NoProfile -File db/test-roles.ps1"
 
+[tasks."test:migration"]
+run = "pwsh -NoProfile -File db/test-roles.ps1 -Migration"
+
 [tasks."db:down"]
 run = "docker compose down"
+
+[tasks."db:migrate"]
+dir = "backend"
+run = "node app/migrate.ts"
+
+[tasks."db:generate"]
+dir = "backend"
+run = "pnpm exec drizzle-kit generate --dialect postgresql --schema ./infrastructure/database/schema.ts --out ./infrastructure/database/migrations"
 
 [tasks."frontend:dev"]
 dir = "frontend"

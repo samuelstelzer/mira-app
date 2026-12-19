@@ -1,0 +1,260 @@
+{
+  "id": "bba28e25-8aa4-4686-82dd-6e9b234c281d",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "compendium.entry_identities": {
+      "name": "entry_identities",
+      "schema": "compendium",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "edition": {
+          "name": "edition",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "compendium.entry_references": {
+      "name": "entry_references",
+      "schema": "compendium",
+      "columns": {
+        "namespace": {
+          "name": "namespace",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_id": {
+          "name": "source_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target_id": {
+          "name": "target_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "relationship": {
+          "name": "relationship",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expected_type": {
+          "name": "expected_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "entry_references_target_id_entry_identities_id_fk": {
+          "name": "entry_references_target_id_entry_identities_id_fk",
+          "tableFrom": "entry_references",
+          "tableTo": "entry_identities",
+          "schemaTo": "compendium",
+          "columnsFrom": ["target_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "reference_source": {
+          "name": "reference_source",
+          "tableFrom": "entry_references",
+          "tableTo": "package_entries",
+          "schemaTo": "compendium",
+          "columnsFrom": ["namespace", "version", "source_id"],
+          "columnsTo": ["namespace", "version", "entry_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "entry_reference_pk": {
+          "name": "entry_reference_pk",
+          "columns": [
+            "namespace",
+            "version",
+            "source_id",
+            "target_id",
+            "relationship"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "compendium.package_entries": {
+      "name": "package_entries",
+      "schema": "compendium",
+      "columns": {
+        "namespace": {
+          "name": "namespace",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entry_id": {
+          "name": "entry_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "content_hash": {
+          "name": "content_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data": {
+          "name": "data",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "package_entries_entry_id_entry_identities_id_fk": {
+          "name": "package_entries_entry_id_entry_identities_id_fk",
+          "tableFrom": "package_entries",
+          "tableTo": "entry_identities",
+          "schemaTo": "compendium",
+          "columnsFrom": ["entry_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "entry_package": {
+          "name": "entry_package",
+          "tableFrom": "package_entries",
+          "tableTo": "packages",
+          "schemaTo": "compendium",
+          "columnsFrom": ["namespace", "version"],
+          "columnsTo": ["namespace", "version"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "package_entries_namespace_version_entry_id_pk": {
+          "name": "package_entries_namespace_version_entry_id_pk",
+          "columns": ["namespace", "version", "entry_id"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "content_sha256": {
+          "name": "content_sha256",
+          "value": "\"compendium\".\"package_entries\".\"content_hash\" ~ '^[0-9a-f]{64}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "compendium.packages": {
+      "name": "packages",
+      "schema": "compendium",
+      "columns": {
+        "namespace": {
+          "name": "namespace",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "schema_version": {
+          "name": "schema_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "artifact_checksum": {
+          "name": "artifact_checksum",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "packages_namespace_version_pk": {
+          "name": "packages_namespace_version_pk",
+          "columns": ["namespace", "version"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "positive_schema_version": {
+          "name": "positive_schema_version",
+          "value": "\"compendium\".\"packages\".\"schema_version\" > 0"
+        },
+        "artifact_sha256": {
+          "name": "artifact_sha256",
+          "value": "\"compendium\".\"packages\".\"artifact_checksum\" ~ '^[0-9a-f]{64}$'"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {
+    "app": "app",
+    "compendium": "compendium",
+    "homebrew": "homebrew"
+  },
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

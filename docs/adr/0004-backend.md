@@ -58,7 +58,9 @@ Mit Drizzle lassen sich Schema und Abfragen in TypeScript pflegen. Die Prüfung 
 
 **Review-AR4 · Neustart.** Innerhalb von [LA-K](../../specs/compendium/README.md) bereitet LA0 den TypeScript-Workspace, die Backend-Grenzen und die lokalen Datenbankrollen vor. Das Python-Backend wird bei der Umstellung vollständig abgelöst. Weder ein W03-Nachbau noch ein paralleler Betrieb, eine Übernahme alter Daten oder ein kompatibles HTTP-Schema sind erforderlich. LA-K führt die erste Migration auf leerer Datenbank, Import und Auflösung ein. Fastify-Routen und der erste gemeinsame OpenAPI-Vertrag folgen mit LA1. [W03](../../specs/2026-12-14_W03_character-play-view.md) bleibt Referenz für sichtbare Ergebnisse und Fehlerverhalten.
 
-Setup, Entwicklung, Migrationen, Seed und Prüfungen wechseln mit dem jeweiligen Bedarf zur TypeScript-Werkzeugkette. Das konkrete Rückmigrationswerkzeug bleibt offen.
+Setup, Entwicklung, Migrationen, Seed und Prüfungen wechseln mit dem jeweiligen Bedarf zur TypeScript-Werkzeugkette.
+
+**Q90-MG6a · Initialmigration in LA-K** Der [Migrationsadapter](../../backend/infrastructure/database/migrate.ts) führt die versionierten SQL-Dateien über Drizzle mit einem einzelnen `pg.Client` aus. Das Journal liegt in `drizzle`. Für die isolierte Rückprobe entfernt [explizites SQL](../../backend/infrastructure/database/__tests__/rollback.sql) die angelegten Objekte und das Journal in einer Transaktion ohne `CASCADE`. Der Rückweg ist ausschließlich Teil von Q9b-M. Eine Rücknahme im Betrieb bleibt offen.
 
 ## Q77 · Ausblick auf spätere Schreiboperationen
 
