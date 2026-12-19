@@ -36,7 +36,7 @@
 
 ## QA6 · Lokale Entwicklung
 
-Nach dem [lokalen Setup](../README.md#lokales-setup) starten alle Befehle in `dnd/app/`. Die beiden Entwicklungsserver laufen unabhängig in eigenen Terminals und lassen sich einzeln neu starten.
+Nach dem [lokalen Setup](../README.md#lokales-setup) starten alle Befehle in `dnd/mira-app/`. Die beiden Entwicklungsserver laufen unabhängig in eigenen Terminals und lassen sich einzeln neu starten.
 
 | ID | Befehl | Erwartung | Stand |
 |---|---|---|---|

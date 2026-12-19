@@ -16,7 +16,7 @@ Stand 19.12.2026. Beschlossene Grundlage für Mira. Der [Prototyp W03](../../spe
 
 ## Entscheidungen
 
-- **E9 · Name** Der Arbeitstitel der App ist **Mira**. Für das Remote-Repository ist `mira-app` vorgesehen. Der lokale Projektpfad bleibt `dnd/app/`. Mondwacht bezeichnet die Designstudie, Mira Thalwind die synthetische Beispielfigur.
+- **E9 · Name** Der Arbeitstitel der App ist **Mira**. Das Repository heißt `mira-app`, der lokale Projektpfad lautet `dnd/mira-app/`. Das lokale Compose-Projekt heißt `mira-app-local`. Mondwacht bezeichnet die Designstudie, Mira Thalwind die synthetische Beispielfigur.
 
 - **E9 / G05 · Erster UI-Entwurf** [Mondwacht](../../examples/mondwacht/README.md) ist die bestätigte Gestaltungsgrundlage für mobile Vollbildansicht und breites Browserlayout. A1 liefert Serifenschrift, entsättigtes Dunkelblau, dezentes Gold und Türkis. Der helle Modus kombiniert einen warmen, hellen Verlauf mit grünen Akzenten. Rüstung, Initiative und Bewegung bilden wie bei A2 eine Gruppe. Die Attributwerte stehen wie bei B1 in Ovalen unter den Modifikatoren. Porträt und Ganzkörperbild haben getrennte Plätze. Die Bilder und synthetischen Inhalte werden in Storyboards und Storybook weiterverwendet. Details bleiben anpassbar. Die neun Entwurfsseiten ändern den MVP-Umfang nicht.
 

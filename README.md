@@ -16,7 +16,9 @@ Die [Spezifikationen](specs/README.md) beschreiben den Prototyp, die Kompendium-
 
 ## Lokales Setup
 
-Führe die Befehle in `dnd/app/` aus. Voraussetzung sind mise und Docker Desktop mit laufender Linux-Engine und Compose. Die [mise-Konfiguration](mise.toml) legt Node, pnpm, Python und uv für dieses Projekt fest.
+Führe die Befehle in `dnd/mira-app/` aus. Voraussetzung sind mise und Docker Desktop mit laufender Linux-Engine und Compose. Die [mise-Konfiguration](mise.toml) legt Node, pnpm, Python und uv für dieses Projekt fest.
+
+Das lokale Compose-Projekt heißt `mira-app-local`. PostgreSQL verwendet das Volume `mira-app-local_data`. Bei einem Wechsel des Projektnamens übernimmt Compose vorhandene Volumes nicht automatisch. Vor L3 einen benötigten Altbestand bei gestoppter Datenbank in das leere Zielvolume übertragen und die Kopie prüfen. Die automatisierten Tests verwenden eigene temporäre Projekte.
 
 | ID | Schritt |
 |---|---|
@@ -31,7 +33,7 @@ Die [Datenbankrollen](docs/adr/0002-database-roles.md) entstehen nur beim ersten
 
 ### Charakterbogen starten
 
-**Wechsel von 0001–0004 oder `initial_overview`** · Die konsolidierte Initialmigration `initial_character_sheet` setzt eine leere Datenbank voraus. Für die früheren Revisionen gibt es keinen Upgrade-Pfad. Sichere benötigte Daten vor dem Wechsel. L5 behält das Volume. Für einen vollständigen Neustart mit ausschließlich entbehrlichen Testdaten löscht `docker compose down --volumes` in `dnd/app/` das lokale Projekt einschließlich seines Datenvolumes. Starte danach bei L3.
+**Wechsel von 0001–0004 oder `initial_overview`** · Die konsolidierte Initialmigration `initial_character_sheet` setzt eine leere Datenbank voraus. Für die früheren Revisionen gibt es keinen Upgrade-Pfad. Sichere benötigte Daten vor dem Wechsel. L5 behält das Volume. Für einen vollständigen Neustart mit ausschließlich entbehrlichen Testdaten löscht `docker compose down --volumes` in `dnd/mira-app/` das lokale Projekt einschließlich seines Datenvolumes. Starte danach bei L3.
 
 Frontend und BFF gemeinsam aktualisieren. `GET /api/character` liefert den Initiativebonus als `initiativeBonus` (bisher `initiative`). Die UUID bleibt intern.
 
