@@ -291,6 +291,7 @@ Die [Grundregel GR06](../mechanics/basic-stats.md) legt das maßgebliche Attribu
 - **BW8** In der Übersicht steht ausschließlich die Gehbewegung neben RK und Initiative. Mira behält 35 Fuß.
 - **BW9** Weitere Bewegungsarten ausschließlich im Detailbereich anzeigen. Bei einer Figur mit Geh- und Flugbewegung ist Fliegen erst im Detailbereich sichtbar.
 - **BW10** Die Einheit lautet auf Deutsch „Fuß“ und auf Englisch „ft“.
+- **BW11** Die Gehbewegung ergibt sich aus der exakten Summe von Basis und aktiven Beiträgen. Auch bei großen, gegenläufigen Boni bleibt sie unabhängig von der Reihenfolge. Liegt das Ergebnis außerhalb des sicheren Ganzzahlbereichs gemäß [HTTP5](api.md), scheitert die Berechnung. Die Anzeige folgt dem Fehlerpfad aus HTTP6 und behält bei einer Aktualisierung den letzten gültigen Stand.
 
 Situative Änderungen durch Zustände oder Zauber bleiben dem Session-Modus vorbehalten.
 

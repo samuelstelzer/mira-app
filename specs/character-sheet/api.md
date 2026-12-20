@@ -27,7 +27,7 @@ Die Tabelle beschreibt den Ausbau bis LA12. LA1 benötigt aus API7, API8 und API
 | HTTP1 | 200 | `character`, `items` und `definitions` gemäß API7, API8 und API11. Bei der ersten Stufe fehlen beide TP-Felder, danach sind Wurf und Ausgleich einschließlich 0 Pflicht. |
 | HTTP2 | 404 | Nur `code: character_missing` bestätigt, dass die Figur fehlt. |
 | HTTP3 | 503 | `code: source_unavailable` bei nicht verfügbarer Datenquelle. |
-| HTTP4 | 500 | `code: character_invalid` bei widersprüchlichem Bestand oder nicht auflösbarem Pflichtverweis. |
+| HTTP4 | 500 | `code: character_invalid` bei widersprüchlichem Bestand oder nicht auflösbarem Pflichtverweis. Dazu zählen mehrere gleichzeitig angelegte Rüstungen mit eigener Formel gemäß [Q184-LA1](../mechanics/basic-stats.md). |
 
 Die Operation benötigt keine Parameter. Der BFF liest die fest konfigurierte Figur einschließlich Inventar und Regelkontext in einer gemeinsamen schreibgeschützten Transaktion. Der Fetch-Client behandelt ungültige Erfolgsantworten als Vertragsfehler und bewahrt Abbrüche als eigene Fehlerart.
 

@@ -44,6 +44,14 @@ function pendingRead() {
   return { promise, resolve, reject };
 }
 
+const excessiveSpeed: CharacterData = {
+  ...mira,
+  input: {
+    ...mira.input,
+    species: { ...mira.input.species, speedFeet: Number.MAX_SAFE_INTEGER },
+  },
+};
+
 describe("AsyncCharacterSheet", () => {
   let sheet: ReturnType<typeof openSheet>;
   let first: ReturnType<typeof pendingRead>;
@@ -68,6 +76,17 @@ describe("AsyncCharacterSheet", () => {
     }, i18n);
   });
   afterEach(() => sheet.unmount());
+
+  describe("given an unrepresentable walking speed", () => {
+    beforeEach(async () => {
+      first.resolve(excessiveSpeed);
+      await waitFor('[role="alert"]');
+    });
+    it("offers a retry without displaying a rounded result", () => {
+      expect(sheet.find("h1").exists()).toBe(false);
+      expect(retry().text()).toBe("Erneut versuchen");
+    });
+  });
 
   describe("given a pending request", () => {
     it("shows loading without invented values", () => {
@@ -217,6 +236,31 @@ describe("AsyncCharacterSheet", () => {
           expect(sheet.get('[role="alert"]').text()).toBe(message);
           expect(sheet.text().includes("42")).toBe(visible);
           expect(retry().text()).toBe("Erneut versuchen");
+        });
+      });
+      describe("when the refreshed walking speed is unrepresentable", () => {
+        beforeEach(async () => {
+          second.resolve(excessiveSpeed);
+          await waitFor('[role="alert"]');
+        });
+        it("keeps the previous sheet with a warning", () => {
+          expect(sheet.get('[role="alert"]').text()).toContain(
+            "Aktualisierung fehlgeschlagen",
+          );
+          expect(sheet.text()).toContain("35 Fuß");
+        });
+        describe("when retrying with valid data", () => {
+          beforeEach(async () => {
+            second = pendingRead();
+            await retry().trigger("click");
+            second.resolve({ ...mira, name: "Mira Westwind" });
+            await vi.waitFor(() =>
+              expect(sheet.get("h1").text()).toBe("Mira Westwind"),
+            );
+          });
+          it("clears the warning", () => {
+            expect(sheet.find('[role="alert"]').exists()).toBe(false);
+          });
         });
       });
       describe("when a missing character is followed by a network error", () => {

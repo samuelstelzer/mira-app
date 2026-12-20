@@ -5,6 +5,17 @@ import {
 import type { CharacterInput } from "./input.ts";
 import { result, type Step } from "./results.ts";
 
+function totalSpeedFeet(steps: readonly Step[]) {
+  // Opposing bonuses may cancel after the intermediate sum exceeds the safe range.
+  const total = steps.reduce((sum, step) => sum + BigInt(step.value), 0n);
+  if (
+    total < BigInt(Number.MIN_SAFE_INTEGER) ||
+    total > BigInt(Number.MAX_SAFE_INTEGER)
+  )
+    throw new RangeError("Walking speed exceeds the safe integer range");
+  return Number(total);
+}
+
 export function calculateEquipment(
   {
     items,
@@ -31,6 +42,8 @@ export function calculateEquipment(
     if (!definition) throw new Error("Missing item definition");
     const itemSource = { definitionId: definition.id, itemId: item.id };
     if (item.equipped && definition.armorClass) {
+      if (source.itemId !== undefined)
+        throw new RangeError("Multiple equipped armors");
       formula = definition.armorClass;
       source = itemSource;
     }
@@ -59,12 +72,7 @@ export function calculateEquipment(
       source: { ...source, resultId: c.ability + "Modifier" },
     });
   return {
-    speedFeet: result(
-      "speedFeet",
-      speed.reduce((sum, s) => sum + s.value, 0),
-      speed,
-      inactiveSpeed,
-    ),
+    speedFeet: result("speedFeet", totalSpeedFeet(speed), speed, inactiveSpeed),
     armorClass: result(
       "armorClass",
       armor.reduce((sum, s) => sum + s.value, value),

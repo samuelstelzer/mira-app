@@ -215,6 +215,8 @@ Die Mechanics prüfen zuerst, welche Formeln für die aktuelle Ausrüstung und d
 
 Für F01 gilt weiterhin Q12. Bei angelegter Rüstung gilt deren Formel, andernfalls GR05. Eine höhere rechnerische RK ohne Rüstung macht diese Formel bei angelegter Rüstung nicht zulässig. Der Bogen speichert keine Formelauswahl.
 
+**Q184-LA1** Höchstens ein angelegtes Exemplar darf eine Rüstungsformel liefern. Mehrere solche Exemplare widersprechen dem Lesevertrag und führen zu [HTTP4](../character-sheet/api.md). Auch die Mechanics weisen diesen Zustand unabhängig von der Reihenfolge der Exemplare ab. Abgelegte Rüstungen bleiben im Inventar.
+
 | ID | Synthetisches Beispiel für spätere konkurrierende Formeln | RK vor gemeinsamen Boni |
 |---|---|---:|
 | RF-A | Grundregel mit 10 + GES-Modifikator | 13 |

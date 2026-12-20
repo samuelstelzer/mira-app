@@ -36,6 +36,16 @@ Invoke-CharacterSeed E1 'Auswahlkonflikt'
 Assert-CharacterStable $seeded
 Invoke-CharacterRead T02
 Assert-CharacterStable $seeded
+# B5/B6-F01: Die UUID-Reihenfolge darf keine RK-Formel auswählen.
+foreach ($plate in '00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000999') {
+    Invoke-OwnerSql "INSERT INTO app.items(id,character_id,compendium_entry_id,quantity,equipped,attuned)
+        SELECT '$plate',id,'core:item:plate:2024',1,true,false FROM app.characters"
+    $conflict = @(Get-CharacterRows)
+    Invoke-CharacterRead invalid
+    Assert-CharacterStable $conflict
+    Invoke-OwnerSql "DELETE FROM app.items WHERE id='$plate'"
+}
+Assert-CharacterStable $seeded
 # 09-S2: Öffentliche Daten bleiben gleich, die interne Kontext-ID wechselt.
 $second = '00000000-0000-4000-8000-000000000200'
 Invoke-OwnerSql "INSERT INTO app.rule_contexts(id) VALUES ('$second');

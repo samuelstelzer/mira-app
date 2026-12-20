@@ -1,10 +1,7 @@
 import { defineQueryOptions, useQueryCache } from "@pinia/colada";
-import {
-  CharacterReadError,
-  type CharacterSource,
-} from "@/features/character-sheet/ports/characterSource";
+import { CharacterReadError } from "@/features/character-sheet/ports/characterSource";
 
-export function characterQuery(source: CharacterSource) {
+export function characterQuery<T>(read: (signal: AbortSignal) => Promise<T>) {
   const cache = useQueryCache();
   const key = ["character"];
   // Colada otherwise refreshes any failed entry immediately, even before staleTime.
@@ -13,7 +10,7 @@ export function characterQuery(source: CharacterSource) {
     ...defineQueryOptions({
       key,
       query: ({ signal }) =>
-        source.read(signal).catch((error: unknown) => {
+        read(signal).catch((error: unknown) => {
           // A confirmed absence replaces any cached character, even if a later retry fails.
           if (error instanceof CharacterReadError && error.reason === "missing")
             return null;

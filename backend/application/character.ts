@@ -127,6 +127,12 @@ export async function readCharacter(reader: CharacterReader) {
       origin: "homebrew",
     });
   }
+  const equippedArmor = items.filter(
+    (item) =>
+      item.equipped &&
+      definitions.get(item.definitionId)?.data.armorClass !== undefined,
+  );
+  if (equippedArmor.length > 1) throw new Error("Mehrere angelegte Rüstungen");
   return { character, items, definitions: [...definitions.values()] };
 }
 

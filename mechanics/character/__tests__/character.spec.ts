@@ -307,7 +307,87 @@ describe("ability score limits", () => {
     expect(result.abilities.dexterity.score.value).toBe(14);
   });
 });
+describe("walking speed", () => {
+  function withBonuses(bonuses: readonly number[]): CharacterInput {
+    return {
+      ...reference(),
+      items: bonuses.map((_, i) => ({
+        id: "item" + i,
+        definitionId: "bonus" + i,
+        equipped: true,
+      })),
+      itemDefinitions: bonuses.map((speedBonusFeet, i) => ({
+        id: "bonus" + i,
+        speedBonusFeet,
+      })),
+    };
+  }
+  const max = Number.MAX_SAFE_INTEGER;
+  describe.each([
+    [[max, -max], 30],
+    [[-max, max], 30],
+    [[max, -30], max],
+    [[-max, -30], -max],
+  ] as const)("given bonuses %j", (bonuses, expectedFeet) => {
+    let feet: number;
+    beforeEach(() => {
+      feet = calculateCharacter(withBonuses(bonuses)).speedFeet.value;
+    });
+    it("preserves the exact total even after an unsafe intermediate sum", () =>
+      expect(feet).toBe(expectedFeet));
+  });
+  describe.each([{ bonuses: [max] }, { bonuses: [-max, -31] }])(
+    "given bonuses $bonuses",
+    ({ bonuses }) => {
+      it("rejects a total outside the safe integer range", () => {
+        expect(() => calculateCharacter(withBonuses(bonuses))).toThrow(
+          RangeError,
+        );
+      });
+    },
+  );
+});
 describe("resolved definitions", () => {
+  describe.each([
+    ["leather", "plate"],
+    ["plate", "leather"],
+  ] as const)("given equipped %s and %s", (first, second) => {
+    let input: CharacterInput;
+    beforeEach(() => {
+      const base = reference();
+      input = {
+        ...base,
+        itemDefinitions: [
+          ...base.itemDefinitions,
+          { id: "plate", armorClass: { base: 18, modifiers: [] } },
+        ],
+        items: [first, second].map((definitionId) => ({
+          id: definitionId + "-item",
+          definitionId,
+          equipped: true,
+        })),
+      };
+    });
+    it("rejects competing armor formulas", () => {
+      expect(() => calculateCharacter(input)).toThrow(
+        "Multiple equipped armors",
+      );
+    });
+    describe("when the plate is unequipped", () => {
+      let result: CharacterResult;
+      beforeEach(() => {
+        result = calculateCharacter({
+          ...input,
+          items: input.items.map((item) => ({
+            ...item,
+            equipped: item.definitionId !== "plate",
+          })),
+        });
+      });
+      it("uses only the equipped leather", () =>
+        expect(result.armorClass.value).toBe(16));
+    });
+  });
   it("selects the equipped formula even if GR05 would yield more", () => {
     const input = reference();
     const result = calculateCharacter({

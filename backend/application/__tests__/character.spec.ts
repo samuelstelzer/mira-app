@@ -1,4 +1,4 @@
-import { it, expect } from "vitest";
+import { beforeEach, describe, it, expect } from "vitest";
 import { readCharacter, type CharacterReader } from "../character.ts";
 
 const rules = {
@@ -33,6 +33,17 @@ function reader(overrides: Partial<CharacterReader> = {}): CharacterReader {
     ["init", ["rule", { mechanic: "initiative", ability: "wisdom" }]],
     ["species", ["species", { speedFeet: 30 }]],
     ["class", ["class", { hitDie: 10 }]],
+    [
+      "leather",
+      [
+        "item",
+        {
+          spells: [],
+          armorClass: { base: 12, modifiers: [{ ability: "dexterity" }] },
+          armorClassBonus: 1,
+        },
+      ],
+    ],
     ["background", ["background", { abilityScoreIncrease: [2, 1] }]],
   ]);
   return {
@@ -191,6 +202,61 @@ it("rejects a GR01-only selection for the overview", async () => {
     },
   });
   await expect(readCharacter(r)).rejects.toThrow("Regelverweis fehlt");
+});
+describe("equipped armor", () => {
+  const leather = {
+    id: "armor",
+    definitionId: "leather",
+    origin: "compendium",
+    quantity: 1,
+    attuned: false,
+    equipped: true,
+  } as const;
+  const plate = {
+    ...leather,
+    id: "second",
+    definitionId: "plate",
+    origin: "homebrew",
+  } as const;
+  const source = reader({
+    own: async (contextId, id) =>
+      id === "plate"
+        ? {
+            id,
+            contextId,
+            revision: 1,
+            type: "item",
+            data: { spells: [], armorClass: { base: 18, modifiers: [] } },
+            references: [],
+          }
+        : undefined,
+  });
+  describe.each([
+    ["leather first", [leather, plate]],
+    ["plate first", [plate, leather]],
+    ["two instances of the same armor", [leather, { ...leather, id: "other" }]],
+  ] as const)("given %s", (_, items) => {
+    let result: ReturnType<typeof readCharacter>;
+    beforeEach(() => {
+      result = readCharacter({ ...source, items: async () => [...items] });
+    });
+    it("rejects multiple equipped armors", async () => {
+      await expect(result).rejects.toThrow("Mehrere angelegte Rüstungen");
+    });
+  });
+  describe("given an unequipped plate", () => {
+    const items = [leather, { ...plate, equipped: false }];
+    let result: Awaited<ReturnType<typeof readCharacter>>;
+    beforeEach(async () => {
+      result = await readCharacter({
+        ...source,
+        items: async () => items,
+      });
+    });
+    it("keeps the spare armor in the inventory", () => {
+      expect(result?.items).toEqual(items);
+    });
+  });
 });
 it("rejects stacked equipment", async () => {
   await expect(
