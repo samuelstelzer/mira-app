@@ -20,6 +20,8 @@ Die Tabelle beschreibt den Ausbau bis LA12. LA1 benötigt aus API7, API8 und API
 
 ### LA1 · Antwort und Fehler
 
+**HTTP5 · Wertebereich und Gegenstände** Alle Zahlwerte sind ganze Zahlen zwischen −9 007 199 254 740 991 und 9 007 199 254 740 991 einschließlich. Engere Mindestwerte im OpenAPI-Vertrag gelten weiterhin. Bei Gegenständen bestimmt die Herkunft die Metadaten. Eine eigene Definition hat eine UUID ohne Editionsfeld, eine Paketdefinition eine Eintrags-ID mit Edition. Beide erlauben dieselben fachlichen Varianten gemäß HB14, entweder eine RK-Formel mit optionalem Bonus oder einen Bewegungsbonus. Die Zauberliste bleibt in LA1 leer.
+
 | ID | Antwort | Inhalt |
 |---|---|---|
 | HTTP1 | 200 | `character`, `items` und `definitions` gemäß API7, API8 und API11. Bei der ersten Stufe fehlen beide TP-Felder, danach sind Wurf und Ausgleich einschließlich 0 Pflicht. |

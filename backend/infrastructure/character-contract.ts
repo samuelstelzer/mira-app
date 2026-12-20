@@ -8,9 +8,15 @@ const text = Type.String({ minLength: 1 });
 const uuid = Type.String({
   pattern: "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$",
 });
-const number = Type.Number({ multipleOf: 1 });
-const positive = Type.Number({ multipleOf: 1, minimum: 1 });
-const nonnegative = Type.Number({ multipleOf: 1, minimum: 0 });
+function integer(minimum = Number.MIN_SAFE_INTEGER) {
+  return Type.Integer({
+    minimum,
+    maximum: Number.MAX_SAFE_INTEGER,
+  });
+}
+const number = integer();
+const positive = integer(1);
+const nonnegative = integer(0);
 const abilities = {
   strength: positive,
   dexterity: positive,
@@ -87,6 +93,14 @@ const increase = closed({
 });
 const published = { id: text, origin: Type.Literal("compendium") };
 const variant = { ...published, edition: text };
+const itemData = Type.Union([
+  closed({
+    spells: Type.Array(text, { maxItems: 0 }),
+    armorClass,
+    armorClassBonus: Type.Optional(number),
+  }),
+  closed({ spells: Type.Array(text, { maxItems: 0 }), speedBonusFeet: number }),
+]);
 const definition = Type.Union([
   closed({
     ...variant,
@@ -133,20 +147,13 @@ const definition = Type.Union([
   closed({
     ...variant,
     type: Type.Literal("item"),
-    data: closed({
-      spells: Type.Array(text, { maxItems: 0 }),
-      armorClass,
-      armorClassBonus: Type.Optional(number),
-    }),
+    data: itemData,
   }),
   closed({
     id: uuid,
     origin: Type.Literal("homebrew"),
     type: Type.Literal("item"),
-    data: closed({
-      spells: Type.Array(text, { maxItems: 0 }),
-      speedBonusFeet: number,
-    }),
+    data: itemData,
   }),
 ]);
 export const overview = closed({

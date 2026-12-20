@@ -22,6 +22,7 @@ function Assert-CharacterStable([string[]]$Expected) {
     if (Compare-Object $Expected @(Get-CharacterRows) -CaseSensitive) { throw 'Figur oder Kontext verändert.' }
 }
 Invoke-CharacterRead missing
+Invoke-CharacterRead unavailable
 Invoke-OwnerSql 'ALTER TABLE app.items ADD CONSTRAINT reject_boots CHECK (homebrew_entry_id IS NULL)'
 Invoke-CharacterSeed T02 'Charakter-Seed fehlgeschlagen'
 Assert-CharacterStable $before
@@ -43,3 +44,19 @@ Invoke-OwnerSql "UPDATE app.items SET homebrew_entry_id='00000000-0000-4000-8000
     UPDATE app.items SET compendium_entry_id='core:class:ranger:2024' WHERE compendium_entry_id IS NOT NULL"
 Invoke-CharacterRead invalid
 Write-Output '09c/09b C, Rollback, Wiederholung, Konflikt, Umbenennung und fehlerhafte Zuordnungen bestanden'
+# HB14: Paketstiefel und eigene Rüstung nutzen dieselben Wirkungen wie T02.
+$gear = Join-Path ([IO.Path]::GetTempPath()) "mira-$([guid]::NewGuid()).json"
+try {
+    [IO.File]::WriteAllText($gear, '{"manifest":{"namespace":"gear","version":"A","schemaVersion":1},"entries":[{"id":"gear:item:boots:2024","edition":"2024","type":"item","schemaVersion":1,"data":{"spells":[],"speedBonusFeet":5},"contentHash":"b3ad20a03836ce8b295ef8742fa05fb2d2bb34c158ce978007b1b32e0dc51683"}]}')
+    Invoke-PackageImport $gear
+} finally {
+    if (Test-Path -LiteralPath $gear) { Remove-Item -LiteralPath $gear }
+}
+Invoke-OwnerSql @"
+UPDATE homebrew.entries SET data='{"spells":[],"armorClass":{"base":12,"modifiers":[{"ability":"dexterity"}]},"armorClassBonus":1}' WHERE id='00000000-0000-4000-8000-000000000103';
+UPDATE app.items SET compendium_entry_id='gear:item:boots:2024' WHERE compendium_entry_id IS NOT NULL;
+INSERT INTO app.rule_context_packages SELECT rule_context_id,'gear','A' FROM app.characters;
+"@
+$swapped = @(Get-CharacterRows)
+Invoke-CharacterRead swapped
+Assert-CharacterStable $swapped

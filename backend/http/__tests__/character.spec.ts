@@ -4,7 +4,7 @@ import {
 } from "../../infrastructure/character-contract.ts";
 import { readFileSync } from "node:fs";
 import { openapi } from "../openapi.ts";
-import { it, expect } from "vitest";
+import { beforeEach, describe, it, expect } from "vitest";
 import {
   SourceUnavailable,
   type CharacterRead,
@@ -128,3 +128,74 @@ it.each([{}, { ability: 42 }, { ability: "unknown" }])(
     ).toThrow();
   },
 );
+
+describe("LA1 item definitions", () => {
+  const own = { type: "item", id: level.id, origin: "homebrew" };
+  const published = {
+    type: "item",
+    id: "boots",
+    edition: "2024",
+    origin: "compendium",
+  };
+  const armor = {
+    spells: [],
+    armorClass: { base: 12, modifiers: [] },
+    armorClassBonus: 1,
+  };
+  const boots = { spells: [], speedBonusFeet: 5 };
+  describe.each([
+    ["homebrew armor", { ...own, data: armor }, true],
+    ["published boots", { ...published, data: boots }, true],
+    [
+      "fraction within floating-point tolerance",
+      { ...own, data: { ...boots, speedBonusFeet: 1 + Number.EPSILON } },
+      false,
+    ],
+    ["missing edition", { ...own, origin: "compendium", data: armor }, false],
+    [
+      "published metadata on homebrew",
+      { ...published, origin: "homebrew", id: level.id, data: boots },
+      false,
+    ],
+    [
+      "lowest safe bonus",
+      { ...own, data: { ...boots, speedBonusFeet: Number.MIN_SAFE_INTEGER } },
+      true,
+    ],
+    [
+      "highest safe bonus",
+      { ...own, data: { ...boots, speedBonusFeet: Number.MAX_SAFE_INTEGER } },
+      true,
+    ],
+    [
+      "unsafe negative bonus",
+      {
+        ...own,
+        data: { ...boots, speedBonusFeet: Number.MIN_SAFE_INTEGER - 1 },
+      },
+      false,
+    ],
+    [
+      "unsafe positive bonus",
+      {
+        ...own,
+        data: { ...boots, speedBonusFeet: Number.MAX_SAFE_INTEGER + 1 },
+      },
+      false,
+    ],
+  ] as const)("given %s", (_, definition, expected) => {
+    let validate: () => void;
+    beforeEach(() => {
+      validate = () =>
+        validateOverview({
+          character: data,
+          items: [],
+          definitions: [definition],
+        });
+    });
+    it("validates the effect independently of its origin within safe bounds", () => {
+      if (expected) expect(validate).not.toThrow();
+      else expect(validate).toThrow("Ungültige Berechnungsgrundlagen");
+    });
+  });
+});

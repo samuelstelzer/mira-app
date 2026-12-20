@@ -4,12 +4,19 @@ import { characterApi } from "../../../http/character.ts";
 import { openapi } from "../../../http/openapi.ts";
 import { characterStore } from "../character.ts";
 
+const expected = process.argv[2];
 const store = characterStore();
 const api = characterApi(store.read);
 try {
-  const expected = process.argv[2];
+  if (expected === "unavailable") await store.close();
   const status =
-    expected === "missing" ? 404 : expected === "invalid" ? 500 : 200;
+    expected === "unavailable"
+      ? 503
+      : expected === "missing"
+        ? 404
+        : expected === "invalid"
+          ? 500
+          : 200;
   const response = await api.inject({ method: "GET", url: "/api/character" });
   assert.equal(response.statusCode, status);
   const body = response.json();
@@ -27,7 +34,7 @@ try {
     );
     assert.equal(
       body.character.name,
-      expected === "renamed" ? "Probe" : "Mira Thalwind",
+      expected === "T02" ? "Mira Thalwind" : "Probe",
     );
     assert.deepEqual(body.character.baseAbilities, {
       strength: 12,
@@ -52,7 +59,28 @@ try {
       ],
     );
     assert.equal(body.items.length, 2);
-    const boots = body.items.find((item) => item.origin === "homebrew");
+    const swapped = expected === "swapped";
+    const boots = body.items.find(
+      (item) => item.origin === (swapped ? "compendium" : "homebrew"),
+    );
+    if (swapped) {
+      assert.equal(boots?.definitionId, "gear:item:boots:2024");
+      const armor = body.items.find((item) => item.origin === "homebrew");
+      assert.ok(armor?.equipped);
+      assert.deepEqual(
+        body.definitions.find((def) => def.id === armor.definitionId),
+        {
+          id: armor.definitionId,
+          origin: "homebrew",
+          type: "item",
+          data: {
+            spells: [],
+            armorClass: { base: 12, modifiers: [{ ability: "dexterity" }] },
+            armorClassBonus: 1,
+          },
+        },
+      );
+    }
     assert.ok(boots?.equipped);
     assert.notEqual(boots.id, boots.definitionId);
     assert.deepEqual(
@@ -80,5 +108,5 @@ try {
   }
 } finally {
   await api.close();
-  await store.close();
+  if (expected !== "unavailable") await store.close();
 }
