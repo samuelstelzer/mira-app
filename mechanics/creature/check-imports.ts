@@ -29,6 +29,16 @@ for (const [filePath, source, expected] of [
     'import type {Character} from "../../frontend/src/features/character-sheet/index.ts"',
     ["no-restricted-imports", "boundaries/dependencies"],
   ],
+  [
+    "abilities.ts",
+    "new Intl.DateTimeFormat().format()",
+    ["no-restricted-globals"],
+  ],
+  [
+    "abilities.ts",
+    "const format = Intl.DateTimeFormat().format; format()",
+    ["no-restricted-globals"],
+  ],
   ["abilities.ts", "Math.random()", ["no-restricted-syntax"]],
   ["abilities.ts", "Math.floor(2.5)", []],
 ] as const) {

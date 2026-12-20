@@ -59,6 +59,7 @@ export function mechanicsConfig(directory, plugins) {
           "process",
           "require",
           "Date",
+          "Intl",
           "performance",
           "crypto",
           "Temporal",

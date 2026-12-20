@@ -41,6 +41,16 @@ for (const [filePath, source, expected] of [
   ["abilities.ts", 'void fetch("/")', ["no-restricted-globals"]],
   ["abilities.ts", "localStorage.clear()", ["no-restricted-globals"]],
   ["abilities.ts", "Date.now()", ["no-restricted-globals"]],
+  [
+    "abilities.ts",
+    "new Intl.DateTimeFormat().format()",
+    ["no-restricted-globals"],
+  ],
+  [
+    "abilities.ts",
+    "const format = Intl.DateTimeFormat().format; format()",
+    ["no-restricted-globals"],
+  ],
   ["abilities.ts", "Math.random()", ["no-restricted-syntax"]],
   ["abilities.ts", "const {random}=Math", ["no-restricted-syntax"]],
   ["abilities.ts", "Math.floor(1.5)", []],
