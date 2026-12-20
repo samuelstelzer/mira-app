@@ -102,6 +102,13 @@ export async function seedCharacter(mode: string) {
           await tx.execute(sql`INSERT INTO app.items(id,character_id,compendium_entry_id,homebrew_entry_id,quantity,equipped,attuned)
  VALUES(${item.id},${characterId},${item.origin === "compendium" ? item.definitionId : null},${item.origin === "homebrew" ? item.definitionId : null},${item.quantity},${item.equipped},${item.attuned})`);
         }
+      } else {
+        // The public snapshot intentionally omits the context ID.
+        const match = await tx.execute(sql`
+          SELECT 1 FROM app.characters
+          WHERE id=${characterId} AND rule_context_id=${contextId}
+          FOR SHARE`);
+        if (!match.rowCount) throw new SelectionConflict();
       }
       const actual = await readSnapshot(tx);
       if (

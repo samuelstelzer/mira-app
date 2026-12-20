@@ -36,6 +36,23 @@ Invoke-CharacterSeed E1 'Auswahlkonflikt'
 Assert-CharacterStable $seeded
 Invoke-CharacterRead T02
 Assert-CharacterStable $seeded
+# 09-S2: Öffentliche Daten bleiben gleich, die interne Kontext-ID wechselt.
+$second = '00000000-0000-4000-8000-000000000200'
+Invoke-OwnerSql "INSERT INTO app.rule_contexts(id) VALUES ('$second');
+    INSERT INTO app.rule_context_packages VALUES ('$second','core','C');
+    INSERT INTO app.rule_context_rule_sets VALUES ('$second','core:rule-set:standard:2024');
+    UPDATE app.characters SET rule_context_id='$second';
+    UPDATE homebrew.entries SET rule_context_id='$second' WHERE id='00000000-0000-4000-8000-000000000103'"
+function Assert-SeedContextConflict {
+    $rows = @(Get-CharacterRows)
+    Invoke-CharacterRead T02
+    Invoke-CharacterSeed T02 'Auswahlkonflikt'
+    Assert-CharacterStable $rows
+}
+Assert-SeedContextConflict
+Invoke-OwnerSql "INSERT INTO app.rule_context_packages VALUES ('$second','grants','A')"
+Assert-SeedContextConflict
+Write-Output '09-S2 Abweichende Kontext-ID bei identischer und erweiterter Auswahl abgewiesen'
 Invoke-OwnerSql "UPDATE app.characters SET name='Probe'"
 Invoke-CharacterRead renamed
 Invoke-OwnerSql "UPDATE app.items SET homebrew_entry_id='116dd77d-4c0f-44de-ba89-24c1b3993501' WHERE homebrew_entry_id IS NOT NULL"
@@ -55,8 +72,12 @@ try {
 Invoke-OwnerSql @"
 UPDATE homebrew.entries SET data='{"spells":[],"armorClass":{"base":12,"modifiers":[{"ability":"dexterity"}]},"armorClassBonus":1}' WHERE id='00000000-0000-4000-8000-000000000103';
 UPDATE app.items SET compendium_entry_id='gear:item:boots:2024' WHERE compendium_entry_id IS NOT NULL;
-INSERT INTO app.rule_context_packages SELECT rule_context_id,'gear','A' FROM app.characters;
 "@
+# 09-T1: Die Paketidentität existiert bereits, die Fassung fehlt in der Auswahl.
+$unselected = @(Get-CharacterRows)
+Invoke-CharacterRead invalid
+Assert-CharacterStable $unselected
+Invoke-OwnerSql "INSERT INTO app.rule_context_packages SELECT rule_context_id,'gear','A' FROM app.characters"
 $swapped = @(Get-CharacterRows)
 Invoke-CharacterRead swapped
 Assert-CharacterStable $swapped
