@@ -20,6 +20,12 @@ export function nodeConfig({
     typescript: {
       project: resolve(directory, "tsconfig.json"),
       alias: {
+        "@mira/character-mechanics$": [
+          resolve(import.meta.dirname, "mechanics/character/index.ts"),
+        ],
+        "@mira/creature-mechanics$": [
+          resolve(import.meta.dirname, "mechanics/creature/index.ts"),
+        ],
         "@mira/compendium-builder$": [
           resolve(import.meta.dirname, "compendium/builder/index.ts"),
         ],
@@ -48,6 +54,16 @@ export function nodeConfig({
       "boundaries/root-path": import.meta.dirname,
       "boundaries/elements": [
         ...nodeElements,
+        {
+          type: "creature",
+          pattern: "mechanics/creature",
+          partialMatch: false,
+        },
+        {
+          type: "character",
+          pattern: "mechanics/character",
+          partialMatch: false,
+        },
         { type: "frontend", pattern: "frontend", partialMatch: false },
       ],
       "boundaries/dependency-nodes": [

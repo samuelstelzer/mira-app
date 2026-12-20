@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "types": [], "lib": ["ES2024"] },
+  "include": ["*.ts"],
+  "exclude": ["check-imports.ts"]
+}

@@ -5,6 +5,14 @@ const eslint = new ESLint();
 const filePath = "index.ts";
 for (const [source, expected] of [
   ['import type { EntryReference } from "./references.ts"', []],
+  [
+    'import type { CharacterInput } from "@mira/character-mechanics"',
+    ["no-restricted-imports", "boundaries/dependencies"],
+  ],
+  [
+    'export * from "../../mechanics/creature/index.ts"',
+    ["boundaries/dependencies"],
+  ],
   ['import "./eslint.config.mjs"', ["boundaries/dependencies"]],
   [
     'import type { SourceFile } from "../builder/index.ts"',

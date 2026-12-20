@@ -3,6 +3,8 @@ packages:
   - backend
   - compendium/schema
   - compendium/builder
+  - mechanics/creature
+  - mechanics/character
 strictPeerDependencies: true
 saveExact: true
 

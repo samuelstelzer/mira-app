@@ -73,7 +73,7 @@ dir = "frontend"
 run = "pnpm exec playwright test -c e2e/storybook.config.ts"
 
 [tasks.check]
-depends = ["backend:test", "builder:check", "builder:test", "schema:check", "schema:test", "frontend:check", "backend:check", "test:unit", "frontend:build", "storybook:build"]
+depends = ["creature:test", "character:test", "mechanics:check", "backend:test", "builder:check", "builder:test", "schema:check", "schema:test", "frontend:check", "backend:check", "test:unit", "frontend:build", "storybook:build"]
 
 [tasks."schema:test"]
 dir = "compendium/schema"
@@ -94,3 +94,14 @@ run = ["pnpm exec tsc --noEmit", "pnpm exec eslint .", "node check-imports.ts", 
 [tasks."builder:build"]
 dir = "compendium/builder"
 run = "node build.ts"
+
+[tasks."character:test"]
+dir = "mechanics/character"
+run = "pnpm exec vitest run"
+
+[tasks."creature:test"]
+dir = "mechanics/creature"
+run = "pnpm exec vitest run"
+
+[tasks."mechanics:check"]
+run = ["pnpm --dir mechanics/creature run check", "pnpm --dir mechanics/character run check"]
