@@ -38,7 +38,7 @@
 
 **QA4b · Lokale Helfer in Backend, Builder und Schema** Die [gemeinsame ESLint-Konfiguration](../eslint-node.mjs) lässt paketintern nur aufgelöste `.ts`-Ziele zu. Prüfe den erlaubten Import eines geprüften Helfers und dessen verbotenen Weiterverweis getrennt. Bei ungeprüften Formaten wie `.mjs` und `.mts` muss bereits der Import des Helfers scheitern.
 
-**QA4a · Einführung der Frontend-Aliasse** Für [FE4a–FE4c](../frontend/AGENTS.md#import-boundaries) gelten folgende Prüfungen bei der Umstellung.
+**QA4a · Einführung der Frontend-Aliasse** Für [FE-401–FE-403](../frontend/AGENTS.md#import-boundaries) gelten folgende Prüfungen bei der Umstellung.
 
 - **QA4a1** Setze in [tsconfig.json](../frontend/tsconfig.json) unter `compilerOptions.paths` die Zuordnung `"@/*": ["./src/*"]`. Aktiviere in [Vite](../frontend/vite.config.ts) `resolve.tsconfigPaths`. Prüfe, dass Vue, Vitest, Storybook und beide [ESLint-Resolver](../frontend/eslint.config.mjs) dieselben Ziele finden. Ein Import aus der App über `@/features/character-sheet` muss gelingen. Ein direkter Zugriff auf ein internes Feature-Modul muss bei beiden Schreibweisen an der Importgrenze scheitern.
 - **QA4a2** Leite die Bild-Aliasse und die Freigaben für Vite und Storybook aus [mondwacht.ts](../frontend/mondwacht.ts) ab. Verweise mit exakten Aliasnamen auf die drei absoluten Dateipfade. Erlaube statische Bildimporte in ESLint gezielt für diese Dateien und das zuständige Feature. Prüfe auch das SCSS-Hintergrundbild. Ein Import anderer Beispieldateien aus dem Produktivcode muss gesperrt bleiben.

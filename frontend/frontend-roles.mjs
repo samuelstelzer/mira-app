@@ -218,7 +218,7 @@ export function frontendRoles(options) {
           !/\.(ts|vue)$/.test(path) &&
           path !== "app/theme.scss"
         )
-          return deny("FE5: local modules must be checked .ts or .vue files.");
+          return deny("FE-5: local modules must be checked .ts or .vue files.");
         if (from === "fixture") {
           if (
             path &&
@@ -226,7 +226,7 @@ export function frontendRoles(options) {
             dirname(file) !== dirname(path) &&
             !name.startsWith("@/")
           )
-            deny("FE4a: use @/ across directories.");
+            deny("FE-401: use @/ across directories.");
           return;
         }
         if (name.startsWith("@mondwacht/")) {
@@ -235,7 +235,7 @@ export function frontendRoles(options) {
             node.type !== "ImportDeclaration" ||
             !["adapter", "sync", "async"].includes(from)
           )
-            deny("FE4b: use static approved image imports.");
+            deny("FE-402: use static approved image imports.");
           return;
         }
         if (name === "@pinia/colada") {
@@ -275,9 +275,9 @@ export function frontendRoles(options) {
             deny("Use the public package or approved image alias.");
           return; // Other repositories and compendium paths are checked by boundaries.
         }
-        if (fixture(path)) return; // FE5 is enforced by boundaries.
+        if (fixture(path)) return; // FE-5 is enforced by boundaries.
         if (dirname(file) !== dirname(path) && !name.startsWith("@/"))
-          return deny("FE4a: use @/ across directories.");
+          return deny("FE-401: use @/ across directories.");
         if (node.type === "ImportDeclaration" && internalRoles.has(role(path)))
           keepLocal(node);
         if (!permits(from, role(path), node))

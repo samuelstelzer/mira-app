@@ -84,7 +84,7 @@ IM7 übersetzt die Ergebnisse in die von IM8 beschriebenen Darstellungsdaten. Je
 - **FS1** Innerhalb eines Features liegen zusammengehörige Komponenten, Mapper und ViewModel-Typen im selben fachlichen Modul, etwa `overview/` oder `combat/`.
 - **FS2** Das Feature bündelt die frameworkunabhängige Anwendungsschicht in `application/` und seine Ports in `ports/`. Dafür gelten IM6 und IM3.
 - **FS3** Dateiname und Ablage bestimmen die Rolle. Mapper, ViewModels und Queries verwenden `…Mapper.ts`, `…ViewModel.ts` und `…Query.ts`. Fachliche Composables liegen in `composables/` des Features, UI-Composables beim darstellenden Modul. Das Präfix `use` allein erteilt keine fachliche Freigabe. `Async….vue` kennzeichnet asynchrone Komponenten.
-- **FS4** FE5–FE6 und IM1–IM10 gelten gemeinsam. Unbekannte Kategorien erhalten keine Importfreigabe. Die Architekturtests prüfen die Klassifizierung und die zulässigen Abhängigkeiten.
+- **FS4** FE-5–FE-6 und IM1–IM10 gelten gemeinsam. Unbekannte Kategorien erhalten keine Importfreigabe. Die Architekturtests prüfen die Klassifizierung und die zulässigen Abhängigkeiten.
 
 Q103 regelt die Zuordnung zu den Features.
 
@@ -103,7 +103,7 @@ Q103 regelt die Zuordnung zu den Features.
 - **FT8** FT2–FT5 haben keine ausgehenden Feature-Abhängigkeiten. Die übergeordnete Ansicht in FT1 kombiniert ihre Beiträge.
 - **FT9** Feature-übergreifende Importe verwenden die öffentlichen Einstiegspunkte `index.ts` und `ui.ts` gemäß Q111. Die Freigaben aus IM1–IM10 und die erlaubten Feature-Abhängigkeiten gelten weiterhin.
 - **FT10** Features entstehen erst mit ihrer ersten konkreten Aufgabe. `characters` folgt erst bei eigenständiger Charakterverwaltung.
-- **FT11** Für F01 ist zusätzlich zu FE7 die Abhängigkeit `character-sheet → notes` erlaubt.
+- **FT11** Für F01 ist zusätzlich zu FE-7 die Abhängigkeit `character-sheet → notes` erlaubt.
 
 Bearbeitung und Ressourcenverbrauch liegen außerhalb von F01.
 
@@ -115,7 +115,7 @@ Bearbeitung und Ressourcenverbrauch liegen außerhalb von F01.
 | FP2 | `ui.ts` | Vue-Komponenten und ausdrücklich benötigte UI-Integrationen, etwa die Einrichtung der Übersetzungen |
 
 - **FP3** Die Anwendungsschicht und FP1 bleiben direkt und transitiv frei von Abhängigkeiten auf FP2, Vue-Komponenten, Vue, Pinia, Pinia Colada und weitere UI-Frameworks. Auch der Pfad über ein anderes Feature muss diese Grenze einhalten.
-- **FP4** Jeder Einstiegspunkt entsteht mit dem ersten benötigten Export. Nur explizit benannte Exporte der jeweiligen Rolle sind erlaubt. Wildcard-Re-Exporte und die Veröffentlichung interner Queries oder Stores entfallen. Die Feature-Beziehungen bleiben auf FE7 und FT11 beschränkt. Innerhalb eines Features gelten direkte Modulimporte ohne Umweg über den eigenen Einstiegspunkt.
+- **FP4** Jeder Einstiegspunkt entsteht mit dem ersten benötigten Export. Nur explizit benannte Exporte der jeweiligen Rolle sind erlaubt. Wildcard-Re-Exporte und die Veröffentlichung interner Queries oder Stores entfallen. Die Feature-Beziehungen bleiben auf FE-7 und FT11 beschränkt. Innerhalb eines Features gelten direkte Modulimporte ohne Umweg über den eigenen Einstiegspunkt.
 
 Im Beispiel NAV5 bezieht die Anwendungsschicht von `character-sheet` den Inventar-Mapper über `@/features/inventory`. Die Ansicht importiert die Inventarkomponente über `@/features/inventory/ui`. Ein Pfad vom Mapper über einen Re-Export zu einer Vue-Komponente verletzt FP3.
 
