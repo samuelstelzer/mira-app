@@ -1,5 +1,7 @@
 # Mira roadmap
 
+The [product vision](docs/vision.md) describes how play, preparation and shared history could fit together. This roadmap tracks delivery.
+
 ## Available locally
 
 The [read-only sheet](specs/README.md) opens a synthetic character. A reproducible compendium build, migration, transactional import, seed and resolution through the backend port precede the browser path. Test each real module boundary as it appears. Vue calculates the overview from inputs returned by Fastify and PostgreSQL. Independent seeds vary equipment, health and Dexterity. Storybook covers isolated states.

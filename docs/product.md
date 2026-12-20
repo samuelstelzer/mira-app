@@ -1,6 +1,6 @@
 # Product and acceptance
 
-Mira helps a private tabletop group transfer existing paper characters, prepare on a computer and play on a phone through connection loss. Support mixed 2014 and 2024 D&D rules, custom origins, abilities and items. Suggest calculations, explain exceptions and preserve unknowns. The [roadmap](../ROADMAP.md) tracks availability and release boundaries.
+Mira helps a private tabletop group transfer existing paper characters, prepare on a computer and play on a phone through connection loss. Support mixed 2014 and 2024 D&D rules, custom origins, abilities and items. Suggest calculations, explain exceptions and preserve unknowns. The [product vision](vision.md) connects these needs to the wider life of the group. The [roadmap](../ROADMAP.md) tracks availability and release boundaries.
 
 ## Player management
 
@@ -32,4 +32,4 @@ Campaigns, administration, DM tools, shared live encounters, dice simulation, a 
 
 An invitation may associate a character with at most one campaign at once. Copies may diverge. DMs can inspect stats and inventory, plan loot and grant items without arbitrary edits. Players can see profile, class, level, species and public conditions, later with individual visibility. Platform admins invite and assign roles independently of DM status. Neither role automatically unlocks private notes or DM secrets.
 
-Later ideas include a campaign wiki with separate views, maps, places, NPCs, quests, recaps, planning, private goals, journal and gallery. A DM could run encounters on a laptop while players see initiative and public states on phones. Include the Bloodied indicator in the live profile and future initiative tracker. Consider reminders, map transitions, optional dice, a rules wiki, source links and optional AI for descriptions, summaries and pictures. Share private content only by explicit authorization.
+Explore [longer-term ideas](vision.md#ideas-to-explore) across preparation, live play and shared history. Include the Bloodied indicator in the live profile and future initiative tracker. Share private content only by explicit authorization.

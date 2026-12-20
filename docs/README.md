@@ -2,7 +2,7 @@
 
 | Goal                          | Start here                                                                                                                         |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Understand the product        | [Player needs](product.md), [terminology](glossary.md), [roadmap and evidence](../ROADMAP.md)                                      |
+| Understand the product        | [Vision](vision.md), [player needs](product.md), [terminology](glossary.md), [roadmap and evidence](../ROADMAP.md)                 |
 | Follow a rule or user journey | [Specifications](../specs/README.md), [OpenAPI](../specs/openapi.json), [design study](../examples/mondwacht/README.md)            |
 | Understand a technical choice | [Decisions](adr/README.md) and [operating boundaries](operations.md)                                                               |
 | Run locally                   | [Tools](development/tools.md), [startup](development/start.md), [database and packages](development/database.md)                   |
