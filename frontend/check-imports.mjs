@@ -549,15 +549,18 @@ for (const file of [component, asyncView, helper]) {
     file,
     script('void document.defaultView?.fetch("/api/character")'),
     role,
+    role,
   );
   await check(
     file,
     script('const view=document.defaultView; void view?.fetch("/")'),
     role,
+    role,
   );
   await check(
     file,
     script('const {defaultView: view}=document; void view?.fetch("/")'),
+    role,
     role,
   );
   await check(file, script('document.querySelector("button")?.focus()'));
@@ -575,7 +578,29 @@ await check(
 );
 await check(composable, "const cache={fetch(){return 1}}; void cache.fetch()");
 for (const declaration of [
+  "export const load = q.characterQuery as typeof q.characterQuery",
+  'const methods = q; export default methods["characterQuery"]',
+  "export const {characterQuery: load} = q",
+  "export const load = q?.characterQuery as typeof q.characterQuery",
+  "export const {characterQuery: load = q.characterQuery} = q",
+]) {
+  await check(
+    composable,
+    'import * as q from "@/features/character-sheet/characterQuery";' +
+      declaration,
+    role,
+  );
+}
+await check(
+  composable,
+  'import * as q from "@/features/character-sheet/characterQuery"; export function useSheet(read){return q.characterQuery(read)}',
+);
+for (const declaration of [
   "export const load = read",
+  "export const load = read as typeof read",
+  "export default read satisfies typeof read",
+  "const load = <typeof read>read; export {load}",
+  "const load = (read as typeof read) satisfies typeof read; export default load",
   "const load = read; export {load}",
 ]) {
   await check(
@@ -589,11 +614,65 @@ for (const source of [
   'void document[`defaultView`]?.fetch("/")',
   'const key="defaultView" as const; void document[key]?.fetch("/")',
 ]) {
-  await check(helper, source, role);
-  await check(component, vueScript(source), role);
+  await check(helper, source, role, role);
+  await check(component, vueScript(source), role, role);
 }
 await check(
   helper,
   'const view=document["defaultView"]; const key="fetch"; void view?.[key]("/")',
   role,
+  role,
 );
+for (const name of ["parent", "top", "frames", "opener"]) {
+  const source = "void " + name + '?.fetch("/api/character")';
+  // opener is untyped. The other globals are also checked as Window receivers.
+  const expected = name === "opener" ? [] : [role];
+  await check(helper, source, "no-restricted-globals", ...expected);
+  await check(
+    component,
+    vueScript(source),
+    "no-restricted-globals",
+    ...expected,
+  );
+}
+await check(
+  helper,
+  "function load(){const parent = {fetch(){}}; parent.fetch()}",
+);
+await check(
+  helper,
+  'void document.querySelector("iframe")?.contentWindow?.fetch("/")',
+  role,
+  role,
+);
+await check(
+  helper,
+  "const panel={contentWindow:1,opener:2}; void panel.contentWindow; void panel.opener",
+);
+await check(
+  helper,
+  "export interface Window { fetch(): number }; export function local(view: Window){return view.fetch()}",
+);
+for (const source of [
+  'function load(view: Window) { return view.opener?.fetch("/") }',
+  'function load<T extends Window>(view:T) { return view.fetch("/") }',
+  'function load(view: Window) { return view.fetch("/") }',
+  'function load({fetch}: WindowProxy){ return fetch("/") }',
+  'function load(view: Window | null) { return view?.["fetch"]("/") }',
+]) {
+  await check(helper, source, role);
+  await check(component, vueScript(source), role);
+}
+const testHelper = root + "__tests__/signedBonus.spec.ts";
+await check(
+  testHelper,
+  'import type {Unchecked} from "./unchecked-helper.mts"',
+  role,
+);
+for (const source of [
+  'import "@/features/character-sheet/__tests__/unchecked-helper.mts"',
+  'type Unchecked = import("@/features/character-sheet/__tests__/unchecked-helper.mts").Unchecked',
+  'void import("@/features/character-sheet/__tests__/unchecked-helper.mts")',
+  'export * from "@/features/character-sheet/__tests__/unchecked-helper.mts"',
+])
+  await check(helper, source, role, boundary);

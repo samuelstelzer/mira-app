@@ -68,6 +68,35 @@ const named = (node, test) =>
   );
 const onlyTypes = (node) => named(node, (s) => isType(node, s));
 
+// Follow type assertions and namespace member accesses back to the imported binding.
+function binding(node) {
+  while (
+    [
+      "ChainExpression",
+      "TSAsExpression",
+      "TSSatisfiesExpression",
+      "TSTypeAssertion",
+      "TSNonNullExpression",
+      "TSInstantiationExpression",
+    ].includes(node?.type)
+  )
+    node = node.expression;
+  if (node?.type === "MemberExpression") return binding(node.object);
+  return node?.type === "Identifier" ? node : undefined;
+}
+
+// Check the declaration, not just the spelling of a local method or receiver.
+function isDomProperty(type, name) {
+  return (
+    type
+      .getProperty(name)
+      ?.declarations?.some(
+        (declaration) =>
+          basename(declaration.getSourceFile().fileName) === "lib.dom.d.ts",
+      ) || type.types?.some((part) => isDomProperty(part, name))
+  );
+}
+
 function permits(from, to, node) {
   if (!edges[from]?.includes(to)) return false;
   if (
@@ -177,16 +206,27 @@ export function frontendRoles(options) {
         }
         if (name.startsWith("@mira/") && !name.startsWith("@mira/compendium-"))
           return deny("Use the public character-mechanics package only.");
+        const local =
+          name.startsWith(".") ||
+          name.startsWith("@/") ||
+          name.startsWith("@mira/");
+        const target = local && resolver.resolve(name, context.filename).path;
+        const path = target && localPath(target);
+        if (
+          path &&
+          !path.startsWith("../") &&
+          !/\.(ts|vue)$/.test(path) &&
+          path !== "app/theme.scss"
+        )
+          return deny("FE5: local modules must be checked .ts or .vue files.");
         if (from === "fixture") {
-          if (name.startsWith(".")) {
-            const target = resolver.resolve(name, context.filename).path;
-            if (
-              target &&
-              !localPath(target).startsWith("../") &&
-              dirname(context.filename) !== dirname(target)
-            )
-              deny("FE4a: use @/ across directories.");
-          }
+          if (
+            path &&
+            !path.startsWith("../") &&
+            dirname(file) !== dirname(path) &&
+            !name.startsWith("@/")
+          )
+            deny("FE4a: use @/ across directories.");
           return;
         }
         if (name.startsWith("@mondwacht/")) {
@@ -207,11 +247,7 @@ export function frontendRoles(options) {
             deny("IG8: queries and composables own server access.");
           return;
         }
-        if (
-          !name.startsWith(".") &&
-          !name.startsWith("@/") &&
-          !name.startsWith("@mira/")
-        ) {
+        if (!local) {
           if (
             from === "key" &&
             name === "vue" &&
@@ -230,9 +266,7 @@ export function frontendRoles(options) {
             deny("FP3/DI3: framework or external dependency is not allowed.");
           return;
         }
-        const target = resolver.resolve(name, context.filename).path;
-        if (!target) return;
-        const path = localPath(target);
+        if (!path) return;
         if (path.startsWith("../")) {
           if (
             path.startsWith("../../mechanics/") ||
@@ -258,27 +292,47 @@ export function frontendRoles(options) {
       return {
         ImportDeclaration: inspect,
         VariableDeclarator(node) {
-          if (node.id.type !== "Identifier" || node.init?.type !== "Identifier")
-            return;
+          const source = binding(node.init);
+          if (!source) return;
           const owner = node.parent.parent;
-          if (owner.type === "ExportNamedDeclaration")
-            localExports.push(node.id);
-          else if (owner.type !== "Program") return;
-          aliases.set(node.id.name, node.init.name);
+          if (!["ExportNamedDeclaration", "Program"].includes(owner.type))
+            return;
+          const names =
+            node.id.type === "ObjectPattern"
+              ? node.id.properties.map((p) => p.value ?? p.argument)
+              : [node.id];
+          for (const pattern of names) {
+            const name =
+              pattern.type === "AssignmentPattern" ? pattern.left : pattern;
+            if (name.type !== "Identifier") continue;
+            if (owner.type === "ExportNamedDeclaration")
+              localExports.push(name);
+            aliases.set(name.name, source.name);
+          }
         },
         "Program:exit"() {
           for (const node of localExports)
             if (isInternal(node.name))
               report(node, "IG1–IG8: do not re-export internal imports.");
         },
-        // defaultView exposes the same Window as the restricted global, even through aliases.
+        // DOM properties can also expose a Window, even through aliases.
         "MemberExpression, ObjectPattern > Property"(node) {
           if (from === "client" || from === "fixture") return;
           const key = node.property ?? node.key;
           const name = node.computed
             ? context.sourceCode.parserServices.getTypeAtLocation(key).value
             : symbolName(key);
-          if (name === "defaultView")
+          if (
+            ["defaultView", "contentWindow", "opener", "fetch"].includes(
+              name,
+            ) &&
+            isDomProperty(
+              context.sourceCode.parserServices.getTypeAtLocation(
+                node.object ?? node.parent,
+              ),
+              name,
+            )
+          )
             report(node, "IG8: keep browser window access in the API client.");
         },
         Identifier(node) {
@@ -313,8 +367,8 @@ export function frontendRoles(options) {
           else inspect(node);
         },
         ExportDefaultDeclaration(node) {
-          if (node.declaration.type === "Identifier")
-            localExports.push(node.declaration);
+          const source = binding(node.declaration);
+          if (source) localExports.push(source);
           if (entry) report(node, "FP4: use named exports.");
         },
       };
