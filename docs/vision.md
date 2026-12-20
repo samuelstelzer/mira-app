@@ -40,8 +40,10 @@ With optional AI assistance, a DM could turn rough notes into NPCs or homebrew, 
 
 After play, the group could revisit the evening, link journal entries to people and places, and pick up loose ends next time. A DM could keep custom random tables, handouts and campaign-specific rule variants alongside that history.
 
-## Open questions about play
+## Exploring session play
 
-- **Session history** · What should players be able to revisit or undo when they look back at their starting state and the changes made during play?
-- **Connectivity** · Playing offline and sharing live updates serve different needs. How they interact during a shared game remains open. [Offline play](adr/0013-offline.md) remains a product goal and is optional for [1.0.0](development/releases.md#accepting-100).
+The [session mode concept](concepts/session-mode.md) follows a player through an evening and into the next game. Some questions remain open.
+
+- **Session history** · How should undoing an action work when another character has already acted on its consequences?
+- **Connectivity** · How should players reconcile conflicting changes when a shared game reconnects? [Offline play](adr/0013-offline.md) remains a product goal and is optional for [1.0.0](development/releases.md#accepting-100).
 - **Dice** · Which actions might offer an optional roll remains open. Under AC-001, consuming a potion never rolls healing automatically.
