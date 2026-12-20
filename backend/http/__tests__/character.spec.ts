@@ -11,66 +11,82 @@ import {
 } from "../../application/character.ts";
 import { characterApi } from "../character.ts";
 
-const cases: [CharacterRead, number, string][] = [
-  [async () => undefined, 404, "character_missing"],
-  [
-    async () => {
-      throw new SourceUnavailable("private");
-    },
-    503,
-    "source_unavailable",
-  ],
-  [
-    async () => {
-      throw new Error("private");
-    },
-    500,
-    "character_invalid",
-  ],
-];
-it.each(cases)(
-  "maps %s to %i without leaking details",
-  async (read, status, code) => {
-    const api = characterApi(read);
-    try {
-      const response = await api.inject({
-        method: "GET",
-        url: "/api/character",
+describe("characterApi", () => {
+  const cases: [CharacterRead, number, string][] = [
+    [async () => undefined, 404, "character_missing"],
+    [
+      async () => {
+        throw new SourceUnavailable("private");
+      },
+      503,
+      "source_unavailable",
+    ],
+    [
+      async () => {
+        throw new Error("private");
+      },
+      500,
+      "character_invalid",
+    ],
+  ];
+  describe.each(cases)(
+    "given the outcome %s for HTTP %i (%s)",
+    (read, status, code) => {
+      let response: { statusCode: number; json(): unknown };
+      beforeEach(async () => {
+        const api = characterApi(read);
+        try {
+          response = await api.inject({
+            method: "GET",
+            url: "/api/character",
+          });
+        } finally {
+          await api.close();
+        }
       });
-      expect(response.statusCode).toBe(status);
-      expect(response.json()).toEqual({ code });
-    } finally {
-      await api.close();
-    }
-  },
-);
-it("offers no writes or character selection", async () => {
-  let calls = 0;
-  const api = characterApi(async () => {
-    calls++;
-    return undefined;
+      it("reports the status and code without leaking details", () => {
+        expect(response.statusCode).toBe(status);
+        expect(response.json()).toEqual({ code });
+      });
+    },
+  );
+  describe.each([
+    ["POST", "/api/character"],
+    ["PATCH", "/api/character"],
+    ["PUT", "/api/character"],
+    ["DELETE", "/api/character"],
+    ["GET", "/api/character/other"],
+  ] as const)("when requesting %s %s", (method, url) => {
+    let calls: number;
+    let status: number;
+    beforeEach(async () => {
+      calls = 0;
+      const api = characterApi(async () => {
+        calls++;
+        return undefined;
+      });
+      try {
+        status = (await api.inject({ method, url })).statusCode;
+      } finally {
+        await api.close();
+      }
+    });
+    it("rejects the request without reading the character", () => {
+      expect(status).toBe(404);
+      expect(calls).toBe(0);
+    });
   });
-  try {
-    for (const method of ["POST", "PATCH", "PUT", "DELETE"] as const) {
-      expect(
-        (await api.inject({ method, url: "/api/character" })).statusCode,
-      ).toBe(404);
-    }
-    expect(
-      (await api.inject({ method: "GET", url: "/api/character/other" }))
-        .statusCode,
-    ).toBe(404);
-    expect(calls).toBe(0);
-  } finally {
-    await api.close();
-  }
 });
 
-it("matches the versioned OpenAPI document", () => {
-  const file = new URL("../../../specs/openapi.json", import.meta.url);
-  expect(JSON.parse(readFileSync(file, "utf8"))).toEqual(
-    JSON.parse(JSON.stringify(openapi)),
-  );
+describe("openapi", () => {
+  let published: unknown;
+  beforeEach(() => {
+    const file = new URL("../../../specs/openapi.json", import.meta.url);
+    published = JSON.parse(readFileSync(file, "utf8"));
+  });
+  it("matches the versioned OpenAPI document", () => {
+    expect(published).toEqual(JSON.parse(JSON.stringify(openapi)));
+  });
 });
 
 const level = { id: "01234567-1234-4234-8234-012345678901", classId: "ranger" };
@@ -100,102 +116,122 @@ const data = {
   },
   levels: [level, next],
 };
-it("accepts explicit zero adjustment after level one", () => {
-  expect(parseCharacter(data)).toEqual(data);
-});
-it.each([
-  { levels: [] },
-  { levels: [next] },
-  { levels: [level, level] },
-  { levels: [level, { ...next, hitPointRollAdjustment: null }] },
-  { levels: [level, { ...level, hitPointRoll: 5 }] },
-  { levels: [level, { ...level, hitPointRollAdjustment: 0 }] },
-])("rejects malformed level history $levels", ({ levels }) => {
-  expect(() => parseCharacter({ ...data, levels })).toThrow();
-});
-
-it.each([{}, { ability: 42 }, { ability: "unknown" }])(
-  "rejects missing and malformed initiative parameters %j",
-  (params) => {
-    const row = {
-      id: "initiative",
-      origin: "compendium",
-      type: "rule",
-      data: { mechanic: "initiative", ...params },
-    };
-    expect(() =>
-      validateOverview({ character: data, items: [], definitions: [row] }),
-    ).toThrow();
-  },
-);
-
-describe("LA1 item definitions", () => {
-  const own = { type: "item", id: level.id, origin: "homebrew" };
-  const published = {
-    type: "item",
-    id: "boots",
-    edition: "2024",
-    origin: "compendium",
-  };
-  const armor = {
-    spells: [],
-    armorClass: { base: 12, modifiers: [] },
-    armorClassBonus: 1,
-  };
-  const boots = { spells: [], speedBonusFeet: 5 };
-  describe.each([
-    ["homebrew armor", { ...own, data: armor }, true],
-    ["published boots", { ...published, data: boots }, true],
-    [
-      "fraction within floating-point tolerance",
-      { ...own, data: { ...boots, speedBonusFeet: 1 + Number.EPSILON } },
-      false,
-    ],
-    ["missing edition", { ...own, origin: "compendium", data: armor }, false],
-    [
-      "published metadata on homebrew",
-      { ...published, origin: "homebrew", id: level.id, data: boots },
-      false,
-    ],
-    [
-      "lowest safe bonus",
-      { ...own, data: { ...boots, speedBonusFeet: Number.MIN_SAFE_INTEGER } },
-      true,
-    ],
-    [
-      "highest safe bonus",
-      { ...own, data: { ...boots, speedBonusFeet: Number.MAX_SAFE_INTEGER } },
-      true,
-    ],
-    [
-      "unsafe negative bonus",
-      {
-        ...own,
-        data: { ...boots, speedBonusFeet: Number.MIN_SAFE_INTEGER - 1 },
-      },
-      false,
-    ],
-    [
-      "unsafe positive bonus",
-      {
-        ...own,
-        data: { ...boots, speedBonusFeet: Number.MAX_SAFE_INTEGER + 1 },
-      },
-      false,
-    ],
-  ] as const)("given %s", (_, definition, expected) => {
-    let validate: () => void;
+describe("parseCharacter", () => {
+  describe("given an explicit zero adjustment after level one", () => {
+    let result: ReturnType<typeof parseCharacter>;
     beforeEach(() => {
-      validate = () =>
-        validateOverview({
-          character: data,
-          items: [],
-          definitions: [definition],
-        });
+      result = parseCharacter(data);
     });
-    it("validates the effect independently of its origin within safe bounds", () => {
-      if (expected) expect(validate).not.toThrow();
-      else expect(validate).toThrow("Ungültige Berechnungsgrundlagen");
+    it("preserves the level history", () => {
+      expect(result).toEqual(data);
+    });
+  });
+  describe.each([
+    { levels: [] },
+    { levels: [next] },
+    { levels: [level, level] },
+    { levels: [level, { ...next, hitPointRollAdjustment: null }] },
+    { levels: [level, { ...level, hitPointRoll: 5 }] },
+    { levels: [level, { ...level, hitPointRollAdjustment: 0 }] },
+  ])("given malformed level history $levels", ({ levels }) => {
+    let parse: () => void;
+    beforeEach(() => {
+      parse = () => parseCharacter({ ...data, levels });
+    });
+    it("rejects the character document", () => {
+      expect(parse).toThrow("Ungültiges Charakterdokument");
+    });
+  });
+});
+describe("validateOverview", () => {
+  describe.each([{}, { ability: 42 }, { ability: "unknown" }])(
+    "given invalid initiative parameters %j",
+    (params) => {
+      let validate: () => void;
+      beforeEach(() => {
+        const row = {
+          id: "initiative",
+          origin: "compendium",
+          type: "rule",
+          data: { mechanic: "initiative", ...params },
+        };
+        validate = () =>
+          validateOverview({ character: data, items: [], definitions: [row] });
+      });
+      it("rejects the overview", () => {
+        expect(validate).toThrow("Ungültige Berechnungsgrundlagen");
+      });
+    },
+  );
+
+  describe("given LA1 item definitions", () => {
+    const own = { type: "item", id: level.id, origin: "homebrew" };
+    const published = {
+      type: "item",
+      id: "boots",
+      edition: "2024",
+      origin: "compendium",
+    };
+    const armor = {
+      spells: [],
+      armorClass: { base: 12, modifiers: [] },
+      armorClassBonus: 1,
+    };
+    const boots = { spells: [], speedBonusFeet: 5 };
+    describe.each([
+      ["homebrew armor", { ...own, data: armor }, true],
+      ["published boots", { ...published, data: boots }, true],
+      [
+        "fraction within floating-point tolerance",
+        { ...own, data: { ...boots, speedBonusFeet: 1 + Number.EPSILON } },
+        false,
+      ],
+      ["missing edition", { ...own, origin: "compendium", data: armor }, false],
+      [
+        "published metadata on homebrew",
+        { ...published, origin: "homebrew", id: level.id, data: boots },
+        false,
+      ],
+      [
+        "lowest safe bonus",
+        { ...own, data: { ...boots, speedBonusFeet: Number.MIN_SAFE_INTEGER } },
+        true,
+      ],
+      [
+        "highest safe bonus",
+        { ...own, data: { ...boots, speedBonusFeet: Number.MAX_SAFE_INTEGER } },
+        true,
+      ],
+      [
+        "unsafe negative bonus",
+        {
+          ...own,
+          data: { ...boots, speedBonusFeet: Number.MIN_SAFE_INTEGER - 1 },
+        },
+        false,
+      ],
+      [
+        "unsafe positive bonus",
+        {
+          ...own,
+          data: { ...boots, speedBonusFeet: Number.MAX_SAFE_INTEGER + 1 },
+        },
+        false,
+      ],
+    ] as const)("given %s", (_, definition, expected) => {
+      let validate: () => void;
+      beforeEach(() => {
+        validate = () =>
+          validateOverview({
+            character: data,
+            items: [],
+            definitions: [definition],
+          });
+      });
+      it("validates the effect independently of its origin within safe bounds", () => {
+        if (expected) expect(validate).not.toThrow();
+        else expect(validate).toThrow("Ungültige Berechnungsgrundlagen");
+      });
     });
   });
 });
