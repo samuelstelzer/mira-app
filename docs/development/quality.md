@@ -17,6 +17,10 @@ Run from the root with [project tools](tools.md) and `mise run dependencies`. Be
 | `schema:test` and `builder:test`                        | Public schemas, extraction, manifest, sources, target validation, reproducible bytes and fixed reference hashes                                             |
 | `character:test`, `creature:test` and `mechanics:check` | Calculations, sources, immutable inputs, production type checks, forbidden globals and package boundaries                                                   |
 
+## Local startup checks
+
+Run `mise run test:local` with PowerShell 7.4 or newer. These tests use temporary synthetic files to verify password and port handling for setup and dev. They stop before starting Docker or either server.
+
 ## Separate integration checks
 
 Use Docker Compose with Linux containers and PowerShell 7.4 or newer. Tests generate distinct credentials, use the empty template, a random DB port and a fresh project. They remove only their own containers, network and volume. Never point them at manual development data.

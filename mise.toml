@@ -8,6 +8,9 @@ run = "pwsh -NoProfile -File local-app.ps1 setup"
 [tasks.dev]
 run = "pwsh -NoProfile -File local-app.ps1 dev"
 
+[tasks."test:local"]
+run = "node --test scripts/local-app.test.ts"
+
 [tasks.dependencies]
 run = "pnpm install --frozen-lockfile"
 

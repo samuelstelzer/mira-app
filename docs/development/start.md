@@ -1,9 +1,13 @@
 # Local application
 
-Start Docker with Linux containers and Compose. Install PowerShell 7 and follow [project tools](tools.md). Set the four password variables listed in [.env.example](../../.env.example) in your shell using different local values. Keep them for future starts. The automated path reads the environment only. Set an unused `MIRA_DB_PORT` if 55432 is occupied.
+Start Docker with Linux containers and Compose. Install PowerShell 7.4 or newer and follow [project tools](tools.md).
+
+Create `.env` in the repository root from [.env.example](../../.env.example) if it does not exist. Keep four distinct passwords in your password manager and fill in the matching fields locally. Older files may need `MIRA_DB_IMPORTER_PASSWORD`. Quote passwords containing `#` or spaces, for example with single quotes. Choose a free `MIRA_DB_PORT` such as 55433 if 55432 is occupied.
+
+Both tasks use the root `.env` for missing or empty database settings. Nonempty shell variables take precedence. Keep the same credentials for each volume. Editing `.env` cannot change existing PostgreSQL logins. See [database setup](database.md) for older volumes and individual tasks.
 
 Run `mise run setup` from the root. This installs dependencies, builds synthetic package C, waits for PostgreSQL, migrates, imports C and prepares the default character. The project name in `.tmp/local-compose` keeps the checkout separate from existing volumes. Preserve that file. On conflict, check the project, port and package selection. Never reset an unknown database.
 
-Run `mise run dev` with the same port and reader password. Only the BFF receives that password. Open [Vue](http://127.0.0.1:5173) once both servers are running and reload to check the sheet. Vite proxies the API to loopback port 3000. Stop both servers with Ctrl+C. Use the stop command printed by setup in the original shell to stop PostgreSQL while keeping its volume. Repeat setup to restart.
+Run `mise run dev`. It loads only the database port and reader password. Only the BFF receives that password. Open [Vue](http://127.0.0.1:5173) once both servers are running and reload to check the sheet. Vite proxies the API to loopback port 3000. Stop both servers with Ctrl+C. Use the stop command printed by setup to stop PostgreSQL while keeping its volume. Repeat setup to restart.
 
 For Storybook and static checks alone run `mise run dependencies`.

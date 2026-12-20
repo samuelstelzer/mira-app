@@ -4,15 +4,31 @@ $PSNativeCommandUseErrorActionPreference = $true
 $roles = 'MIRA_DB_ADMIN_PASSWORD','MIRA_DB_IMPORTER_PASSWORD','MIRA_DB_MIGRATOR_PASSWORD','MIRA_DB_PASSWORD'
 $reader = $roles[3]
 $owner = $roles[2]
+$required = if ($Mode -eq 'setup') { $roles } else { $reader }
+
+# Parse only for these tasks. Never evaluate .env as shell code or export it to Vite.
+$keys = @($required) + 'MIRA_DB_PORT'
+$missing = @($keys | Where-Object { [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_)) })
+if ($missing.Count -and (Test-Path -LiteralPath '.env' -PathType Leaf)) {
+    $read = @'
+const { parseEnv } = require("node:util");
+const values = parseEnv(require("node:fs").readFileSync(".env", "utf8"));
+process.stdout.write(JSON.stringify(values, process.argv.slice(1)));
+'@
+    $json = node -e $read @missing
+    $defaults = [Text.Json.JsonSerializer]::Deserialize[Collections.Generic.Dictionary[string,string]]([string]$json)
+    foreach ($key in $defaults.Keys) {
+        [Environment]::SetEnvironmentVariable($key, $defaults[$key])
+    }
+}
 $port = $env:MIRA_DB_PORT ?? '55432'
 if ($port -notmatch '^[1-9][0-9]{0,4}$' -or [int]$port -gt 65535) { throw 'Invalid MIRA_DB_PORT' }
 $env:MIRA_DB_HOST = '127.0.0.1'
 $env:HOST = '127.0.0.1'
 $env:PORT = $env:MIRA_API_PORT = '3000'
-$required = if ($Mode -eq 'setup') { $roles } else { @($reader) }
 $values = foreach ($key in $required) {
     $value = [Environment]::GetEnvironmentVariable($key)
-    if ([string]::IsNullOrWhiteSpace($value)) { throw "Set $key in the shell. See .env.example." }
+    if ([string]::IsNullOrWhiteSpace($value)) { throw "Set $key in .env or the shell. See .env.example." }
     $value
 }
 if (@($values | Sort-Object -Unique -CaseSensitive).Count -ne @($required).Count) { throw 'Use distinct database passwords.' }
@@ -62,7 +78,8 @@ if ($Mode -eq 'setup') {
     Start-MiraTask db:migrate $owner
     Start-MiraTask import-compendium $roles[1] 'compendium/dist/core-C.json'
     Start-MiraTask db:seed-character $owner T02
-    Write-Output "Ready. Stop the database with docker compose --env-file .env.example -p $project stop db"
+    $container = docker @compose ps -q db
+    Write-Output "Ready. Stop the database with docker stop $container"
     exit
 }
 

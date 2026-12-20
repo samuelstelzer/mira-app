@@ -16,7 +16,7 @@ Vue 3 and Vite serve a TypeScript frontend. A Fastify backend reads PostgreSQL t
 
 Use mise, PowerShell 7.4 or newer and Docker with Linux containers and Compose. Start Docker. Review [project tools and trust scope](docs/development/tools.md) before running commands at the repository root.
 
-Set the four password variables from [.env.example](.env.example) in your shell using distinct local values. Keep them for later starts. Use a free `MIRA_DB_PORT` if 55432 is occupied. Reserve ports 3000 and 5173 for the app.
+Create a root `.env` from [.env.example](.env.example) or complete your existing file. Fill in four distinct local passwords and keep them for later starts. Both tasks read this file automatically. Shell variables take precedence. Use a free `MIRA_DB_PORT` if 55432 is occupied. Reserve ports 3000 and 5173 for the app.
 
 ```sh
 mise trust mise.toml
