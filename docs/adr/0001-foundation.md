@@ -13,6 +13,7 @@ Stand 19.12.2026. Beschlossene Grundlage für Mira. Der [Prototyp W03](../../spe
 | [0006](0006-persistence.md) | Ab LA-K | PostgreSQL, Regelkontext und Dokumentgrenzen |
 | [0007](0007-mechanics.md) | Ab LA1 | Regelkern und nachvollziehbare Berechnung |
 | [0008](0008-character-read.md) | Ab LA1 | Lesevertrag, Bilder, Vue und Feature-Grenzen |
+| [0009](0009-app-versioning.md) | Vor dem ersten Staging | Produktversion, Veröffentlichung und Kriterien für 1.0.0 |
 
 ## Entscheidungen
 
