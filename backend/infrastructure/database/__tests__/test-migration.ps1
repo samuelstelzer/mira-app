@@ -24,6 +24,7 @@ function Invoke-TestCommand([string[]]$Arguments, [string]$PasswordName, [string
     foreach ($name in 'MIRA_DB_PASSWORD','MIRA_DB_ADMIN_PASSWORD','MIRA_DB_IMPORTER_PASSWORD','MIRA_DB_MIGRATOR_PASSWORD') {
         if ($name -ne $PasswordName) { [void]$start.Environment.Remove($name) }
     }
+    $start.Environment['MIRA_DB_HOST'] = '127.0.0.1'
     $start.Environment['MIRA_DB_PORT'] = $port
     foreach ($argument in $arguments) { $start.ArgumentList.Add($argument) }
     $process = [Diagnostics.Process]::Start($start)
@@ -54,6 +55,9 @@ function Invoke-Migration([switch]$ExpectNonEmpty, [switch]$ImportOnly) {
 }
 
 if ($PackageImport) {
+    # Ein geerbter Host darf den DB20-Abruf nicht aus dem Compose-Projekt leiten.
+    $env:MIRA_DB_HOST = 'db.invalid'
+    Invoke-TestCommand @('exec','--','node','--eval',"require('node:assert/strict').equal(process.env.MIRA_DB_HOST, '127.0.0.1')")
     Invoke-Migration
     & "$PSScriptRoot/test-import.ps1"
     return
@@ -104,11 +108,13 @@ Assert-Journal
 docker @compose exec -T db sh -c (Get-Content -Raw "$PSScriptRoot/test-packages.sh")
 if ($LASTEXITCODE) { throw 'Paketprobe fehlgeschlagen.' }
 
-$tables = 'drizzle.__drizzle_migrations', 'compendium.packages', 'compendium.entry_identities',
+$packageTables = 'compendium.packages', 'compendium.entry_identities',
     'compendium.package_entries', 'compendium.entry_references'
-$snapshot = ($tables | ForEach-Object {
-    "SELECT '$_', t.xmin, to_jsonb(t) FROM $_ t"
-}) -join ' UNION ALL '
+$tables = $packageTables + 'drizzle.__drizzle_migrations'
+function Get-RowSnapshotSql([string[]]$Names) {
+    ($Names | ForEach-Object { "SELECT '$_', t.xmin, to_jsonb(t) FROM $_ t" }) -join ' UNION ALL '
+}
+$snapshot = Get-RowSnapshotSql $tables
 $dropCharacters = 'DROP TABLE app.items, app.characters;'
 $forgetCharacters = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[4].when);"
 Invoke-OwnerSql $forgetCharacters
@@ -117,12 +123,44 @@ Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALU
 Invoke-OwnerSql $dropCharacters
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql $forgetCharacters
-$oldRows = "$snapshot UNION ALL SELECT 'context',xmin,to_jsonb(c) FROM app.rule_contexts c"
+Invoke-OwnerSql @'
+INSERT INTO compendium.entry_identities (id,type,edition) VALUES
+    ('demo:rule-set:standard:2024','rule-set','2024'), ('demo:rule:maximum','rule',NULL);
+INSERT INTO compendium.package_entries (namespace,version,entry_id,content_hash,data) VALUES
+    ('demo','A','demo:rule-set:standard:2024',repeat('1',64),'{"rules":{"abilityScoreMaximum":"demo:rule:maximum"}}'),
+    ('demo','A','demo:rule:maximum',repeat('2',64),'{"mechanic":"abilityScoreMaximum","default":20}');
+INSERT INTO compendium.entry_references VALUES
+    ('demo','A','demo:rule-set:standard:2024','demo:rule:maximum','abilityScoreMaximum','rule');
+INSERT INTO app.rule_context_packages SELECT id,'demo','A' FROM app.rule_contexts;
+INSERT INTO app.rule_context_rule_sets SELECT id,'demo:rule-set:standard:2024' FROM app.rule_contexts;
+INSERT INTO homebrew.entries(id,rule_context_id,type,data)
+    SELECT gen_random_uuid(),id,'item','{"spells":[{"key":"light","spellId":"demo:spell:light:2024"}]}' FROM app.rule_contexts;
+INSERT INTO homebrew.entry_references(source_id,compendium_entry_id,relationship,expected_type)
+    SELECT id,'demo:spell:light:2024','grantSpell','spell' FROM homebrew.entries;
+'@
+$contextTables = 'app.rule_contexts','app.rule_context_packages','app.rule_context_rule_sets',
+    'homebrew.entries','homebrew.entry_references'
+# Nur der neue Journaleintrag darf beim Vergleich hinzukommen.
+$oldRows = "$(Get-RowSnapshotSql ($contextTables + $tables)) WHERE created_at <> $($journal[4].when)"
 $previous = @(Invoke-OwnerSql $oldRows)
+foreach ($table in $contextTables) {
+    if (!($previous -like "$table|*")) { throw "0003 ohne Testbestand in $table." }
+}
 Invoke-Migration
 Assert-Journal
-if (Compare-Object $previous @(Invoke-OwnerSql $oldRows) -CaseSensitive | Where-Object SideIndicator -eq '<=') { throw '0004 änderte Altbestand.' }
-Write-Output '09a Migration ab 08 bestanden'
+if (Compare-Object $previous @(Invoke-OwnerSql $oldRows) -CaseSensitive) { throw '0004 änderte Altbestand.' }
+Invoke-OwnerSql @'
+INSERT INTO app.characters(id,rule_context_id,name,data,schema_version)
+    SELECT gen_random_uuid(),id,'Probe','{}',1 FROM app.rule_contexts;
+INSERT INTO app.items(id,character_id,homebrew_entry_id,quantity,equipped,attuned)
+    SELECT gen_random_uuid(),c.id,e.id,1,true,false FROM app.characters c JOIN homebrew.entries e USING(rule_context_id);
+'@
+$allRows = Get-RowSnapshotSql ($tables + $contextTables + 'app.characters' + 'app.items')
+$beforeRepeat = @(Invoke-OwnerSql $allRows)
+if (!($beforeRepeat -like 'app.items|*')) { throw '0004 ohne Inventar.' }
+Invoke-Migration
+if (Compare-Object $beforeRepeat @(Invoke-OwnerSql $allRows) -CaseSensitive) { throw '0004 änderte Daten bei Wiederholung.' }
+Write-Output '09a Migration ab 0003 und Wiederholung mit Figur und Inventar bestanden'
 Invoke-OwnerSql "$dropCharacters $forgetCharacters"
 $dropHomebrew = 'DROP TABLE homebrew.entry_references, homebrew.entries; REVOKE USAGE ON SCHEMA homebrew FROM mira_app;'
 $forgetHomebrew = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[3].when)"
@@ -162,7 +200,7 @@ $existing = @(Invoke-OwnerSql $snapshot)
 Invoke-Migration
 Assert-Journal
 $before = @(Invoke-OwnerSql $snapshot)
-if ($existing.Count -ne 12 -or (Compare-Object $existing $before -CaseSensitive | Where-Object SideIndicator -eq '<=')) {
+if ($existing.Count -ne 17 -or (Compare-Object $existing $before -CaseSensitive | Where-Object SideIndicator -eq '<=')) {
     throw 'Folgemigration änderte den Altbestand.'
 }
 Write-Output '06c Migration von 05 mit Testbestand bestanden'
@@ -175,8 +213,8 @@ Assert-Journal
 $before = @(Invoke-OwnerSql $snapshot)
 Invoke-Migration
 $after = @(Invoke-OwnerSql $snapshot)
-# Journal, 3 Pakete, 2 Identitäten, 4 Fassungen und 2 Beziehungen.
-if ($before.Count -ne (11 + $journal.Count)) { throw 'Testbestand vor Wiederholung unvollständig.' }
+# Journal, 3 Pakete, 4 Identitäten, 6 Fassungen und 3 Beziehungen.
+if ($before.Count -ne (16 + $journal.Count)) { throw 'Testbestand vor Wiederholung unvollständig.' }
 if (Compare-Object $before $after -CaseSensitive) { throw 'Wiederholung änderte den Bestand.' }
 Write-Output '05a P1 Journal, Pakete, Identitäten, Fassungen und Beziehungen unverändert'
 docker @compose exec -T db sh -c (Get-Content -Raw "$PSScriptRoot/test-grants.sh")
