@@ -1,6 +1,6 @@
 # Vue frontend
 
-Read the [repo rules](../AGENTS.md) and [quality matrix](../instructions/quality.md). Follow E12h–E12p. Import boundaries also apply to generated code.
+Read the [repo rules](../AGENTS.md) and [quality matrix](../docs/development/quality.md). Import boundaries also apply to generated code.
 
 ## Import boundaries
 
@@ -13,7 +13,7 @@ Read the [repo rules](../AGENTS.md) and [quality matrix](../instructions/quality
 
 - **FE-401** Use `@/` for imports across directories under `frontend/src`, including type imports, tests and stories. Use `@/features/character-sheet` for the public contracts and `@/features/character-sheet/ui` for Vue integrations from the app. A sibling such as `./CombatStats.vue` may stay relative. Inside a feature, target the owning module directly. Apply FE-1–FE-4 to the resolved file regardless of spelling.
 - **FE-402** Keep paths outside `src` out of components and their styles. Give approved external images stable import names and centralize the file mapping in [mondwacht.ts](mondwacht.ts). Use static image imports and CSS URLs. Limit access to the three approved images. Resolve optional portrait and illustration IDs in the app adapter. Bind the resulting URLs in templates. The decorative background remains a static feature asset. Keep example JSON restricted to the tests and stories allowed by FE-5.
-- **FE-403** Keep the alias configuration aligned across the toolchain. Verify changes with [QA4a](../instructions/quality.md) and the examples in [check-imports.mjs](check-imports.mjs). Keep Vue blocks inline. Use literal import targets. Keep glob imports, backend modules, tests and stories out of production code.
+- **FE-403** Keep the alias configuration aligned across the toolchain. Verify changes with [alias checks](../docs/development/quality.md#import-boundaries) and the examples in [check-imports.mjs](check-imports.mjs). Keep Vue blocks inline. Use literal import targets. Keep glob imports, backend modules, tests and stories out of production code.
 - **FE-404** Bind template images to static script imports or optional URLs mapped from approved local imports by the adapter, e.g. `<img :src="portrait">`. Avoid literal asset paths in template attributes such as `src`, `srcset`, `poster` and SVG image links. Vue can turn them into imports after script linting.
 - **FE-405** Keep the compendium schema and builder out of frontend code, including type imports and Vue scripts. The ESLint resolver maps the package names only to test this prohibition. Keep dynamic imports in scripts so the resolver can check them. Never use them in template expressions.
 
@@ -34,7 +34,7 @@ Read the [repo rules](../AGENTS.md) and [quality matrix](../instructions/quality
 
 ## Tests and stories
 
-- **FE-13** Follow the [testing guide](../instructions/testing.md#typescript-vue-und-vitest). Keep Vitest tests and Storybook stories in separate folders within the owning feature or module. Keep components and business logic in the module directory.
+- **FE-13** Follow the [testing guide](../docs/development/testing.md#typescript-and-vue). Keep Vitest tests and Storybook stories in separate folders within the owning feature or module. Keep components and business logic in the module directory.
   - **FE-1301** Put `<Name>.spec.ts`, test helpers and fakes in `__tests__/`. Examples include `CharacterSheet.spec.ts`, `characterAdapter.spec.ts` and `FakeCharacterSource.ts`.
   - **FE-1302** Put `<Name>.stories.ts` and story helpers in `__stories__/`. Examples include `CharacterSheet.stories.ts` and `withCharacter.ts`.
   - **FE-1303** Keep Playwright tests in `frontend/e2e/`. Keep the Storybook suite independent of the application suite against Fastify and isolated PostgreSQL.

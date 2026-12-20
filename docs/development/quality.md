@@ -1,0 +1,34 @@
+# Quality matrix
+
+Run from the root with [project tools](tools.md) and `mise run dependencies`. Before installing, check project and global mise settings and installed versions. Review dependencies, pin the catalog and commit the shared lockfile. Recheck affected tasks after tool changes alone. Use identical mise tasks, paths, versions and options in hooks and CI. Keep fixes and formatting explicit. Never bypass checks. Keep persistent development servers out of hooks, checks and CI.
+
+## Aggregate check
+
+`mise run check` covers these tasks. Follow the [testing guide](testing.md) and record actual results and missing evidence for each decision and integration risk.
+
+| Task | Coverage |
+| --- | --- |
+| `frontend:check` | Vue type checks, ESLint, import boundaries, probes, Prettier, promises and non-null assertions |
+| `frontend:build` and `storybook:build` | Production Vue and isolated components and stories with shared assets |
+| `test:unit` | Vitest and Vue Test Utils, controlled ports, mapper contracts and adapter errors |
+| `backend:check` | Strict TypeScript for own code, ESLint, probes and Prettier. Optional Drizzle drivers require `skipLibCheck` for declarations. |
+| `backend:test` | Domain and fake-port cases, artifact errors, Homebrew metadata, indirect requirements, ambiguous IDs, HTTP mapping, method rejection and OpenAPI comparison |
+| `schema:check` and `builder:check` | TypeScript, lint, dependency probes and formatting per package |
+| `schema:test` and `builder:test` | Public schemas, extraction, manifest, sources, target validation, reproducible bytes and fixed reference hashes |
+| `character:test`, `creature:test` and `mechanics:check` | Calculations, sources, immutable inputs, production type checks, forbidden globals and package boundaries |
+
+## Separate integration checks
+
+Use Docker Compose with Linux containers and PowerShell 7.4 or newer. Tests generate distinct credentials, use the empty template, a random DB port and a fresh project. They remove only their own containers, network and volume. Never point them at manual development data.
+
+- **Roles** Run `mise run test:roles` against fresh PostgreSQL. Verify login, owner switching, column grants, denied operations and access to subsequently added databases. The standalone `pwsh -NoProfile -File db/test-roles.ps1` needs no workspace dependencies.
+- **Migration** Run `mise run test:migration`. Verify import without startup, rejection of foreign state and mismatched journals, forward application, repeat without changed rows including `xmin`, isolated rollback and reapplication. Check existing contexts, selections, characters, item constraints, package relationships across revisions and custom dependencies. Test ownership, new ungranted columns and direct SQL with real logins.
+- **Import** Run `mise run test:import`. Build A, B and C twice. Check A, repeat A, conflict, B, repeat A. Verify rollback after writes, identical version names across namespaces, maximum schema version, and two grants retained in JSON with one `grantSpell` edge. Reject additions under a published key. Resolve shields before and after B. Verify missing Glimmer rollback, wrong type, foreign UUID, mismatched edge target, type and relationship independently. Preserve orphaned provenance. Check seed idempotence, conflicts, failed selections, process exit, rename and invalid snapshots through Fastify with the reader.
+- **Application** Run `mise run test:e2e` with ports 13000 and 14173 free. Select a single case with `mise run test:e2e E2`. The [harness](../../frontend/e2e/test-app.ps1) migrates, installs C and seeds before starting servers. [Playwright](../../frontend/e2e/app.spec.ts) checks built Vue through Fastify and PostgreSQL. Compare rows including `xmin` after reload. Follow [sheet integration](sheet.md).
+- **Stories** Run `mise run test:stories` with port 6006 free. Both browser suites need Chromium. Install when needed with `mise exec -- pnpm --dir frontend exec playwright install chromium`. Use `mise run storybook:dev` independently for [theme comparison](http://127.0.0.1:6006/?path=/story/design-theme--overview). Stop it before running tests.
+
+## Import boundaries
+
+For each new edge test both permission and rejection with real resolvers. Check rule identity and distinguish resolution failures. Inspect aliases, relative spelling, public exports, cycles and helpers. Prove valid intermediate edges independently. In backend, builder and schema test a permitted checked TypeScript helper and its forbidden outgoing import. Block unchecked extensions at the first edge.
+
+Verify `@/*` maps to `./src/*` in [TypeScript](../../frontend/tsconfig.json), Vite resolves those paths, and Vue, Vitest, Storybook and ESLint agree. Allow the public sheet export and reject deep imports under both spellings. Limit static illustration aliases and SCSS to [approved files](../../frontend/mondwacht.ts). Check built app and stories at both widths including the full illustration. Verify both sides of any API change through the schema comparison and real browser path. Report [local, CI and staging evidence](../../ROADMAP.md#delivery-evidence) separately.
