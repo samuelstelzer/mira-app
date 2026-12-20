@@ -1,0 +1,16 @@
+# Sheet integration
+
+## Data flow
+
+Keep `AsyncCharacterSheet` mounted while navigating. It owns loading and retry and calls `useCharacterSheet` once. The composable combines `characterQuery` through the provided port with `buildCharacterSheet`. The latter invokes public Character Mechanics once per run and passes the result to mappers. Use explicit return types and independent ViewModels. `CharacterSheet` passes props to synchronous views and handles events. Keep server state in Pinia Colada, route and history in the router and local state in components or Pinia.
+
+The sheet owns overview, skills, combat, features, profile and composition. Inventory, spells, resources and notes provide their own mappers and UI on first use. Combine spells and capacities in the parent. Neither imports the other. Defer a separate characters feature until independent management. Follow the [frontend boundaries](../../frontend/AGENTS.md).
+
+## Verification
+
+- **Inputs** Run each child mapper with its minimum public input and again with unrelated extra fields changed. Results must agree. Avoid copying solely to remove extras. Test signed presentation with a supplied modifier and distinct availability reasons for two spell sources.
+- **Access** Exercise real resolved imports. Permit public Character Mechanics types only in the adapter, ports, application and mappers. Permit operations only through the application. Check the actual export used. Importing a ViewModel type cannot authorize its mapper. Probe aliases, type paths, re-exports, dynamic imports, self-entry imports and indirect paths through helpers. Ensure forbidden paths resolve before testing rejection.
+- **Timing** Use a controlled port and clock to check [refresh rules](../../specs/features/read.md#request-states), including stale data, manual retry, missing and changed inputs. Count contractual full calculations and previews at their public boundary only.
+- **Browser** Use Storybook for all 64 regular combinations in AC-033 plus exceptional states. Repeat all eight overview combinations in the real app. Cover every other view with targeted real navigation. Use synthetic data, independent expected results and a fresh isolated database per case.
+- **Seeds** Start from AC-010. Remove boots from equipment for 30 feet (`E1`), change only the last roll to five for 43 HP (`E2`), or change base Dexterity to 15 for Dexterity 18, initiative +4 and AC 17 (`E3`). Separately check Strength 9 gives −1. Verify unchanged rows after reload. See [browser cases](../../frontend/e2e/app.spec.ts).
+- **Images** For the future protected endpoint verify repeat seeding preserves IDs and metadata. Compare Mira and Oda image bytes and media types through the real file adapter. Reject unrelated media, omit requests for absent IDs and verify both endpoints against OpenAPI.
