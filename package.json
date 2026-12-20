@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "marked": "catalog:",
+    "prettier": "catalog:",
+    "yaml": "catalog:"
+  }
+}

@@ -51,6 +51,9 @@ catalogs:
     jsdom:
       specifier: 31.3.0
       version: 31.3.0
+    marked:
+      specifier: 18.4.2
+      version: 18.4.2
     pg:
       specifier: 8.23.1
       version: 8.23.1
@@ -99,8 +102,23 @@ catalogs:
     vue-tsc:
       specifier: 3.4.1
       version: 3.4.1
+    yaml:
+      specifier: 2.9.1
+      version: 2.9.1
 
 importers:
+
+  .:
+    devDependencies:
+      marked:
+        specifier: 'catalog:'
+        version: 18.4.2
+      prettier:
+        specifier: 'catalog:'
+        version: 3.10.3
+      yaml:
+        specifier: 'catalog:'
+        version: 2.9.1
 
   backend:
     dependencies:
@@ -2680,6 +2698,11 @@ packages:
 
   magic-string@1.4.5:
     resolution: {integrity: sha512-oLLC2+YvQUfAa+vxoufE/yc1icb87M9iXIRqAoR/2EhE/8cb3SF/+Gi0c2By1B+5Vz2e2vQtUvHiu1+63Znh+w==}
+
+  marked@18.4.2:
+    resolution: {integrity: sha512-EHujIgGWudiac7qfNcbxZNaxyQej0dGsZhcxGzbnO4HeqaAntrvOnVE5RGrDRMMLjnmooblSINei/xD05Ma0wQ==}
+    engines: {node: '>= 20'}
+    hasBin: true
 
   math-intrinsics@1.1.0:
     resolution: {integrity: sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g==}
@@ -5409,6 +5432,8 @@ snapshots:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
+  marked@18.4.2: {}
+
   math-intrinsics@1.1.0: {}
 
   minimatch@10.2.6:
@@ -6205,7 +6230,6 @@ snapshots:
 
   xtend@4.0.2: {}
 
-  yaml@2.9.1:
-    optional: true
+  yaml@2.9.1: {}
 
   yocto-queue@0.1.0: {}
