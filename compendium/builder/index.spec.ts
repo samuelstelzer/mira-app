@@ -223,6 +223,7 @@ describe("buildPackage sources", () => {
       [{ ...collection, text: collection.text.replace("1", "0") }, rule],
       /manifest/,
     ],
+    ["manifest without entries", [collection], /Empty collection/],
     ["missing manifest", [rule], /collection.json/],
     ["multiple manifests", [collection, collection, rule], /collection.json/],
     [

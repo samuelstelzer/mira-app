@@ -25,6 +25,7 @@ function checkTargets(entries: Entry[]) {
 /** Paths are relative to one namespace directory and use forward slashes. */
 export function buildPackage(namespace: string, files: readonly SourceFile[]) {
   const { manifest, entries } = readSources(namespace, files);
+  if (entries.length === 0) throw new Error("Empty collection");
   checkTargets(entries);
   const { schemaVersion } = manifest;
   entries.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
