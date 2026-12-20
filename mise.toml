@@ -78,6 +78,10 @@ run = "pnpm --dir frontend exec vitest run"
 dir = "frontend"
 run = "pnpm exec playwright test -c e2e/storybook.config.ts"
 
+[tasks."test:e2e"]
+depends = ["frontend:build"]
+run = "pwsh -NoProfile -File frontend/e2e/test-app.ps1"
+
 [tasks.check]
 depends = ["creature:test", "character:test", "mechanics:check", "backend:test", "builder:check", "builder:test", "schema:check", "schema:test", "frontend:check", "backend:check", "test:unit", "frontend:build", "storybook:build"]
 

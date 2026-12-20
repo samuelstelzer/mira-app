@@ -12,7 +12,7 @@ describe("AbilityScore", () => {
 
     beforeEach(() => {
       ability = mount(AbilityScore, {
-        props: { name: "dexterity", score: 16 },
+        props: { name: "dexterity", score: 16, modifier: 3 },
         global: { plugins: [createSheetI18n(language)] },
       });
     });
@@ -23,9 +23,13 @@ describe("AbilityScore", () => {
       expect(ability.get("dt").text()).toContain(label);
     });
 
+    it("renders a supplied modifier independently of the score", async () => {
+      await ability.setProps({ modifier: 4 });
+      expect(ability.get("strong").text()).toBe("+4");
+    });
     describe("when the score changes", () => {
       beforeEach(async () => {
-        await ability.setProps({ score: 9 });
+        await ability.setProps({ score: 9, modifier: -1 });
       });
 
       it("updates the visible modifier, score and screen reader text", () => {

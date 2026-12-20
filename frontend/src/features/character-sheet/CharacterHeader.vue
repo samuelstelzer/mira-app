@@ -1,12 +1,21 @@
 <script setup lang="ts">
-import portrait from "@mondwacht/mira.png";
 import { useI18n } from "vue-i18n";
-defineProps<{ name: string; level: number; maxHitPoints: number }>();
+defineProps<{
+  portraitUrl?: string;
+  name: string;
+  level: number;
+  maxHitPoints: number;
+}>();
 const { t } = useI18n();
 </script>
 <template>
   <header>
-    <img class="portrait" :src="portrait" :alt="t('portrait', { name })" />
+    <img
+      v-if="portraitUrl"
+      class="portrait"
+      :src="portraitUrl"
+      :alt="t('portrait', { name })"
+    />
     <div>
       <p>{{ t("level", { level }) }}</p>
       <h1>{{ name }}</h1>
@@ -32,6 +41,9 @@ header {
     var(--color-surface) url("@mondwacht/tal.png") center / cover;
 }
 
+header:not(:has(.portrait)) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
 .portrait {
   width: clamp(4rem, 14vw, 7rem);
   aspect-ratio: 1;
@@ -77,6 +89,9 @@ p,
   header {
     grid-template-columns: auto minmax(0, 1fr);
     padding: var(--space-lg) var(--space-md) 3rem;
+  }
+  header:not(:has(.portrait)) {
+    grid-template-columns: minmax(0, 1fr);
   }
   .maximum {
     grid-column: 1/-1;

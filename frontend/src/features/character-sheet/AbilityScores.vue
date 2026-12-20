@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
-import { abilityNames, type Abilities } from "./characterSource";
+import {
+  abilityNames,
+  type Abilities,
+} from "@/features/character-sheet/overview/characterSheetViewModel";
 import AbilityScore from "./AbilityScore.vue";
 
 defineProps<{ abilities: Abilities }>();
@@ -15,7 +18,7 @@ const { t } = useI18n();
         v-for="name in abilityNames"
         :key="name"
         :name="name"
-        :score="abilities[name]"
+        v-bind="abilities[name]"
       />
     </dl>
   </section>

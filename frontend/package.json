@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@mira/character-mechanics": "workspace:*",
     "@pinia/colada": "catalog:",
     "pinia": "catalog:",
     "reka-ui": "catalog:",

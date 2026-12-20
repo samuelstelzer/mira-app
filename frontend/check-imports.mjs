@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { ESLint } from "eslint";
+import config from "./eslint.config.mjs";
 
 const eslint = new ESLint();
 const app = "src/app/main.ts";
@@ -39,88 +40,320 @@ await check(
   "boundaries/dependencies",
 );
 
+const role = "mira/frontend-roles";
+const boundary = "boundaries/dependencies";
+const root = "src/features/character-sheet/";
+const component = root + "CharacterHeader.vue";
+const asyncView = root + "AsyncCharacterSheet.vue";
+const appView = "src/app/PlayFrame.vue";
+const fp1 = root + "index.ts";
+const fp2 = root + "ui.ts";
+const helper = root + "signedBonus.ts";
+const port = root + "ports/characterSource.ts";
+const key = root + "characterSourceKey.ts";
+const client = "src/app/api/character.ts";
+const adapter = "src/app/characterAdapter.ts";
+const application = root + "application/buildCharacterSheet.ts";
+const composable = root + "composables/useCharacterSheet.ts";
+const mapper = root + "overview/characterSheetMapper.ts";
+const model = root + "overview/characterSheetViewModel.ts";
+const alias = "@/features/character-sheet";
+const vueScript = (source) => '<script setup lang="ts">' + source + "</script>";
+
 for (const prefix of ["..", "@"]) {
   const entry = prefix + "/features/character-sheet";
-  await check(app, 'import "' + entry + '"');
+  const spelling = prefix === ".." ? [role] : [];
+  await check(app, 'import "' + entry + '"', ...spelling);
   await check(
     app,
     'import "' + entry + '/CombatStats.vue"',
-    "boundaries/dependencies",
+    boundary,
+    ...spelling,
+  );
+  await check(
+    app,
+    'import type {CharacterSource} from "' + entry + '/ports/characterSource"',
+    boundary,
+    role,
   );
 }
-await check(
-  feature,
-  'export {default as CombatStats} from "./CombatStats.vue"',
-);
 await check(app, 'void import("@/features/character-sheet")');
 await check(
   app,
   'void import("@/features/character-sheet/CombatStats.vue")',
-  "boundaries/dependencies",
+  boundary,
 );
 await check(
   app,
   'export {default as CombatStats} from "@/features/character-sheet/CombatStats.vue"',
-  "boundaries/dependencies",
+  boundary,
 );
 await check(
   app,
-  'import { CharacterReadError, type CharacterSource } from "@/features/character-sheet"',
+  'import {CharacterReadError,type CharacterSource} from "@/features/character-sheet"',
 );
 await check(
   app,
-  'import { CharacterReadError, type CharacterSource } from "@/features/character-sheet/characterSource"',
-  "boundaries/dependencies",
+  'import {characterSourceKey} from "@/features/character-sheet/ui"',
 );
 await check(
-  app,
-  'import type { CharacterSource } from "../features/character-sheet/characterSource"',
-  "boundaries/dependencies",
+  feature,
+  'import "@/features/character-sheet/ports/characterSource"',
 );
-
-// characterQuery → characterSource is legal. The second edge must stop the detour into app.
-await check(feature, 'import "./characterSource"');
 await check(
-  "src/features/character-sheet/characterSource.ts",
+  port,
   'export { fetchCharacter as read } from "@/app/api/character"',
-  "boundaries/dependencies",
+  boundary,
+  role,
 );
 await check(
   feature,
   'import type {characterAdapter} from "@/app/characterAdapter"',
-  "boundaries/dependencies",
+  boundary,
+  role,
 );
+await check(feature, 'import "@/features/character-sheet"', boundary, role);
 await check(
   feature,
-  'import "@/features/character-sheet"',
-  "boundaries/dependencies",
+  'import "@/features/character-sheet/ui"',
+  boundary,
+  role,
   "import-x/no-cycle",
 );
 await check(
   feature,
   'import "../../../../examples/mondwacht/mira.json"',
-  "boundaries/dependencies",
+  boundary,
 );
 await check(feature, 'import "@/unknown"', "import-x/no-unresolved");
 for (const name of ["mira", "reise", "tal"]) {
-  await check(feature, `import image from "@mondwacht/${name}.png"`);
+  await check(
+    component,
+    vueScript('import image from "@mondwacht/' + name + '.png"'),
+  );
 }
+await check(adapter, 'import portrait from "@mondwacht/mira.png"');
 await check(
   feature,
   'import "../../../../examples/mondwacht/bilder/karte.png"',
-  "boundaries/dependencies",
+  boundary,
+  role,
 );
-await check(feature, 'import "@mondwacht/karte.png"', "import-x/no-unresolved");
-await check(app, 'import "@mondwacht/mira.png"', "boundaries/dependencies");
+await check(
+  feature,
+  'import "@mondwacht/karte.png"',
+  "import-x/no-unresolved",
+  role,
+);
+await check(app, 'import "@mondwacht/mira.png"', boundary, role);
 await check(
   feature,
   'new URL("../../../../examples/mondwacht/bilder/karte.png",import.meta.url)',
   "no-restricted-syntax",
 );
-await check(feature, 'void import("./" + name)', "no-restricted-syntax");
+await check(feature, 'void import("./"+name)', "no-restricted-syntax");
 await check(feature, 'import.meta.glob("./*.ts")', "no-restricted-syntax");
 
-const component = "src/features/character-sheet/CharacterHeader.vue";
+// EP2: the selected symbol matters even when both share one entry.
+await check(
+  application,
+  'import {mapCharacterSheet} from "@/features/character-sheet/overview/characterSheetMapper"',
+);
+await check(
+  fp1,
+  'export {mapCharacterSheet} from "@/features/character-sheet/overview/characterSheetMapper"',
+);
+await check(
+  fp1,
+  'export {characterQuery as load} from "./characterQuery"',
+  role,
+);
+await check(
+  fp1,
+  'export * from "@/features/character-sheet/ports/characterSource"',
+  role,
+);
+await check(
+  fp1,
+  'export type {CharacterSource as CharacterSheetViewModel} from "@/features/character-sheet/ports/characterSource"',
+  role,
+);
+await check(
+  fp1,
+  'export {characterSourceKey} from "./characterSourceKey"',
+  role,
+);
+await check(fp2, 'export {default as CombatStats} from "./CombatStats.vue"');
+await check(fp2, 'export {characterSourceKey} from "./characterSourceKey"');
+await check(fp2, 'export * from "./characterQuery"', role);
+await check(
+  appView,
+  vueScript('import {LanguageSwitch} from "@/features/character-sheet/ui"'),
+);
+await check(
+  appView,
+  vueScript(
+    'import type {CharacterSheetViewModel as Model} from "@/features/character-sheet"',
+  ),
+);
+await check(
+  appView,
+  vueScript(
+    'import {type CharacterSheetViewModel,mapCharacterSheet as convert} from "@/features/character-sheet"',
+  ),
+  role,
+);
+await check(
+  appView,
+  vueScript('import type {CharacterSource} from "@/features/character-sheet"'),
+  role,
+);
+await check(key, 'import type {InjectionKey} from "vue"');
+await check(
+  key,
+  'import type {CharacterSource} from "@/features/character-sheet/ports/characterSource"',
+);
+await check(
+  key,
+  'import {CharacterReadError} from "@/features/character-sheet/ports/characterSource"',
+  role,
+);
+for (const file of [fp1, port, application, mapper, model]) {
+  await check(file, 'import type {Ref} from "vue"', role);
+  await check(
+    file,
+    'import type {characterSourceKey} from "@/features/character-sheet/characterSourceKey"',
+    role,
+  );
+  await check(file, 'import type {Pinia} from "pinia"', role);
+  await check(
+    file,
+    'import type {Component} from "@/features/character-sheet/CombatStats.vue"',
+    role,
+  );
+}
+
+// IM1–IM10: no executable imports outside the application.
+const typed = 'import type {Ability} from "@mira/character-mechanics"';
+const mixed =
+  'import {type Ability,calculateCharacter as run} from "@mira/character-mechanics"';
+for (const file of [
+  client,
+  adapter,
+  port,
+  feature,
+  composable,
+  application,
+  mapper,
+  model,
+  asyncView,
+  component,
+]) {
+  const script = (source) =>
+    file.endsWith(".vue") ? vueScript(source) : source;
+  await check(
+    file,
+    script(typed),
+    ...([adapter, port, application, mapper].includes(file) ? [] : [role]),
+  );
+  await check(file, script(mixed), ...(file === application ? [] : [role]));
+  await check(
+    file,
+    script(
+      'export {calculateCharacter as run} from "@mira/character-mechanics"',
+    ),
+    role,
+  );
+}
+for (const file of [component, asyncView]) {
+  await check(
+    file,
+    vueScript('import type {Ability} from "@mira/creature-mechanics"'),
+    role,
+    boundary,
+  );
+  await check(
+    file,
+    vueScript('import {abilityModifier} from "@mira/creature-mechanics"'),
+    role,
+    boundary,
+  );
+  await check(
+    file,
+    vueScript('void import("@mira/character-mechanics")'),
+    role,
+  );
+  await check(file, vueScript('import {useQuery} from "@pinia/colada"'), role);
+  await check(file, vueScript('void fetch("/")'), "no-restricted-globals");
+  await check(file, vueScript('import {signedBonus} from "./signedBonus"'));
+}
+await check(model, "type Value={readonly value:number}");
+await check(
+  model,
+  'type V=import("@mira/character-mechanics").CharacterResult',
+  role,
+);
+await check(
+  model,
+  'import type {mapCharacterSheet} from "./characterSheetMapper";type V=ReturnType<typeof mapCharacterSheet>',
+  role,
+);
+await check(
+  mapper,
+  'import type {CharacterResult as Total} from "@mira/character-mechanics"',
+  role,
+);
+await check(
+  mapper,
+  'import type {CharacterInput} from "@mira/character-mechanics"',
+  role,
+);
+await check(
+  application,
+  'import "../../../../../mechanics/character/abilities.ts"',
+  role,
+  boundary,
+);
+
+// EP3: only the feature composable joins the query and application.
+for (const [file, allowed] of [
+  [component, []],
+  [asyncView, [composable]],
+  [composable, [application, feature]],
+  [feature, []],
+  [application, []],
+  [helper, []],
+]) {
+  for (const target of [application, feature, composable]) {
+    if (target === file) continue;
+    const source =
+      'import "' + alias + "/" + target.slice(root.length, -3) + '"';
+    await check(
+      file,
+      file.endsWith(".vue") ? vueScript(source) : source,
+      ...(allowed.includes(target) ? [] : [role]),
+      ...(target === composable && [feature, application].includes(file)
+        ? ["import-x/no-cycle"]
+        : []),
+    );
+  }
+}
+await check(helper, 'import {useQuery} from "@pinia/colada"', role);
+await check(
+  helper,
+  'export {characterQuery as load} from "./characterQuery"',
+  role,
+);
+await check(helper, 'void import("./characterQuery")', role);
+await check(
+  helper,
+  'import type {CharacterSource} from "@/features/character-sheet/ports/characterSource"',
+  role,
+);
+await check(composable, 'import {useQuery} from "@pinia/colada"');
+await check(feature, 'import {defineQueryOptions} from "@pinia/colada"');
+await check(client, 'void fetch("/")');
+await check(composable, 'void fetch("/")', "no-restricted-globals");
 await check(
   component,
   '<script setup lang="ts">import portrait from "@mondwacht/mira.png"</script><template><img :src="portrait"></template>',
@@ -195,3 +428,82 @@ await check(
   `<template><button @click="import('../../../compendium/schema/index.ts')">Test</button></template>`,
   "mira/component-sources",
 );
+
+await check(application, mixed + ";export {run as forward}", role);
+await check(application, mixed + ";export const forward=run", role);
+await check(
+  composable,
+  'export {createSheetBuilder as run} from "@/features/character-sheet/application/buildCharacterSheet"',
+  role,
+);
+await check(
+  application,
+  'import type {Ability} from "../../../../../mechanics/character/index.ts"',
+  role,
+);
+await check(
+  component,
+  vueScript(
+    'import portrait from "../../../../examples/mondwacht/bilder/mira.png"',
+  ),
+  role,
+);
+await check(
+  application,
+  'import type {CharacterSource} from "@/features/character-sheet/ports/characterSource"',
+);
+await check(port, 'export type {InjectionKey as Container} from "vue"', role);
+
+await check(
+  fp2,
+  'export {characterSourceKey as HiddenSourceKey} from "./characterSourceKey"',
+  role,
+);
+await check(
+  fp2,
+  'export {signedBonus as createSheetI18n} from "./signedBonus"',
+  role,
+);
+await check(
+  appView,
+  vueScript(
+    'import {characterSourceKey as injection} from "@/features/character-sheet/ui"',
+  ),
+  role,
+);
+await check(
+  component,
+  vueScript('void import("@mira/creature-mechanics")'),
+  role,
+  boundary,
+);
+await check(
+  component,
+  vueScript(
+    'import type {CharacterSource} from "@/features/character-sheet/ports/characterSource"',
+  ),
+  role,
+);
+await check(
+  component,
+  vueScript('import {useQuery} from "@pinia/colada"'),
+  role,
+);
+await check(
+  root + "__tests__/signedBonus.spec.ts",
+  'import {signedBonus} from "../signedBonus"',
+  role,
+);
+// FT11 has no notes implementation yet. Check the configured allowance without
+// creating placeholder features. Run a real import probe when notes ships.
+const [{ rules }] = config;
+const policies = rules["boundaries/dependencies"][1].policies;
+const notes = policies.filter((p) => p.allow?.to?.element?.type === "notes");
+assert.deepEqual(notes, [
+  {
+    from: { element: { type: "character-sheet" } },
+    allow: {
+      to: { element: { type: "notes", fileInternalPath: "{index,ui}.ts" } },
+    },
+  },
+]);

@@ -1,5 +1,8 @@
 import { defineQueryOptions } from "@pinia/colada";
-import { CharacterReadError, type CharacterSource } from "./characterSource";
+import {
+  CharacterReadError,
+  type CharacterSource,
+} from "@/features/character-sheet/ports/characterSource";
 
 export function characterQuery(source: CharacterSource) {
   return defineQueryOptions({

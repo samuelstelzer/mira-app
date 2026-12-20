@@ -1,5 +1,5 @@
-import mira from "../../../../../examples/mondwacht/mira.json";
-import { PiniaColada } from "@pinia/colada";
+import { mira } from "@/features/character-sheet/__stories__/mira";
+import { PiniaColada, useQueryCache } from "@pinia/colada";
 import { mount } from "@vue/test-utils";
 import { createPinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,10 +8,12 @@ import LanguageSwitch from "@/features/character-sheet/LanguageSwitch.vue";
 import { createSheetI18n } from "@/features/character-sheet/i18n";
 import {
   CharacterReadError,
-  characterSourceKey,
-  type Character,
+  type CharacterData,
   type CharacterSource,
-} from "@/features/character-sheet/characterSource";
+} from "@/features/character-sheet/ports/characterSource";
+import { characterSourceKey } from "@/features/character-sheet/characterSourceKey";
+import { calculateCharacter } from "@mira/character-mechanics";
+vi.mock("@mira/character-mechanics", { spy: true });
 
 function openSheet(
   read: CharacterSource["read"],
@@ -20,7 +22,8 @@ function openSheet(
   return mount(
     {
       components: { LanguageSwitch, AsyncCharacterSheet },
-      template: "<LanguageSwitch/><AsyncCharacterSheet/>",
+      data: () => ({ visible: true }),
+      template: '<LanguageSwitch/><AsyncCharacterSheet v-if="visible"/>',
     },
     {
       global: {
@@ -32,9 +35,9 @@ function openSheet(
 }
 
 function pendingRead() {
-  let resolve!: (value: Character) => void;
-  let reject!: (reason: CharacterReadError) => void;
-  const promise = new Promise<Character>((success, failure) => {
+  let resolve!: (value: CharacterData) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<CharacterData>((success, failure) => {
     resolve = success;
     reject = failure;
   });
@@ -46,6 +49,7 @@ describe("AsyncCharacterSheet", () => {
   let first: ReturnType<typeof pendingRead>;
   let second: ReturnType<typeof pendingRead>;
   let attempts: number;
+  let request: AbortSignal;
   let i18n: ReturnType<typeof createSheetI18n>;
   const retry = () => sheet.get<HTMLButtonElement>("button:not([lang])");
   const language = (code: string) =>
@@ -56,11 +60,12 @@ describe("AsyncCharacterSheet", () => {
     first = pendingRead();
     second = pendingRead();
     attempts = 0;
+    vi.clearAllMocks();
     i18n = createSheetI18n("de");
-    sheet = openSheet(
-      () => (++attempts === 1 ? first.promise : second.promise),
-      i18n,
-    );
+    sheet = openSheet((signal) => {
+      request = signal;
+      return ++attempts === 1 ? first.promise : second.promise;
+    }, i18n);
   });
   afterEach(() => sheet.unmount());
 
@@ -90,11 +95,32 @@ describe("AsyncCharacterSheet", () => {
     });
     afterEach(() => vi.useRealTimers());
 
+    it("refreshes on reopening even while the character is fresh", async () => {
+      await sheet.setData({ visible: false });
+      await sheet.setData({ visible: true });
+      await waitFor('[role="status"]');
+      expect(attempts).toBe(2);
+    });
+    it("keeps the fresh sheet on tab return before the minute", () => {
+      vi.advanceTimersByTime(59000);
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(attempts).toBe(1);
+    });
     describe("when the tab becomes visible after a minute", () => {
       beforeEach(async () => {
         vi.advanceTimersByTime(60000);
         document.dispatchEvent(new Event("visibilitychange"));
         await waitFor('[role="status"]');
+      });
+      it("preserves the last sheet without reporting a canceled refresh as a failure", async () => {
+        useQueryCache().cancelQueries();
+        expect(request.aborted).toBe(true);
+        second.reject(request.reason);
+        await vi.waitFor(() =>
+          expect(sheet.find('[role="status"]').exists()).toBe(false),
+        );
+        expect(sheet.find('[role="alert"]').exists()).toBe(false);
+        expect(sheet.text()).toContain("42");
       });
       it("marks the ongoing refresh without hiding the sheet", () => {
         expect(sheet.get('[role="status"]').text()).toBe(
@@ -130,6 +156,11 @@ describe("AsyncCharacterSheet", () => {
           "Aktualisierung fehlgeschlagen. Du siehst den zuletzt geladenen Stand.",
           true,
         ],
+        [
+          "contract",
+          "Aktualisierung fehlgeschlagen. Du siehst den zuletzt geladenen Stand.",
+          true,
+        ],
         ["missing", "Figur nicht gefunden.", false],
       ] as const)("given the response %s", (reason, message, visible) => {
         beforeEach(async () => {
@@ -158,13 +189,28 @@ describe("AsyncCharacterSheet", () => {
           );
         });
       });
+      it("reuses the calculation when only presentation data changes", async () => {
+        second.resolve({ ...structuredClone(mira), name: "Mira Westwind" });
+        await vi.waitFor(() =>
+          expect(sheet.get("h1").text()).toBe("Mira Westwind"),
+        );
+        expect(attempts).toBe(2);
+        expect(calculateCharacter).toHaveBeenCalledTimes(1);
+      });
       describe("when the refresh succeeds", () => {
         beforeEach(async () => {
-          second.resolve({ ...mira, maxHitPoints: 47 });
+          second.resolve({
+            ...mira,
+            input: {
+              ...mira.input,
+              baseAbilities: { ...mira.input.baseAbilities, constitution: 16 },
+            },
+          });
           await vi.waitFor(() => expect(sheet.text()).toContain("47"));
         });
         it("replaces the previously displayed values", () => {
           expect(sheet.text()).not.toContain("42");
+          expect(calculateCharacter).toHaveBeenCalledTimes(2);
         });
       });
     });
@@ -177,6 +223,8 @@ describe("AsyncCharacterSheet", () => {
       await language("en");
     });
     it("keeps the name, level and hit points", () => {
+      expect(attempts).toBe(1);
+      expect(calculateCharacter).toHaveBeenCalledTimes(1);
       expect(sheet.text()).toContain("Level 5");
       expect(sheet.text()).toContain("Mira Thalwind");
       expect(sheet.text()).toContain("42");

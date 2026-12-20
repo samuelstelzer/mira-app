@@ -14,7 +14,7 @@
 
 **W01 · Ausgangspunkt** Lies [AGENTS.md](../AGENTS.md). Prüfe Branch, Status, lokale mise-Konfiguration, globale Tool-Auswahl und installierte Versionen. Die Befehle im [README](../README.md) gelten für den ausführbaren Stand.
 
-**G02 · Lokale Betriebsarten** W03 verwendete Vue, FastAPI und PostgreSQL. Aktuell starten Frontend und Storybook getrennt gemäß [QA6](../instructions/quality.md#qa6--lokale-entwicklung). Der Backend-Start folgt mit LA1. Für die lokale Abnahme vor W05 läuft derselbe Playwright-Test zusätzlich gegen die gebauten Frontend- und BFF-Images mit PostgreSQL in einem eigenen Compose-Projekt.
+**G02 · Lokale Betriebsarten** W03 verwendete Vue, FastAPI und PostgreSQL. Für LA1 starten Frontend und Fastify getrennt gemäß [QA6](../instructions/quality.md#qa6--lokale-entwicklung). Storybook läuft unabhängig vom BFF. Q10 prüft die gebaute Vue-App mit dem lokalen TypeScript-Backend und einem isolierten PostgreSQL je Fall. Für die lokale Abnahme vor W05 läuft derselbe Playwright-Test zusätzlich gegen die gebauten Frontend- und BFF-Images mit PostgreSQL in einem eigenen Compose-Projekt.
 
 **W02 · Reproduzierbares Setup** Pflege die mise-Tasks, den pnpm-Katalog und das gemeinsame Lockfile im Repository-Root. Ergänze die Befehle im README erst nach Ausführung. Docker Compose startet lokal ein isoliertes PostgreSQL. Dokumentiere alle benötigten Variablen in einer zugangsdatenfreien Vorlage.
 

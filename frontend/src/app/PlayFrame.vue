@@ -2,7 +2,7 @@
 import { SwitchRoot } from "reka-ui";
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { LanguageSwitch } from "@/features/character-sheet";
+import { LanguageSwitch } from "@/features/character-sheet/ui";
 
 const { t, locale } = useI18n();
 const props = defineProps<{ initialTheme?: "light" | "dark" }>();

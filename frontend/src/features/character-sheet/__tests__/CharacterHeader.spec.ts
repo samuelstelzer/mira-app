@@ -7,7 +7,12 @@ describe("CharacterHeader", () => {
   let header: VueWrapper;
   beforeEach(() => {
     header = mount(CharacterHeader, {
-      props: { name: "Mira Thalwind", level: 5, maxHitPoints: 42 },
+      props: {
+        portraitUrl: "portrait.png",
+        name: "Mira Thalwind",
+        level: 5,
+        maxHitPoints: 42,
+      },
       global: { plugins: [createSheetI18n("de")] },
     });
   });

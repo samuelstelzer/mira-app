@@ -1,8 +1,7 @@
-export { default as LanguageSwitch } from "./LanguageSwitch.vue";
-export { default as AsyncCharacterSheet } from "./AsyncCharacterSheet.vue";
-export { createSheetI18n } from "./i18n";
 export {
   CharacterReadError,
-  characterSourceKey,
   type CharacterSource,
-} from "./characterSource";
+  type CharacterData,
+} from "@/features/character-sheet/ports/characterSource";
+export type { CharacterSheetViewModel } from "@/features/character-sheet/overview/characterSheetViewModel";
+export { mapCharacterSheet } from "@/features/character-sheet/overview/characterSheetMapper";

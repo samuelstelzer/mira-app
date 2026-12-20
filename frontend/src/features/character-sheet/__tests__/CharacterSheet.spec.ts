@@ -1,8 +1,10 @@
 import { mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import mira from "../../../../../examples/mondwacht/mira.json";
+import { mira } from "@/features/character-sheet/__stories__/mira";
 import CharacterSheet from "@/features/character-sheet/CharacterSheet.vue";
 import { createSheetI18n } from "@/features/character-sheet/i18n";
+
+import { createSheetBuilder } from "@/features/character-sheet/application/buildCharacterSheet";
 
 describe("CharacterSheet", () => {
   describe.each([
@@ -19,14 +21,24 @@ describe("CharacterSheet", () => {
       journey: "Mira Thalwind on the road",
     },
   ])("given $language", ({ language, level, portrait, journey }) => {
+    const buildCharacterSheet = createSheetBuilder();
     let sheet: VueWrapper;
     beforeEach(() => {
       sheet = mount(CharacterSheet, {
-        props: { character: mira },
+        props: { character: buildCharacterSheet(mira) },
         global: { plugins: [createSheetI18n(language)] },
       });
     });
     afterEach(() => sheet.unmount());
+
+    it("keeps all values readable without optional media", async () => {
+      await sheet.setProps({
+        character: buildCharacterSheet({ name: mira.name, input: mira.input }),
+      });
+      expect(sheet.find("img").exists()).toBe(false);
+      expect(sheet.get("header").text()).toContain("42");
+      expect(sheet.findAll("dd strong")).toHaveLength(6);
+    });
 
     it("shows the character's name and level", () => {
       expect(sheet.get("h1").text()).toBe("Mira Thalwind");

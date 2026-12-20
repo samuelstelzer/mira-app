@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import type { Abilities } from "./characterSource";
-import { abilityModifier } from "./abilityModifier";
+import type { Abilities } from "@/features/character-sheet/overview/characterSheetViewModel";
+
 import { signedBonus } from "./signedBonus";
 
-const props = defineProps<{ name: keyof Abilities; score: number }>();
+const props = defineProps<{
+  name: keyof Abilities;
+  score: number;
+  modifier: number;
+}>();
 const { t } = useI18n();
-const modifier = computed(() => signedBonus(abilityModifier(props.score)));
+const signedModifier = computed(() => signedBonus(props.modifier));
 </script>
 
 <template>
@@ -17,8 +21,10 @@ const modifier = computed(() => signedBonus(abilityModifier(props.score)));
       <span class="sr-only">{{ t(`ability.${name}.label`) }}</span>
     </dt>
     <dd>
-      <span class="sr-only">{{ t("abilityValue", { modifier, score }) }}</span>
-      <strong aria-hidden="true">{{ modifier }}</strong>
+      <span class="sr-only">{{
+        t("abilityValue", { modifier: signedModifier, score })
+      }}</span>
+      <strong aria-hidden="true">{{ signedModifier }}</strong>
       <span class="score" aria-hidden="true">{{ score }}</span>
     </dd>
   </div>

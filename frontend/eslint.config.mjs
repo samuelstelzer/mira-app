@@ -1,3 +1,4 @@
+import { frontendRoles } from "./frontend-roles.mjs";
 import { images } from "./mondwacht.ts";
 import { componentSources } from "./component-sources.mjs";
 import { resolve } from "node:path";
@@ -9,6 +10,12 @@ import vue from "vue-eslint-parser";
 const resolver = {
   typescript: {
     alias: {
+      "@mira/creature-mechanics$": [
+        resolve(import.meta.dirname, "../mechanics/creature/index.ts"),
+      ],
+      "@mira/character-mechanics$": [
+        resolve(import.meta.dirname, "../mechanics/character/index.ts"),
+      ],
       "@mira/compendium-builder$": [
         resolve(import.meta.dirname, "../compendium/builder/index.ts"),
       ],
@@ -43,6 +50,12 @@ export default [
     plugins: {
       "@typescript-eslint": ts.plugin,
       boundaries,
+      mira: {
+        rules: {
+          "frontend-roles": frontendRoles(resolver.typescript),
+          "component-sources": componentSources,
+        },
+      },
       "import-x": importX,
     },
     settings: {
@@ -56,6 +69,9 @@ export default [
       "boundaries/root-path": resolve(import.meta.dirname, ".."),
       "boundaries/elements": [
         element("backend", "backend"),
+        element("creature", "mechanics/creature"),
+        element("character", "mechanics/character"),
+        element("notes", "frontend/src/features/notes"),
         element("builder", "compendium/builder"),
         element("schema", "compendium/schema"),
         element("app", "frontend/src/app"),
@@ -71,8 +87,11 @@ export default [
       ],
     },
     rules: {
+      "mira/frontend-roles": "error",
       "no-restricted-syntax": [
         "error",
+        "CallExpression[callee.name='require']",
+        "TSImportEqualsDeclaration",
         {
           selector: "ImportExpression[source.type!='Literal']",
           message: "Use a string literal so the import target can be checked.",
@@ -102,8 +121,27 @@ export default [
           checkInternals: true,
           policies: [
             { from: app, allow: { to: app } },
-            ...images.map(({ file }) => ({
+            {
+              from: [sheet, app],
+              allow: {
+                to: {
+                  element: { type: "character", fileInternalPath: "index.ts" },
+                },
+              },
+            },
+            {
               from: sheet,
+              allow: {
+                to: {
+                  element: { type: "notes", fileInternalPath: "{index,ui}.ts" },
+                },
+              },
+            },
+            ...images.map(({ file }) => ({
+              from: [
+                sheet,
+                { ...app, file: { path: "**/app/characterAdapter.ts" } },
+              ],
               allow: {
                 to: {
                   element: {
@@ -120,7 +158,7 @@ export default [
                 to: {
                   element: {
                     type: "character-sheet",
-                    fileInternalPath: "index.ts",
+                    fileInternalPath: "{index,ui}.ts",
                   },
                 },
               },
@@ -131,7 +169,7 @@ export default [
                 to: {
                   element: {
                     type: "character-sheet",
-                    fileInternalPath: "!index.ts",
+                    fileInternalPath: "!{index,ui}.ts",
                   },
                 },
               },
@@ -159,8 +197,22 @@ export default [
     },
   },
   {
+    files: ["src/**/*.{ts,vue}"],
+    ignores: ["src/app/api/**", "**/__tests__/**", "**/__stories__/**"],
+    rules: {
+      "no-restricted-globals": [
+        "error",
+        "fetch",
+        "XMLHttpRequest",
+        "globalThis",
+        "window",
+        "self",
+      ],
+    },
+  },
+  {
     files: ["src/**/*.vue"],
-    plugins: { mira: { rules: { "component-sources": componentSources } } },
+
     rules: { "mira/component-sources": "error" },
     languageOptions: {
       parser: vue,

@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import journey from "@mondwacht/reise.png";
 import { useI18n } from "vue-i18n";
 import CharacterHeader from "./CharacterHeader.vue";
-import type { Character } from "./characterSource";
+import type { CharacterSheetViewModel } from "@/features/character-sheet/overview/characterSheetViewModel";
 import CombatStats from "./CombatStats.vue";
 import AbilityScores from "./AbilityScores.vue";
 
-defineProps<{ character: Character }>();
+defineProps<{ character: CharacterSheetViewModel }>();
 const { t } = useI18n();
 </script>
 
@@ -15,6 +14,7 @@ const { t } = useI18n();
     <div class="sheet">
       <CharacterHeader
         class="identity"
+        :portrait-url="character.portraitUrl"
         :name="character.name"
         :level="character.level"
         :max-hit-points="character.maxHitPoints"
@@ -29,7 +29,8 @@ const { t } = useI18n();
     </div>
     <img
       class="journey"
-      :src="journey"
+      v-if="character.illustrationUrl"
+      :src="character.illustrationUrl"
       :alt="t('journey', { name: character.name })"
     />
   </main>
@@ -71,7 +72,7 @@ main {
 }
 
 @media (min-width: 55rem) {
-  main {
+  main:has(.journey) {
     grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
   }
   .journey {

@@ -28,6 +28,15 @@ for (const [id, text] of [
   });
 }
 
+test("MED2 · Übersicht ohne Bildreferenzen", async ({ page }) => {
+  await page.goto("/iframe.html?id=spielansicht--ohne-bilder&viewMode=story");
+  await expect(page.getByText("Mira Thalwind", { exact: true })).toBeVisible();
+  await expect(page.getByRole("img")).toHaveCount(0);
+  await expect(page.getByText("35 Fuß")).toBeVisible();
+  await expect(page.getByText("42", { exact: true })).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath("ohne-bilder.jpg") });
+});
+
 test("05 · Mondwacht", async ({ page }) => {
   for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 800 });

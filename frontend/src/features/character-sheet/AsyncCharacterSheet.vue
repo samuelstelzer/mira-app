@@ -1,35 +1,26 @@
 <script setup lang="ts">
-import { useQuery } from "@pinia/colada";
-import { inject } from "vue";
 import { useI18n } from "vue-i18n";
 import CharacterSheet from "./CharacterSheet.vue";
-import { characterQuery } from "./characterQuery";
-import { characterSourceKey } from "./characterSource";
-
-const source = inject(characterSourceKey);
-if (!source) throw new Error("CharacterSource wurde nicht bereitgestellt.");
-
-const { data, error, isLoading, refetch } = useQuery(characterQuery(source));
+import { useCharacterSheet } from "@/features/character-sheet/composables/useCharacterSheet";
+const { character, error, isLoading, retry } = useCharacterSheet();
 const { t } = useI18n();
-
-async function retry() {
-  if (!isLoading.value) await refetch();
-}
 </script>
 
 <template>
   <component
-    v-if="isLoading || error || data === null"
-    :is="data ? 'aside' : 'main'"
+    v-if="isLoading || error || character === null"
+    :is="character ? 'aside' : 'main'"
     class="request-state"
   >
     <p v-if="isLoading" role="status">
-      {{ t(data ? "refreshing" : "loading") }}
+      {{ t(character ? "refreshing" : "loading") }}
     </p>
-    <p v-else-if="data === null && !error" role="alert">{{ t("missing") }}</p>
-    <p v-else role="alert">{{ t(data ? "stale" : "unavailable") }}</p>
+    <p v-else-if="character === null && !error" role="alert">
+      {{ t("missing") }}
+    </p>
+    <p v-else role="alert">{{ t(character ? "stale" : "unavailable") }}</p>
     <button
-      v-if="error || data === null"
+      v-if="error || character === null"
       type="button"
       :disabled="isLoading"
       @click="retry"
@@ -37,7 +28,7 @@ async function retry() {
       {{ t("retry") }}
     </button>
   </component>
-  <CharacterSheet v-if="data" :character="data" />
+  <CharacterSheet v-if="character" :character="character" />
 </template>
 
 <style scoped lang="scss">

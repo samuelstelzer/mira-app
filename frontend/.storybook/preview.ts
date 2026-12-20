@@ -1,5 +1,5 @@
 import { setup, type Preview } from "@storybook/vue3-vite";
-import { createSheetI18n } from "../src/features/character-sheet";
+import { createSheetI18n } from "../src/features/character-sheet/ui";
 import PlayFrame from "../src/app/PlayFrame.vue";
 import "../src/app/theme.scss";
 

@@ -2,9 +2,9 @@
 
 Mobile Charakterverwaltung für private D&D-Gruppen. Spieler können ihren Papiercharakter übernehmen, ihn online sichern und am Tisch auch bei Verbindungsabbrüchen weiterspielen.
 
-**LA1 · Berechnungsgrundlagen** · Der [Builder](compendium/builder/) erzeugt drei synthetische Paketstände. Der Import erhält ältere Versionen. Das [Backend](backend/) liefert über [GET /api/character](specs/openapi.json) die Eingaben, Entscheidungen, Inventareinträge und aufgelösten Definitionen der fest konfigurierten Figur. Die Charakter-UUID bleibt intern.
+**LA1 · Berechnete Übersicht** · Der [Builder](compendium/builder/) erzeugt drei synthetische Paketstände. Der Import erhält ältere Versionen. Das [Backend](backend/) liefert über [GET /api/character](specs/openapi.json) die Eingaben, Entscheidungen, Inventareinträge und aufgelösten Definitionen der fest konfigurierten Figur. Die Charakter-UUID bleibt intern. Der [Adapter](frontend/src/app/characterAdapter.ts) übersetzt die Antwort in fachliche Eingaben. Die Anwendungsschicht berechnet die Übersicht mit den Mechanics und verwendet das Ergebnis bei Sprachwechseln weiter.
 
-**Prototyp W03** · Der lesende [Charakterbogen W03](docs/delivery.md) zeigt Mira Thalwind, Stufe 5 und 42 maximale TP. Es folgen RK 16, Initiative +3 und Bewegung 35 Fuß sowie die sechs Attribute mit Modifikatoren. Die englische Ansicht zeigt 35 ft. Aktuelle TP, Balken und Kampfzustände bleiben dem Session-Modus vorbehalten.
+**Referenzfigur** · Der lesende [Charakterbogen](docs/delivery.md) zeigt Mira Thalwind, Stufe 5 und 42 maximale TP. Es folgen RK 16, Initiative +3 und Bewegung 35 Fuß sowie die sechs Attribute mit Modifikatoren. Die englische Ansicht zeigt 35 ft. Aktuelle TP, Balken und Kampfzustände bleiben dem Session-Modus vorbehalten.
 
 Bei englischer Browsersprache startet die Ansicht auf Englisch, sonst auf Deutsch. In der Kopfzeile lassen sich Sprache und Dunkelmodus wechseln. Die Ansicht startet dunkel. Der Mond zeigt den dunklen Modus, die Sonne den hellen. Bei einem fehlgeschlagenen Abruf kannst du den Charakterbogen erneut laden.
 
@@ -40,11 +40,11 @@ Das lokale Compose-Projekt heißt standardmäßig `mira-app-local`. PostgreSQL v
 
 ### Frontend und Storybook starten
 
-Nach L1a lassen sich beide Befehle unabhängig voneinander ausführen. Für die Spielansicht mit synthetischen Daten L8 verwenden.
+Für die App zuerst L4f und L6 ausführen. Storybook benötigt nur L1a. L6 und L7 in getrennten Shells starten. Bei abweichendem API-Port denselben Wert in `PORT` für L6 und `MIRA_API_PORT` für L7 verwenden. Der Vite-Proxy leitet `/api` an den lokalen BFF weiter.
 
 | ID | Befehl | Ergebnis |
 |---|---|---|
-| L7 | `mise run frontend:dev` | [Vue](http://127.0.0.1:5173) mit Hot Reload. Der W03-Client kann ohne API keinen Spielstand laden. |
+| L7 | `mise run frontend:dev` | [Vue](http://127.0.0.1:5173) mit Hot Reload. Lädt die berechnete Übersicht mit dem BFF aus L6. |
 | L8 | `mise run storybook:dev` | [Storybook](http://127.0.0.1:6006) mit lokalen Szenen, ohne Datenbank. |
 
 ### Synthetisches Regelpaket bauen
@@ -90,15 +90,18 @@ Nach L1a pro Aufruf genau einen Stand auswählen. Alle drei enthalten den Standa
 | Q9b | `mise run test:roles` | DB17–DB21 auf frischem PostgreSQL mit Docker Compose und PowerShell 7.4 oder neuer |
 | Q9b-M | `mise run test:migration` | Nach L1a mit denselben Voraussetzungen wie Q9b. Vorwärts, Wiederholung, Rückweg und erneute Migration, SQL-Invarianten und Spaltenrechte mit echten Logins |
 | Q9b-I | `mise run test:import` | Wie Q9b-M mit frischem PostgreSQL. Migriert, baut A, B und C jeweils zweimal und prüft den separaten Import einschließlich Wiederholung, Konflikt und Rollback. Prüft L4e und den DB20-Leseport vor und nach Installation von B. Der LA1-Teil prüft Charakter-Seed, Wiederholung, Konflikt, Rollback und Abruf über Fastify mit DB20. Die Schilde liefern „Silberlicht“ in A und „Mondschein“ in B. Glimmer ist nur in B verfügbar. |
+| Q10 | `mise run test:e2e` | Gebaute App über Playwright, Fastify und PostgreSQL. Voraussetzungen wie Q9b und Chromium wie Q10a. Ports 13000 und 14173 freihalten. Optional einen einzelnen Fall angeben, etwa `mise run test:e2e E2`. |
 | Q10a | `mise run test:stories` | Playwright startet Storybook auf Port 6006. Port freihalten und bei Bedarf vorher `mise exec -- pnpm --dir frontend exec playwright install chromium` ausführen. |
 
-`mise run check` bündelt die obigen Prüfungen außer Q9b, Q9b-M, Q9b-I und Q10a. Alle drei Datenbankprüfungen erzeugen eigene Testpasswörter und nutzen `.env.example`, einen zufälligen lokalen Port und je ein eigenes Compose-Projekt. Sie entfernen anschließend ihre Container, ihr Netzwerk und ihr Volume. L2 entfällt. Für die Rollenprobe allein genügt auch `pwsh -NoProfile -File db/test-roles.ps1` mit Docker Compose im Repo-Root ohne L1a. Die [Prüfmatrix](instructions/quality.md) führt fehlende Nachweise getrennt.
+`mise run check` bündelt die obigen Prüfungen außer Q9b, Q9b-M, Q9b-I, Q10 und Q10a. Die Datenbankprüfungen erzeugen eigene Testpasswörter und nutzen `.env.example`, einen zufälligen lokalen Port und je ein eigenes Compose-Projekt. Sie entfernen anschließend ihre Container, ihr Netzwerk und ihr Volume. L2 entfällt. Für die Rollenprobe allein genügt auch `pwsh -NoProfile -File db/test-roles.ps1` mit Docker Compose im Repo-Root ohne L1a. Die [Prüfmatrix](instructions/quality.md) führt fehlende Nachweise getrennt.
+
+**Q10 · Isolation** Für T02, E1, E2, E3, STR9, T03, T04, missing und T14 jeweils ein neues Compose-Projekt verwenden. Der [Testaufbau](frontend/e2e/test-app.ps1) migriert, importiert C und bereitet den Fall vor. Erst danach starten die Webserver. Der BFF liest ausschließlich über DB20. Nach dem Neuladen vergleicht der Test die gespeicherten Zeilen einschließlich `xmin` mit dem Ausgangszustand. Die lokale Datenbank aus L3 bleibt unberührt.
 
 **K2 · Einträge prüfen** · Importiere über `@mira/compendium-schema`. `isEntry(value)` prüft die Struktur und grenzt den Typ auf `Entry` ein. Stand C ergänzt GR01 um GR04, GR05 und GR06 sowie Spezies, Hintergrund, Klasse, Talent, Rüstungsformeln und Ausrüstungsboni. A und B verwenden weiter GR01 allein. Für eigenständige Gegenstandsdaten prüft `Value.Check(ItemDataSchema, data)` aus `typebox/value` dieselbe Form ohne Metadaten.
 
 **K10 · Verweise** · `extractReferences` erhält den geprüften Eintrag oder die geprüften Gegenstandsdaten. Bei Paketeinträgen vor `isEntry` und `extractReferences` die Felder `contentHash` und `schemaVersion` abtrennen. Jeder Verweis enthält `targetId`, `expectedType` und `relationship`. Der Verbraucher prüft Verfügbarkeit und Zieltyp. Eine Vorlagen-ID bleibt außerhalb der fachlichen Daten gemäß [Q205](specs/compendium/sources.md). Im Backend dürfen der [Artefaktadapter](backend/infrastructure/compendium/artifact.ts) und der [Homebrew-Adapter](backend/infrastructure/compendium/homebrew.ts) über den öffentlichen Paketnamen zugreifen. Der ESLint-Alias im Frontend dient ausschließlich der Prüfung verbotener Zugriffe.
 
-**W03** · Die [Browserfälle](frontend/e2e/w03/) und der [OpenAPI-Vertrag](specs/w03/openapi.json) dokumentieren den alten Stand. Die App-Fälle sind von der Testsuche ausgenommen. Die App-Prüfung Q10 folgt mit der berechneten Übersicht.
+**W03** · Die [Browserfälle](frontend/e2e/w03/) und der [OpenAPI-Vertrag](specs/w03/openapi.json) dokumentieren den alten Stand. Die App-Fälle sind von der Testsuche ausgenommen. Die [aktive Browserprüfung](frontend/e2e/app.spec.ts) verwendet fachliche Eingaben und prüft die sichtbaren Vergleichswerte.
 
 ## Projektübersicht
 

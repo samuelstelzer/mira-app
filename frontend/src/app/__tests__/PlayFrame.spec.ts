@@ -1,7 +1,7 @@
 import { mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import PlayFrame from "@/app/PlayFrame.vue";
-import { createSheetI18n } from "@/features/character-sheet";
+import { createSheetI18n } from "@/features/character-sheet/ui";
 
 describe("PlayFrame", () => {
   let view: VueWrapper;

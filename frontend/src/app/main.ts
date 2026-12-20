@@ -6,7 +6,7 @@ import {
   AsyncCharacterSheet,
   characterSourceKey,
   createSheetI18n,
-} from "@/features/character-sheet";
+} from "@/features/character-sheet/ui";
 import { characterAdapter } from "./characterAdapter";
 import "./theme.scss";
 
