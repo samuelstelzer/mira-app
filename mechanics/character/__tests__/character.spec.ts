@@ -280,7 +280,7 @@ describe("calculateCharacter", () => {
   });
 });
 describe("ability score limits", () => {
-  it("preserves earned increases when a general limit is lower (Q172)", () => {
+  it("preserves earned increases when a general limit is lower", () => {
     const input = reference();
     const result = calculateCharacter({
       ...input,

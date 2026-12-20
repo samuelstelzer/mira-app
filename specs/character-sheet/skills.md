@@ -57,7 +57,7 @@ Der Charakterbogen zeigt als einzigen passiven Fertigkeitswert die passive Wahrn
 
 PW2, PW3 und weitere passive Fertigkeitswerte entfallen im ersten Ausbau von F01.
 
-[GR09](../mechanics/basic-stats.md) bestimmt den Basiswert und die referenzierte Fertigkeit.
+[GR09](../domains/mechanics.md) bestimmt den Basiswert und die referenzierte Fertigkeit.
 
 ## Q30 · B06 – Weitere Übungsarten
 

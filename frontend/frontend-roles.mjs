@@ -282,7 +282,7 @@ export function frontendRoles(options) {
           keepLocal(node);
         if (!permits(from, role(path), node))
           return deny(
-            "Q99–Q113: forbidden dependency on " +
+            "Presentation boundary: forbidden dependency on " +
               role(path) +
               " (" +
               path +

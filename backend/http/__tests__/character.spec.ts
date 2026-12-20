@@ -164,7 +164,7 @@ describe("validateOverview", () => {
     },
   );
 
-  describe("given LA1 item definitions", () => {
+  describe("given character item definitions", () => {
     const own = { type: "item", id: level.id, origin: "homebrew" };
     const published = {
       type: "item",

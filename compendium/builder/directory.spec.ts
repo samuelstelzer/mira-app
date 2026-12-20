@@ -8,7 +8,7 @@ const sourceA = resolve(import.meta.dirname, "../sources/core");
 const sourceB = resolve(import.meta.dirname, "../fixtures/b/sources/core");
 
 describe("buildDirectory", () => {
-  describe("given the LA1 sources", () => {
+  describe("given the character sources", () => {
     const source = resolve(import.meta.dirname, "../fixtures/c/sources/core");
     let first: ReturnType<typeof buildDirectory>,
       second: ReturnType<typeof buildDirectory>;

@@ -51,7 +51,7 @@ Für die App zuerst L4f und L6 ausführen. Storybook benötigt nur L1a. L6 und L
 
 Nach L1a pro Aufruf genau einen Stand auswählen. Alle drei enthalten den Standardregelsatz 2024 mit GR01 und dem Standardwert 20. Der Builder prüft die Verweise innerhalb des ausgewählten Bestands.
 
-**K1c · Schlüssel** Verwende für Namensraum, Typ und Eintragsschlüssel [kebab-case ohne UUID](specs/compendium/sources.md#q117--namensräume-je-regelsammlung). Jede Zaubergewährung eines Gegenstands braucht einen eigenen `key` in `camelCase`, etwa `moonBeam` oder `moonBeam2`. Das gemeinsame `ItemDataSchema` prüft die Schreibweise und die Eindeutigkeit je Gegenstand auch für eigenständige Daten.
+**K1c · Schlüssel** Verwende für Namensraum, Typ und Eintragsschlüssel [kebab-case ohne UUID](specs/domains/compendium.md). Jede Zaubergewährung eines Gegenstands braucht einen eigenen `key` in `camelCase`, etwa `moonBeam` oder `moonBeam2`. Das gemeinsame `ItemDataSchema` prüft die Schreibweise und die Eindeutigkeit je Gegenstand auch für eigenständige Daten.
 
 | ID | Befehl und Quellen | Ausgabe unter `compendium/dist/` |
 |---|---|---|
@@ -99,7 +99,7 @@ Nach L1a pro Aufruf genau einen Stand auswählen. Alle drei enthalten den Standa
 
 **K2 · Einträge prüfen** · Importiere über `@mira/compendium-schema`. `isEntry(value)` prüft die Struktur und grenzt den Typ auf `Entry` ein. Stand C ergänzt GR01 um GR04, GR05 und GR06 sowie Spezies, Hintergrund, Klasse, Talent, Rüstungsformeln und Ausrüstungsboni. A und B verwenden weiter GR01 allein. Für eigenständige Gegenstandsdaten prüft `Value.Check(ItemDataSchema, data)` aus `typebox/value` dieselbe Form ohne Metadaten.
 
-**K10 · Verweise** · `extractReferences` erhält den geprüften Eintrag oder die geprüften Gegenstandsdaten. Bei Paketeinträgen vor `isEntry` und `extractReferences` die Felder `contentHash` und `schemaVersion` abtrennen. Jeder Verweis enthält `targetId`, `expectedType` und `relationship`. Der Verbraucher prüft Verfügbarkeit und Zieltyp. Eine Vorlagen-ID bleibt außerhalb der fachlichen Daten gemäß [Q205](specs/compendium/sources.md). Im Backend dürfen der [Artefaktadapter](backend/infrastructure/compendium/artifact.ts) und der [Homebrew-Adapter](backend/infrastructure/compendium/homebrew.ts) über den öffentlichen Paketnamen zugreifen. Der ESLint-Alias im Frontend dient ausschließlich der Prüfung verbotener Zugriffe.
+**K10 · Verweise** · `extractReferences` erhält den geprüften Eintrag oder die geprüften Gegenstandsdaten. Bei Paketeinträgen vor `isEntry` und `extractReferences` die Felder `contentHash` und `schemaVersion` abtrennen. Jeder Verweis enthält `targetId`, `expectedType` und `relationship`. Der Verbraucher prüft Verfügbarkeit und Zieltyp. Eine Vorlagen-ID bleibt außerhalb der fachlichen Daten gemäß [Q205](specs/domains/compendium.md). Im Backend dürfen der [Artefaktadapter](backend/infrastructure/compendium/artifact.ts) und der [Homebrew-Adapter](backend/infrastructure/compendium/homebrew.ts) über den öffentlichen Paketnamen zugreifen. Der ESLint-Alias im Frontend dient ausschließlich der Prüfung verbotener Zugriffe.
 
 **W03** · Die [Browserfälle](frontend/e2e/w03/) und der [OpenAPI-Vertrag](specs/w03/openapi.json) dokumentieren den alten Stand. Die App-Fälle sind von der Testsuche ausgenommen. Die [aktive Browserprüfung](frontend/e2e/app.spec.ts) verwendet fachliche Eingaben und prüft die sichtbaren Vergleichswerte.
 

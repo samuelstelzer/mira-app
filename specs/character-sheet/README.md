@@ -41,7 +41,7 @@ sources:
 
 Die [bisherige Übersicht](../2026-12-14_W03_character-play-view.md) zeigt Miras Gesamtwerte. Am Spieltisch fehlen die zugehörigen Quellen, weitere Werte und die Wege zwischen Ausrüstung, Zaubern, Fähigkeiten und Notizen. F01 erweitert den lesenden Bogen um diese Zusammenhänge. Der Einstieg bleibt vertraut. Ein Klick auf die 35 Fuß Gehbewegung führt beispielsweise zu 30 Fuß Basisbewegung und den 5 Fuß aus den Stiefeln der Mondwacht.
 
-[LA-K](../compendium/README.md) prüft den Weg vom synthetischen Regelpaket bis zu Miras Regelkontext. Ab LA1 liefert das Backend die Grundlagen für die Berechnung im Frontend. Der Bogen bleibt durchgehend lesend. Sämtliche Beispiele verwenden synthetische Daten. Benutzeridentität, Anmeldung, Bearbeitung, Speichern und Datenbankänderungen durch den Abruf entfallen. Migration, Paketimport und Seed laufen separat vor dem Lesen.
+[LA-K](../domains/compendium.md) prüft den Weg vom synthetischen Regelpaket bis zu Miras Regelkontext. Ab LA1 liefert das Backend die Grundlagen für die Berechnung im Frontend. Der Bogen bleibt durchgehend lesend. Sämtliche Beispiele verwenden synthetische Daten. Benutzeridentität, Anmeldung, Bearbeitung, Speichern und Datenbankänderungen durch den Abruf entfallen. Migration, Paketimport und Seed laufen separat vor dem Lesen.
 
 ## Q108 · Wegweiser
 
@@ -50,15 +50,15 @@ Die folgenden Teile bilden den gemeinsamen Planungsentwurf. Die [gemeinsamen Gru
 | ID | Teil | Lieferabschnitt | Story | Prüfungen |
 |---|---|---|---|---|
 | SP01 | [Datenfluss und Feature-Grenzen](frontend.md) | LA1–LA12 | F01-US01, F01-US06, F01-US11 | CT03, CT08, CT18, CT19 |
-| SP02 | [Lesevertrag](api.md) und [Medien](../media/README.md) | LA1, LA6, LA10, LA11 | F01-US01, F01-US10, F01-US12 | CT14, CT16, CT17, CT21 |
+| SP02 | [Lesevertrag](api.md) und [Medien](../domains/media.md) | LA1, LA6, LA10, LA11 | F01-US01, F01-US10, F01-US12 | CT14, CT16, CT17, CT21 |
 | SP03 | [Identität, Grundwerte und Attribute](character-basics.md) | LA1, LA2, LA7 | F01-US01, F01-US02, F01-US06 | CT01–CT03, CT21 |
 | SP04 | [Rettungswürfe, Fertigkeiten und weitere Übung](skills.md) | LA4 | F01-US03 | CT04, CT05 |
-| SP05 | [Merkmale und Fähigkeiten](features.md) sowie [Ressourcen](../resources/README.md) | LA5, LA8 | F01-US04, F01-US07 | CT06, CT09 |
-| SP06 | [Inventar, Ausrüstung und Vermögen](../inventory/README.md) | LA1, LA6, LA7 | F01-US05, F01-US06 | CT07, CT08, CT21 |
-| SP07 | [Zauber, Quellen und Vorschau](../spells/README.md) | LA8 | F01-US07 | CT09, CT10 |
+| SP05 | [Merkmale und Fähigkeiten](features.md) sowie [Ressourcen](../domains/resources.md) | LA5, LA8 | F01-US04, F01-US07 | CT06, CT09 |
+| SP06 | [Inventar, Ausrüstung und Vermögen](../domains/inventory.md) | LA1, LA6, LA7 | F01-US05, F01-US06 | CT07, CT08, CT21 |
+| SP07 | [Zauber, Quellen und Vorschau](../domains/spells.md) | LA8 | F01-US07 | CT09, CT10 |
 | SP08 | [Kampfansicht und Angriffe](combat.md) | LA9 | F01-US08 | CT11 |
 | SP09 | [Persönlichkeit, Biografie und Beziehungen](profile.md) | LA10 | F01-US09 | CT12, CT14 |
-| SP10 | [Persönliche Notizen und Verweise](../notes/README.md) | LA11 | F01-US10 | CT13, CT14 |
+| SP10 | [Persönliche Notizen und Verweise](../domains/notes.md) | LA11 | F01-US10 | CT13, CT14 |
 | SP11 | [Navigation, Charakterkopf und Details](navigation.md) | LA3, LA12 | F01-US11, F01-US12 | CT15, CT20–CT23 |
 | SP12 | [Prüfplan und Abnahme](testing.md) | LA-K, LA1–LA12 | F01-US01–F01-US12 | TS1–TS8 |
 

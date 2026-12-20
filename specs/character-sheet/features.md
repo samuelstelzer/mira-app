@@ -4,15 +4,15 @@ Die Spielerin erkennt, welche Fähigkeiten ein Merkmal gewährt, welche Kosten s
 
 [Gesamtumfang und Stories](README.md) · LA5, LA8 · F01-US04, F01-US07 · [Prüfplan CT06, CT09](testing.md)
 
-[Ressourcen und Zauberplätze](../resources/README.md) beschreiben die Vorräte, Bindungen und Kosten.
+[Ressourcen und Zauberplätze](../domains/resources.md) beschreiben die Vorräte, Bindungen und Kosten.
 
 ## Darstellung
 
-NAV6 bündelt die Herkunft und passiven Wirkungen. NAV3 macht aktive Fähigkeiten und Ressourcen zugänglich. NAV4 verwendet dieselben Zauberplatzkapazitäten. Eine Kostenoption beschreibt eine mögliche Nutzung. Die Auswahl einer Vorschau löst keine Abbuchung aus. Die [Zaubervorschau](../spells/README.md) ist unabhängig von einem laufenden Spielstand.
+NAV6 bündelt die Herkunft und passiven Wirkungen. NAV3 macht aktive Fähigkeiten und Ressourcen zugänglich. NAV4 verwendet dieselben Zauberplatzkapazitäten. Eine Kostenoption beschreibt eine mögliche Nutzung. Die Auswahl einer Vorschau löst keine Abbuchung aus. Die [Zaubervorschau](../domains/spells.md) ist unabhängig von einem laufenden Spielstand.
 
 ## Q45 · B07 – Merkmale und Talente
 
-NAV6 zeigt Talente (ME5) gemeinsam mit Merkmalen an. Im Kompendium verwenden Talente den Typ `feat` und Merkmale den Typ `feature`. Beide nutzen gemeinsame fachliche Bestandteile gemäß [Q141.10–Q141.11](../compendium/entries.md). Gewährt ein Talent unmittelbar eine Wirkung, bleibt das Talent als Quelle erkennbar.
+NAV6 zeigt Talente (ME5) gemeinsam mit Merkmalen an. Im Kompendium verwenden Talente den Typ `feat` und Merkmale den Typ `feature`. Beide nutzen gemeinsame fachliche Bestandteile gemäß [Q141.10–Q141.11](../domains/compendium.md). Gewährt ein Talent unmittelbar eine Wirkung, bleibt das Talent als Quelle erkennbar.
 
 | ID | Kategorie | Beispiel |
 |---|---|---|
@@ -36,7 +36,7 @@ Für alle sieben Kategorien gelten die folgenden Angaben.
 
 Die Zuordnungen werden explizit hinterlegt. Eine automatische Auswertung beliebiger Regeltexte bleibt gemäß R06 ausgeschlossen.
 
-Bei einer gewählten Ersetzung gemäß [Q227](../compendium/entries.md) zeigen die Merkmalsdetails, welche Gewährung aus welcher Quelle ersetzt wurde. Im Prüffall Q227-FM2 ist der Bonus auf Wahrnehmung wirksam. Der Überlebensbonus aus Q227-FM1 entfällt für diese Quelle.
+Bei einer gewählten Ersetzung gemäß [Q227](../domains/compendium.md) zeigen die Merkmalsdetails, welche Gewährung aus welcher Quelle ersetzt wurde. Im Prüffall Q227-FM2 ist der Bonus auf Wahrnehmung wirksam. Der Überlebensbonus aus Q227-FM1 entfällt für diese Quelle.
 
 ## Q229 · Schutzwirkungen, Vorteil und Nachteil
 
@@ -80,7 +80,7 @@ Synthetischer Prüffall „Segen des Mondlichts“ mit MF1 Dunkelsicht 60 Fuß (
 
 Gemäß Q141.3 verweist MF1 auf den Spezialsinn Dunkelsicht. MF2 bleibt als einfacher Modifikator im Merkmal eingebettet. MF3 und MF4 sind eigenständige Merkmale gemäß Q130 und Q141.9. Alle vier Beiträge lassen sich auf den Segen zurückführen.
 
-Der Segen gewährt MF1 über die [Referenz `senseId` gemäß Q141.3](../compendium/entries.md). Die Reichweite von 60 Fuß gehört zu dieser Gewährung. Ein Gegenstand kann denselben Eintrag mit einer anderen Reichweite verwenden.
+Der Segen gewährt MF1 über die [Referenz `senseId` gemäß Q141.3](../domains/compendium.md). Die Reichweite von 60 Fuß gehört zu dieser Gewährung. Ein Gegenstand kann denselben Eintrag mit einer anderen Reichweite verwenden.
 
 ## Q47 · B07 – Aktivierungsarten
 

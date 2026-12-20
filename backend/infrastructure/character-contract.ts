@@ -65,7 +65,7 @@ const character = closed({
     species: closed({ speciesId: text }),
     background: closed({ backgroundId: text, selections }),
   }),
-  // Type.Array infers only items. The first entry has its own shape (Q181).
+  // Type.Array infers only items. The first entry has its own shape.
   levels: Type.Unsafe<
     [Type.Static<typeof first>, ...Type.Static<typeof subsequent>[]]
   >(Type.Array(subsequent, { prefixItems: [first], minItems: 1 })),

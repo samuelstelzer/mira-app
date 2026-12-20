@@ -120,7 +120,7 @@ const moonbeam = {
   relationship: "grantSpell",
 };
 
-describe("LA1 entries", () => {
+describe("character entries", () => {
   describe.each([
     ["rule", { mechanic: "initiative", ability: "wisdom" }, true],
     ["rule", { mechanic: "initiative", ability: "luck" }, false],

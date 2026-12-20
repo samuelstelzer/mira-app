@@ -61,7 +61,7 @@ export function calculateAbilities({
     }
     const maximum = rule.abilities?.[ability] ?? rule.default;
     const total = steps.reduce((sum, s) => sum + s.value, 0);
-    // Q172 protects permanent increases even when the general limit is lower.
+    // Preserve permanent increases even when the general limit is lower.
     const score = result(ability, total, steps);
     const modifier = result(
       ability + "Modifier",

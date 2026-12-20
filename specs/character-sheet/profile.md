@@ -6,7 +6,7 @@ Die Spielerin kann nachlesen, was Mira motiviert, wie sie aussieht und wen sie k
 
 ## Profil und Verknüpfungen
 
-NAV7 verwendet die Identität aus [B01](character-basics.md) und verbindet sie mit den erzählerischen Angaben. Eine Beziehung ist über ihre stabile ID als [Verweisziel](../notes/README.md) erreichbar. Änderungen an Sprache oder Darstellung verändern persönliche Texte nicht.
+NAV7 verwendet die Identität aus [B01](character-basics.md) und verbindet sie mit den erzählerischen Angaben. Eine Beziehung ist über ihre stabile ID als [Verweisziel](../domains/notes.md) erreichbar. Änderungen an Sprache oder Darstellung verändern persönliche Texte nicht.
 
 ## Q53 · B12 – Persönlichkeit
 

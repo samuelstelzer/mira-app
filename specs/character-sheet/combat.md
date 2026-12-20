@@ -6,7 +6,7 @@ Im Kampf findet die Spielerin verfügbare Angriffe, ihre Reichweite, Angriffs- u
 
 ## Zusammenspiel der Quellen
 
-Die Kampfansicht kombiniert [Ausrüstung](../inventory/README.md), [Zauber](../spells/README.md) sowie [aktive Fähigkeiten](features.md) und [Ressourcen](../resources/README.md). Für denselben Zauber können unterschiedliche Quellen unterschiedliche Werte liefern. Die Herkunft bleibt in den Details erhalten. Das Auslösen von Angriffen, Würfeln und Verbrauch gehört nicht zum Leseumfang.
+Die Kampfansicht kombiniert [Ausrüstung](../domains/inventory.md), [Zauber](../domains/spells.md) sowie [aktive Fähigkeiten](features.md) und [Ressourcen](../domains/resources.md). Für denselben Zauber können unterschiedliche Quellen unterschiedliche Werte liefern. Die Herkunft bleibt in den Details erhalten. Das Auslösen von Angriffen, Würfeln und Verbrauch gehört nicht zum Leseumfang.
 
 ## Q31 · B08 – Kombinierte Angriffsliste
 
@@ -23,11 +23,11 @@ Die Angriffsliste setzt sich aus angelegten Waffen und weiteren definierten Angr
 
 ## Q32 · B08/B10 – Zauber in der Angriffsliste
 
-Verfügbare Zauber mit Angriffswurf erscheinen automatisch in der Angriffsliste. Weitere Zauber können über eine persönliche Favoritenmarkierung für den jeweiligen Zauber aus einer konkreten Quelle gemäß [Q223](../spells/README.md) hinzukommen. F01 liest die hinterlegte Markierung. Änderungen folgen mit der Bearbeitung. Die vollständigen Zauberdetails bleiben in B10 verfügbar.
+Verfügbare Zauber mit Angriffswurf erscheinen automatisch in der Angriffsliste. Weitere Zauber können über eine persönliche Favoritenmarkierung für den jeweiligen Zauber aus einer konkreten Quelle gemäß [Q223](../domains/spells.md) hinzukommen. F01 liest die hinterlegte Markierung. Änderungen folgen mit der Bearbeitung. Die vollständigen Zauberdetails bleiben in B10 verfügbar.
 
 ## Q33 · B08/B10 – Verfügbarkeit von Zaubern
 
-B08 übernimmt die [gemeinsame Verfügbarkeit je Quelle](../mechanics/spellcasting.md#q33-v--verfügbarkeit-je-gewährung). Von diesen Gewährungen zeigt B08 genau die mit Angriffswurf oder mit Favorit an dieser konkreten Quelle. Die Filter und der Vorschaugrad aus B10 ändern die Auswahl nicht.
+B08 übernimmt die [gemeinsame Verfügbarkeit je Quelle](../domains/resources.md). Von diesen Gewährungen zeigt B08 genau die mit Angriffswurf oder mit Favorit an dieser konkreten Quelle. Die Filter und der Vorschaugrad aus B10 ändern die Auswahl nicht.
 
 ## Q48 · B08 – Attributwahl bei Waffenangriffen
 

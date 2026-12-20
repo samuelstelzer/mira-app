@@ -2,7 +2,7 @@
 
 [F01](README.md) · [ADR 0008](../../docs/adr/0033-snapshot.md) · [Abnahme CT03, CT08, CT18, CT19](testing.md)
 
-Ab LA1 gelten die folgenden Vorgaben für die Anbindung des [Regelkerns](../mechanics/mechanics.md).
+Ab LA1 gelten die folgenden Vorgaben für die Anbindung des [Regelkerns](../domains/mechanics.md).
 
 ## Vom Abruf zur Anzeige
 
@@ -27,7 +27,7 @@ Ein ViewModel beschreibt die im Frontend-Feature aufbereiteten Daten, die eine A
 
 Das Feature definiert den Darstellungsvertrag in einem eigenen `…ViewModel.ts`-Modul. Es darf Darstellungstypen und unabhängige Basistypen verwenden. Zwei unabhängig definierte Typen dürfen strukturell identisch sein. IM8 verbietet es, den Vertrag etwa per Typalias, `Pick` oder `ReturnType` direkt oder über einen Mapper aus den Mechanics abzuleiten. Komponenten beziehen ihre Props aus Darstellungsverträgen oder einfachen Werten. Sie leiten die Props weder aus Mappern noch aus Ports ab.
 
-Für NAV4 darf das ViewModel die Quellenbezeichnung, einen Verfügbarkeitsstatus und den Grund für eine Einschränkung enthalten. Vue übersetzt und formatiert diese Angaben. Ob eine Quelle aktiv ist und die Kapazität für eine Kostenoption ausreicht, bestimmen die Mechanics gemäß [Q33-V](../mechanics/spellcasting.md#q33-v--verfügbarkeit-je-gewährung). Diese Entscheidung darf auch ein Mapper nicht nachbauen.
+Für NAV4 darf das ViewModel die Quellenbezeichnung, einen Verfügbarkeitsstatus und den Grund für eine Einschränkung enthalten. Vue übersetzt und formatiert diese Angaben. Ob eine Quelle aktiv ist und die Kapazität für eine Kostenoption ausreicht, bestimmen die Mechanics gemäß [Q33-V](../domains/resources.md). Diese Entscheidung darf auch ein Mapper nicht nachbauen.
 
 - **AP7** Der Architekturtest muss in synchronen Vue-Komponenten sowohl Wert- als auch Typimporte aus beiden Mechanics-Paketen ablehnen.
 - **AP8** Der Architekturtest muss in asynchronen Vue-Komponenten sowohl Wert- als auch Typimporte aus beiden Mechanics-Paketen ablehnen.
@@ -57,7 +57,7 @@ Der Weg vom fachlichen Eingabemodell zum ViewModel ist ohne Vue, Browser, HTTP u
 
 Der API-Adapter übersetzt die Antwort gemäß API5 direkt in die öffentlichen fachlichen Eingabetypen von `character-mechanics`. Das Feature-Modell ergänzt bei Bedarf reine Anzeigedaten wie Porträts oder Notizen. Ein weiteres gleichartiges Fachmodell mit separatem Mapping entfällt. Queries und Composables können diese Daten über die Feature-Schnittstellen weiterreichen.
 
-Für Bilder bildet der Frontend-Adapter gemäß [MED2, später Q217](../media/README.md) die URL aus der Medien-ID. Synchrone und asynchrone Vue-Komponenten erhalten fertige Bild-URLs als Anzeigedaten. Die Mechanics bleiben von Medien-IDs, Speicherzugriff und URL-Bildung unabhängig.
+Für Bilder bildet der Frontend-Adapter gemäß [MED2, später Q217](../domains/media.md) die URL aus der Medien-ID. Synchrone und asynchrone Vue-Komponenten erhalten fertige Bild-URLs als Anzeigedaten. Die Mechanics bleiben von Medien-IDs, Speicherzugriff und URL-Bildung unabhängig.
 
 Die Matrix regelt direkte Mechanics-Importe im Frontend. Jede Freigabe gilt ausschließlich für öffentliche Einstiegspunkte von `character-mechanics`. Direkte Importe aus `creature-mechanics`, interne Paketpfade und Umgehungen über Re-Exporte sind ausgeschlossen.
 
@@ -146,9 +146,9 @@ Die Matrix regelt die direkten Aufrufe im Frontend. Sie ergänzt IM1–IM10 und 
 
 `AsyncCharacterSheet.vue` bezieht Anfragezustände und Aktionen ausschließlich über `useCharacterSheet.ts`.
 
-## Temporäre Indizes für Referenzen gemäß [Q163](../persistence/character-document.md#q163--charakterdokument-als-aggregat)
+## Temporäre Indizes für Referenzen gemäß [Q163](../domains/persistence.md)
 
-Gemäß [Q163-PG6 und Q163-PG7](../persistence/character-document.md) prüft der Backend-Adapter die Integrität der eingebetteten Referenzen. Die Mechanics dürfen aus ihren Eingaben lokale Indizes für die Berechnung bilden. Die frameworkunabhängige Frontend-Anwendungsschicht darf Referenzen für die Darstellung und Navigation auflösen. Diese Indizes bleiben auf den jeweiligen Datenstand beschränkt. Die Vue-Komponenten erhalten weiterhin die aufbereiteten Darstellungsdaten gemäß Q99–Q100 und Q113.
+Gemäß [Q163-PG6 und Q163-PG7](../domains/persistence.md) prüft der Backend-Adapter die Integrität der eingebetteten Referenzen. Die Mechanics dürfen aus ihren Eingaben lokale Indizes für die Berechnung bilden. Die frameworkunabhängige Frontend-Anwendungsschicht darf Referenzen für die Darstellung und Navigation auflösen. Diese Indizes bleiben auf den jeweiligen Datenstand beschränkt. Die Vue-Komponenten erhalten weiterhin die aufbereiteten Darstellungsdaten gemäß Q99–Q100 und Q113.
 
 ## Q114 · Gemeinsame Lebensdauer des Charakterbogens
 

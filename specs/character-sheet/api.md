@@ -1,6 +1,6 @@
 # SP02 · Lesevertrag
 
-[F01](README.md) · [Speichergrenzen](../persistence/README.md) · [Abnahme CT14, CT16, CT17, CT21](testing.md)
+[F01](README.md) · [Speichergrenzen](../domains/persistence.md) · [Abnahme CT14, CT16, CT17, CT21](testing.md)
 
 Im vollständigen Ausbau versorgt der gemeinsame Abruf alle acht Ansichten mit denselben Daten. [ADR 0008](../../docs/adr/0033-snapshot.md) beschreibt die Abgrenzung zwischen BFF, Adapter und Anzeige.
 
@@ -16,7 +16,7 @@ Der Abruf liefert die fest konfigurierte synthetische Figur ohne Benutzerbezug. 
 | API10 | Profil und Notizen | Optionale persönliche Angaben unter anderem in `appearance` mit `heightCm`, `weightKg` und `description` gemäß [Q148–Q149](profile.md), stabile Verweisziele und strukturierte Inhalte. Die Testfigur enthält ausschließlich synthetische Beispiele. |
 | API11 | Definitionen | Nur zur Auswertung und Anzeige benötigte Varianten. Abgeleitete Summen wie RK und maximale TP werden im Frontend ermittelt. |
 
-Die Tabelle beschreibt den Ausbau bis LA12. LA1 benötigt aus API7, API8 und API11 nur die Eingaben und Quellen für Q105 sowie optionale [Bild-IDs](../media/README.md). API9 und API10 folgen mit den jeweiligen Ansichten. Ein Abruf ändert keine Daten. Der OpenAPI-Vertrag legt pro Abschnitt die konkreten Feldnamen, Pflichtfelder und Typen fest. Der manuelle Fetch-Client prüft die Antwort einschließlich verschachtelter Pflichtdaten. Ein Vertragsfehler folgt dem technischen Fehlerpfad. Die Anwendung ergänzt keine erfundenen Standardwerte.
+Die Tabelle beschreibt den Ausbau bis LA12. LA1 benötigt aus API7, API8 und API11 nur die Eingaben und Quellen für Q105 sowie optionale [Bild-IDs](../domains/media.md). API9 und API10 folgen mit den jeweiligen Ansichten. Ein Abruf ändert keine Daten. Der OpenAPI-Vertrag legt pro Abschnitt die konkreten Feldnamen, Pflichtfelder und Typen fest. Der manuelle Fetch-Client prüft die Antwort einschließlich verschachtelter Pflichtdaten. Ein Vertragsfehler folgt dem technischen Fehlerpfad. Die Anwendung ergänzt keine erfundenen Standardwerte.
 
 ### LA1 · Antwort und Fehler
 
@@ -27,7 +27,7 @@ Die Tabelle beschreibt den Ausbau bis LA12. LA1 benötigt aus API7, API8 und API
 | HTTP1 | 200 | `character`, `items` und `definitions` gemäß API7, API8 und API11. Bei der ersten Stufe fehlen beide TP-Felder, danach sind Wurf und Ausgleich einschließlich 0 Pflicht. |
 | HTTP2 | 404 | Nur `code: character_missing` bestätigt, dass die Figur fehlt. |
 | HTTP3 | 503 | `code: source_unavailable` bei nicht verfügbarer Datenquelle. |
-| HTTP4 | 500 | `code: character_invalid` bei widersprüchlichem Bestand oder nicht auflösbarem Pflichtverweis. Dazu zählen mehrere gleichzeitig angelegte Rüstungen mit eigener Formel gemäß [Q184-LA1](../mechanics/basic-stats.md). |
+| HTTP4 | 500 | `code: character_invalid` bei widersprüchlichem Bestand oder nicht auflösbarem Pflichtverweis. Dazu zählen mehrere gleichzeitig angelegte Rüstungen mit eigener Formel gemäß [Q184-LA1](../domains/mechanics.md). |
 
 Die Operation benötigt keine Parameter. Der BFF liest die fest konfigurierte Figur einschließlich Inventar und Regelkontext in einer gemeinsamen schreibgeschützten Transaktion. Der Fetch-Client behandelt ungültige Erfolgsantworten als Vertragsfehler und bewahrt Abbrüche als eigene Fehlerart.
 

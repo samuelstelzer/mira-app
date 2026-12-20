@@ -8,9 +8,9 @@ Die gemeinsame Tabelle ordnet jede Prüfung einer Story und einer öffentlichen 
 
 | ID | Ergänzende Prüffälle | Gegenstand |
 |---|---|---|
-| PV1 | [Kompendium](../compendium/testing.md) | Quellen, Schema, Builder und Freigabe |
-| PV2 | [Persistenz](../persistence/testing.md) | Regelkontext, Charakterdokument, Erwerbe, Inventar und Notizen |
-| PV3 | [Regeln](../mechanics/testing.md) | Progression, Beiträge, Grundwerte, Kapazitäten und Kosten |
+| PV1 | [Kompendium](../domains/compendium.md) | Quellen, Schema, Builder und Freigabe |
+| PV2 | [Persistenz](../domains/persistence.md) | Regelkontext, Charakterdokument, Erwerbe, Inventar und Notizen |
+| PV3 | [Regeln](../domains/mechanics.md) | Progression, Beiträge, Grundwerte, Kapazitäten und Kosten |
 | PV4 | [Charakterbogen](#navigation-profil-und-medien) | Darstellung, HTTP, Navigation und Verweise |
 
 CT01–CT23 bezeichnen gemeinsame Prüfungen für F01 und seine Grundlagen. Die Statuswerte beziehen sich auf die Prüfentscheidung. Sie belegen keinen erfolgreichen Lauf. `confirmed` steht für vereinbarte Prüfgrenzen, `proposed` für ergänzende Vorschläge und `open` für eine ausstehende Entscheidung. Die Projektregeln aus [SRC-TESTS](../../instructions/testing.md) und [QA](../../instructions/quality.md) gelten zusätzlich.
@@ -141,7 +141,7 @@ API8 liefert für IV4 `customName` mit „Mondsplitter“ und für IV5 keinen Ei
 
 ### CT10 und CT11 · Verfügbarkeit
 
-Für [ZV-T1–ZV-T6](../mechanics/testing.md) dieselben Quellenergebnisse in NAV4 und NAV3 verwenden. Den Vorschaugrad ändern und prüfen, dass Filter, Angriffsliste und Kapazitäten unverändert bleiben. Die Kosten einer zweiten Quelle dürfen eine fehlende Option der ersten nicht ersetzen.
+Für [ZV-T1–ZV-T6](../domains/mechanics.md) dieselben Quellenergebnisse in NAV4 und NAV3 verwenden. Den Vorschaugrad ändern und prüfen, dass Filter, Angriffsliste und Kapazitäten unverändert bleiben. Die Kosten einer zweiten Quelle dürfen eine fehlende Option der ersten nicht ersetzen.
 
 ### CT10 und CT11 · Favoriten je Zauberquelle gemäß Q223
 
