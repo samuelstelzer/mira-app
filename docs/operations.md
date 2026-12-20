@@ -8,6 +8,8 @@ The infrastructure repository owns the host, routing, environment values, rollou
 
 Mira owns tests, Dockerfiles, application Compose, migrations and image builds. Release immutable frontend and backend images together. GHCR remains a proposal. Include migrations, importer and package in the backend image. Infrastructure invokes migration and import separately with their respective roles before starting the new version. Stop deployment on import failure. Promote the exact images verified on staging. Rollback leaves package selections intact. Coordinate with the infrastructure repository's migration and import procedures.
 
+Follow infrastructure ADR 0003 for deployment. Tag both images with `sha-<short-revision>` for lookup. Record the app revision, Compose revision and both image digests together. A [product version](development/releases.md) alone cannot identify a deployment. Check rollback compatibility for each actual transition.
+
 Before real data, exercise encrypted off-site backup and restore to a separate database. Document retention, failure notifications and updates. Keep secrets out of logs and instructions. See [delivery evidence](../ROADMAP.md#delivery-evidence).
 
 ## Rules and sources

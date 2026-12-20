@@ -23,7 +23,7 @@ A player opens Mira Thalwind, checks a value during play and follows it to its s
 
 **REQ-022** Show a collapsible desktop sidebar with an icon-only state. Place details beside content on desktop and full-screen on mobile. Give every detail a direct URL and retain browser history across nested details. Provide a visible mobile back control. A fresh deep link without preceding in-app history returns to its parent overview.
 
-**Proposed mobile layout** Place overview, combat, spells and inventory on the bottom bar. Put skills, features, profile and notes under “More”. Test discoverability before deciding the allocation. Compact identity could go in the desktop sidebar or mobile top bar.
+**Proposed mobile layout** Place overview, combat, spells and inventory on the bottom bar. Put skills, features, profile and notes under “More”. In this proposal, open each secondary view through “More” and verify the return context. Test discoverability before deciding the allocation. Compact identity could go in the desktop sidebar or mobile top bar.
 
 **REQ-023** Make calculated labels and values visibly actionable by mouse, touch and keyboard. Use consistent reusable explanations with individual steps, links to actual sources and separate inactive or situational conditions. Preserve search, filters, selection, scroll and focus on return. Reuse the [loaded result](read.md).
 

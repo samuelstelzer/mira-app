@@ -6,12 +6,12 @@ Follow the [version decision](../adr/0037-versioning.md). This is the target pro
 
 Give Mira one `MAJOR.MINOR.PATCH` version. We borrow the numbering convention from SemVer to describe the impact on players. A major version marks a product generation. It makes no compatibility promise for APIs, database schemas, character exports or rule packages. Each data format owns its compatibility policy. The package policy governs compendium packages independently.
 
-| ID    | Change                                                                                 | Version rule                      |
-| ----- | -------------------------------------------------------------------------------------- | --------------------------------- |
-| V2a.2 | A new product generation fundamentally changes how players use Mira                    | Increment major from 1.0.0 onward |
-| V2b   | A new capability or substantial extension of an existing one                           | Increment minor                   |
-| V2c   | A bug fix, security correction, performance improvement or small usability improvement | Increment patch                   |
-| V2d.2 | Internal work with no product impact, such as a refactoring or CI change               | Keep the current version          |
+| Impact     | Change                                                                                 | Version rule                      |
+| ---------- | -------------------------------------------------------------------------------------- | --------------------------------- |
+| Generation | A new product generation fundamentally changes how players use Mira                    | Increment major from 1.0.0 onward |
+| Capability | A new capability or substantial extension of an existing one                           | Increment minor                   |
+| Correction | A bug fix, security correction, performance improvement or small usability improvement | Increment patch                   |
+| Internal   | Internal work with no product impact, such as a refactoring or CI change               | Keep the current version          |
 
 Apply the highest applicable increment once per planned product release. Reset lower components to zero. A coordinated internal API change or a migration that limits rollback does not by itself trigger a major increment.
 
@@ -41,9 +41,7 @@ A rollback restores the previous build and its displayed version. Preserve publi
 
 ### Visibility in Mira
 
-Show the product version in navigation and in About Mira, accessible from settings. Expandable diagnostics let players copy the product version, frontend revision, BFF revision and environment. Reporting both revisions helps identify an old browser tab after a deployment. Exclude character data and internal infrastructure details.
-
-Show `DEV` and `STA` persistently in development and staging. Show `PRD` only in production diagnostics. Obtain the environment at runtime so promotion preserves both image digests.
+Follow [player-visible build identity](../adr/0039-diagnostics.md). Compare both reported revisions with the [deployment record](../operations.md#infrastructure) before diagnosing a stale tab.
 
 Treat localized German and English release notes and the discreet “New” indicator as a separate feature. Clear the indicator when the player reads the notes. Technical deployments do not trigger it.
 
@@ -51,11 +49,11 @@ Treat localized German and English release notes and the discreet “New” indi
 
 The maintainer explicitly approves 1.0.0 once a player in the first group can reliably replace their paper sheet with Mira. Require at least one complete regular game session using Mira as the primary sheet without critical data loss or needing the paper sheet. This practical check complements the [product acceptance scenarios](../product.md).
 
-| ID      | Required capabilities                                                                                                        |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| GA1–GA3 | Protected personal access, manual entry and editing of an existing character, and a calculated sheet supporting house rules  |
-| GA4–GA6 | In-session tracking of hit points, resources, spell slots and inventory, short and long rests, and reliable saving on mobile |
-| GA7–GA8 | Protection against silent loss of concurrent edits, export, validated import and demonstrated recovery from backup           |
+| Area      | Required capabilities                                                                                                        |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Character | Protected personal access, manual entry and editing of an existing character, and a calculated sheet supporting house rules  |
+| Play      | In-session tracking of hit points, resources, spell slots and inventory, short and long rests, and reliable saving on mobile |
+| Recovery  | Protection against silent loss of concurrent edits, export, validated import and demonstrated recovery from backup           |
 
 The qualifying session may require connectivity. Offline play is optional for 1.0.0. The separate REQ-008 and AC-002 goal covers offline edits and later synchronization.
 
