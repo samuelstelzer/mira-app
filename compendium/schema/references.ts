@@ -17,9 +17,20 @@ export function reference(field: ReferenceField) {
 
 type Collect = (value: unknown, result: EntryReference[]) => void;
 
+// Apart from annotations, nested schemas must be visited or rejected (TB8).
+function checkChildren(schema: Type.TSchema, children?: string) {
+  for (const [key, option] of Object.entries(schema)) {
+    if (key === children || key === "default" || key === "examples") continue;
+    if (children === "properties" && key === "required") continue;
+    if (option !== null && typeof option === "object")
+      throw new TypeError("Unsupported schema for reference extraction");
+  }
+}
+
 // Inspect the entire schema up front, even for empty arrays and absent fields.
 export function collector(schema: Type.TSchema): Collect {
   if (Type.IsString(schema)) {
+    checkChildren(schema, "x-mira-reference");
     const field = (schema as { "x-mira-reference"?: ReferenceField })[
       "x-mira-reference"
     ];
@@ -28,9 +39,17 @@ export function collector(schema: Type.TSchema): Collect {
         result.push({ ...field, targetId: value });
     };
   }
-  if (Type.IsNumber(schema) || Type.IsLiteral(schema)) return () => {};
-  if (Type.IsUnion(schema) && schema.anyOf.every(Type.IsLiteral))
+  if (Type.IsNumber(schema) || Type.IsLiteral(schema)) {
+    checkChildren(schema);
     return () => {};
+  }
+  if (Type.IsUnion(schema)) {
+    checkChildren(schema, "anyOf");
+    if (schema.anyOf.every(Type.IsLiteral)) {
+      for (const literal of schema.anyOf) checkChildren(literal);
+      return () => {};
+    }
+  }
   if (Type.IsUnion(schema) && schema.anyOf.every(Type.IsObject)) {
     const variants = schema.anyOf.map((child) => ({
       child,
@@ -47,19 +66,14 @@ export function collector(schema: Type.TSchema): Collect {
     };
   }
   if (Type.IsArray(schema)) {
+    checkChildren(schema, "items");
     const collect = collector(schema.items);
     return (value, result) => {
       if (Array.isArray(value)) for (const item of value) collect(item, result);
     };
   }
   if (Type.IsObject(schema)) {
-    if (
-      ("additionalProperties" in schema &&
-        typeof schema.additionalProperties === "object") ||
-      "patternProperties" in schema
-    ) {
-      throw new TypeError("Unsupported schema for reference extraction");
-    }
+    checkChildren(schema, "properties");
     const fields = Object.entries(schema.properties).map(
       ([key, child]) => [key, collector(child)] as const,
     );

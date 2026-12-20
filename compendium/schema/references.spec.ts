@@ -1,11 +1,30 @@
 import Type from "typebox";
 import { beforeEach, describe, expect, it } from "vitest";
-import { collector, reference } from "./references.ts";
+import { collector, reference, type EntryReference } from "./references.ts";
 
 describe("reference collector", () => {
   const target = reference({
     expectedType: "spell",
     relationship: "grantSpell",
+  });
+  describe("given an array with a default value", () => {
+    let result: EntryReference[];
+    beforeEach(() => {
+      const collect = collector(
+        Type.Array(target, { default: [], examples: [["darkness"]] }),
+      );
+      result = [];
+      collect(["light"], result);
+    });
+    it("extracts the reference from the actual item", () => {
+      expect(result).toEqual([
+        {
+          targetId: "light",
+          expectedType: "spell",
+          relationship: "grantSpell",
+        },
+      ]);
+    });
   });
   describe("given object variants with different reference fields", () => {
     const collect = collector(
@@ -34,6 +53,25 @@ describe("reference collector", () => {
   });
   describe.each([
     ["union inside an array", Type.Array(Type.Union([target, Type.Null()]))],
+    ["string intersection", Type.String({ allOf: [target] })],
+    [
+      "union intersection",
+      Type.Union([Type.Literal("a"), Type.Literal("b")], { allOf: [target] }),
+    ],
+    ["prefix items", Type.Array(Type.String(), { prefixItems: [target] })],
+    [
+      "object intersection",
+      Type.Object({}, { allOf: [Type.Object({ spell: target })] }),
+    ],
+    ["contains", Type.Array(Type.String(), { contains: target })],
+    [
+      "additional items",
+      Type.Array(Type.String(), { additionalItems: target }),
+    ],
+    [
+      "unevaluated items",
+      Type.Array(Type.String(), { unevaluatedItems: target }),
+    ],
     [
       "additional properties",
       Type.Object({}, { additionalProperties: target }),
