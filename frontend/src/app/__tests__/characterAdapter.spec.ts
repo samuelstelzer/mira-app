@@ -81,7 +81,7 @@ describe("characterAdapter", () => {
     [404, "character_missing", "missing"],
     [404, "other", "unavailable"],
     [503, "source_unavailable", "unavailable"],
-    [500, "character_invalid", "contract"],
+    [500, "character_invalid", "integrity"],
   ] as const)("maps %i %s", async (status, code, reason) => {
     await expect(read({ code }, status)).rejects.toMatchObject({ reason });
   });
@@ -196,8 +196,8 @@ describe("characterAdapter", () => {
         .read(new AbortController().signal)
         .catch((failure: unknown) => failure);
     });
-    it("reports a contract violation", () => {
-      expect(error).toMatchObject({ reason: "contract" });
+    it("reports a decoding error", () => {
+      expect(error).toMatchObject({ reason: "decode" });
     });
   });
 
@@ -211,8 +211,8 @@ describe("characterAdapter", () => {
         .read(new AbortController().signal)
         .catch((failure: unknown) => failure);
     });
-    it("reports an unavailable source", () => {
-      expect(error).toMatchObject({ reason: "unavailable" });
+    it("reports a network failure", () => {
+      expect(error).toMatchObject({ reason: "network" });
     });
   });
 });

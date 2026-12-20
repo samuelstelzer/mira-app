@@ -95,6 +95,52 @@ describe("AsyncCharacterSheet", () => {
     });
     afterEach(() => vi.useRealTimers());
 
+    describe("when the next mount fails", () => {
+      beforeEach(async () => {
+        await sheet.setData({ visible: false });
+        await sheet.setData({ visible: true });
+        await waitFor('[role="status"]');
+        second.reject(new CharacterReadError("network"));
+        await waitFor('[role="alert"]');
+        second = pendingRead();
+      });
+      describe.each([
+        [
+          "tab return",
+          () => document.dispatchEvent(new Event("visibilitychange")),
+        ],
+        ["reconnection", () => window.dispatchEvent(new Event("online"))],
+      ] as const)("given a %s", (_, trigger) => {
+        describe("when 59 seconds have passed", () => {
+          beforeEach(() => {
+            vi.advanceTimersByTime(59000);
+            trigger();
+          });
+          it("keeps the previous sheet without another request", () => {
+            expect(attempts).toBe(2);
+            expect(sheet.text()).toContain("42");
+          });
+        });
+        describe("when 60 seconds have passed", () => {
+          beforeEach(async () => {
+            vi.advanceTimersByTime(60000);
+            trigger();
+            await waitFor('[role="status"]');
+            trigger();
+          });
+          it("starts just one refresh", () => {
+            expect(attempts).toBe(3);
+            expect(sheet.text()).toContain("42");
+          });
+        });
+      });
+      describe("when retrying immediately", () => {
+        beforeEach(async () => {
+          await retry().trigger("click");
+        });
+        it("starts a new request", () => expect(attempts).toBe(3));
+      });
+    });
     it("refreshes on reopening even while the character is fresh", async () => {
       await sheet.setData({ visible: false });
       await sheet.setData({ visible: true });

@@ -5,6 +5,8 @@ import {
 import {
   fetchCharacter,
   InvalidResponse,
+  InvalidCharacter,
+  InvalidJson,
   type CharacterDto,
 } from "@/app/api/character";
 import portrait from "@mondwacht/mira.png";
@@ -121,9 +123,13 @@ export const characterAdapter: CharacterSource = {
         (error instanceof DOMException && error.name === "AbortError")
       )
         throw error;
-      throw new CharacterReadError(
-        error instanceof InvalidResponse ? "contract" : "unavailable",
-      );
+      if (error instanceof InvalidJson) throw new CharacterReadError("decode");
+      if (error instanceof InvalidCharacter)
+        throw new CharacterReadError("integrity");
+      if (error instanceof InvalidResponse)
+        throw new CharacterReadError("contract");
+      if (error instanceof TypeError) throw new CharacterReadError("network");
+      throw new CharacterReadError("unavailable");
     }
   },
 };

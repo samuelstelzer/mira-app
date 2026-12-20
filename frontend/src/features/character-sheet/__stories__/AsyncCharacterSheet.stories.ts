@@ -33,6 +33,29 @@ function scene(source: () => CharacterSource): StoryObj<typeof meta> {
 }
 
 export const Laden = scene(() => ({ read: () => new Promise(() => {}) }));
+export const Aktualisierung = scene(() => {
+  let reads = 0;
+  return {
+    async read() {
+      reads++;
+      if (reads === 1) return mira;
+      if (reads === 2) throw new CharacterReadError("network");
+      const [first, ...later] = mira.input.levels;
+      return {
+        ...mira,
+        input: {
+          ...mira.input,
+          levels: [
+            first,
+            ...later.map((level) =>
+              level.id === "l5" ? { ...level, hitPointRoll: 5 } : level,
+            ),
+          ],
+        },
+      };
+    },
+  };
+});
 export const FehlendeFigur = scene(() => ({
   async read() {
     throw new CharacterReadError("missing");

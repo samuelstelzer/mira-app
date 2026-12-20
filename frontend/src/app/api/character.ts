@@ -2,6 +2,8 @@ import { characterDocument, inventory } from "./characterDocument";
 import { definitions } from "./definitions";
 import { InvalidResponse, object } from "./validation";
 export { InvalidResponse };
+export class InvalidCharacter extends Error {}
+export class InvalidJson extends Error {}
 
 function characterDto(value: unknown) {
   const body = object(value, ["character", "items", "definitions"]);
@@ -24,7 +26,7 @@ export async function fetchCharacter(
   )
     throw new Error("Abruf fehlgeschlagen");
   const body: unknown = await response.json().catch((error: unknown) => {
-    if (error instanceof SyntaxError) throw new InvalidResponse();
+    if (error instanceof SyntaxError) throw new InvalidJson();
     throw error;
   });
   if (response.status === 200) return characterDto(body);
@@ -37,7 +39,7 @@ export async function fetchCharacter(
     if (response.status === 404 && body.code === "character_missing")
       return null;
     if (response.status === 500 && body.code === "character_invalid")
-      throw new InvalidResponse();
+      throw new InvalidCharacter();
   }
   throw new Error("Unbekannte Fehlerantwort");
 }

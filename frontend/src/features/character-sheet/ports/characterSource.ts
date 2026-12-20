@@ -12,7 +12,15 @@ export interface CharacterSource {
 }
 
 export class CharacterReadError extends Error {
-  constructor(readonly reason: "missing" | "unavailable" | "contract") {
+  constructor(
+    readonly reason:
+      | "missing"
+      | "unavailable"
+      | "contract"
+      | "network"
+      | "integrity"
+      | "decode",
+  ) {
     super(reason);
   }
 }

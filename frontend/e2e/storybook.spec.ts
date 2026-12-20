@@ -28,6 +28,33 @@ for (const [id, text] of [
   });
 }
 
+test("F11c · letzter Stand nach Fehler und manueller Wiederholung", async ({
+  page,
+}) => {
+  const start = Date.UTC(2026, 11, 20);
+  await page.clock.setFixedTime(start);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(
+    "/iframe.html?id=spielansicht-abruf--aktualisierung&viewMode=story",
+  );
+  const hp = page.getByText("42", { exact: true });
+  await expect(hp).toBeVisible();
+  await page.clock.setFixedTime(start + 60_000);
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  const warning = page.getByRole("alert");
+  await expect(warning).toContainText("Aktualisierung fehlgeschlagen");
+  await expect(hp).toBeVisible();
+  const retry = page.getByRole("button", { name: "Erneut versuchen" });
+  await retry.focus();
+  await page.screenshot({
+    path: test.info().outputPath("aktualisierung.jpg"),
+    fullPage: true,
+  });
+  await retry.press("Enter");
+  await expect(warning).toHaveCount(0);
+  await expect(page.getByText("43", { exact: true })).toBeVisible();
+});
+
 test("MED2 · Übersicht ohne Bildreferenzen", async ({ page }) => {
   await page.goto("/iframe.html?id=spielansicht--ohne-bilder&viewMode=story");
   await expect(page.getByText("Mira Thalwind", { exact: true })).toBeVisible();
@@ -93,7 +120,10 @@ test("06 · Light und Dark für denselben Spielstand", async ({ page }) => {
       images.map((image) => (image as HTMLImageElement).decode()),
     );
   });
-  await page.screenshot({ path: test.info().outputPath("light.jpg") });
+  await page.screenshot({
+    path: test.info().outputPath("light.jpg"),
+    fullPage: true,
+  });
 });
 
 test("TH1 · Die Theme-Übersicht zeigt beide Paletten auf kleinem Display", async ({

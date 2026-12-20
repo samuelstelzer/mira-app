@@ -31,6 +31,8 @@ Die Tabelle beschreibt den Ausbau bis LA12. LA1 benötigt aus API7, API8 und API
 
 Die Operation benötigt keine Parameter. Der BFF liest die fest konfigurierte Figur einschließlich Inventar und Regelkontext in einer gemeinsamen schreibgeschützten Transaktion. Der Fetch-Client behandelt ungültige Erfolgsantworten als Vertragsfehler und bewahrt Abbrüche als eigene Fehlerart.
 
+**HTTP6 · Fehler am Feature-Port** Der Adapter unterscheidet Netzwerkfehler (`network`), Nichtverfügbarkeit (`unavailable`), ungültiges JSON (`decode`), Vertragsverletzungen (`contract`) und den gemeldeten Integritätsfehler (`integrity`). Nur 404 mit `character_missing` ergibt `missing` und entfernt die bisherigen Werte. Nach einem technischen Fehler bleibt der letzte Stand gekennzeichnet. Die Frist von 60 Sekunden für automatische Abrufe gilt auch nach Fehlern. Erneutes Öffnen und manuelle Wiederholung sind sofort möglich.
+
 ### Integrität und Zuständigkeit
 
 PostgreSQL sichert relationale Zuordnungen und die Rechte von `mira_app`. Der Backend-Adapter prüft Referenzen in JSONB und auf lokale Definitionen. Für Herkunftsreferenzen gelten HR1–HR6 gemäß Q205. Für gelöschte redaktionelle Verweisziele gilt VT4. Zur Berechnung benötigte Regeldefinitionen müssen dagegen vollständig auflösbar sein. Die Referenzprüfungen laufen auch gegen den Seed.
