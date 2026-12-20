@@ -66,6 +66,40 @@ describe("calculateCharacter", () => {
       expect(result.hitPointsByLevel.map((v) => v.value)).toEqual([
         12, 20, 27, 36, 42,
       ]));
+    it("traces ML1–ML5 back to the class, rolls, adjustments and GR04", () => {
+      const bonus = {
+        operation: "add",
+        value: 2,
+        source: {
+          definitionId: "GR04",
+          resultId: result.abilities.constitution.modifier.id,
+        },
+      };
+      const [first, ...rest] = result.hitPointsByLevel;
+      expect(first?.steps).toEqual([
+        {
+          operation: "hitDieMaximum",
+          value: 10,
+          source: { levelId: "l1", definitionId: "ranger" },
+        },
+        bonus,
+      ]);
+      expect(rest.map((level) => level.steps)).toEqual(
+        [6, 5, 7, 4].map((roll, index) => {
+          const source = { levelId: "l" + (index + 2) };
+          return [
+            {
+              operation: "previous",
+              value: [12, 20, 27, 36][index],
+              source: { resultId: result.hitPointsByLevel[index]?.id },
+            },
+            { operation: "roll", value: roll, source },
+            { operation: "adjustment", value: 0, source },
+            bonus,
+          ];
+        }),
+      );
+    });
     it("distinguishes both increases from the base score", () => {
       expect(result.abilities.dexterity.score.steps).toMatchObject([
         { value: 13 },
@@ -181,26 +215,67 @@ describe("calculateCharacter", () => {
     expect(input).toEqual(original);
   });
   describe.each([
-    [8, 10],
-    [10, 12],
-  ])("given HP1–HP3 with constitution %i", (constitution, total) => {
-    it("retains the original adjustment exactly once", () => {
-      const input = reference();
-      expect(
-        calculateCharacter({
-          ...input,
-          baseAbilities: { ...input.baseAbilities, constitution },
+    [1, 1],
+    [2, 0],
+  ])(
+    "given a second roll of %i and historical adjustment %i",
+    (hitPointRoll, hitPointRollAdjustment) => {
+      let totals: number[];
+      let input: CharacterInput;
+      let original: CharacterInput;
+      beforeEach(() => {
+        const base = reference();
+        input = {
+          ...base,
+          baseAbilities: { ...base.baseAbilities, constitution: 8 },
           levels: [
-            input.levels[0],
+            base.levels[0],
             {
               id: "l2",
               classId: "ranger",
-              hitPointRoll: 1,
-              hitPointRollAdjustment: 1,
+              hitPointRoll,
+              hitPointRollAdjustment,
             },
           ],
-        }).maxHitPoints.value,
-      ).toBe(total);
+        };
+        original = structuredClone(input);
+        const raised = {
+          ...input,
+          baseAbilities: { ...input.baseAbilities, constitution: 10 },
+        };
+        totals = [input, raised, raised].map(
+          (data) => calculateCharacter(data).maxHitPoints.value,
+        );
+      });
+      it("keeps the original adjustment through repeated calculations", () => {
+        expect(totals).toEqual([10, 12, 12]);
+        expect(input).toEqual(original);
+      });
+    },
+  );
+  describe.each([
+    ["GR06", "dexterity", 3],
+    ["other", "wisdom", 2],
+  ] as const)("given initiative rule %s using %s", (id, ability, value) => {
+    let result: CharacterResult;
+    beforeEach(() => {
+      const input = reference();
+      result = calculateCharacter({
+        ...input,
+        rules: { ...input.rules, initiative: { id, ability } },
+      });
+    });
+    it("identifies the rule and selected modifier", () => {
+      expect(result.initiativeBonus.steps).toEqual([
+        {
+          operation: "base",
+          value,
+          source: {
+            definitionId: id,
+            resultId: result.abilities[ability].modifier.id,
+          },
+        },
+      ]);
     });
   });
 });
