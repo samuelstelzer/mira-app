@@ -19,7 +19,7 @@ App und Regelkern werden gemeinsam entwickelt. Strikte Schnittstellen und unabh�
 Maßgeblich sind klare Zuständigkeiten und geringe laufende Pflege für einen Solo-Entwickler. Eine spätere Extraktion soll möglich bleiben.
 
 - **REPO1** Gemeinsames Git-Monorepo für die Anwendungen, Fachpakete und das Kompendium.
-- **REPO2** Eigenständige Pakete `packages/creature-mechanics/` und `packages/character-mechanics/`.
+- **REPO2** Eigenständige Pakete [`@mira/creature-mechanics`](../../mechanics/creature/) und [`@mira/character-mechanics`](../../mechanics/character/).
 - **REPO3** Eigenständiges Teilprojekt `compendium/` im Monorepo.
 - **REPO4** Sprachunabhängige Regeldefinitionen und Schemas im Kompendium. LA-K verwendet den synthetischen Paketbestand gemäß Q66 und Q135.
 - **REPO5** Fachliche TypeScript-Typen in den jeweils zuständigen Mechanics-Paketen.
