@@ -58,7 +58,9 @@ const isType = (node, specifier) =>
   node.exportKind === "type" ||
   specifier.importKind === "type" ||
   specifier.exportKind === "type";
-const importedName = (s) => s.imported?.name ?? s.local?.name;
+const symbolName = (node) => node.name ?? node.value;
+const importedName = (s) => symbolName(s.imported ?? s.local);
+const internalRoles = new Set(["application", "query", "composable", "port"]);
 const named = (node, test) =>
   node.specifiers?.length > 0 &&
   node.specifiers.every(
@@ -72,7 +74,7 @@ function permits(from, to, node) {
     node.type.startsWith("Export") &&
     from !== "public" &&
     from !== "ui" &&
-    ["application", "query", "composable", "port"].includes(to)
+    internalRoles.has(to)
   )
     return false;
   if (from === "public" || from === "ui") {
@@ -142,6 +144,22 @@ export function frontendRoles(options) {
         });
       const entry = from === "public" || from === "ui";
       const operations = new Set();
+      // Exports may precede their imports. Check local names after resolving all edges.
+      const internalBindings = new Set();
+      const aliases = new Map();
+      const localExports = [];
+      function isInternal(name) {
+        const seen = new Set();
+        while (aliases.has(name) && !seen.has(name)) {
+          seen.add(name);
+          name = aliases.get(name);
+        }
+        return internalBindings.has(name);
+      }
+      function keepLocal(node) {
+        for (const specifier of node.specifiers ?? [])
+          internalBindings.add(specifier.local.name);
+      }
       function inspect(node) {
         const name = node.source?.value;
         if (typeof name !== "string") return;
@@ -181,7 +199,11 @@ export function frontendRoles(options) {
           return;
         }
         if (name === "@pinia/colada") {
-          if (!["query", "composable", "startup"].includes(from))
+          if (node.type === "ImportDeclaration") keepLocal(node);
+          if (
+            node.type.startsWith("Export") ||
+            !["query", "composable", "startup"].includes(from)
+          )
             deny("IG8: queries and composables own server access.");
           return;
         }
@@ -222,6 +244,8 @@ export function frontendRoles(options) {
         if (fixture(path)) return; // FE5 is enforced by boundaries.
         if (dirname(file) !== dirname(path) && !name.startsWith("@/"))
           return deny("FE4a: use @/ across directories.");
+        if (node.type === "ImportDeclaration" && internalRoles.has(role(path)))
+          keepLocal(node);
         if (!permits(from, role(path), node))
           return deny(
             "Q99–Q113: forbidden dependency on " +
@@ -233,6 +257,30 @@ export function frontendRoles(options) {
       }
       return {
         ImportDeclaration: inspect,
+        VariableDeclarator(node) {
+          if (node.id.type !== "Identifier" || node.init?.type !== "Identifier")
+            return;
+          const owner = node.parent.parent;
+          if (owner.type === "ExportNamedDeclaration")
+            localExports.push(node.id);
+          else if (owner.type !== "Program") return;
+          aliases.set(node.id.name, node.init.name);
+        },
+        "Program:exit"() {
+          for (const node of localExports)
+            if (isInternal(node.name))
+              report(node, "IG1–IG8: do not re-export internal imports.");
+        },
+        // defaultView exposes the same Window as the restricted global, even through aliases.
+        "MemberExpression, ObjectPattern > Property"(node) {
+          if (from === "client" || from === "fixture") return;
+          const key = node.property ?? node.key;
+          const name = node.computed
+            ? context.sourceCode.parserServices.getTypeAtLocation(key).value
+            : symbolName(key);
+          if (name === "defaultView")
+            report(node, "IG8: keep browser window access in the API client.");
+        },
         Identifier(node) {
           // Operations may be called but must never become values passed on to a component.
           if (
@@ -259,9 +307,14 @@ export function frontendRoles(options) {
         ExportNamedDeclaration(node) {
           if (entry && !node.source)
             report(node, "FP4: use direct named re-exports.");
+          else if (!node.source)
+            for (const specifier of node.specifiers)
+              localExports.push(specifier.local);
           else inspect(node);
         },
         ExportDefaultDeclaration(node) {
+          if (node.declaration.type === "Identifier")
+            localExports.push(node.declaration);
           if (entry) report(node, "FP4: use named exports.");
         },
       };

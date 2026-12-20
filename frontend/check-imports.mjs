@@ -507,3 +507,93 @@ assert.deepEqual(notes, [
     },
   },
 ]);
+await check(
+  mapper,
+  'import type { "CharacterResult" as Narrow } from "@mira/character-mechanics"',
+  role,
+);
+await check(
+  mapper,
+  'import type { "Ability" as Score } from "@mira/character-mechanics"',
+);
+await check(
+  appView,
+  vueScript(
+    'import { "characterSourceKey" as Component } from "@/features/character-sheet/ui"',
+  ),
+  role,
+);
+await check(
+  appView,
+  vueScript(
+    'import { "LanguageSwitch" as Toggle } from "@/features/character-sheet/ui"',
+  ),
+);
+await check(
+  composable,
+  'import {createSheetBuilder} from "@/features/character-sheet/application/buildCharacterSheet";export {createSheetBuilder as run}',
+  role,
+);
+await check(
+  composable,
+  'import {characterQuery as read} from "@/features/character-sheet/characterQuery";export {read}',
+  role,
+);
+await check(
+  composable,
+  'import {characterQuery as read} from "@/features/character-sheet/characterQuery";export function useSheet(source){return read(source)}',
+);
+for (const file of [component, asyncView, helper]) {
+  const script = file === helper ? (s) => s : vueScript;
+  await check(
+    file,
+    script('void document.defaultView?.fetch("/api/character")'),
+    role,
+  );
+  await check(
+    file,
+    script('const view=document.defaultView; void view?.fetch("/")'),
+    role,
+  );
+  await check(
+    file,
+    script('const {defaultView: view}=document; void view?.fetch("/")'),
+    role,
+  );
+  await check(file, script('document.querySelector("button")?.focus()'));
+}
+await check(
+  composable,
+  'import {useQuery as load} from "@pinia/colada";export {load}',
+  role,
+);
+await check(composable, 'export {useQuery} from "@pinia/colada"', role);
+await check(
+  composable,
+  'import {characterQuery as read} from "@/features/character-sheet/characterQuery";export default read',
+  role,
+);
+await check(composable, "const cache={fetch(){return 1}}; void cache.fetch()");
+for (const declaration of [
+  "export const load = read",
+  "const load = read; export {load}",
+]) {
+  await check(
+    composable,
+    'import {characterQuery as read} from "@/features/character-sheet/characterQuery";' +
+      declaration,
+    role,
+  );
+}
+for (const source of [
+  'void document[`defaultView`]?.fetch("/")',
+  'const key="defaultView" as const; void document[key]?.fetch("/")',
+]) {
+  await check(helper, source, role);
+  await check(component, vueScript(source), role);
+}
+await check(
+  helper,
+  'const view=document["defaultView"]; const key="fetch"; void view?.[key]("/")',
+  role,
+);
