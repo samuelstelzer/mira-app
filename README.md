@@ -1,19 +1,48 @@
 # Mira
 
-Mobile Charakterverwaltung für private D&D-Gruppen. Spieler können ihren Papiercharakter übernehmen, ihn online sichern und am Tisch auch bei Verbindungsabbrüchen weiterspielen.
+## Introduction
 
-**LA1 · Berechnete Übersicht** · Der [Builder](compendium/builder/) erzeugt drei synthetische Paketstände. Der Import erhält ältere Versionen. Das [Backend](backend/) liefert über [GET /api/character](specs/openapi.json) die Eingaben, Entscheidungen, Inventareinträge und aufgelösten Definitionen der fest konfigurierten Figur. Die Charakter-UUID bleibt intern. Der [Adapter](frontend/src/app/characterAdapter.ts) übersetzt die Antwort in fachliche Eingaben. Die Anwendungsschicht berechnet die Übersicht mit den Mechanics und verwendet das Ergebnis bei Sprachwechseln weiter.
+Mira is a mobile character manager for private D&D groups. The [product goal](docs/product.md) is to let players prepare on a computer and play at the table from a phone, even through connection loss.
 
-**Referenzfigur** · Der lesende [Charakterbogen](ROADMAP.md) zeigt Mira Thalwind, Stufe 5 und 42 maximale TP. Es folgen RK 16, Initiative +3 und Bewegung 35 Fuß sowie die sechs Attribute mit Modifikatoren. Die englische Ansicht zeigt 35 ft. Aktuelle TP, Balken und Kampfzustände bleiben dem Session-Modus vorbehalten.
+## Features
 
-Bei englischer Browsersprache startet die Ansicht auf Englisch, sonst auf Deutsch. In der Kopfzeile lassen sich Sprache und Dunkelmodus wechseln. Die Ansicht startet dunkel. Der Mond zeigt den dunklen Modus, die Sonne den hellen. Bei einem fehlgeschlagenen Abruf kannst du den Charakterbogen erneut laden.
+The local app opens a read-only synthetic character. It calculates level, maximum hit points, armor class, initiative, walking speed and ability modifiers from character choices and equipment. Switch between German and English, change the theme or retry a failed request. The [roadmap](ROADMAP.md) covers the remaining sheet views, accounts, editing and offline play.
 
-App und Storybook verwenden dasselbe [SCSS-Theme](frontend/src/app/theme.scss). Dort liegen Schriftstile, Abstände, Radien, Fokus und beide Farbpaletten. Verwende die CSS-Variablen im lokalen SCSS der Komponenten. Die [UI-Entscheidung E6h](docs/adr/README.md) beschreibt den Einsatz von Reka UI und Dart Sass.
+## Tech Stack
 
-Öffne nach L8 die [Theme-Übersicht in Storybook](http://127.0.0.1:6006/?path=/story/design-theme--overview) unter **Design → Theme → Übersicht**. Über die Kopfzeile kannst du Farben, Typografie, Abstände und Statusmeldungen in beiden Modi und Sprachen vergleichen.
+Vue 3 and Vite serve a TypeScript frontend. A Fastify backend reads PostgreSQL through Drizzle. Shared TypeScript packages handle game calculations and rule content. Storybook, Vitest and Playwright cover isolated states and full browser paths.
 
-## Planung
+## Getting Started
 
-Die [Spezifikationen](specs/README.md) beschreiben Architektur, Regelsystem, Medien und das erste vertikale Feature F01 „Berechneten Charakterbogen anzeigen“. [ADR 0001–0009](docs/adr/README.md) beschreiben die Zielarchitektur mit Fastify, Drizzle und gemeinsamen TypeScript-Paketen sowie die Produktversionierung.
+Use mise, PowerShell 7.4 or newer and Docker with Linux containers and Compose. Start Docker. Review [project tools and trust scope](docs/development/tools.md) before running commands at the repository root.
 
-See [local setup](docs/development/start.md), [database operations](docs/development/database.md) and [quality checks](docs/development/quality.md).
+Set the four password variables from [.env.example](.env.example) in your shell using distinct local values. Keep them for later starts. Use a free `MIRA_DB_PORT` if 55432 is occupied. Reserve ports 3000 and 5173 for the app.
+
+```sh
+mise trust mise.toml
+mise install
+mise run setup
+mise run dev
+```
+
+Open [Mira](http://127.0.0.1:5173) when both servers are ready. Reload to verify the sheet. Stop the servers with Ctrl+C. Setup prints the command to stop PostgreSQL without losing data. See [local setup](docs/development/start.md) for restart and troubleshooting.
+
+## Development
+
+For checks or Storybook alone, install workspace dependencies with `mise run dependencies`. Use `mise run check` for the local suite, `mise run test:e2e` for the isolated application and `mise run storybook:dev` for [Storybook](http://127.0.0.1:6006). See [prerequisites and separate checks](docs/development/quality.md).
+
+To start the servers individually, keep `mise run backend:dev` and `mise run frontend:dev` in [separate shells](docs/development/database.md#separate-servers).
+
+## Project Structure
+
+| Directory | Responsibility |
+| --- | --- |
+| [frontend](frontend/) | Vue app, stories and browser tests |
+| [backend](backend/) | HTTP contract, use cases, database adapters and commands |
+| [mechanics](mechanics/) | Creature and character calculations |
+| [compendium](compendium/) | Sources, schemas, fixtures and package builder |
+| [db](db/) | PostgreSQL bootstrap and isolated verification |
+
+## Documentation
+
+Start with the [documentation guide](docs/README.md), [specifications](specs/README.md) or [repository instructions](AGENTS.md).
