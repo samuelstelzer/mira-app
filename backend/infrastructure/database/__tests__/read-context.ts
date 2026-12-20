@@ -121,6 +121,23 @@ switch (process.argv[2]) {
     await assert.rejects(load(id, a), /Pflichtdefinition fehlt/);
     break;
   }
+  case "foreignRule":
+  case "ambiguousRule": {
+    const readRules = () =>
+      withRuleContext((reader) =>
+        readStandardRules(reader, "477ea8a2-8732-49e4-a6a2-e33dc9cf21dd"),
+      );
+    if (process.argv[2] === "ambiguousRule") {
+      await assert.rejects(readRules, /Mehrdeutige Definition/);
+    } else {
+      const result = await readRules();
+      assert.equal(
+        result.abilityScoreMaximum.identity.id,
+        "116dd77d-4c0f-44de-ba89-24c1b3993504",
+      );
+    }
+    break;
+  }
   case "glimmer":
     await checkShield(other, b, "core:spell:glimmer:2024", "Glimmern", "B");
     await assert.rejects(load(id, a), /Pflichtdefinition fehlt/);

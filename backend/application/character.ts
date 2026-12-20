@@ -1,4 +1,4 @@
-import { readHomebrew, type HomebrewReader } from "./homebrew.ts";
+import { readHomebrew } from "./homebrew.ts";
 import {
   readStandardRules,
   requireDefinition,
@@ -37,7 +37,7 @@ interface Item {
   attuned: boolean;
   quantity: number;
 }
-export interface CharacterReader extends RuleContextReader, HomebrewReader {
+export interface CharacterReader extends RuleContextReader {
   character(id: string): Promise<Character | undefined>;
   items(id: string): Promise<Item[]>;
 }
@@ -69,15 +69,6 @@ export async function readCharacter(reader: CharacterReader) {
   );
 
   const definitions = new Map<string, ResolvedDefinition>();
-  const published: RuleContextReader = {
-    selected: reader.selected,
-    async find(ctx, id) {
-      const result = await reader.find(ctx, id);
-      if (result && (await reader.own(ctx, id)))
-        throw new Error("Mehrdeutige Definition");
-      return result;
-    },
-  };
   function add({ identity: { id, type, edition }, data }: Definition) {
     definitions.set(id, {
       id,
@@ -94,11 +85,11 @@ export async function readCharacter(reader: CharacterReader) {
         throw new Error("Falscher Definitionstyp");
       return;
     }
-    add(await requireDefinition(published, contextId, id, type));
+    add(await requireDefinition(reader, contextId, id, type));
   }
 
   const { ruleSet, abilityScoreMaximum } = await readStandardRules(
-    published,
+    reader,
     contextId,
   );
   add(ruleSet);
@@ -107,7 +98,7 @@ export async function readCharacter(reader: CharacterReader) {
   for (const mechanic of ["hitPoints", "armorClass", "initiative"]) {
     const id = rules[mechanic];
     if (typeof id !== "string") throw new Error("Regelverweis fehlt");
-    const rule = await requireDefinition(published, contextId, id, "rule");
+    const rule = await requireDefinition(reader, contextId, id, "rule");
     if (rule.data.mechanic !== mechanic) throw new Error("Falsche Regel");
     add(rule);
   }

@@ -1,12 +1,14 @@
 import { beforeEach, describe, it, expect } from "vitest";
-import { readHomebrew, type HomebrewReader } from "../homebrew.ts";
+import { readHomebrew } from "../homebrew.ts";
+
+type DefinitionReader = Parameters<typeof readHomebrew>[0];
 
 describe("readHomebrew", () => {
   describe("given a shield ID also present in the selected package", () => {
     const shield = "116dd77d-4c0f-44de-ba89-24c1b3993501";
     let result: ReturnType<typeof readHomebrew>;
     beforeEach(() => {
-      const reader: HomebrewReader = {
+      const reader: DefinitionReader = {
         async own(contextId, id) {
           if (contextId !== "A" || id !== shield) return;
           return {
@@ -54,7 +56,7 @@ describe("readHomebrew", () => {
   ])("given $scenario", ({ target, error }) => {
     let result: ReturnType<typeof readHomebrew>;
     beforeEach(() => {
-      const reader: HomebrewReader = {
+      const reader: DefinitionReader = {
         async find(context, id) {
           if (context === "A" && id === "both")
             return {

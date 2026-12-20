@@ -180,6 +180,7 @@ WHERE namespace='grants' AND version='A' AND entry_id='grants:item:lantern'
         throw 'B5 Genau eine Beziehung zwischen Gegenstand und Zauber erwartet.'
     }
     Write-Output '06a B5 Beide Gewährungen im JSONB erhalten und genau eine Zauberbeziehung gespeichert'
+    Test-RuleCollision $tmp
 } finally {
     if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp }
 }

@@ -1,5 +1,4 @@
 import { parseHomebrew } from "../compendium/homebrew.ts";
-import type { HomebrewReader } from "../../application/homebrew.ts";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Client } from "pg";
@@ -10,7 +9,7 @@ import type {
 
 export function contextReader(
   db: Pick<ReturnType<typeof drizzle>, "execute">,
-): RuleContextReader & HomebrewReader {
+): RuleContextReader {
   return {
     async own(contextId, id) {
       const result = await db.execute(sql`
@@ -65,7 +64,7 @@ export function contextReader(
 }
 
 export async function withRuleContext<T>(
-  read: (reader: RuleContextReader & HomebrewReader) => Promise<T>,
+  read: (reader: RuleContextReader) => Promise<T>,
 ) {
   const password = process.env.MIRA_DB_PASSWORD;
   if (!password) throw new Error("MIRA_DB_PASSWORD fehlt");

@@ -110,3 +110,33 @@ function Test-ShieldTargets {
     Invoke-Read absent
     Write-Output '08b/c Zieltyp, Glimmer, eigene und fremde UUID, Constraints bestanden'
 }
+
+function Test-RuleCollision([string]$Path) {
+    # IK7: GR01 trägt eine opake ID, die auch als lokale UUID vorkommt.
+    $artifact = @'
+{"manifest":{"namespace":"core","version":"collision","schemaVersion":1},"entries":[
+  {"id":"116dd77d-4c0f-44de-ba89-24c1b3993504","type":"rule","schemaVersion":1,
+   "data":{"default":20,"mechanic":"abilityScoreMaximum"},
+   "contentHash":"00cf2a8ec136862bce02c2d2dd053073af45b1012bdc103436e8422e16ba3f26"},
+  {"id":"core:rule-set:standard:2024","edition":"2024","type":"rule-set","schemaVersion":1,
+   "data":{"rules":{"abilityScoreMaximum":"116dd77d-4c0f-44de-ba89-24c1b3993504"}},
+   "contentHash":"84380a500451b17d1b5c1466f11d455bc309bfddc679e06b8f910089510158c7"}
+]}
+'@
+    [IO.File]::WriteAllText($Path, $artifact)
+    Invoke-PackageImport $Path
+    $local = '477ea8a2-8732-49e4-a6a2-e33dc9cf21dd'
+    $rule = '116dd77d-4c0f-44de-ba89-24c1b3993504'
+    Invoke-OwnerSql "INSERT INTO homebrew.entries(id,rule_context_id,type,data)
+        VALUES ('$rule','$context','item',jsonb_build_object('spells',jsonb_build_array()))"
+    $seed = "import {seedContext} from './backend/infrastructure/database/seed.ts'; await seedContext('$local','collision','core:rule-set:standard:2024')"
+    $command = @('exec','--','node','--input-type=module','--eval',$seed)
+    Invoke-TestCommand $command 'MIRA_DB_MIGRATOR_PASSWORD'
+    Invoke-Read foreignRule
+    Invoke-OwnerSql "UPDATE homebrew.entries SET rule_context_id='$local' WHERE id='$rule'"
+    $before = @(Get-ContextRows)
+    Invoke-TestCommand $command 'MIRA_DB_MIGRATOR_PASSWORD' 'Mehrdeutige Definition'
+    Invoke-Read ambiguousRule
+    Assert-ContextStable $before
+    Write-Output 'B4-F1 GR01 und Homebrew mit gleicher ID nur im selben Kontext durch Seed und DB20 abgewiesen'
+}

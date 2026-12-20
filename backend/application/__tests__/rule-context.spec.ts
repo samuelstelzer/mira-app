@@ -13,6 +13,7 @@ function fixture({
   const version = { namespace: "demo", version: "Z" };
   return {
     selected: async () => ({ id: "opaque", revision: 4 }),
+    own: async () => undefined,
     async find(context: string, id: string) {
       if (context !== "context") return;
       if (id === "opaque")
@@ -35,6 +36,34 @@ function fixture({
 }
 
 describe("readStandardRules", () => {
+  describe.each(["opaque", "other"])(
+    "given a homebrew collision at %s",
+    (key) => {
+      let result: ReturnType<typeof readStandardRules>;
+      beforeEach(() => {
+        result = readStandardRules(
+          {
+            ...fixture(),
+            own: async (contextId: string, id: string) =>
+              id === key && contextId === "context"
+                ? {
+                    id,
+                    contextId,
+                    type: "item",
+                    data: {},
+                    revision: 1,
+                    references: [],
+                  }
+                : undefined,
+          },
+          "context",
+        );
+      });
+      it("rejects the ambiguous selection even across types", async () => {
+        await expect(result).rejects.toThrow("Mehrdeutige Definition");
+      });
+    },
+  );
   describe("given opaque IDs and a missing source", () => {
     let result: Awaited<ReturnType<typeof readStandardRules>>;
 

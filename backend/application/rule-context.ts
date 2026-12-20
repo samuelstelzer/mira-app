@@ -3,20 +3,47 @@ export interface Definition {
   version: { namespace: string; version: string };
   data: Record<string, unknown>;
 }
-export interface RuleContextReader {
+export interface HomebrewDefinition {
+  id: string;
+  contextId: string;
+  type: string;
+  revision: number;
+  source?: { sourceDefinitionId: string; contentHash: string };
+  data: Record<string, unknown>;
+  references: {
+    origin: "homebrew" | "compendium";
+    targetId: string;
+    expectedType: string;
+  }[];
+}
+export interface DefinitionReader {
+  find(contextId: string, id: string): Promise<Definition | undefined>;
+  own(contextId: string, id: string): Promise<HomebrewDefinition | undefined>;
+}
+export interface RuleContextReader extends DefinitionReader {
   selected(
     contextId: string,
   ): Promise<{ id: string; revision: number } | undefined>;
-  find(contextId: string, id: string): Promise<Definition | undefined>;
+}
+
+export async function lookupDefinition(
+  reader: DefinitionReader,
+  contextId: string,
+  id: string,
+) {
+  const own = await reader.own(contextId, id);
+  const published = await reader.find(contextId, id);
+  if (own && published) throw new Error("Mehrdeutige Definition");
+  return { own, published };
 }
 
 export async function requireDefinition(
-  reader: RuleContextReader,
+  reader: DefinitionReader,
   contextId: string,
   id: string,
   type: string,
 ) {
-  const entry = await reader.find(contextId, id);
+  const { published: entry } = await lookupDefinition(reader, contextId, id);
   if (!entry) throw new Error("Pflichtdefinition fehlt");
   if (entry.identity.type !== type) throw new Error("Falscher Definitionstyp");
   return entry;
