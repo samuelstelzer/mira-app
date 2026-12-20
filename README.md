@@ -22,7 +22,7 @@ Führe die Befehle in `dnd/mira-app/` aus. Für den Workspace genügt mise. [mis
 
 Das lokale Compose-Projekt heißt standardmäßig `mira-app-local`. PostgreSQL verwendet dann das Volume `mira-app-local_data`. Die [Datenbankrollen](docs/adr/0016-roles.md) entstehen nur beim ersten Start mit leerem Volume. Eine Änderung der `.env` ändert keine bestehenden Rollen oder Passwörter.
 
-**Wechsel von W03 zu LA-K** · W03-Volumes enthalten keinen Importzugang und schalten die Rolle automatisch um. Das W03-Volume unverändert lassen und keine Datenverzeichnisse daraus übernehmen. Vor L3 für LA-K einen neuen `COMPOSE_PROJECT_NAME` und bei Parallelbetrieb einen freien `MIRA_DB_PORT` setzen. Den Projektnamen für L3–L5 beibehalten. So startet LA-K mit einem eigenen leeren Volume.
+**Wechsel von Legacy zu LA-K** · Legacy-Volumes enthalten keinen Importzugang und schalten die Rolle automatisch um. Das Legacy-Volume unverändert lassen und keine Datenverzeichnisse daraus übernehmen. Vor L3 für LA-K einen neuen `COMPOSE_PROJECT_NAME` und bei Parallelbetrieb einen freien `MIRA_DB_PORT` setzen. Den Projektnamen für L3–L5 beibehalten. So startet LA-K mit einem eigenen leeren Volume.
 
 | ID | Schritt |
 |---|---|
@@ -101,7 +101,6 @@ Nach L1a pro Aufruf genau einen Stand auswählen. Alle drei enthalten den Standa
 
 **K10 · Verweise** · `extractReferences` erhält den geprüften Eintrag oder die geprüften Gegenstandsdaten. Bei Paketeinträgen vor `isEntry` und `extractReferences` die Felder `contentHash` und `schemaVersion` abtrennen. Jeder Verweis enthält `targetId`, `expectedType` und `relationship`. Der Verbraucher prüft Verfügbarkeit und Zieltyp. Eine Vorlagen-ID bleibt außerhalb der fachlichen Daten gemäß [Q205](specs/domains/compendium.md). Im Backend dürfen der [Artefaktadapter](backend/infrastructure/compendium/artifact.ts) und der [Homebrew-Adapter](backend/infrastructure/compendium/homebrew.ts) über den öffentlichen Paketnamen zugreifen. Der ESLint-Alias im Frontend dient ausschließlich der Prüfung verbotener Zugriffe.
 
-**W03** · Die [Browserfälle](frontend/e2e/w03/) und der [OpenAPI-Vertrag](specs/w03/openapi.json) dokumentieren den alten Stand. Die App-Fälle sind von der Testsuche ausgenommen. Die [aktive Browserprüfung](frontend/e2e/app.spec.ts) verwendet fachliche Eingaben und prüft die sichtbaren Vergleichswerte.
 
 ## Projektübersicht
 

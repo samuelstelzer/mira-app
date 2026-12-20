@@ -16,7 +16,7 @@ services:
     volumes:
       - data:/var/lib/postgresql/data
       - ./db/pg_hba.conf:/mira-hba.conf:ro
-      # Bestehende W03-Container binden weiterhin db/start-postgres.sh ein.
+      # Keep db/start-postgres.sh for legacy containers that still mount it.
       - ./db/start-mira-postgres.sh:/start-postgres.sh:ro
       - ./db/init-roles.sql:/docker-entrypoint-initdb.d/10-roles.sql:ro
       - ./db/migrator-psql.sh:/migrator-psql.sh:ro

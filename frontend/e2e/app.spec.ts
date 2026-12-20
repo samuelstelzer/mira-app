@@ -94,7 +94,7 @@ async function checkImages(page: Page, prefix: string) {
   }
 }
 
-test("Q10 · " + scenario + " öffnen und neu laden", async ({ page }) => {
+test("Overview · " + scenario + " öffnen und neu laden", async ({ page }) => {
   const requests: string[] = [];
   page.on("request", (request) => {
     if (new URL(request.url()).pathname.startsWith("/api/"))
@@ -116,7 +116,7 @@ test("Q10 · " + scenario + " öffnen und neu laden", async ({ page }) => {
     await expect(mode).toBeFocused();
     await expect(mode).not.toHaveCSS("outline-style", "none");
     await expect(mode).toHaveAttribute("aria-checked", "false");
-    await mode.press("Space");
+    await mode.tap();
     await checkPresentation(page);
   }
   if (scenario === "T14") await checkImages(page, "app-");
@@ -126,3 +126,87 @@ test("Q10 · " + scenario + " öffnen und neu laden", async ({ page }) => {
   if (scenario === "T14") await checkImages(page, "app-reload-");
   expect(requests).toEqual(["GET /api/character", "GET /api/character"]);
 });
+
+if (scenario === "T02") {
+  for (const locale of ["en", "en-GB", "de-DE", "fr-FR"]) {
+    test.describe(locale, () => {
+      test.use({ locale });
+      test("uses the primary browser language", async ({ page }) => {
+        await page.goto("/");
+        const english = locale.startsWith("en");
+        await expect(
+          page.getByText(english ? "Level 5" : "Stufe 5", { exact: true }),
+        ).toBeVisible();
+        await expect(page.locator("html")).toHaveAttribute(
+          "lang",
+          english ? "en" : "de",
+        );
+        await expect(page).toHaveTitle(
+          english ? "Mira · Character Sheet" : "Mira · Charakterbogen",
+        );
+      });
+    });
+  }
+  test("keeps a long name readable without images", async ({ page }) => {
+    const name = "Alva vom Wintersturmlichtungshain an der Silbermondküste";
+    await page.route("**/api/character", async (route) => {
+      const response = await route.fetch();
+      const json = await response.json();
+      json.character.name = name;
+      await route.fulfill({ response, json });
+    });
+    await page.route("**/*.png", (route) => route.abort());
+    await page.goto("/");
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      const heading = page.getByRole("heading", { name });
+      const level = page.getByText("Stufe 5", { exact: true });
+      const hp = page.getByText("42", { exact: true });
+      await expect(heading).toBeVisible();
+      await expect(level).toBeVisible();
+      await expect(hp).toBeVisible();
+      const titleBox = await heading.boundingBox();
+      const levelBox = await level.boundingBox();
+      const hpBox = await hp.boundingBox();
+      if (!titleBox || !levelBox || !hpBox)
+        throw new Error("Unvollständige Spielansicht");
+      expect(levelBox.y + levelBox.height).toBeLessThanOrEqual(titleBox.y);
+      expect(
+        titleBox.y + titleBox.height <= hpBox.y ||
+          titleBox.x + titleBox.width <= hpBox.x,
+      ).toBe(true);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(width);
+    }
+  });
+
+  for (const input of ["Tastatur", "Touch"]) {
+    test(`retries a missing character via ${input}`, async ({ page }) => {
+      await page.route(
+        "**/api/character",
+        (route) =>
+          route.fulfill({ status: 404, json: { code: "character_missing" } }),
+        { times: 1 },
+      );
+      await page.goto("/");
+      await checkOverview(page, "missing");
+      const retry = page.getByRole("button", { name: "Erneut versuchen" });
+      if (input === "Tastatur") {
+        await page.getByRole("switch").focus();
+        await page.keyboard.press("Tab");
+        await expect(retry).toBeFocused();
+        await expect(retry).not.toHaveCSS("outline-style", "none");
+        await page.keyboard.press("Enter");
+      } else {
+        expect((await retry.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+        await retry.tap();
+      }
+      await expect(
+        page.getByText("Mira Thalwind", { exact: true }),
+      ).toBeVisible();
+      await expect(page.getByText("Stufe 5", { exact: true })).toBeVisible();
+      await expect(retry).toHaveCount(0);
+    });
+  }
+}

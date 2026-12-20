@@ -30,7 +30,7 @@
 - **QA2c** Prüfe zusätzlich die Risiken des Zusammenspiels. Ein Fake am Port belegt die Entscheidung des Anwendungsfalls. Erst die echte Datenbank belegt die Abfrage. Für die Abnahme einer App-Funktion bleibt Q10 erforderlich. Wiederhole eine vollständige Fallmatrix nur dort, wo sie ein eigenes Risiko prüft.
 - **QA2d** Befolge die [Testanleitung](testing.md). Halte pro Kriterium Testart, beobachtetes Ergebnis und offene Nachweise fest. Übersprungene Fälle bleiben offen, bis der passende Lauf sie tatsächlich ausgeführt hat.
 
-**QA2e · Aktuelle Ausführung** `mise run check` führt Q1–Q8, den Vue-Build, Q9a, Q9a-I sowie K1, K2, K6 und K10 aus. Die typisierten Gegenproben sind Teil von Q6–Q8 und K10. Q9b (`mise run test:roles`, `mise run test:migration` und `mise run test:import`) sowie Q10 und Q10a laufen separat. Die [W03-Fälle](../frontend/e2e/w03/) dienen als Referenz. Die aktive App-Suite liegt unter `frontend/e2e/app.spec.ts`.
+**QA2e · Aktuelle Ausführung** `mise run check` führt Q1–Q8, den Vue-Build, Q9a, Q9a-I sowie K1, K2, K6 und K10 aus. Die typisierten Gegenproben sind Teil von Q6–Q8 und K10. Q9b (`mise run test:roles`, `mise run test:migration` und `mise run test:import`) sowie Q10 und Q10a laufen separat. Die aktive App-Suite liegt unter `frontend/e2e/app.spec.ts`.
 
 **QA3 · Ablaufvorschlag** Lokale Hooks und CI nutzen dieselben Tasks für Q1–Q9. Den genauen Hook-Umfang der zeitintensiven Builds und Integrationstests beim ersten Durchstich messen. Mindestens vollständige Parität bei Lint, Typen und Importgrenzen wahren. Ein gemeinsames check-Ziel und die tatsächlich implementierten Befehle im README dokumentieren. Keine Checks per --no-verify umgehen.
 
