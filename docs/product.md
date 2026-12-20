@@ -1,61 +1,35 @@
-# Produkt und Abnahme
+# Product and acceptance
 
-## Nutzer und Ziel
+Mira helps a private tabletop group transfer existing paper characters, prepare on a computer and play on a phone through connection loss. Support mixed 2014 and 2024 D&D rules, custom origins, abilities and items. Suggest calculations, explain exceptions and preserve unknowns. The [roadmap](../ROADMAP.md) tracks availability and release boundaries.
 
-**E1** Die erste Gruppe spielt am Tisch. Ein Spieler möchte einen vorhandenen Papierbogen übernehmen, den Fortschritt zuverlässig sichern, sich am Rechner vorbereiten und am Handy während der Runde mit wenigen Eingaben spielen. Perspektivisch sollen weitere private Gruppen dieselbe Plattform verwenden. Der Arbeitstitel ist Mira.
+## Player management
 
-**E2** D&D 5e (2014) und 5.5e (2024) mit gemischten Mechaniken. Die App berechnet Werte, macht Vorschläge und lässt begründete manuelle Abweichungen zu. Sie muss auch Figuren unterstützen, deren Herkunft, Fähigkeiten oder Gegenstände von Standardregeln abweichen. Unbekannte Angaben dürfen offenbleiben. Ein vollständiger Regelautomat wäre zu groß für den Einstieg.
+- **REQ-001** Allowlisted email registration, password login and personal profiles restrict access without requiring an admin interface.
+- **REQ-002** Switch, edit and archive multiple owned characters without requiring a campaign.
+- **REQ-003** Enter a character at any level. The [sheet](../specs/README.md) explains statistics, training, languages and features. Prioritize manual transfer before a guided creator.
+- **REQ-004** Preview advancement before confirmation. Record level, hit point roll or fixed amount, bonuses and choices. Leave unknown historical rolls unknown.
+- **REQ-005** Manage quantities, equipment, custom items and gold. Consume items with one tap in play.
+- **REQ-006** Track current and maximum HP, hit dice, spell slots and class pools. Apply configured short and long rests. Distinguish preparation, permanent oath grants and slot use.
+- **REQ-007** Keep personality, appearance, session goals and private notes per character. Portraits are optional. Resolve storage and access before uploads.
+- **REQ-008** In session mode show the current profile, conditions, spells, health, inventory, frequent actions and sync state. Start asynchronously. Allow offline play with loaded characters. Creation and extensive editing may require connectivity.
+- **REQ-009** Provide private online persistence, JSON export, validated import with conflict preview and recovery of at least one earlier state. History depth remains open.
+- **REQ-010** Support German and English using language-independent identifiers and values. Make optional secondary terms accessible by tooltip, touch and keyboard.
+- **REQ-011** Show rule sources, calculations and explicit house-rule overrides per feature.
 
-## MVP · Playermanagement ohne KI
+## Synthetic acceptance scenarios
 
-Die Richtung ist festgelegt. Die folgende Aufteilung ist die Arbeitsgrundlage für den ersten Release. Die genaue Release-Grenze der späteren Schritte kann nach dem ersten Durchstich angepasst werden.
+- **AC-001** With three healing potions and one greater potion, one tap leaves two and one. Never roll healing automatically. Stop at zero. Reload and sign in elsewhere to see the confirmed state.
+- **AC-002** Restart offline with a loaded character. Consumption, HP changes and rest survive. Pending changes are visible. Replaying a lost acknowledgement consumes no second potion.
+- **AC-003** Concurrent edits on two devices never silently overwrite newer data. Keep incompatible variants and offer an understandable resolution.
+- **AC-004** Language changes and export/import preserve IDs, free text, unknown quantities, rule versions and overrides. Invalid imports leave the character intact.
+- **AC-005** Knowing another account's object ID grants no read or write access. Switching accounts exposes no prior notes or caches. Account for unsent changes before logout.
+- **AC-006** Separate base, permanent and temporary HP. Apply Constitution and per-level bonuses once per level. Healing and other abilities can use different editions.
+- **AC-007** Restore a backup in isolation and verify the recovered state.
 
-| ID | Bedarf | Prüfbarkeit |
-|---|---|---|
-| P01 | Registrierung mit freigegebener E-Mail, Passwort, Login und persönlichem Profil | Nicht freigegebene Nutzer erhalten keinen Zugang. Kein Admin-UI nötig. |
-| P02 | Mehrere eigene Charaktere | Zwischen Figuren wechseln, bearbeiten, archivieren. Keine Pflichtkampagne. |
-| P03 | Manueller Charakterbogen | Bestehende Figur auf beliebiger Stufe erfassen. Attribute, Modifikatoren, Skills, Saves, Übung, AC, Bewegung, Sprachen und Merkmale anzeigen. |
-| P04 | Geführte Erstellung | Ziel E3a. Zunächst manuelle Übernahme priorisieren, vollständigen Assistenten später planen. |
-| P05 | Levelaufstieg | Stufe, TP-Wurf oder Festwert, Boni und Entscheidungen dokumentieren. Berechnung vor Bestätigung anzeigen. Frühere unbekannte Einzelwürfe nicht erfinden. |
-| P06 | Inventar und Vermögen | Menge, Ausrüstung, eigene Gegenstände und Gold verwalten. Verbrauch in der Spielansicht mit einem Tipp. |
-| P07 | Ressourcen und Rast | Aktuelle und maximale TP, Trefferwürfel, Zauberplätze, klassenbezogene Vorräte. Kurze und lange Rast anhand konfigurierter Regeln. |
-| P08 | Zauber | Vorbereitung von dauerhaften Eidzaubern trennen. Verbrauch eines Platzes und Vorbereitung unabhängig behandeln. |
-| P09–P10 | Hintergrund und private Notizen | Persönlichkeit, Aussehen, Sitzungsziele und private Einträge pro Figur. |
-| P11 | Mobile Spielansicht | Zentrale Werte, häufige Aktionen, sichtbarer Synchronisationszustand. |
-| P12 | Sicherung | Private Online-Persistenz, JSON-Export und validierter Import. Vor einem Überschreiben Konflikte sichtbar machen. |
-| P13 | Deutsch und Englisch | Sprachunabhängige IDs und Werte. Sekundärbegriff optional per Tooltip, Touch und Tastatur. |
-| P14 | Hausregeln | Regelquelle und Ausnahme pro Merkmal. Berechnungsgrundlage und manuelle Korrektur erkennbar. |
-| P15 | Offline-Spiel | Bereits geladene Figur anzeigen und verändern. Erstellung und umfangreiche Bearbeitung dürfen online bleiben. |
-| P16 | Verlauf | Mindestens einen früheren Stand wiederherstellen können. Umfang der Historie noch offen. |
-| P17 | Portraits | Optional, manuelle Bilder erst nach Klärung von Speicherung und Zugriff. |
-| P18–P19 | Kampagnen, Admin, DM, KI | Ausdrücklich außerhalb des MVP. Auch keine Live-Encounter, Würfelsimulation oder vollständige Wiki-Oberfläche. |
+## Beyond the MVP
 
-## Charakterbogen und Spielbetrieb
+Campaigns, administration, DM tools, shared live encounters, dice simulation, a full wiki and AI are outside the initial product. Real-time sharing is separate from offline sync.
 
-- **F01 · Berechneten Charakterbogen anzeigen** Die Spielerin öffnet den Bogen der synthetischen Mira Thalwind. Die erste [Abnahme LA1](../specs/character-sheet/README.md) zeigt Name, Stufe, maximale TP, RK, Initiative, Gehbewegung und alle sechs Attribute mit Modifikatoren aus den zugrunde liegenden Eingaben. Im weiteren Ausbau erklären acht Ansichten die Werte und verbinden Fertigkeiten, Merkmale, Inventar, Zauber, Angriffe, Profil und Notizen. Filtern, Vergleichen und Vorschauen ändern nur die Anzeige. F01 kennt weder Benutzerkonten noch Schreiboperationen auf dem Spielstand.
-- **F02 · Session-Modus** Während der Runde am Tisch ersetzt die App den Papierbogen. Spieler verfolgen Zauber, Zustände, Trefferpunkte und Inventar zunächst asynchron. Die Live-Ansicht des eigenen Profils zeigt den aktuellen Spielstand. Gemeinsame Echtzeitübertragung und Offline-Synchronisation sind getrennte Ausbauschritte.
-- **F03 · Initiative-Tracker** Später zeigt er Reihenfolge und kampfrelevante Zustände. Der Hinweis Bloodied gehört in diese Ansicht und in das Live-Profil von F02. Der Tracker bleibt außerhalb des MVP.
+An invitation may associate a character with at most one campaign at once. Copies may diverge. DMs can inspect stats and inventory, plan loot and grant items without arbitrary edits. Players can see profile, class, level, species and public conditions, later with individual visibility. Platform admins invite and assign roles independently of DM status. Neither role automatically unlocks private notes or DM secrets.
 
-Der [Prüfplan für F01](../specs/character-sheet/testing.md) gilt für den lesenden Ausbau. Die folgenden AT-Szenarien beschreiben darüber hinaus das Produktziel einschließlich Bearbeitung, Konten und Offline-Betrieb.
-
-## Abnahmeszenarien mit synthetischen Testdaten
-
-- **AT1** Ein Nutzer startet mit drei Heiltränken und einem großen Heiltrank. Nach einem Tipp stehen dort zwei und eins. Kein automatischer Heilwurf. Bei null stoppt der Verbrauch. Nach Neuladen und nach Anmelden auf einem zweiten Gerät zeigt die App den bestätigten Stand.
-- **AT2** Ein bereits geladener Charakter bleibt ohne Netz nach einem App-Neustart verfügbar. Verbrauch, TP-Änderung und Rast bleiben erhalten. Die Oberfläche zeigt ausstehende Änderungen. Wiederholte Übertragung nach verloren gegangener Antwort verbraucht keinen zweiten Trank.
-- **AT3** Gerät A und Gerät B ändern denselben Stand. Eine veraltete Änderung darf die neuere nicht unbemerkt löschen. Bei unvereinbaren Änderungen beide Varianten bewahren und eine nachvollziehbare Auflösung anbieten. Kein Echtzeit-Multiplayer im MVP.
-- **AT4** Sprachwechsel, Export und erneuter Import erhalten IDs, Freitext, unbekannte Mengen, Regelversionen und Overrides. Ein ungültiger Import lässt die bestehende Figur unverändert.
-- **AT5** Nutzer B erhält auch mit bekannter Objekt-ID keinen Lese- oder Schreibzugriff auf A. Nach Kontowechsel keine fremden Notizen oder Cache-Daten anzeigen. Ungesendete Änderungen vor einem Abmelden berücksichtigen.
-- **AT6** Temporäre TP, Basiswerte und permanente Boni getrennt behandeln. Beim Stufenwechsel den Konstitutionsbonus und einmal pro Stufe geltende Boni genau einmal anwenden. Unterschiedliche Editionen für Heilung und andere Fähigkeiten dürfen nebeneinander bestehen.
-- **AT7** Eine Wiederherstellung aus Sicherung in isolierter Umgebung tatsächlich testen. Ein erfolgreiches Speichern oder Synchronisieren allein genügt als Nachweis nicht.
-
-## Spätere Vision
-
-| ID | Richtung |
-|---|---|
-| E3b–E3c | Kampagnen mit Einladungen. Eine Figur kann unabhängig existieren oder höchstens einer Kampagne gleichzeitig angehören. Kopien ermöglichen abweichende Entwicklung. |
-| E3d | DM liest Spielwerte und Inventar, erstellt und vergibt Gegenstände und plant Loot. Keine beliebige Bearbeitung fremder Charakterwerte. |
-| E3e | Mitspieler sehen Profil, Klasse, Stufe, Volk und sichtbare Zustände. Später individuelle Sichtbarkeit. |
-| E8a | Plattform-Admin und Kampagnen-DM sind unabhängig. Ein Spieler kann Admin sein, ein DM benötigt keine Adminrolle. Admin lädt Nutzer ein und verteilt Rollen. Keine automatischen Rechte auf private Notizen oder DM-Geheimnisse. |
-| M3–M5 | Kampagnen-Wiki mit getrennten Sichten, Karten, Orten, NPCs, Quests, Rückblick, Sitzungsplanung, privaten Zielen, Journal und Galerie. |
-| M6–M8 | DM plant und leitet Begegnungen am Laptop. Spieler sehen am Handy Initiative und öffentliche Zustände. Erinnerungen, Kartenwechsel und optionales Würfeln. |
-| M9–M10 | Regel-Wiki, Quellenlinks und später optionale KI für Beschreibungen, Zusammenfassungen und Bilder. Private Inhalte nur nach gezielter Freigabe teilen. |
+Later ideas include a campaign wiki with separate views, maps, places, NPCs, quests, recaps, planning, private goals, journal and gallery. A DM could run encounters on a laptop while players see initiative and public states on phones. Include the Bloodied indicator in the live profile and future initiative tracker. Consider reminders, map transitions, optional dice, a rules wiki, source links and optional AI for descriptions, summaries and pictures. Share private content only by explicit authorization.

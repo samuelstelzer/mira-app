@@ -1,6 +1,6 @@
 # Mira · Spezifikationen
 
-**Planungsstand 19.12.2026 bis Q233.** Die [ADRs](../docs/adr/0001-foundation.md) begründen dauerhafte Entscheidungen. Die Fachspezifikationen halten auch spätere Konzepte fest. Für die Lieferung zählen die folgenden Grenzen, [Q73](../docs/delivery.md) und [Q74](character-sheet/README.md#q74--lieferabschnitte-und-abnahme). Der [ausführbare Stand](../README.md) umfasst den Workspace und die Vue-Prüfungen. W03 bleibt Referenz.
+**Planungsstand 19.12.2026 bis Q233.** Die [ADRs](../docs/adr/0001-foundation.md) begründen dauerhafte Entscheidungen. Die Fachspezifikationen halten auch spätere Konzepte fest. Für die Lieferung zählen die folgenden Grenzen, [Q73](../ROADMAP.md) und [Q74](character-sheet/README.md#q74--lieferabschnitte-und-abnahme). Der [ausführbare Stand](../README.md) umfasst den Workspace und die Vue-Prüfungen. W03 bleibt Referenz.
 
 ## Referenz-IDs
 

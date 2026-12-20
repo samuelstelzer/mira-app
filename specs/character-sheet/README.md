@@ -28,7 +28,7 @@ sources:
     resource: "../../instructions/quality.md"
     title: "Prüfmatrix"
   - id: SRC-DELIVERY
-    resource: "../../docs/delivery.md"
+    resource: "../../ROADMAP.md"
     title: "Lieferreihenfolge und W03/W04"
   - id: SRC-PLAN
     resource: "Planungsgespräch F01, Dezember 2026"

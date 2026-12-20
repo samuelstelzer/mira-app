@@ -1,0 +1,17 @@
+# Repository responsibilities
+
+## Infrastructure
+
+Mira integration with the existing infrastructure repository is pending. Leave the existing website and Webhosting S untouched. Choose a separate Hetzner Cloud server, budget and DNS zone before ordering. Obtain approval for each paid order and each push.
+
+The infrastructure repository owns the host, routing, environment values, rollout and backups. Review the OpenTofu plan before applying it. Protect state, credentials and keys outside Git. Ansible provisions Linux and Docker from WSL or Linux CI. Caddy terminates HTTPS and routes `/api` to the BFF and other paths to Vue. Separate domains, databases, credentials, networks and volumes for staging and production. Both share the host failure risk.
+
+Mira owns tests, Dockerfiles, application Compose, migrations and image builds. Release immutable frontend and backend images together. GHCR remains a proposal. Include migrations, importer and package in the backend image. Infrastructure invokes migration and import separately with their respective roles before starting the new version. Stop deployment on import failure. Promote the exact images verified on staging. Rollback leaves package selections intact. Coordinate with the infrastructure repository's migration and import procedures.
+
+Before real data, exercise encrypted off-site backup and restore to a separate database. Document retention, failure notifications and updates. Keep secrets out of logs and instructions. See [delivery evidence](../ROADMAP.md#delivery-evidence).
+
+## Rules and sources
+
+Keep compendium JSON, optional localized Markdown, schema, builder and Mechanics inside Mira. The backend resolves installed definitions through a port. Mechanics evaluates their parameters. Installation and activation are separate. Existing characters retain their selections. Decide retention for referenced versions before production.
+
+After synthetic fixtures, admit approved excerpts only. Aim for both [SRDs 5.1 and 5.2.1](https://www.dndbeyond.com/srd). Compare editions using Bless / Segnen. Separate stable identities, variants and translations. Record source, version, location, license, attribution and changes. AI-assisted editorial structuring may precede human review. Keep runtime independent of AI. Check references, duplicates, translations, values and reproducible output. Support private additions and links for gaps. Exclude wholesale wiki copies and materials with unclear rights.

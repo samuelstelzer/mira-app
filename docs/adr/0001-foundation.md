@@ -1,6 +1,6 @@
 # ADR 0001 · App, Regeln und Betrieb
 
-Stand 19.12.2026. Beschlossene Grundlage für Mira. Der [Prototyp W03](../../specs/2026-12-14_W03_character-play-view.md) lief mit Vue, FastAPI und PostgreSQL. Die folgenden Entscheidungen beschreiben das Ziel. Der [Entwicklungsplan](../delivery.md) ordnet die Übergänge ein.
+Stand 19.12.2026. Beschlossene Grundlage für Mira. Der [Prototyp W03](../../specs/2026-12-14_W03_character-play-view.md) lief mit Vue, FastAPI und PostgreSQL. Die folgenden Entscheidungen beschreiben das Ziel. Der [Entwicklungsplan](../../ROADMAP.md) ordnet die Übergänge ein.
 
 ## Entscheidungsübersicht
 

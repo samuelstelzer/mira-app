@@ -19,7 +19,7 @@ sources:
     resource: ../docs/adr/0001-foundation.md
     title: "Architektur · E6, E9, E12, G03–G05 und G06-D"
   - id: SRC-DELIVERY
-    resource: ../docs/delivery.md
+    resource: ../ROADMAP.md
     title: "Entwicklungsplan · G01, G02 und W03–W05"
   - id: SRC-GLOSSARY
     resource: ../docs/glossary.md

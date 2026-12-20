@@ -4,7 +4,7 @@ Mobile Charakterverwaltung für private D&D-Gruppen. Spieler können ihren Papie
 
 **LA1 · Berechnete Übersicht** · Der [Builder](compendium/builder/) erzeugt drei synthetische Paketstände. Der Import erhält ältere Versionen. Das [Backend](backend/) liefert über [GET /api/character](specs/openapi.json) die Eingaben, Entscheidungen, Inventareinträge und aufgelösten Definitionen der fest konfigurierten Figur. Die Charakter-UUID bleibt intern. Der [Adapter](frontend/src/app/characterAdapter.ts) übersetzt die Antwort in fachliche Eingaben. Die Anwendungsschicht berechnet die Übersicht mit den Mechanics und verwendet das Ergebnis bei Sprachwechseln weiter.
 
-**Referenzfigur** · Der lesende [Charakterbogen](docs/delivery.md) zeigt Mira Thalwind, Stufe 5 und 42 maximale TP. Es folgen RK 16, Initiative +3 und Bewegung 35 Fuß sowie die sechs Attribute mit Modifikatoren. Die englische Ansicht zeigt 35 ft. Aktuelle TP, Balken und Kampfzustände bleiben dem Session-Modus vorbehalten.
+**Referenzfigur** · Der lesende [Charakterbogen](ROADMAP.md) zeigt Mira Thalwind, Stufe 5 und 42 maximale TP. Es folgen RK 16, Initiative +3 und Bewegung 35 Fuß sowie die sechs Attribute mit Modifikatoren. Die englische Ansicht zeigt 35 ft. Aktuelle TP, Balken und Kampfzustände bleiben dem Session-Modus vorbehalten.
 
 Bei englischer Browsersprache startet die Ansicht auf Englisch, sonst auf Deutsch. In der Kopfzeile lassen sich Sprache und Dunkelmodus wechseln. Die Ansicht startet dunkel. Der Mond zeigt den dunklen Modus, die Sonne den hellen. Bei einem fehlgeschlagenen Abruf kannst du den Charakterbogen erneut laden.
 
@@ -109,7 +109,7 @@ Nach L1a pro Aufruf genau einen Stand auswählen. Alle drei enthalten den Standa
 |---|---|---|
 | D1 | [Produkt und Abnahme](docs/product.md) | Nutzer, Umfang, Beispielszenarien und spätere Ausbaustufen |
 | D2 | [Architekturentscheidungen](docs/adr/0001-foundation.md) | Stack, Verantwortlichkeiten und offene Entscheidungen |
-| D3 | [Entwicklungsplan](docs/delivery.md) | Lieferreihenfolge, Infrastruktur und Regelpaket |
+| D3 | [Entwicklungsplan](ROADMAP.md) | Lieferreihenfolge, Infrastruktur und Regelpaket |
 | D4 | [Glossar](docs/glossary.md) | Einheitliche Begriffe |
 | D5 | [Agentenregeln](AGENTS.md) | Arbeitsweise und technische Anweisungen |
 | D6 | [Mondwacht](examples/mondwacht/README.md) | Bestätigter Erstentwurf G05, Storyboards, Illustrationen und synthetische Beispielwerte |

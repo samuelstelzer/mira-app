@@ -6,7 +6,7 @@
 
 **VER-V1** Players need to know what changed. The maintainer needs to identify the exact build involved in a report, track product progress and practise a repeatable release process during early development. A Git revision identifies source code but says little about the impact of a change.
 
-Frontend and BFF ship together under [Q132, W05 and INF4](../delivery.md). The infrastructure repository's ADR 0003 (IF1, R1, R3a, R5a–R5b and R6b) governs deployment. Both images carry the lookup tag `sha-<short-revision>`. The app revision, Compose revision and both image digests identify the release. Production uses the exact images tested on staging. Rollback compatibility requires evidence for the actual transition.
+Frontend and BFF ship together under [Q132, W05 and INF4](../../ROADMAP.md). The infrastructure repository's ADR 0003 (IF1, R1, R3a, R5a–R5b and R6b) governs deployment. Both images carry the lookup tag `sha-<short-revision>`. The app revision, Compose revision and both image digests identify the release. Production uses the exact images tested on staging. Rollback compatibility requires evidence for the actual transition.
 
 ## Decision
 

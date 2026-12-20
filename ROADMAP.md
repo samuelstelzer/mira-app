@@ -1,0 +1,41 @@
+# Mira roadmap
+
+## Available locally
+
+The [read-only sheet](specs/README.md) opens a synthetic character. A reproducible compendium build, migration, transactional import, seed and resolution through the backend port precede the browser path. Test each real module boundary as it appears. Vue calculates the overview from inputs returned by Fastify and PostgreSQL. Independent seeds vary equipment, health and Dexterity. Storybook covers isolated states.
+
+## Next, in delivery order
+
+Extend Storybook and Playwright with each step. Each row gives the prerequisite and the first visible result. Keep foundations as small as the first consumer permits.
+
+| Step | Depends on | Result |
+| --- | --- | --- |
+| Navigation | Overview and boots | Follow walking speed to the equipped pair and back. |
+| Character details | Overview | Explain levels, multiclassing and hit dice. |
+| Training | Navigation and proficiency ranks | Show saves, skills, passive perception and other training. |
+| Features | Navigation and proficiency bonus | Explain grants, costs and maximum uses. |
+| Inventory | Navigation and ownership | Inspect containers, wealth, weight and attunement. |
+| Equipment effects | Navigation, item state and effect groups | Trace bonuses through abilities to dependent values. |
+| Spells | Navigation, grants, pools and activity | Compare sources, slots and previews. |
+| Attacks | Navigation, weapons, profiles and available spells | Compare legal attack variants. |
+| Profile | Overview and navigation | Read personality, biography and relationships. |
+| Notes | Navigation and target records such as Oda | Search, filter and follow links both ways. |
+| Complete sheet | All preceding results | Verify 14 areas, 12 user goals and eight views together, including the original visible overview and error cases. |
+
+## Delivery evidence
+
+**Local** Record revision, commands and results. Require a reproducible fresh start, isolated PostgreSQL, negative cases that fail on wrong data, matching Storybook and app states and the full read path. Before staging repeat the browser test against built frontend and BFF images in isolated Compose.
+
+**CI** Record the run and revision separately, including migrations and package import on isolated PostgreSQL. Local checks do not establish CI success.
+
+**Staging** Complete local acceptance first. Follow the [operating boundaries](docs/operations.md). Record the target, revision, HTTPS result and rollback. Until authentication exists, restrict access and use synthetic data only. Keep missing external evidence open while continuing locally.
+
+## Later priorities
+
+The following order is provisional. See [product acceptance](docs/product.md). Consider language and access control from the first module.
+
+1. Accounts, sessions, allowlisting and ownership (AC-005).
+2. Manual transfer, editing, inventory and JSON round trips (AC-001 and AC-004).
+3. Asynchronous session play and replay-safe offline potion use before expanding actions (AC-002 and AC-003).
+4. More rule content, resource and spell consumption, rest and advancement (AC-006).
+5. Background, notes, localization, recovery and sharing (AC-007).
