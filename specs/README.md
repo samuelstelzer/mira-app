@@ -1,6 +1,6 @@
 # Mira · Spezifikationen
 
-**Planungsstand 19.12.2026 bis Q233.** Die [ADRs](../docs/adr/0001-foundation.md) begründen dauerhafte Entscheidungen. Die Fachspezifikationen halten auch spätere Konzepte fest. Für die Lieferung zählen die folgenden Grenzen, [Q73](../ROADMAP.md) und [Q74](character-sheet/README.md#q74--lieferabschnitte-und-abnahme). Der [ausführbare Stand](../README.md) umfasst den Workspace und die Vue-Prüfungen. W03 bleibt Referenz.
+**Planungsstand 19.12.2026 bis Q233.** Die [ADRs](../docs/adr/README.md) begründen dauerhafte Entscheidungen. Die Fachspezifikationen halten auch spätere Konzepte fest. Für die Lieferung zählen die folgenden Grenzen, [Q73](../ROADMAP.md) und [Q74](character-sheet/README.md#q74--lieferabschnitte-und-abnahme). Der [ausführbare Stand](../README.md) umfasst den Workspace und die Vue-Prüfungen. W03 bleibt Referenz.
 
 ## Referenz-IDs
 
@@ -14,7 +14,7 @@ Review-IDs tragen außerhalb des Reviews das Präfix `Review-`. So bleibt etwa A
 
 | ID | KAT1 · Entscheidung | KAT2 · Erste Grundlage | KAT3 · Anwendung und späterer Ausbau |
 |---|---|---|---|
-| ARC | [Workspace](../docs/adr/0003-workspace.md), [Backend](../docs/adr/0004-backend.md), [Frontend](../docs/adr/0008-character-read.md) und Rollen | LA-K einschließlich LA0 mit Paketgrenzen, Migrationen und Rollenprüfung | HTTP-Operation, Adapter und Anzeige mit dem jeweiligen Feature |
+| ARC | [Workspace](../docs/adr/0018-workspace.md), [Backend](../docs/adr/0019-monolith.md), [Frontend](../docs/adr/0033-snapshot.md) und Rollen | LA-K einschließlich LA0 mit Paketgrenzen, Migrationen und Rollenprüfung | HTTP-Operation, Adapter und Anzeige mit dem jeweiligen Feature |
 | GM | [Game Mechanics](mechanics/README.md) mit Creature- und Character-Mechanics | Ab LA1 reine Berechnung aus typisierten Eingaben mit Wert, Rechenschritten und Herkunft | W1–W4 zuerst, danach z. B. Traglast mit LA6, Gradkosten mit LA8 |
 | CP | [Kompendium und Regelbau](compendium/README.md), Schema und Builder getrennt | LA-K mit kleinem Paket, Manifest, Import und Auflösung | Eintragstypen mit dem ersten Verbraucher, Freigabevergleich später |
 | HB | [Homebrew](homebrew/README.md) im gewählten Kontext | Synthetische eigene Definition mit UUID, Revision und typisiertem Verweis | Stiefel in LA1, später eigene Definitionen anlegen, kopieren und bearbeiten |

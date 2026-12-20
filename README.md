@@ -8,19 +8,19 @@ Mobile Charakterverwaltung für private D&D-Gruppen. Spieler können ihren Papie
 
 Bei englischer Browsersprache startet die Ansicht auf Englisch, sonst auf Deutsch. In der Kopfzeile lassen sich Sprache und Dunkelmodus wechseln. Die Ansicht startet dunkel. Der Mond zeigt den dunklen Modus, die Sonne den hellen. Bei einem fehlgeschlagenen Abruf kannst du den Charakterbogen erneut laden.
 
-App und Storybook verwenden dasselbe [SCSS-Theme](frontend/src/app/theme.scss). Dort liegen Schriftstile, Abstände, Radien, Fokus und beide Farbpaletten. Verwende die CSS-Variablen im lokalen SCSS der Komponenten. Die [UI-Entscheidung E6h](docs/adr/0001-foundation.md) beschreibt den Einsatz von Reka UI und Dart Sass.
+App und Storybook verwenden dasselbe [SCSS-Theme](frontend/src/app/theme.scss). Dort liegen Schriftstile, Abstände, Radien, Fokus und beide Farbpaletten. Verwende die CSS-Variablen im lokalen SCSS der Komponenten. Die [UI-Entscheidung E6h](docs/adr/README.md) beschreibt den Einsatz von Reka UI und Dart Sass.
 
 Öffne nach L8 die [Theme-Übersicht in Storybook](http://127.0.0.1:6006/?path=/story/design-theme--overview) unter **Design → Theme → Übersicht**. Über die Kopfzeile kannst du Farben, Typografie, Abstände und Statusmeldungen in beiden Modi und Sprachen vergleichen.
 
 ## Planung
 
-Die [Spezifikationen](specs/README.md) beschreiben Architektur, Regelsystem, Medien und das erste vertikale Feature F01 „Berechneten Charakterbogen anzeigen“. [ADR 0001–0009](docs/adr/0001-foundation.md) beschreiben die Zielarchitektur mit Fastify, Drizzle und gemeinsamen TypeScript-Paketen sowie die Produktversionierung.
+Die [Spezifikationen](specs/README.md) beschreiben Architektur, Regelsystem, Medien und das erste vertikale Feature F01 „Berechneten Charakterbogen anzeigen“. [ADR 0001–0009](docs/adr/README.md) beschreiben die Zielarchitektur mit Fastify, Drizzle und gemeinsamen TypeScript-Paketen sowie die Produktversionierung.
 
 ## Lokales Setup
 
 Führe die Befehle in `dnd/mira-app/` aus. Für den Workspace genügt mise. [mise.toml](mise.toml) legt Node und pnpm fest. Der [Katalog](pnpm-workspace.yaml) enthält alle direkten Paketversionen im Workspace. Für die lokale Datenbank und die isolierten Q9b-Prüfungen wird zusätzlich Docker Desktop mit laufender Linux-Engine und Compose benötigt.
 
-Das lokale Compose-Projekt heißt standardmäßig `mira-app-local`. PostgreSQL verwendet dann das Volume `mira-app-local_data`. Die [Datenbankrollen](docs/adr/0002-database-roles.md) entstehen nur beim ersten Start mit leerem Volume. Eine Änderung der `.env` ändert keine bestehenden Rollen oder Passwörter.
+Das lokale Compose-Projekt heißt standardmäßig `mira-app-local`. PostgreSQL verwendet dann das Volume `mira-app-local_data`. Die [Datenbankrollen](docs/adr/0016-roles.md) entstehen nur beim ersten Start mit leerem Volume. Eine Änderung der `.env` ändert keine bestehenden Rollen oder Passwörter.
 
 **Wechsel von W03 zu LA-K** · W03-Volumes enthalten keinen Importzugang und schalten die Rolle automatisch um. Das W03-Volume unverändert lassen und keine Datenverzeichnisse daraus übernehmen. Vor L3 für LA-K einen neuen `COMPOSE_PROJECT_NAME` und bei Parallelbetrieb einen freien `MIRA_DB_PORT` setzen. Den Projektnamen für L3–L5 beibehalten. So startet LA-K mit einem eigenen leeren Volume.
 
@@ -59,7 +59,7 @@ Nach L1a pro Aufruf genau einen Stand auswählen. Alle drei enthalten den Standa
 | K1b | `mise run builder:build B` mit [Teststand B](compendium/fixtures/b/sources/core/) | `core-B.json` und `core-B.sha256`. Moonbeam heißt „Mondschein“. Nur B enthält Glimmer. |
 | K1d | `mise run builder:build C` mit [Stand C](compendium/fixtures/c/sources/core/) | `core-C.json` und `core-C.sha256`. Enthält Herkunft, Klasse, Talent, Rüstungen und die vier Grundregeln für LA1. |
 
-**K6 · Formatvertrag** · Das [feste Beispiel A](compendium/fixtures/core-a.json) und sein [separater Sollwert](compendium/fixtures/core-a.sha256) sind unabhängig vom Build verfügbar. [ADR 0005](docs/adr/0005-compendium.md#paketformat-in-la-k) beschreibt die Felder und die exakten Hash-Eingaben. Ein Build ändert weder Beispiel noch Sollwert.
+**K6 · Formatvertrag** · Das [feste Beispiel A](compendium/fixtures/core-a.json) und sein [separater Sollwert](compendium/fixtures/core-a.sha256) sind unabhängig vom Build verfügbar. [ADR 0005](docs/adr/0027-packages.md) beschreibt die Felder und die exakten Hash-Eingaben. Ein Build ändert weder Beispiel noch Sollwert.
 
 ### Regelpaket installieren
 
@@ -108,7 +108,7 @@ Nach L1a pro Aufruf genau einen Stand auswählen. Alle drei enthalten den Standa
 | ID | Einstieg | Wofür |
 |---|---|---|
 | D1 | [Produkt und Abnahme](docs/product.md) | Nutzer, Umfang, Beispielszenarien und spätere Ausbaustufen |
-| D2 | [Architekturentscheidungen](docs/adr/0001-foundation.md) | Stack, Verantwortlichkeiten und offene Entscheidungen |
+| D2 | [Architekturentscheidungen](docs/adr/README.md) | Stack, Verantwortlichkeiten und offene Entscheidungen |
 | D3 | [Entwicklungsplan](ROADMAP.md) | Lieferreihenfolge, Infrastruktur und Regelpaket |
 | D4 | [Glossar](docs/glossary.md) | Einheitliche Begriffe |
 | D5 | [Agentenregeln](AGENTS.md) | Arbeitsweise und technische Anweisungen |

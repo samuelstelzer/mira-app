@@ -1,6 +1,6 @@
 # SP01 · Datenfluss und Feature-Grenzen
 
-[F01](README.md) · [ADR 0008](../../docs/adr/0008-character-read.md) · [Abnahme CT03, CT08, CT18, CT19](testing.md)
+[F01](README.md) · [ADR 0008](../../docs/adr/0033-snapshot.md) · [Abnahme CT03, CT08, CT18, CT19](testing.md)
 
 Ab LA1 gelten die folgenden Vorgaben für die Anbindung des [Regelkerns](../mechanics/mechanics.md).
 
@@ -74,7 +74,7 @@ Die Matrix regelt direkte Mechanics-Importe im Frontend. Jede Freigabe gilt auss
 | IM9 | Asynchrone Vue-Komponenten | Nein | Nein |
 | IM10 | Synchrone Vue-Komponenten | Nein | Nein |
 
-IM7 übersetzt die Ergebnisse in die von IM8 beschriebenen Darstellungsdaten. Jeder Mapper deklariert seinen Rückgabetyp ausdrücklich. Architekturtests unterscheiden zwei Arten von Abhängigkeiten gemäß [Review-AR3](../../docs/adr/0008-character-read.md#review-ar3--grenzen-der-darstellung).
+IM7 übersetzt die Ergebnisse in die von IM8 beschriebenen Darstellungsdaten. Jeder Mapper deklariert seinen Rückgabetyp ausdrücklich. Architekturtests unterscheiden zwei Arten von Abhängigkeiten gemäß [Review-AR3](../../docs/adr/0033-snapshot.md).
 
 - **Review-AR3.1a · Absolute Isolation.** FP3 und DI3 verbieten jeden Pfad zu den ausgeschlossenen Modulen, auch über andere Features und reine Typimporte.
 - **Review-AR3.1b · Kontrollierter Zugriff.** Für ausführbare Charakterberechnungen aus einer asynchronen Ansicht ist der Weg S1 → S2 → S4 → S5 zulässig. Kein Hilfsmodul darf die vorgeschriebenen Rollen überspringen oder die Berechnungsfunktion an die Ansicht durchreichen. Die Typfreigaben für IM2, IM3 und IM7 bleiben bestehen.

@@ -1,6 +1,6 @@
 # TypeScript backend
 
-Read the [repo rules](../AGENTS.md), [quality matrix](../instructions/quality.md) and [ADR 0004](../docs/adr/0004-backend.md). Run `mise run backend:check` from the repository root.
+Read the [repo rules](../AGENTS.md), [quality matrix](../instructions/quality.md) and [backend wiring](../docs/adr/0021-wiring.md). Run `mise run backend:check` from the repository root.
 
 ## Dependencies
 

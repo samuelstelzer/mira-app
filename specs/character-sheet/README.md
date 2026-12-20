@@ -16,10 +16,10 @@ sources:
     resource: "../2026-12-14_W03_character-play-view.md"
     title: "Referenzwerte und Darstellung"
   - id: SRC-ADR1
-    resource: "../../docs/adr/0001-foundation.md"
+    resource: "../../docs/adr/README.md"
     title: "Architekturgrundlage und Zielentscheidungen"
   - id: SRC-ADR2
-    resource: "../../docs/adr/0002-database-roles.md"
+    resource: "../../docs/adr/0016-roles.md"
     title: "PostgreSQL-Rollen"
   - id: SRC-TESTS
     resource: "../../instructions/testing.md"
@@ -148,5 +148,5 @@ Für die sichtbaren Ladezustände dient W03/ID05 als Referenz. Beim Öffnen des 
 - **X2** Eigene Figuren anlegen, bearbeiten, aufsteigen lassen oder mit selbst erstellten Gegenständen ausstatten folgt später. Die Beispiele B1 und B2 dienen der fachlichen Trennung.
 - **X3** Konten, private Charakterdaten, Offline-Konflikte, vollständige Übernahme fremder Bögen und manuelle Overrides sind zurückgestellt. Vor Nutzung privater Daten gelten W06 und AT5.
 - **X4** Die mobile Navigation startet gemäß Q58 mit unterer Leiste und „Mehr“. Die endgültige Belegung bleibt offen.
-- **X5** [ADR 0008](../../docs/adr/0008-character-read.md) dokumentiert die Zielgrenzen einschließlich FT11. Seit LA1 prüfen die [Frontend-Regeln](../../frontend/AGENTS.md) die getrennten fachlichen und UI-Einstiegspunkte.
+- **X5** [ADR 0008](../../docs/adr/0033-snapshot.md) dokumentiert die Zielgrenzen einschließlich FT11. Seit LA1 prüfen die [Frontend-Regeln](../../frontend/AGENTS.md) die getrennten fachlichen und UI-Einstiegspunkte.
 - **X6** Auslieferung, Staging und Infrastruktur folgen nach der lokalen Abnahme. Q118, Q122 und Q134.6–Q134.12 regeln Paketstruktur, Versionierung und Aktivierung. Der PostgreSQL-Import aus Q132 gehört gemäß Q135 bereits zu LA-K. Die produktive Aufbewahrung und die Bedienung von Paketwechseln liegen außerhalb von F01.

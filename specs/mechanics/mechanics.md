@@ -1,6 +1,6 @@
 # Regelkern und Berechnungsergebnisse
 
-[ADR 0007](../../docs/adr/0007-mechanics.md) · [Grundregeln](README.md) · [Effekte](effects.md) · [Prüffälle](testing.md)
+[ADR 0007](../../docs/adr/0031-purity.md) · [Grundregeln](README.md) · [Effekte](effects.md) · [Prüffälle](testing.md)
 
 Der Aufruf für die gesamte Figur liefert einen zusammenhängenden Satz sprachunabhängiger Ergebnisse. Die [Frontend-Anwendungsschicht](../character-sheet/frontend.md) verwendet ihn für alle Ansichten.
 

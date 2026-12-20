@@ -1,13 +1,13 @@
 # PostgreSQL · Speichergrenzen und Import
 
-**Entwurf · [ADR 0006](../../docs/adr/0006-persistence.md).** Der [W03-Prototyp](../2026-12-14_W03_character-play-view.md) verwendet ein relationales Schema. Die folgenden Tabellen gehören zum neuen Modell.
+**Entwurf · [ADR 0006](../../docs/adr/0028-storage.md).** Der [W03-Prototyp](../2026-12-14_W03_character-play-view.md) verwendet ein relationales Schema. Die folgenden Tabellen gehören zum neuen Modell.
 
 | ID | Ab wann | Daten und Abnahme |
 |---|---|---|
 | PDB1 | [LA-K](../compendium/README.md) | Paketstände, Verweise und [Regelkontext](rule-context.md) bis zur Auflösung am Port. |
 | PDB2 | LA1 | [Charakterdokument](character-document.md), benötigte Ausrüstung und optionale [Bild-IDs](../media/README.md) für die berechnete Übersicht. |
 | PDB3 | Mit den jeweiligen Ansichten | [Inventar, Lagerorte und Notizen](inventory-and-notes.md) mit eigenen Revisionsgrenzen. |
-| PDB4 | Fortlaufend | [Prüffälle](testing.md) ergänzen die Rollen- und Migrationsprüfungen aus [ADR 0002](../../docs/adr/0002-database-roles.md). |
+| PDB4 | Fortlaufend | [Prüffälle](testing.md) ergänzen die Rollen- und Migrationsprüfungen aus [ADR 0002](../../docs/adr/0016-roles.md). |
 
 Die Tabellen beschreiben den fachlichen Vertrag. Der genaue Zuschnitt der Migrationen ist offen. R8-IV und R8-NO sind technische Entwürfe.
 

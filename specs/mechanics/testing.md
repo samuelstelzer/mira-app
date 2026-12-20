@@ -8,7 +8,7 @@ Die folgenden Fälle konkretisieren die genannten CT-IDs. Sie gelten ab dem Absc
 
 **CT01** Für beide Pakete eine öffentliche Berechnung mit unveränderlichen synthetischen Eingaben wiederholen. Dazwischen einen anderen Fall auswerten. Werte, Rechenschritte und Herkunft des ersten Falls müssen gleich bleiben. Die Eingaben einschließlich verschachtelter Listen dürfen sich nicht ändern.
 
-**CT19** Gemäß [Review-AR3.6](../../docs/adr/0007-mechanics.md#review-ar36--reinheit-des-regelkerns) die Produktivmodule unabhängig von der Testumgebung typprüfen. Den erlaubten Aufruf aus DG1 gegen die verbotene Gegenrichtung aus DG3 prüfen. Direkte und transitive Framework- und Speicherabhängigkeiten einschließlich Typen abweisen. Zusätzlich je eine Gegenprobe für globale Netzwerk- und Speicherzugriffe, implizite Systemzeit und Zufall vorsehen. Der Typcheck allein erkennt etwa `Date.now()` und `Math.random()` nicht als Regelverstoß.
+**CT19** Gemäß [Review-AR3.6](../../docs/adr/0031-purity.md) die Produktivmodule unabhängig von der Testumgebung typprüfen. Den erlaubten Aufruf aus DG1 gegen die verbotene Gegenrichtung aus DG3 prüfen. Direkte und transitive Framework- und Speicherabhängigkeiten einschließlich Typen abweisen. Zusätzlich je eine Gegenprobe für globale Netzwerk- und Speicherzugriffe, implizite Systemzeit und Zufall vorsehen. Der Typcheck allein erkennt etwa `Date.now()` und `Math.random()` nicht als Regelverstoß.
 
 ## Regelauswahl und Progression
 

@@ -2,7 +2,7 @@
 
 [F01](README.md) · [Speichergrenzen](../persistence/README.md) · [Abnahme CT14, CT16, CT17, CT21](testing.md)
 
-Im vollständigen Ausbau versorgt der gemeinsame Abruf alle acht Ansichten mit denselben Daten. [ADR 0008](../../docs/adr/0008-character-read.md) beschreibt die Abgrenzung zwischen BFF, Adapter und Anzeige.
+Im vollständigen Ausbau versorgt der gemeinsame Abruf alle acht Ansichten mit denselben Daten. [ADR 0008](../../docs/adr/0033-snapshot.md) beschreibt die Abgrenzung zwischen BFF, Adapter und Anzeige.
 
 ## Vertrag ab LA1
 

@@ -10,11 +10,11 @@
 | K4 | [Regelkontext](../persistence/rule-context.md) | Für den Seed genau einen Stand je verwendeter Sammlung wählen. Zieltyp und Verfügbarkeit im gewählten Bestand prüfen. |
 | K5 | [Regelsatz](../mechanics/README.md) | Nach der Auflösung stehen typisierte Parameter bereit. Die Auswertung durch die [Mechanics](../mechanics/mechanics.md) beginnt für die Übersicht in LA1. |
 
-[ADR 0005](../../docs/adr/0005-compendium.md) begründet die Trennung von redaktionellem Inhalt und ausführbaren Regeln. [Prüffälle](testing.md) und die gemeinsamen Kriterien CT16 und CT19 gelten in LA-K für die vorhandenen Paket- und Datenbankgrenzen. Die späteren Prüfungen von Charakterdaten, Vue und Navigation setzen LA-K voraus.
+[ADR 0005](../../docs/adr/0026-compendium.md) begründet die Trennung von redaktionellem Inhalt und ausführbaren Regeln. [Prüffälle](testing.md) und die gemeinsamen Kriterien CT16 und CT19 gelten in LA-K für die vorhandenen Paket- und Datenbankgrenzen. Die späteren Prüfungen von Charakterdaten, Vue und Navigation setzen LA-K voraus.
 
 ## Q135 · CP16 – Technische Kompendium-Grundlage vor LA1
 
-**LA0** ist die vorbereitende Taskgruppe innerhalb von LA-K. Sie richtet den [Workspace](../../docs/adr/0003-workspace.md), die Backend-Grenzen und die lokalen [Rollen DB17–DB21](../../docs/adr/0002-database-roles.md) ein. Paketbau und Datenbankaufbau lassen sich bis zum Import getrennt prüfen. Die Initialmigration gemäß Q72 beginnt auf leerer Datenbank. Die Abnahme braucht weder HTTP noch einen lauffähigen W03-Pfad.
+**LA0** ist die vorbereitende Taskgruppe innerhalb von LA-K. Sie richtet den [Workspace](../../docs/adr/0018-workspace.md), die Backend-Grenzen und die lokalen [Rollen DB17–DB21](../../docs/adr/0016-roles.md) ein. Paketbau und Datenbankaufbau lassen sich bis zum Import getrennt prüfen. Die Initialmigration gemäß Q72 beginnt auf leerer Datenbank. Die Abnahme braucht weder HTTP noch einen lauffähigen W03-Pfad.
 
 | ID | Ergebnis in LA-K |
 |---|---|
@@ -59,4 +59,4 @@ Die [gemeinsamen Kriterien](../character-sheet/testing.md) bleiben für den Ausb
 | CP14b | Bei relevantem Umfang mehrerer Pakete | Identische Eintragsfassungen gemeinsam speichern. [Q134.6](../persistence/README.md) beschreibt das Tabellenmodell. Die fachliche Auflösung bleibt gleich. |
 | CP14c | Vor der ersten Fortschreibung eines freigegebenen Bestands | [Q134.9](sources.md) mit Vergleich zum Vorgänger und Freigabeprüfung. Vor einem bedienbaren Paketwechsel zusätzlich Abhängigkeiten, historische Stände, HV6–HV9 und gespeicherte Verweise prüfen. |
 
-K8 verwendet zwei vorab festgelegte Testkontexte. Der Test benötigt keinen Releasekatalog und keine Wechseloperation. CT16 prüft zusätzlich den abgewiesenen Import einer geänderten Datei unter derselben Version, den unveränderten Altbestand und die [Rechtegrenzen](../../docs/adr/0002-database-roles.md).
+K8 verwendet zwei vorab festgelegte Testkontexte. Der Test benötigt keinen Releasekatalog und keine Wechseloperation. CT16 prüft zusätzlich den abgewiesenen Import einer geänderten Datei unter derselben Version, den unveränderten Altbestand und die [Rechtegrenzen](../../docs/adr/0016-roles.md).
