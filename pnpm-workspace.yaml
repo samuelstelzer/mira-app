@@ -9,6 +9,7 @@ strictPeerDependencies: true
 saveExact: true
 
 catalog:
+  'fastify': 5.12.10
   'drizzle-orm': 0.45.4
   'drizzle-kit': 0.31.11
   'pg': 8.23.1

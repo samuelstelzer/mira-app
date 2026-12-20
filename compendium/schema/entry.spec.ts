@@ -120,6 +120,80 @@ const moonbeam = {
   relationship: "grantSpell",
 };
 
+describe("LA1 entries", () => {
+  describe.each([
+    ["rule", { mechanic: "initiative", ability: "wisdom" }, true],
+    ["rule", { mechanic: "initiative", ability: "luck" }, false],
+    [
+      "rule",
+      {
+        mechanic: "hitPoints",
+        ability: "constitution",
+        firstLevel: "hitDieMaximum",
+      },
+      false,
+    ],
+    [
+      "rule",
+      {
+        mechanic: "armorClass",
+        unarmored: {
+          base: 10,
+          modifiers: [{ ability: "dexterity", maximum: "2" }],
+        },
+      },
+      false,
+    ],
+    [
+      "rule-set",
+      { rules: { abilityScoreMaximum: "a", initiative: "b" } },
+      false,
+    ],
+    ["item", { spells: [], speedBonusFeet: 5 }, true],
+    ["item", { spells: [], speedBonusFeet: 1.5 }, false],
+    ["class", { hitDie: 0 }, false],
+    ["species", { speedFeet: -1 }, false],
+    ["feat", { abilityScoreIncrease: [] }, false],
+  ] as const)("given %s parameters %#", (type, data, expected) => {
+    let valid: boolean;
+    beforeEach(() => {
+      valid = isEntry({ id: "opaque", type, edition: "2024", data });
+    });
+    it("checks the parameters for the declared kind", () => {
+      expect(valid).toBe(expected);
+    });
+  });
+  describe("given a complete rule set", () => {
+    let refs: EntryReference[];
+    beforeEach(() => {
+      const entry = {
+        ...standard,
+        data: {
+          rules: {
+            abilityScoreMaximum: "a",
+            hitPoints: "b",
+            armorClass: "c",
+            initiative: "d",
+          },
+        },
+      };
+      if (!isEntry(entry)) throw new Error("invalid rule set");
+      refs = extractReferences(entry);
+    });
+    it("retains the role and target of each rule", () => {
+      expect(refs).toEqual(
+        ["abilityScoreMaximum", "hitPoints", "armorClass", "initiative"].map(
+          (relationship, i) => ({
+            relationship,
+            expectedType: "rule",
+            targetId: "abcd"[i],
+          }),
+        ),
+      );
+    });
+  });
+});
+
 describe("extractReferences", () => {
   describe("given an entry with package metadata", () => {
     it("requires callers to strip both package fields", () => {

@@ -40,6 +40,34 @@ const de =
 const en = "Test\n\n| Colour |\n| --- |\n| Silver |\n";
 
 describe("buildPackage sources", () => {
+  describe.each([
+    ["core:spell:moonbeam:2024", /Expected rule/],
+    ["missing", /Missing target/],
+  ] as const)(
+    "given an invalid initiative reference %s",
+    (initiative, error) => {
+      let build: () => unknown;
+      beforeEach(() => {
+        const abilityScoreMaximum = "core:rule:ability-score-maximum";
+        const rules = {
+          abilityScoreMaximum,
+          hitPoints: abilityScoreMaximum,
+          armorClass: abilityScoreMaximum,
+          initiative,
+        };
+        build = () =>
+          buildPackage("core", [
+            collection,
+            spell,
+            rule,
+            { ...standard, text: JSON.stringify({ rules }) },
+          ]);
+      });
+      it("rejects the rule set at build time", () => {
+        expect(build).toThrow(error);
+      });
+    },
+  );
   const uuid = "550e8400-e29b-41d4-a716-446655440000";
   describe.each([
     ["core", uuid, /Invalid entry path/],

@@ -1,0 +1,12 @@
+{
+  "spells": [],
+  "armorClass": {
+    "base": 12,
+    "modifiers": [
+      {
+        "ability": "dexterity"
+      }
+    ]
+  },
+  "armorClassBonus": 1
+}

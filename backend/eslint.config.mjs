@@ -21,6 +21,13 @@ const store = backend("infrastructure/database/package-store.ts");
 const homebrew = backend("application/homebrew.ts");
 const ownSchema = backend("infrastructure/compendium/homebrew.ts");
 const artifact = backend("infrastructure/compendium/artifact.ts");
+const character = backend("application/character.ts");
+const contract = backend("infrastructure/character-contract.ts");
+const characterReader = backend("infrastructure/database/character.ts");
+const characterSeed = backend("infrastructure/database/seed-character.ts");
+const route = backend("http/character.ts");
+const openapi = backend("http/openapi.ts");
+const database = external("drizzle-orm", [null, "node-postgres"]);
 const artifactTest = backend(
   "infrastructure/compendium/__tests__/artifact.spec.ts",
 );
@@ -36,6 +43,49 @@ export default [
     importX,
     checkAllOrigins: true,
     policies: [
+      { from: character, allow: { to: [homebrew, rules] } },
+      {
+        from: backend("application/__tests__/character.spec.ts"),
+        allow: { to: [character, external("vitest")] },
+      },
+      { from: contract, allow: { to: external("typebox", [null, "value"]) } },
+      {
+        from: characterReader,
+        allow: { to: [character, reader, contract, external("pg"), database] },
+      },
+      {
+        from: characterSeed,
+        allow: { to: [seed, owner, characterReader, character, database] },
+      },
+      { from: backend("app/seed-character.ts"), allow: { to: characterSeed } },
+      {
+        from: route,
+        allow: { to: [external("fastify"), character, contract] },
+      },
+      { from: openapi, allow: { to: contract } },
+      {
+        from: backend("http/__tests__/character.spec.ts"),
+        allow: {
+          to: [
+            route,
+            openapi,
+            character,
+            contract,
+            external("vitest"),
+            { module: { origin: "core", source: "node:fs" } },
+          ],
+        },
+      },
+      {
+        from: backend("app/server.ts"),
+        allow: { to: [route, characterReader] },
+      },
+      {
+        from: backend("infrastructure/database/__tests__/read-character.ts"),
+        allow: {
+          to: [route, openapi, characterReader, external("typebox", "value")],
+        },
+      },
       {
         from: backend([
           "check-import*.ts",

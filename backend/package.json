@@ -5,6 +5,7 @@
   "dependencies": {
     "drizzle-orm": "catalog:",
     "@mira/compendium-schema": "workspace:*",
+    "fastify": "catalog:",
     "pg": "catalog:",
     "typebox": "catalog:"
   },

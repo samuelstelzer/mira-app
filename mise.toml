@@ -29,6 +29,12 @@ run = "pwsh -NoProfile -File db/test-roles.ps1 -PackageImport"
 [tasks."db:seed"]
 run = "node backend/app/seed.ts"
 
+[tasks."db:seed-character"]
+run = "node backend/app/seed-character.ts"
+
+[tasks."backend:dev"]
+run = "node backend/app/server.ts"
+
 [tasks."db:migrate"]
 dir = "backend"
 run = "node app/migrate.ts"

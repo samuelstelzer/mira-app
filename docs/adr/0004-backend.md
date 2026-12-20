@@ -37,6 +37,8 @@ Die PostgreSQL-Adapter des TypeScript-Backends verwenden Drizzle ORM. Die fachli
 
 **Q88b · HB1** Der [Homebrew-Adapter](../../backend/infrastructure/compendium/homebrew.ts) kombiniert eigene Metadaten und öffentliche Datenschemas gemäß DG2. Der Seed schreibt Definition und abgeleitete Pflichtbeziehungen gemeinsam. Die beiden optionalen Zielspalten in T6 sichern per Fremdschlüssel und Exklusivitätsprüfung genau eine Zielherkunft. Die [Auflösung](../../backend/application/homebrew.ts) prüft im selben Datenbankstand die Übereinstimmung mit den fachlichen Verweisen, Sichtbarkeit im Kontext und Zieltyp. Eine installierte Identität allein genügt nicht. Vorlagen-ID und Inhalts-Hash bleiben gemäß Q206 als JSONB in T5 ohne Fremdschlüssel.
 
+**Q88c · LA1** Der [Charakterabruf](../../backend/application/character.ts) verwendet den Kontext der fest konfigurierten Figur. Der [Adapter](../../backend/infrastructure/database/character.ts) liest Figur, Besitz und benötigte Definitionen gemeinsam mit DB20 in einer schreibgeschützten Transaktion unter `REPEATABLE READ`. Der [Charakter-Seed](../../backend/infrastructure/database/seed-character.ts) prüft denselben Datenstand innerhalb seiner eigenen Schreibtransaktion. Die [HTTP-Operation](../../backend/http/character.ts) bildet Fehler auf die Antworten aus [OpenAPI](../../specs/openapi.json) ab. Die Prüfung des Dokuments unterscheidet die erste Stufe von allen weiteren über `prefixItems` und `items`.
+
 ## Q90 · SQL-Migrationen mit Drizzle Kit
 
 - **Q90-MG1** Das Drizzle-Schema definiert die Tabellenstruktur.

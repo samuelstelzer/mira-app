@@ -20,12 +20,12 @@ owners=$(query mira_migrator -c "SELECT DISTINCT pg_get_userbyid(owner) FROM (
     WHERE nspname IN ('app','homebrew','compendium','drizzle')) AS objects")
 [ "$owners" = mira_owner ] || { echo "Eigentümer: $owners" >&2; exit 1; }
 
-for relation in app.rule_contexts app.rule_context_packages app.rule_context_rule_sets homebrew.entries homebrew.entry_references; do
+for relation in app.characters app.items app.rule_contexts app.rule_context_packages app.rule_context_rule_sets homebrew.entries homebrew.entry_references; do
     schema=${relation%.*}
     table=${relation#*.}
     key=rule_context_id
     case "$table" in
-        rule_contexts|entries) key=id ;;
+        characters|items|rule_contexts|entries) key=id ;;
         entry_references) key=source_id ;;
     esac
     query mira_migrator -c 'SET ROLE mira_owner' -c "ALTER TABLE $relation ADD COLUMN hidden text"
@@ -47,6 +47,14 @@ for relation in app.rule_contexts app.rule_context_packages app.rule_context_rul
         deny "$role" "TRUNCATE $relation"
     done
 done
+query mira_app -c 'SELECT id,rule_context_id,name,data,schema_version FROM app.characters' \
+    -c 'SELECT id,character_id,compendium_entry_id,homebrew_entry_id,quantity,equipped,attuned FROM app.items' >/dev/null
+for relation in app.items app.characters; do
+    for field in created_at updated_at revision; do
+        deny mira_app "SELECT $field FROM $relation"
+    done
+done
+echo '09a Charakter- und Inventarrechte geprüft'
 deny mira_app 'SELECT created_at FROM app.rule_contexts'
 deny mira_app 'SELECT updated_at FROM app.rule_contexts'
 query mira_app -c 'SELECT id,rule_context_id,revision,type,source,data FROM homebrew.entries' \

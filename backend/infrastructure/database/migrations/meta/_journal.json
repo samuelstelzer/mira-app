@@ -29,6 +29,13 @@
       "when": 1797722021810,
       "tag": "0003_homebrew",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797725606366,
+      "tag": "0004_silent_nekra",
+      "breakpoints": true
     }
   ]
 }

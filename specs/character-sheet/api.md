@@ -6,7 +6,7 @@ Im vollständigen Ausbau versorgt der gemeinsame Abruf alle acht Ansichten mit d
 
 ## Vertrag ab LA1
 
-Der Abruf liefert die fest konfigurierte synthetische Figur ohne Benutzerbezug. `GET /api/character` ist ein Vorschlag für die Route. Ab LA1 ersetzt die neue Antwort den [W03-Summenvertrag ID03](../2026-12-14_W03_character-play-view.md). Die gespeicherte Charakter-UUID bleibt intern. Fachliche Referenzen in der Antwort müssen innerhalb ihres Zieltyps eindeutig auflösbar sein. Bilder lädt der Browser separat. Die Regeln für fehlende Figuren und technische Fehler aus W03/ID05 bleiben erhalten.
+Der Abruf liefert die fest konfigurierte synthetische Figur ohne Benutzerbezug. Der [OpenAPI-Vertrag](../openapi.json) legt `GET /api/character` fest. Ab LA1 ersetzt die neue Antwort den [W03-Summenvertrag ID03](../2026-12-14_W03_character-play-view.md). Die gespeicherte Charakter-UUID bleibt intern. Fachliche Referenzen in der Antwort müssen innerhalb ihres Zieltyps eindeutig auflösbar sein. Bilder lädt der Browser separat. Die Regeln für fehlende Figuren und technische Fehler aus W03/ID05 bleiben erhalten.
 
 | ID | Fachlicher Abschnitt | Inhalt und Invariante |
 |---|---|---|
@@ -17,6 +17,17 @@ Der Abruf liefert die fest konfigurierte synthetische Figur ohne Benutzerbezug. 
 | API11 | Definitionen | Nur zur Auswertung und Anzeige benötigte Varianten. Abgeleitete Summen wie RK und maximale TP werden im Frontend ermittelt. |
 
 Die Tabelle beschreibt den Ausbau bis LA12. LA1 benötigt aus API7, API8 und API11 nur die Eingaben und Quellen für Q105 sowie optionale [Bild-IDs](../media/README.md). API9 und API10 folgen mit den jeweiligen Ansichten. Ein Abruf ändert keine Daten. Der OpenAPI-Vertrag legt pro Abschnitt die konkreten Feldnamen, Pflichtfelder und Typen fest. Der manuelle Fetch-Client prüft die Antwort einschließlich verschachtelter Pflichtdaten. Ein Vertragsfehler folgt dem technischen Fehlerpfad. Die Anwendung ergänzt keine erfundenen Standardwerte.
+
+### LA1 · Antwort und Fehler
+
+| ID | Antwort | Inhalt |
+|---|---|---|
+| HTTP1 | 200 | `character`, `items` und `definitions` gemäß API7, API8 und API11. Bei der ersten Stufe fehlen beide TP-Felder, danach sind Wurf und Ausgleich einschließlich 0 Pflicht. |
+| HTTP2 | 404 | Nur `code: character_missing` bestätigt, dass die Figur fehlt. |
+| HTTP3 | 503 | `code: source_unavailable` bei nicht verfügbarer Datenquelle. |
+| HTTP4 | 500 | `code: character_invalid` bei widersprüchlichem Bestand oder nicht auflösbarem Pflichtverweis. |
+
+Die Operation benötigt keine Parameter. Der BFF liest die fest konfigurierte Figur einschließlich Inventar und Regelkontext in einer gemeinsamen schreibgeschützten Transaktion. Der Fetch-Client behandelt ungültige Erfolgsantworten als Vertragsfehler und bewahrt Abbrüche als eigene Fehlerart.
 
 ### Integrität und Zuständigkeit
 

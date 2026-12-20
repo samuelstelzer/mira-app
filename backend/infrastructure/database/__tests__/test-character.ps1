@@ -1,0 +1,45 @@
+$c = 'compendium/dist/core-C.json'
+Invoke-TestCommand @('run','builder:build','C')
+$checksum = (Get-FileHash $c -Algorithm SHA256).Hash
+Invoke-TestCommand @('run','builder:build','C')
+if ((Get-FileHash $c -Algorithm SHA256).Hash -cne $checksum) { throw 'Stand C nicht reproduzierbar.' }
+$before = @(Get-ContextRows)
+Invoke-PackageImport $c
+$stored = Invoke-OwnerSql "SELECT upper(artifact_checksum) FROM compendium.packages WHERE namespace='core' AND version='C'"
+if ($stored -cne $checksum) { throw 'Falsche Prüfsumme C.' }
+Assert-ContextStable $before
+function Invoke-CharacterSeed([string]$Mode,[string]$Failure) {
+    Invoke-TestCommand @('run','db:seed-character',$Mode) 'MIRA_DB_MIGRATOR_PASSWORD' $Failure
+}
+function Invoke-CharacterRead([string]$Mode) {
+    Invoke-TestCommand @('exec','--','node',"$PSScriptRoot/read-character.ts",$Mode) 'MIRA_DB_PASSWORD'
+}
+function Get-CharacterRows {
+    Get-ContextRows
+    Invoke-OwnerSql "SELECT 'character',xmin,to_jsonb(c) FROM app.characters c UNION ALL SELECT 'item',xmin,to_jsonb(i) FROM app.items i"
+}
+function Assert-CharacterStable([string[]]$Expected) {
+    if (Compare-Object $Expected @(Get-CharacterRows) -CaseSensitive) { throw 'Figur oder Kontext verändert.' }
+}
+Invoke-CharacterRead missing
+Invoke-OwnerSql 'ALTER TABLE app.items ADD CONSTRAINT reject_boots CHECK (homebrew_entry_id IS NULL)'
+Invoke-CharacterSeed T02 'Charakter-Seed fehlgeschlagen'
+Assert-CharacterStable $before
+Invoke-OwnerSql 'ALTER TABLE app.items DROP CONSTRAINT reject_boots'
+Invoke-CharacterSeed T02
+$seeded = @(Get-CharacterRows)
+if ($seeded.Count -ne ($before.Count+7)) { throw 'Charakter-Seed unvollständig.' }
+Invoke-CharacterSeed T02
+Assert-CharacterStable $seeded
+Invoke-CharacterSeed E1 'Auswahlkonflikt'
+Assert-CharacterStable $seeded
+Invoke-CharacterRead T02
+Assert-CharacterStable $seeded
+Invoke-OwnerSql "UPDATE app.characters SET name='Probe'"
+Invoke-CharacterRead renamed
+Invoke-OwnerSql "UPDATE app.items SET homebrew_entry_id='116dd77d-4c0f-44de-ba89-24c1b3993501' WHERE homebrew_entry_id IS NOT NULL"
+Invoke-CharacterRead invalid
+Invoke-OwnerSql "UPDATE app.items SET homebrew_entry_id='00000000-0000-4000-8000-000000000103' WHERE homebrew_entry_id IS NOT NULL;
+    UPDATE app.items SET compendium_entry_id='core:class:ranger:2024' WHERE compendium_entry_id IS NOT NULL"
+Invoke-CharacterRead invalid
+Write-Output '09c/09b C, Rollback, Wiederholung, Konflikt, Umbenennung und fehlerhafte Zuordnungen bestanden'

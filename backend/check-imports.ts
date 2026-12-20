@@ -126,7 +126,21 @@ const reader = "infrastructure/database/rule-context.ts";
 const seed = "infrastructure/database/seed.ts";
 const owner = "infrastructure/database/owner.ts";
 const installation = "application/install-package.ts";
+const character = "application/character.ts";
+const route = "http/character.ts";
+const server = "app/server.ts";
+const characterReader = "infrastructure/database/character.ts";
+const characterSeed = "infrastructure/database/seed-character.ts";
+const contract = "infrastructure/character-contract.ts";
 for (const [file, source] of [
+  [character, 'import "./rule-context.ts"'],
+  [route, 'import "fastify"'],
+  [route, 'import "../application/character.ts"'],
+  [server, 'import "../http/character.ts"'],
+  [server, 'import "../infrastructure/database/character.ts"'],
+  [characterReader, 'import "./rule-context.ts"'],
+  [characterSeed, 'import "./owner.ts"'],
+  [contract, 'import "typebox/value"'],
   [
     command,
     'import {parseArtifact} from "../infrastructure/compendium/artifact.ts"',
@@ -170,6 +184,19 @@ for (const [file, source] of [
 
 for (const [file, source] of [
   [command, 'import {isEntry} from "@mira/compendium-schema"'],
+  [server, 'import "./seed-character.ts"'],
+  [server, 'import "./migrate.ts"'],
+  [server, 'import "pg"'],
+  [route, 'export * from "../infrastructure/database/character.ts"'],
+  [route, 'import type {Pool} from "pg"'],
+  [character, 'export type {FastifyInstance} from "fastify"'],
+  [character, 'import "typebox"'],
+  [character, 'import "../infrastructure/character-contract.ts"'],
+  [character, 'import "drizzle-orm"'],
+  [characterReader, 'import "fastify"'],
+  [characterReader, 'import "./owner.ts"'],
+  [characterSeed, 'import "./migrate.ts"'],
+  [contract, 'export * from "@mira/compendium-schema"'],
   [ownSchema, 'export * from "../../../compendium/schema/index.ts"'],
   [ownSchema, 'type Source = import("@mira/compendium-builder").SourceFile'],
   [ownSchema, 'import "../../../compendium/builder/serialization.ts"'],

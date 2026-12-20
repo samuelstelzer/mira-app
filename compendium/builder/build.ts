@@ -3,11 +3,13 @@ import { resolve } from "node:path";
 import { buildDirectory } from "./directory.ts";
 
 const [stand, ...extra] = process.argv.slice(2);
-if ((stand !== "A" && stand !== "B") || extra.length)
-  throw new Error("Select one source: A or B");
+if ((stand !== "A" && stand !== "B" && stand !== "C") || extra.length)
+  throw new Error("Select one source: A, B or C");
 const directory = resolve(
   import.meta.dirname,
-  stand === "A" ? "../sources/core" : "../fixtures/b/sources/core",
+  stand === "A"
+    ? "../sources/core"
+    : "../fixtures/" + stand.toLowerCase() + "/sources/core",
 );
 const artifact = buildDirectory(directory);
 const dist = resolve(import.meta.dirname, "../dist");

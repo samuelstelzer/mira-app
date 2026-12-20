@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
+  boolean,
   check,
   foreignKey,
   integer,
@@ -169,5 +171,65 @@ export const homebrewReferences = homebrew.table(
     unique("homebrew_reference")
       .on(t.sourceId, t.relationship, t.compendiumEntryId, t.homebrewEntryId)
       .nullsNotDistinct(),
+  ],
+);
+
+function recordMetadata() {
+  return {
+    id: uuid().primaryKey(),
+    revision: bigint({ mode: "bigint" })
+      .notNull()
+      .default(sql`1`),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  };
+}
+
+export const characters = app.table(
+  "characters",
+  {
+    ...recordMetadata(),
+    ruleContextId: uuid("rule_context_id")
+      .notNull()
+      .unique()
+      .references(() => ruleContexts.id),
+    name: text().notNull(),
+    data: jsonb().notNull(),
+    schemaVersion: integer("schema_version").notNull(),
+  },
+  (t) => [
+    check("positive_revision", sql`${t.revision}>0`),
+    check("positive_schema_version", sql`${t.schemaVersion}>0`),
+  ],
+);
+
+export const items = app.table(
+  "items",
+  {
+    ...recordMetadata(),
+    characterId: uuid("character_id")
+      .notNull()
+      .references(() => characters.id),
+    compendiumEntryId: text("compendium_entry_id").references(
+      () => entryIdentities.id,
+    ),
+    homebrewEntryId: uuid("homebrew_entry_id").references(
+      () => homebrewEntries.id,
+    ),
+    quantity: integer().notNull(),
+    equipped: boolean().notNull(),
+    attuned: boolean().notNull(),
+  },
+  (t) => [
+    check("positive_revision", sql`${t.revision}>0`),
+    check("positive_quantity", sql`${t.quantity}>0`),
+    check(
+      "one_definition",
+      sql`num_nonnulls(${t.compendiumEntryId},${t.homebrewEntryId})=1`,
+    ),
   ],
 );

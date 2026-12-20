@@ -1,0 +1,11 @@
+{
+  "mechanic": "armorClass",
+  "unarmored": {
+    "base": 10,
+    "modifiers": [
+      {
+        "ability": "dexterity"
+      }
+    ]
+  }
+}

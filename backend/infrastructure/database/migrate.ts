@@ -77,6 +77,19 @@ async function assertMigrationTarget(client: Client) {
       "Zieldatenbank ist nicht leer und die Homebrew-Tabellen passen nicht zum Journal",
     );
 
+  const characters = await client.query(`
+    SELECT count(*) AS present, count(*) FILTER (WHERE relkind='r' AND relowner=current_user::regrole) AS owned
+    FROM pg_class WHERE relnamespace='app'::regnamespace
+    AND relname IN ('characters','items')`);
+  if (
+    applied.length >= 5
+      ? characters.rows[0].owned !== "2"
+      : characters.rows[0].present !== "0"
+  )
+    throw new Error(
+      "Zieldatenbank ist nicht leer und die Charaktertabellen passen nicht zum Journal",
+    );
+
   // 0001 führt die einzige Schreibschnittstelle für DB21 ein.
   const installer = await client.query(`
     SELECT proowner = current_user::regrole AND prosecdef AS owned

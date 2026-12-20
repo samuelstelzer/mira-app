@@ -29,13 +29,42 @@ const EntryMetadataSchema = closedObject({
   edition: Type.Optional(nonEmptyString),
 });
 
+const ability = Type.Union([
+  Type.Literal("strength"),
+  Type.Literal("dexterity"),
+  Type.Literal("constitution"),
+  Type.Literal("intelligence"),
+  Type.Literal("wisdom"),
+  Type.Literal("charisma"),
+]);
+const integer = Type.Number({ multipleOf: 1 });
+const positive = Type.Number({ multipleOf: 1, minimum: 1 });
+const armorClass = closedObject({
+  base: integer,
+  modifiers: Type.Array(
+    closedObject({ ability, maximum: Type.Optional(integer) }),
+  ),
+});
 const RuleEntrySchema = closedObject({
   ...EntryMetadataSchema.properties,
   type: Type.Literal("rule"),
-  data: closedObject({
-    mechanic: Type.Literal("abilityScoreMaximum"),
-    default: Type.Number(),
-  }),
+  data: Type.Union([
+    closedObject({
+      mechanic: Type.Literal("abilityScoreMaximum"),
+      default: Type.Number(),
+    }),
+    closedObject({
+      mechanic: Type.Literal("hitPoints"),
+      ability,
+      firstLevel: Type.Literal("hitDieMaximum"),
+      gainMinimum: positive,
+    }),
+    closedObject({
+      mechanic: Type.Literal("armorClass"),
+      unarmored: armorClass,
+    }),
+    closedObject({ mechanic: Type.Literal("initiative"), ability }),
+  ]),
 });
 
 const RuleSetEntrySchema = closedObject({
@@ -43,12 +72,30 @@ const RuleSetEntrySchema = closedObject({
   edition: nonEmptyString,
   type: Type.Literal("rule-set"),
   data: closedObject({
-    rules: closedObject({
-      abilityScoreMaximum: reference({
-        expectedType: "rule",
-        relationship: "abilityScoreMaximum",
+    rules: Type.Refine(
+      closedObject({
+        abilityScoreMaximum: reference({
+          expectedType: "rule",
+          relationship: "abilityScoreMaximum",
+        }),
+        hitPoints: Type.Optional(
+          reference({ expectedType: "rule", relationship: "hitPoints" }),
+        ),
+        armorClass: Type.Optional(
+          reference({ expectedType: "rule", relationship: "armorClass" }),
+        ),
+        initiative: Type.Optional(
+          reference({ expectedType: "rule", relationship: "initiative" }),
+        ),
       }),
-    }),
+      ({ hitPoints, armorClass, initiative }) => {
+        // LA-K packages have only GR01. The overview requires all three additional rules together.
+        const count = [hitPoints, armorClass, initiative].filter(
+          Boolean,
+        ).length;
+        return count === 0 || count === 3;
+      },
+    ),
   }),
 });
 
@@ -79,6 +126,9 @@ const SpellGrantSchema = closedObject({
 });
 
 export const ItemDataSchema = closedObject({
+  armorClass: Type.Optional(armorClass),
+  armorClassBonus: Type.Optional(integer),
+  speedBonusFeet: Type.Optional(integer),
   spells: Type.Refine(
     Type.Array(SpellGrantSchema),
     (grants) =>
@@ -91,7 +141,25 @@ const ItemEntrySchema = closedObject({
   data: ItemDataSchema,
 });
 
+function characterEntry<const T extends string, P extends Type.TProperties>(
+  type: T,
+  properties: P,
+) {
+  return closedObject({
+    ...EntryMetadataSchema.properties,
+    edition: nonEmptyString,
+    type: Type.Literal(type),
+    data: closedObject(properties),
+  });
+}
+const abilityScoreIncrease = Type.Array(positive, { minItems: 1 });
 const EntrySchema = Type.Union([
+  characterEntry("species", {
+    speedFeet: Type.Number({ minimum: 0, multipleOf: 1 }),
+  }),
+  characterEntry("class", { hitDie: positive }),
+  characterEntry("background", { abilityScoreIncrease }),
+  characterEntry("feat", { abilityScoreIncrease }),
   RuleEntrySchema,
   RuleSetEntrySchema,
   SpellEntrySchema,

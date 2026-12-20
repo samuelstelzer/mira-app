@@ -1,7 +1,12 @@
 import Type from "typebox";
+import { Value } from "typebox/value";
 
 type ReferenceField =
-  | { expectedType: "rule"; relationship: "abilityScoreMaximum" }
+  | {
+      expectedType: "rule";
+      relationship:
+        "abilityScoreMaximum" | "hitPoints" | "armorClass" | "initiative";
+    }
   | { expectedType: "spell"; relationship: "grantSpell" };
 
 export type EntryReference = ReferenceField & { targetId: string };
@@ -24,6 +29,23 @@ export function collector(schema: Type.TSchema): Collect {
     };
   }
   if (Type.IsNumber(schema) || Type.IsLiteral(schema)) return () => {};
+  if (Type.IsUnion(schema) && schema.anyOf.every(Type.IsLiteral))
+    return () => {};
+  if (Type.IsUnion(schema) && schema.anyOf.every(Type.IsObject)) {
+    const variants = schema.anyOf.map((child) => ({
+      child,
+      collect: collector(child),
+    }));
+    return (value, result) => {
+      const matching = variants.filter(({ child }) =>
+        Value.Check(child, value),
+      );
+      const [variant, duplicate] = matching;
+      if (!variant || duplicate)
+        throw new TypeError("Ambiguous schema for reference extraction");
+      variant.collect(value, result);
+    };
+  }
   if (Type.IsArray(schema)) {
     const collect = collector(schema.items);
     return (value, result) => {

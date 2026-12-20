@@ -1,0 +1,1123 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Mira",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/character": {
+      "get": {
+        "operationId": "readCharacter",
+        "description": "Aktueller Charakter. Der ersten Stufe fehlen beide TP-Felder, danach sind Wurf und Ausgleich verpflichtend.",
+        "responses": {
+          "200": {
+            "description": "Berechnungsgrundlagen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "character",
+                    "items",
+                    "definitions"
+                  ],
+                  "properties": {
+                    "character": {
+                      "type": "object",
+                      "required": [
+                        "name",
+                        "baseAbilities",
+                        "origin",
+                        "levels"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "portraitId": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                        },
+                        "illustrationId": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                        },
+                        "baseAbilities": {
+                          "type": "object",
+                          "required": [
+                            "strength",
+                            "dexterity",
+                            "constitution",
+                            "intelligence",
+                            "wisdom",
+                            "charisma"
+                          ],
+                          "properties": {
+                            "strength": {
+                              "type": "number",
+                              "multipleOf": 1,
+                              "minimum": 1
+                            },
+                            "dexterity": {
+                              "type": "number",
+                              "multipleOf": 1,
+                              "minimum": 1
+                            },
+                            "constitution": {
+                              "type": "number",
+                              "multipleOf": 1,
+                              "minimum": 1
+                            },
+                            "intelligence": {
+                              "type": "number",
+                              "multipleOf": 1,
+                              "minimum": 1
+                            },
+                            "wisdom": {
+                              "type": "number",
+                              "multipleOf": 1,
+                              "minimum": 1
+                            },
+                            "charisma": {
+                              "type": "number",
+                              "multipleOf": 1,
+                              "minimum": 1
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "origin": {
+                          "type": "object",
+                          "required": [
+                            "creationRules",
+                            "species",
+                            "background"
+                          ],
+                          "properties": {
+                            "creationRules": {
+                              "type": "string",
+                              "const": "2024"
+                            },
+                            "species": {
+                              "type": "object",
+                              "required": [
+                                "speciesId"
+                              ],
+                              "properties": {
+                                "speciesId": {
+                                  "type": "string",
+                                  "minLength": 1
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            "background": {
+                              "type": "object",
+                              "required": [
+                                "backgroundId",
+                                "selections"
+                              ],
+                              "properties": {
+                                "backgroundId": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "selections": {
+                                  "type": "object",
+                                  "required": [
+                                    "abilityScoreIncrease"
+                                  ],
+                                  "properties": {
+                                    "abilityScoreIncrease": {
+                                      "type": "object",
+                                      "properties": {
+                                        "strength": {
+                                          "type": "number",
+                                          "multipleOf": 1,
+                                          "minimum": 1
+                                        },
+                                        "dexterity": {
+                                          "type": "number",
+                                          "multipleOf": 1,
+                                          "minimum": 1
+                                        },
+                                        "constitution": {
+                                          "type": "number",
+                                          "multipleOf": 1,
+                                          "minimum": 1
+                                        },
+                                        "intelligence": {
+                                          "type": "number",
+                                          "multipleOf": 1,
+                                          "minimum": 1
+                                        },
+                                        "wisdom": {
+                                          "type": "number",
+                                          "multipleOf": 1,
+                                          "minimum": 1
+                                        },
+                                        "charisma": {
+                                          "type": "number",
+                                          "multipleOf": 1,
+                                          "minimum": 1
+                                        }
+                                      },
+                                      "additionalProperties": false,
+                                      "minProperties": 1
+                                    }
+                                  },
+                                  "additionalProperties": false
+                                }
+                              },
+                              "additionalProperties": false
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "levels": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "classId",
+                              "hitPointRoll",
+                              "hitPointRollAdjustment"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                              },
+                              "classId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "selections": {
+                                "type": "object",
+                                "required": [
+                                  "feat"
+                                ],
+                                "properties": {
+                                  "feat": {
+                                    "type": "object",
+                                    "required": [
+                                      "id",
+                                      "featId",
+                                      "selections"
+                                    ],
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                                      },
+                                      "featId": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "selections": {
+                                        "type": "object",
+                                        "required": [
+                                          "abilityScoreIncrease"
+                                        ],
+                                        "properties": {
+                                          "abilityScoreIncrease": {
+                                            "type": "object",
+                                            "properties": {
+                                              "strength": {
+                                                "type": "number",
+                                                "multipleOf": 1,
+                                                "minimum": 1
+                                              },
+                                              "dexterity": {
+                                                "type": "number",
+                                                "multipleOf": 1,
+                                                "minimum": 1
+                                              },
+                                              "constitution": {
+                                                "type": "number",
+                                                "multipleOf": 1,
+                                                "minimum": 1
+                                              },
+                                              "intelligence": {
+                                                "type": "number",
+                                                "multipleOf": 1,
+                                                "minimum": 1
+                                              },
+                                              "wisdom": {
+                                                "type": "number",
+                                                "multipleOf": 1,
+                                                "minimum": 1
+                                              },
+                                              "charisma": {
+                                                "type": "number",
+                                                "multipleOf": 1,
+                                                "minimum": 1
+                                              }
+                                            },
+                                            "additionalProperties": false,
+                                            "minProperties": 1
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "hitPointRoll": {
+                                "type": "number",
+                                "multipleOf": 1,
+                                "minimum": 1
+                              },
+                              "hitPointRollAdjustment": {
+                                "type": "number",
+                                "multipleOf": 1,
+                                "minimum": 0
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          "prefixItems": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "id",
+                                "classId"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                                },
+                                "classId": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "selections": {
+                                  "type": "object",
+                                  "required": [
+                                    "feat"
+                                  ],
+                                  "properties": {
+                                    "feat": {
+                                      "type": "object",
+                                      "required": [
+                                        "id",
+                                        "featId",
+                                        "selections"
+                                      ],
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                                        },
+                                        "featId": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "selections": {
+                                          "type": "object",
+                                          "required": [
+                                            "abilityScoreIncrease"
+                                          ],
+                                          "properties": {
+                                            "abilityScoreIncrease": {
+                                              "type": "object",
+                                              "properties": {
+                                                "strength": {
+                                                  "type": "number",
+                                                  "multipleOf": 1,
+                                                  "minimum": 1
+                                                },
+                                                "dexterity": {
+                                                  "type": "number",
+                                                  "multipleOf": 1,
+                                                  "minimum": 1
+                                                },
+                                                "constitution": {
+                                                  "type": "number",
+                                                  "multipleOf": 1,
+                                                  "minimum": 1
+                                                },
+                                                "intelligence": {
+                                                  "type": "number",
+                                                  "multipleOf": 1,
+                                                  "minimum": 1
+                                                },
+                                                "wisdom": {
+                                                  "type": "number",
+                                                  "multipleOf": 1,
+                                                  "minimum": 1
+                                                },
+                                                "charisma": {
+                                                  "type": "number",
+                                                  "multipleOf": 1,
+                                                  "minimum": 1
+                                                }
+                                              },
+                                              "additionalProperties": false,
+                                              "minProperties": 1
+                                            }
+                                          },
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "additionalProperties": false
+                                }
+                              },
+                              "additionalProperties": false
+                            }
+                          ],
+                          "minItems": 1
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "definitionId",
+                          "origin",
+                          "quantity",
+                          "equipped",
+                          "attuned"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                          },
+                          "definitionId": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "origin": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "const": "compendium"
+                              },
+                              {
+                                "type": "string",
+                                "const": "homebrew"
+                              }
+                            ]
+                          },
+                          "quantity": {
+                            "type": "number",
+                            "const": 1
+                          },
+                          "equipped": {
+                            "type": "boolean"
+                          },
+                          "attuned": {
+                            "type": "boolean"
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "definitions": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "origin",
+                              "edition",
+                              "type",
+                              "data"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "origin": {
+                                "type": "string",
+                                "const": "compendium"
+                              },
+                              "edition": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "rule-set"
+                              },
+                              "data": {
+                                "type": "object",
+                                "required": [
+                                  "rules"
+                                ],
+                                "properties": {
+                                  "rules": {
+                                    "type": "object",
+                                    "required": [
+                                      "abilityScoreMaximum",
+                                      "hitPoints",
+                                      "armorClass",
+                                      "initiative"
+                                    ],
+                                    "properties": {
+                                      "abilityScoreMaximum": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "hitPoints": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "armorClass": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "initiative": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "origin",
+                              "type",
+                              "data"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "origin": {
+                                "type": "string",
+                                "const": "compendium"
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "rule"
+                              },
+                              "data": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "mechanic",
+                                      "default"
+                                    ],
+                                    "properties": {
+                                      "mechanic": {
+                                        "type": "string",
+                                        "const": "abilityScoreMaximum"
+                                      },
+                                      "default": {
+                                        "type": "number",
+                                        "multipleOf": 1,
+                                        "minimum": 1
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "mechanic",
+                                      "ability",
+                                      "firstLevel",
+                                      "gainMinimum"
+                                    ],
+                                    "properties": {
+                                      "mechanic": {
+                                        "type": "string",
+                                        "const": "hitPoints"
+                                      },
+                                      "ability": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "strength"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "dexterity"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "constitution"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "intelligence"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "wisdom"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "charisma"
+                                          }
+                                        ]
+                                      },
+                                      "firstLevel": {
+                                        "type": "string",
+                                        "const": "hitDieMaximum"
+                                      },
+                                      "gainMinimum": {
+                                        "type": "number",
+                                        "multipleOf": 1,
+                                        "minimum": 1
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "mechanic",
+                                      "unarmored"
+                                    ],
+                                    "properties": {
+                                      "mechanic": {
+                                        "type": "string",
+                                        "const": "armorClass"
+                                      },
+                                      "unarmored": {
+                                        "type": "object",
+                                        "required": [
+                                          "base",
+                                          "modifiers"
+                                        ],
+                                        "properties": {
+                                          "base": {
+                                            "type": "number",
+                                            "multipleOf": 1
+                                          },
+                                          "modifiers": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "required": [
+                                                "ability"
+                                              ],
+                                              "properties": {
+                                                "ability": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string",
+                                                      "const": "strength"
+                                                    },
+                                                    {
+                                                      "type": "string",
+                                                      "const": "dexterity"
+                                                    },
+                                                    {
+                                                      "type": "string",
+                                                      "const": "constitution"
+                                                    },
+                                                    {
+                                                      "type": "string",
+                                                      "const": "intelligence"
+                                                    },
+                                                    {
+                                                      "type": "string",
+                                                      "const": "wisdom"
+                                                    },
+                                                    {
+                                                      "type": "string",
+                                                      "const": "charisma"
+                                                    }
+                                                  ]
+                                                },
+                                                "maximum": {
+                                                  "type": "number",
+                                                  "multipleOf": 1
+                                                }
+                                              },
+                                              "additionalProperties": false
+                                            }
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "mechanic",
+                                      "ability"
+                                    ],
+                                    "properties": {
+                                      "mechanic": {
+                                        "type": "string",
+                                        "const": "initiative"
+                                      },
+                                      "ability": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "strength"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "dexterity"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "constitution"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "intelligence"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "wisdom"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "charisma"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "origin",
+                              "edition",
+                              "type",
+                              "data"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "origin": {
+                                "type": "string",
+                                "const": "compendium"
+                              },
+                              "edition": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "species"
+                              },
+                              "data": {
+                                "type": "object",
+                                "required": [
+                                  "speedFeet"
+                                ],
+                                "properties": {
+                                  "speedFeet": {
+                                    "type": "number",
+                                    "multipleOf": 1,
+                                    "minimum": 0
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "origin",
+                              "edition",
+                              "type",
+                              "data"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "origin": {
+                                "type": "string",
+                                "const": "compendium"
+                              },
+                              "edition": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "class"
+                              },
+                              "data": {
+                                "type": "object",
+                                "required": [
+                                  "hitDie"
+                                ],
+                                "properties": {
+                                  "hitDie": {
+                                    "type": "number",
+                                    "multipleOf": 1,
+                                    "minimum": 1
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "origin",
+                              "edition",
+                              "type",
+                              "data"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "origin": {
+                                "type": "string",
+                                "const": "compendium"
+                              },
+                              "edition": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "background"
+                              },
+                              "data": {
+                                "type": "object",
+                                "required": [
+                                  "abilityScoreIncrease"
+                                ],
+                                "properties": {
+                                  "abilityScoreIncrease": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "number",
+                                      "multipleOf": 1,
+                                      "minimum": 1
+                                    },
+                                    "minItems": 1
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "origin",
+                              "edition",
+                              "type",
+                              "data"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "origin": {
+                                "type": "string",
+                                "const": "compendium"
+                              },
+                              "edition": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "feat"
+                              },
+                              "data": {
+                                "type": "object",
+                                "required": [
+                                  "abilityScoreIncrease"
+                                ],
+                                "properties": {
+                                  "abilityScoreIncrease": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "number",
+                                      "multipleOf": 1,
+                                      "minimum": 1
+                                    },
+                                    "minItems": 1
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "origin",
+                              "edition",
+                              "type",
+                              "data"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "origin": {
+                                "type": "string",
+                                "const": "compendium"
+                              },
+                              "edition": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "item"
+                              },
+                              "data": {
+                                "type": "object",
+                                "required": [
+                                  "spells",
+                                  "armorClass"
+                                ],
+                                "properties": {
+                                  "spells": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "maxItems": 0
+                                  },
+                                  "armorClass": {
+                                    "type": "object",
+                                    "required": [
+                                      "base",
+                                      "modifiers"
+                                    ],
+                                    "properties": {
+                                      "base": {
+                                        "type": "number",
+                                        "multipleOf": 1
+                                      },
+                                      "modifiers": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "required": [
+                                            "ability"
+                                          ],
+                                          "properties": {
+                                            "ability": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "const": "strength"
+                                                },
+                                                {
+                                                  "type": "string",
+                                                  "const": "dexterity"
+                                                },
+                                                {
+                                                  "type": "string",
+                                                  "const": "constitution"
+                                                },
+                                                {
+                                                  "type": "string",
+                                                  "const": "intelligence"
+                                                },
+                                                {
+                                                  "type": "string",
+                                                  "const": "wisdom"
+                                                },
+                                                {
+                                                  "type": "string",
+                                                  "const": "charisma"
+                                                }
+                                              ]
+                                            },
+                                            "maximum": {
+                                              "type": "number",
+                                              "multipleOf": 1
+                                            }
+                                          },
+                                          "additionalProperties": false
+                                        }
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  },
+                                  "armorClassBonus": {
+                                    "type": "number",
+                                    "multipleOf": 1
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "origin",
+                              "type",
+                              "data"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                              },
+                              "origin": {
+                                "type": "string",
+                                "const": "homebrew"
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "item"
+                              },
+                              "data": {
+                                "type": "object",
+                                "required": [
+                                  "spells",
+                                  "speedBonusFeet"
+                                ],
+                                "properties": {
+                                  "spells": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "maxItems": 0
+                                  },
+                                  "speedBonusFeet": {
+                                    "type": "number",
+                                    "multipleOf": 1
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      "minItems": 1
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Figur fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "character_missing"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Inkonsistenter Bestand",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "character_invalid"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Quelle nicht verfügbar",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "source_unavailable"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

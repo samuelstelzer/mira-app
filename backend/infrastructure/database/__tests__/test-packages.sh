@@ -62,3 +62,22 @@ owner "BEGIN;
     DELETE FROM package_entries WHERE version='A' AND entry_id='demo:spell:light:2024';
     ROLLBACK;"
 echo '05b Paketstände, Identitäten, Fassungen und Beziehungen bestanden'
+
+context=$(owner 'INSERT INTO app.rule_contexts(id) VALUES(gen_random_uuid()) RETURNING id')
+character="INSERT INTO app.characters(id,rule_context_id,name,data,schema_version) VALUES(gen_random_uuid(),'$context','Probe','{}',1)"
+id=$(owner "$character RETURNING id")
+reject 23505 "$character"
+reject 23503 "UPDATE app.characters SET rule_context_id=gen_random_uuid()"
+reject 23502 "UPDATE app.characters SET rule_context_id=NULL"
+reject 23514 "UPDATE app.characters SET revision=0"
+reject 23514 "UPDATE app.characters SET schema_version=0"
+item="INSERT INTO app.items(id,character_id,compendium_entry_id,quantity,equipped,attuned) VALUES(gen_random_uuid(),'$id','demo:item:lamp',1,true,false)"
+owner "$item"
+reject 23514 "UPDATE app.items SET compendium_entry_id=NULL"
+reject 23514 "UPDATE app.items SET homebrew_entry_id=gen_random_uuid()"
+reject 23503 "UPDATE app.items SET character_id=gen_random_uuid()"
+reject 23503 "UPDATE app.items SET compendium_entry_id='missing'"
+reject 23503 "UPDATE app.items SET compendium_entry_id=NULL,homebrew_entry_id=gen_random_uuid()"
+reject 23514 "UPDATE app.items SET quantity=0"
+reject 23514 "UPDATE app.items SET revision=0"
+echo '09a Fremdschlüssel, Revision, Menge und exklusive Herkunft geprüft'

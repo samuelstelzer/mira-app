@@ -1,5 +1,6 @@
 -- Isolierter Rückweg zu DB17–DB21 ohne Anwendungsobjekte.
 BEGIN;
+DROP TABLE app.items, app.characters;
 DROP TABLE homebrew.entry_references, homebrew.entries;
 DROP TABLE app.rule_context_rule_sets, app.rule_context_packages, app.rule_contexts;
 DROP FUNCTION compendium.install_package(jsonb);

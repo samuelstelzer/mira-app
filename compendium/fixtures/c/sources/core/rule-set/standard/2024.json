@@ -1,0 +1,8 @@
+{
+  "rules": {
+    "abilityScoreMaximum": "core:rule:ability-score-maximum",
+    "hitPoints": "core:rule:hit-points",
+    "armorClass": "core:rule:armor-class",
+    "initiative": "core:rule:initiative"
+  }
+}

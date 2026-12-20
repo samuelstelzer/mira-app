@@ -1,0 +1,170 @@
+import Type from "typebox";
+import { Value } from "typebox/value";
+
+function closed<P extends Type.TProperties>(properties: P) {
+  return Type.Object(properties, { additionalProperties: false });
+}
+const text = Type.String({ minLength: 1 });
+const uuid = Type.String({
+  pattern: "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$",
+});
+const number = Type.Number({ multipleOf: 1 });
+const positive = Type.Number({ multipleOf: 1, minimum: 1 });
+const nonnegative = Type.Number({ multipleOf: 1, minimum: 0 });
+const abilities = {
+  strength: positive,
+  dexterity: positive,
+  constitution: positive,
+  intelligence: positive,
+  wisdom: positive,
+  charisma: positive,
+};
+const ability = Type.Union(
+  Object.keys(abilities).map((key) => Type.Literal(key)),
+);
+const selections = closed({
+  abilityScoreIncrease: Type.Object(
+    {
+      strength: Type.Optional(positive),
+      dexterity: Type.Optional(positive),
+      constitution: Type.Optional(positive),
+      intelligence: Type.Optional(positive),
+      wisdom: Type.Optional(positive),
+      charisma: Type.Optional(positive),
+    },
+    { additionalProperties: false, minProperties: 1 },
+  ),
+});
+const level = {
+  id: uuid,
+  classId: text,
+  selections: Type.Optional(
+    closed({ feat: closed({ id: uuid, featId: text, selections }) }),
+  ),
+};
+const first = closed(level);
+const subsequent = closed({
+  ...level,
+  hitPointRoll: positive,
+  hitPointRollAdjustment: nonnegative,
+});
+
+const character = closed({
+  name: text,
+  portraitId: Type.Optional(uuid),
+  illustrationId: Type.Optional(uuid),
+  baseAbilities: closed(abilities),
+  origin: closed({
+    creationRules: Type.Literal("2024"),
+    species: closed({ speciesId: text }),
+    background: closed({ backgroundId: text, selections }),
+  }),
+  // Type.Array infers only items. The first entry has its own shape (Q181).
+  levels: Type.Unsafe<
+    [Type.Static<typeof first>, ...Type.Static<typeof subsequent>[]]
+  >(Type.Array(subsequent, { prefixItems: [first], minItems: 1 })),
+});
+export function parseCharacter(value: unknown) {
+  if (!Value.Check(character, value))
+    throw new Error("Ungültiges Charakterdokument");
+  return value;
+}
+
+const item = closed({
+  id: uuid,
+  definitionId: text,
+  origin: Type.Union([Type.Literal("compendium"), Type.Literal("homebrew")]),
+  quantity: Type.Literal(1),
+  equipped: Type.Boolean(),
+  attuned: Type.Boolean(),
+});
+const armorClass = closed({
+  base: number,
+  modifiers: Type.Array(closed({ ability, maximum: Type.Optional(number) })),
+});
+const increase = closed({
+  abilityScoreIncrease: Type.Array(positive, { minItems: 1 }),
+});
+const published = { id: text, origin: Type.Literal("compendium") };
+const variant = { ...published, edition: text };
+const definition = Type.Union([
+  closed({
+    ...variant,
+    type: Type.Literal("rule-set"),
+    data: closed({
+      rules: closed({
+        abilityScoreMaximum: text,
+        hitPoints: text,
+        armorClass: text,
+        initiative: text,
+      }),
+    }),
+  }),
+  closed({
+    ...published,
+    type: Type.Literal("rule"),
+    data: Type.Union([
+      closed({
+        mechanic: Type.Literal("abilityScoreMaximum"),
+        default: positive,
+      }),
+      closed({
+        mechanic: Type.Literal("hitPoints"),
+        ability,
+        firstLevel: Type.Literal("hitDieMaximum"),
+        gainMinimum: positive,
+      }),
+      closed({ mechanic: Type.Literal("armorClass"), unarmored: armorClass }),
+      closed({ mechanic: Type.Literal("initiative"), ability }),
+    ]),
+  }),
+  closed({
+    ...variant,
+    type: Type.Literal("species"),
+    data: closed({ speedFeet: nonnegative }),
+  }),
+  closed({
+    ...variant,
+    type: Type.Literal("class"),
+    data: closed({ hitDie: positive }),
+  }),
+  closed({ ...variant, type: Type.Literal("background"), data: increase }),
+  closed({ ...variant, type: Type.Literal("feat"), data: increase }),
+  closed({
+    ...variant,
+    type: Type.Literal("item"),
+    data: closed({
+      spells: Type.Array(text, { maxItems: 0 }),
+      armorClass,
+      armorClassBonus: Type.Optional(number),
+    }),
+  }),
+  closed({
+    id: uuid,
+    origin: Type.Literal("homebrew"),
+    type: Type.Literal("item"),
+    data: closed({
+      spells: Type.Array(text, { maxItems: 0 }),
+      speedBonusFeet: number,
+    }),
+  }),
+]);
+export const overview = closed({
+  character,
+  items: Type.Array(item),
+  definitions: Type.Array(definition, { minItems: 1 }),
+});
+export function validateOverview(value: unknown) {
+  if (!Value.Check(overview, value))
+    throw new Error("Ungültige Berechnungsgrundlagen");
+}
+
+function failure(code: string) {
+  return closed({ code: Type.Literal(code) });
+}
+export const responses = {
+  200: overview,
+  404: failure("character_missing"),
+  500: failure("character_invalid"),
+  503: failure("source_unavailable"),
+};

@@ -1,0 +1,119 @@
+import { isDeepStrictEqual } from "node:util";
+import { sql } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { withOwner } from "./owner.ts";
+import { ensureContext, SelectionConflict } from "./seed.ts";
+import { readSnapshot } from "./character.ts";
+import { characterId } from "../../application/character.ts";
+
+const contextId = "00000000-0000-4000-8000-000000000100";
+const bootsId = "00000000-0000-4000-8000-000000000103";
+const boots = { spells: [], speedBonusFeet: 5 };
+const name = "Mira Thalwind";
+function example(mode: string) {
+  const combined = mode === "T03";
+  const fifth = mode === "E2" ? 5 : mode === "T04" ? 9 : 4;
+  const feat = {
+    id: "00000000-0000-4000-8000-000000000106",
+    featId: "core:feat:ability-score-improvement:2024",
+    selections: { abilityScoreIncrease: { dexterity: 1, wisdom: 1 } },
+  };
+  const data = {
+    portraitId: "00000000-0000-4000-8000-000000000101",
+    illustrationId: "00000000-0000-4000-8000-000000000102",
+    baseAbilities: {
+      strength: combined || mode === "STR9" ? 9 : 12,
+      dexterity: combined ? 3 : mode === "E3" ? 15 : 13,
+      constitution: 14,
+      intelligence: 10,
+      wisdom: 13,
+      charisma: 8,
+    },
+    origin: {
+      creationRules: "2024",
+      species: {
+        speciesId: combined
+          ? "core:species:swiftling:2024"
+          : "core:species:half-elf:2014",
+      },
+      background: {
+        backgroundId: "core:background:guide:2024",
+        selections: { abilityScoreIncrease: { dexterity: 2, wisdom: 1 } },
+      },
+    },
+    levels: [undefined, 6, 5, 7, fifth].map((roll, index) => ({
+      id: `00000000-0000-4000-8000-00000000011${index + 1}`,
+      classId: "core:class:ranger:2024",
+      ...(roll === undefined
+        ? {}
+        : { hitPointRoll: roll, hitPointRollAdjustment: 0 }),
+      ...(index === 3 ? { selections: { feat } } : {}),
+    })),
+  };
+  const items = [
+    {
+      id: "00000000-0000-4000-8000-000000000104",
+      definitionId: combined
+        ? "core:item:plate:2024"
+        : "core:item:studded-leather-plus-one:2024",
+      origin: "compendium",
+      quantity: 1,
+      equipped: true,
+      attuned: false,
+    },
+    {
+      id: "00000000-0000-4000-8000-000000000105",
+      definitionId: bootsId,
+      origin: "homebrew",
+      quantity: 1,
+      equipped: !combined && mode !== "E1",
+      attuned: false,
+    },
+  ];
+  return { data, items };
+}
+
+export async function seedCharacter(mode: string) {
+  if (
+    !["T02", "T03", "T04", "E1", "E2", "E3", "STR9", "T14", "missing"].includes(
+      mode,
+    )
+  )
+    throw new Error("Unbekannter Seed");
+  await withOwner(async (client) => {
+    await drizzle(client).transaction(async (tx) => {
+      if (mode === "missing") {
+        if (await readSnapshot(tx)) throw new SelectionConflict();
+        return;
+      }
+      const { data, items } = example(mode);
+      const created = await ensureContext(
+        tx,
+        contextId,
+        "C",
+        "core:rule-set:standard:2024",
+      );
+      if (created) {
+        await tx.execute(sql`INSERT INTO homebrew.entries(id,rule_context_id,type,data)
+ VALUES(${bootsId},${contextId},'item',${JSON.stringify(boots)}::jsonb)`);
+        await tx.execute(sql`INSERT INTO app.characters(id,rule_context_id,name,data,schema_version)
+ VALUES(${characterId},${contextId},${name},${JSON.stringify(data)}::jsonb,1)`);
+        for (const item of items) {
+          await tx.execute(sql`INSERT INTO app.items(id,character_id,compendium_entry_id,homebrew_entry_id,quantity,equipped,attuned)
+ VALUES(${item.id},${characterId},${item.origin === "compendium" ? item.definitionId : null},${item.origin === "homebrew" ? item.definitionId : null},${item.quantity},${item.equipped},${item.attuned})`);
+        }
+      }
+      const actual = await readSnapshot(tx);
+      if (
+        !isDeepStrictEqual(actual?.character, { name, ...data }) ||
+        !isDeepStrictEqual(actual?.items, items) ||
+        !isDeepStrictEqual(
+          actual?.definitions.find((d) => d.id === bootsId)?.data,
+          boots,
+        )
+      )
+        throw new SelectionConflict();
+    });
+  });
+}
+export { SelectionConflict };

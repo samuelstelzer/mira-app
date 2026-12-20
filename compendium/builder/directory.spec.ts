@@ -8,6 +8,35 @@ const sourceA = resolve(import.meta.dirname, "../sources/core");
 const sourceB = resolve(import.meta.dirname, "../fixtures/b/sources/core");
 
 describe("buildDirectory", () => {
+  describe("given the LA1 sources", () => {
+    const source = resolve(import.meta.dirname, "../fixtures/c/sources/core");
+    let first: ReturnType<typeof buildDirectory>,
+      second: ReturnType<typeof buildDirectory>;
+    beforeEach(() => {
+      first = buildDirectory(source);
+      second = buildDirectory(source);
+    });
+    it("reproduces C including both armor formulas", () => {
+      expect(second).toEqual(first);
+      expect(JSON.parse(first.bytes.toString("utf8"))).toMatchObject({
+        manifest: { version: "C" },
+        entries: expect.arrayContaining([
+          expect.objectContaining({
+            id: "core:item:plate:2024",
+            data: { spells: [], armorClass: { base: 18, modifiers: [] } },
+          }),
+          expect.objectContaining({
+            id: "core:item:studded-leather-plus-one:2024",
+            data: {
+              spells: [],
+              armorClass: { base: 12, modifiers: [{ ability: "dexterity" }] },
+              armorClassBonus: 1,
+            },
+          }),
+        ]),
+      });
+    });
+  });
   describe("given stand A", () => {
     let artifact: ReturnType<typeof buildDirectory>;
     beforeEach(() => {

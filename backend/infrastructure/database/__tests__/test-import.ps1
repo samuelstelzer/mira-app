@@ -183,3 +183,5 @@ WHERE namespace='grants' AND version='A' AND entry_id='grants:item:lantern'
 } finally {
     if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp }
 }
+
+& "$PSScriptRoot/test-character.ps1"

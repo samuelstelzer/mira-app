@@ -16,28 +16,8 @@ export async function seedContext(
 ) {
   await withOwner(async (client) => {
     await drizzle(client).transaction(async (tx) => {
-      const inserted = await tx.execute(sql`
-        INSERT INTO app.rule_contexts(id) VALUES (${id}) ON CONFLICT DO NOTHING`);
-      if (inserted.rowCount) {
-        await tx.execute(sql`
-          INSERT INTO app.rule_context_packages(rule_context_id,namespace,version)
-          VALUES (${id},'core',${version})`);
-        await tx.execute(sql`
-          INSERT INTO app.rule_context_rule_sets(rule_context_id,compendium_entry_id)
-          VALUES (${id},${ruleSet})`);
-      } else {
-        const packages = await tx.execute(sql`
-          SELECT namespace,version FROM app.rule_context_packages WHERE rule_context_id=${id}`);
-        if (
-          packages.rows.length !== 1 ||
-          packages.rows[0]?.namespace !== "core" ||
-          packages.rows[0].version !== version
-        )
-          throw new SelectionConflict();
-      }
+      await ensureContext(tx, id, version, ruleSet);
       const reader = contextReader(tx);
-      const rules = await readStandardRules(reader, id);
-      if (rules.ruleSet.identity.id !== ruleSet) throw new SelectionConflict();
       if (!shieldId) return;
       const shield = parseHomebrew({
         id: shieldId,
@@ -67,4 +47,35 @@ export async function seedContext(
       await readHomebrew(reader, id, shieldId, "item");
     });
   });
+}
+
+export async function ensureContext(
+  tx: Pick<ReturnType<typeof drizzle>, "execute">,
+  id: string,
+  version: string,
+  ruleSet: string,
+) {
+  const inserted = await tx.execute(sql`
+        INSERT INTO app.rule_contexts(id) VALUES (${id}) ON CONFLICT DO NOTHING`);
+  if (inserted.rowCount) {
+    await tx.execute(sql`
+          INSERT INTO app.rule_context_packages(rule_context_id,namespace,version)
+          VALUES (${id},'core',${version})`);
+    await tx.execute(sql`
+          INSERT INTO app.rule_context_rule_sets(rule_context_id,compendium_entry_id)
+          VALUES (${id},${ruleSet})`);
+  } else {
+    const packages = await tx.execute(sql`
+          SELECT namespace,version FROM app.rule_context_packages WHERE rule_context_id=${id}`);
+    if (
+      packages.rows.length !== 1 ||
+      packages.rows[0]?.namespace !== "core" ||
+      packages.rows[0].version !== version
+    )
+      throw new SelectionConflict();
+  }
+  const reader = contextReader(tx);
+  const rules = await readStandardRules(reader, id);
+  if (rules.ruleSet.identity.id !== ruleSet) throw new SelectionConflict();
+  return Boolean(inserted.rowCount);
 }
