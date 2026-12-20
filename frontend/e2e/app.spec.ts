@@ -75,6 +75,25 @@ async function checkOverview(page: Page, id: string) {
   ]);
 }
 
+async function checkImages(page: Page, prefix: string) {
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(page.getByRole("img")).toHaveCount(width === 320 ? 1 : 2);
+    await page.getByRole("img").evaluateAll(async (images) => {
+      await Promise.all(
+        images.map((image) => (image as HTMLImageElement).decode()),
+      );
+    });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+    await page.screenshot({
+      path: test.info().outputPath(prefix + width + ".jpg"),
+      fullPage: true,
+    });
+  }
+}
+
 test("Q10 · " + scenario + " öffnen und neu laden", async ({ page }) => {
   const requests: string[] = [];
   page.on("request", (request) => {
@@ -100,26 +119,10 @@ test("Q10 · " + scenario + " öffnen und neu laden", async ({ page }) => {
     await mode.press("Space");
     await checkPresentation(page);
   }
-  if (scenario === "T14") {
-    for (const width of [320, 1280]) {
-      await page.setViewportSize({ width, height: 800 });
-      await expect(page.getByRole("img")).toHaveCount(width === 320 ? 1 : 2);
-      await page.getByRole("img").evaluateAll(async (images) => {
-        await Promise.all(
-          images.map((image) => (image as HTMLImageElement).decode()),
-        );
-      });
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth),
-      ).toBe(width);
-      await page.screenshot({
-        path: test.info().outputPath("app-" + width + ".jpg"),
-        fullPage: true,
-      });
-    }
-  }
+  if (scenario === "T14") await checkImages(page, "app-");
   expect(requests).toEqual(["GET /api/character"]);
   await page.reload();
   await checkOverview(page, scenario);
+  if (scenario === "T14") await checkImages(page, "app-reload-");
   expect(requests).toEqual(["GET /api/character", "GET /api/character"]);
 });
