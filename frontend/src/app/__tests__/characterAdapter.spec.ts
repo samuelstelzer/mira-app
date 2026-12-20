@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { calculateCharacter } from "@mira/character-mechanics";
 import { characterAdapter } from "@/app/characterAdapter";
 import { characterResponse } from "./characterResponse";
 
@@ -12,85 +13,109 @@ describe("characterAdapter", () => {
     vi.unstubAllGlobals();
   });
 
-  it("maps a shared set of definitions, selections and equipped instances without calculating", async () => {
+  let result: Awaited<ReturnType<typeof read>>;
+  let error: unknown;
+  describe("given a complete response", () => {
     const dto = characterResponse();
-    const result = await read(dto);
-    expect(result.name).toBe("Mira Thalwind");
-    expect(result.input).toEqual({
-      baseAbilities: dto.character.baseAbilities,
-      creationRules: "2024",
-      species: { id: "half-elf", speedFeet: 30 },
-      background: {
-        id: "guide",
-        abilityScoreIncrease: { dexterity: 2, wisdom: 1 },
-      },
-      classes: [{ id: "ranger", hitDie: 10 }],
-      levels: dto.character.levels.map(({ selections, ...level }) =>
-        selections
-          ? {
-              ...level,
-              feat: {
-                id: "00000000-0000-4000-8000-000000000106",
-                featId: "improvement",
-                abilityScoreIncrease: { dexterity: 1, wisdom: 1 },
-              },
-            }
-          : level,
-      ),
-      rules: {
-        abilityScoreMaximum: { id: "max", default: 20 },
-        hitPoints: {
-          id: "hp",
-          firstLevel: "hitDieMaximum",
-          ability: "constitution",
-          gainMinimum: 1,
-        },
-        armorClass: {
-          id: "ac",
-          unarmored: { base: 10, modifiers: [{ ability: "dexterity" }] },
-        },
-        initiative: { id: "init", ability: "wisdom" },
-      },
-      items: dto.items.map(({ id, definitionId, equipped }) => ({
-        id,
-        definitionId,
-        equipped,
-      })),
-      itemDefinitions: [
-        {
-          id: "leather",
-          armorClass: { base: 12, modifiers: [{ ability: "dexterity" }] },
-          armorClassBonus: 1,
-        },
-        { id: "00000000-0000-4000-8000-000000000103", speedBonusFeet: 5 },
-      ],
+    beforeEach(async () => {
+      result = await read(dto);
     });
-    expect(result.portraitUrl).toContain("mira.png");
-    expect(result.illustrationUrl).toContain("reise.png");
+    it("maps a shared set of definitions, selections and equipped instances without calculating", () => {
+      expect(result.name).toBe("Mira Thalwind");
+      expect(result.input).toEqual({
+        baseAbilities: dto.character.baseAbilities,
+        creationRules: "2024",
+        species: { id: "half-elf", speedFeet: 30 },
+        background: {
+          id: "guide",
+          abilityScoreIncrease: { dexterity: 2, wisdom: 1 },
+        },
+        classes: [{ id: "ranger", hitDie: 10 }],
+        levels: dto.character.levels.map(({ selections, ...level }) =>
+          selections
+            ? {
+                ...level,
+                feat: {
+                  id: "00000000-0000-4000-8000-000000000106",
+                  featId: "improvement",
+                  abilityScoreIncrease: { dexterity: 1, wisdom: 1 },
+                },
+              }
+            : level,
+        ),
+        rules: {
+          abilityScoreMaximum: { id: "max", default: 20 },
+          hitPoints: {
+            id: "hp",
+            firstLevel: "hitDieMaximum",
+            ability: "constitution",
+            gainMinimum: 1,
+          },
+          armorClass: {
+            id: "ac",
+            unarmored: { base: 10, modifiers: [{ ability: "dexterity" }] },
+          },
+          initiative: { id: "init", ability: "wisdom" },
+        },
+        items: dto.items.map(({ id, definitionId, equipped }) => ({
+          id,
+          definitionId,
+          equipped,
+        })),
+        itemDefinitions: [
+          {
+            id: "leather",
+            armorClass: { base: 12, modifiers: [{ ability: "dexterity" }] },
+            armorClassBonus: 1,
+          },
+          { id: "00000000-0000-4000-8000-000000000103", speedBonusFeet: 5 },
+        ],
+      });
+      expect(result.portraitUrl).toContain("mira.png");
+      expect(result.illustrationUrl).toContain("reise.png");
+    });
   });
-  it("omits missing and unknown media without losing character data", async () => {
-    const dto = characterResponse();
-    Reflect.deleteProperty(dto.character, "portraitId");
-    dto.character.illustrationId = "00000000-0000-4000-8000-000000000999";
-    const result = await read(dto);
-    expect(result.input.levels).toHaveLength(5);
-    expect(result.portraitUrl).toBeUndefined();
-    expect(result.illustrationUrl).toBeUndefined();
+  describe("given missing and unknown media", () => {
+    beforeEach(async () => {
+      const dto = characterResponse();
+      Reflect.deleteProperty(dto.character, "portraitId");
+      dto.character.illustrationId = "00000000-0000-4000-8000-000000000999";
+      result = await read(dto);
+    });
+    it("keeps the character without media", () => {
+      expect(result.input.levels).toHaveLength(5);
+      expect(result.portraitUrl).toBeUndefined();
+      expect(result.illustrationUrl).toBeUndefined();
+    });
   });
-  it.each([
+  describe.each([
     [404, "character_missing", "missing"],
     [404, "other", "unavailable"],
     [503, "source_unavailable", "unavailable"],
     [500, "character_invalid", "integrity"],
-  ] as const)("maps %i %s", async (status, code, reason) => {
-    await expect(read({ code }, status)).rejects.toMatchObject({ reason });
+  ] as const)("given %i %s", (status, code, reason) => {
+    beforeEach(async () => {
+      error = await read({ code }, status).catch((e: unknown) => e);
+    });
+    it("preserves the cause", () => expect(error).toMatchObject({ reason }));
   });
-  it("does not interpret an unrelated 404 as a missing character", async () => {
-    await expect(
-      read({ detail: "character_missing" }, 404),
-    ).rejects.toMatchObject({ reason: "unavailable" });
+  describe("given a 404 with a different body", () => {
+    beforeEach(async () => {
+      error = await read({ detail: "character_missing" }, 404).catch(
+        (e: unknown) => e,
+      );
+    });
+    it("reports a technical failure", () =>
+      expect(error).toMatchObject({ reason: "unavailable" }));
   });
-  it.each([
+  describe.each([
+    ["character.levels.1.hitPointRoll", null],
+    ["definitions.10.data.speedBonusFeet", 1 + Number.EPSILON],
+    ["character.baseAbilities.strength", Number.MAX_SAFE_INTEGER + 1],
+    ["definitions.10.data.speedBonusFeet", Number.MIN_SAFE_INTEGER - 1],
+    ["definitions.9.data.speedBonusFeet", 5],
+    ["definitions.10.edition", "2024"],
+    ["definitions.9.data.armorClass", undefined],
     ["character.name", ""],
     ["character.portraitId", "mira.png"],
     ["character.baseAbilities.strength", 0],
@@ -133,20 +158,24 @@ describe("characterAdapter", () => {
     ["definitions.8.edition", undefined],
     ["definitions.9.data.armorClass.modifiers.0.maximum", 1.5],
     ["definitions.10.data.speedBonusFeet", null],
-  ] as const)("rejects an invalid %s (%j)", async (path, value) => {
-    const dto = characterResponse();
-    const keys = path.split(".");
-    const property = keys.pop();
-    if (!property) throw Error();
-    const parent = keys.reduce<object>(
-      (entry, key) => Reflect.get(entry, key),
-      dto,
-    );
-    Reflect.set(parent, property, value);
-    await expect(read(dto)).rejects.toMatchObject({ reason: "contract" });
+  ] as const)("given an invalid %s (%j)", (path, value) => {
+    beforeEach(async () => {
+      const dto = characterResponse();
+      const keys = path.split(".");
+      const property = keys.pop();
+      if (!property) throw Error();
+      const parent = keys.reduce<object>(
+        (entry, key) => Reflect.get(entry, key),
+        dto,
+      );
+      Reflect.set(parent, property, value);
+      error = await read(dto).catch((e: unknown) => e);
+    });
+    it("reports a contract violation", () =>
+      expect(error).toMatchObject({ reason: "contract" }));
   });
 
-  it.each([
+  describe.each([
     "guide",
     "ranger",
     "standard",
@@ -154,25 +183,77 @@ describe("characterAdapter", () => {
     "improvement",
     "leather",
     "00000000-0000-4000-8000-000000000103",
-  ])("rejects a missing definition %s", async (id) => {
-    const dto = characterResponse();
-    dto.definitions = dto.definitions.filter((entry) => entry.id !== id);
-    await expect(read(dto)).rejects.toMatchObject({ reason: "contract" });
+  ])("given a missing definition %s", (id) => {
+    beforeEach(async () => {
+      const dto = characterResponse();
+      dto.definitions = dto.definitions.filter((entry) => entry.id !== id);
+      error = await read(dto).catch((e: unknown) => e);
+    });
+    it("reports a contract violation", () =>
+      expect(error).toMatchObject({ reason: "contract" }));
   });
 
-  it("uses the supplied abort signal and always requests fresh data", async () => {
+  describe("when sending the request", () => {
     const fetch = vi.fn(async () => Response.json(characterResponse()));
-    vi.stubGlobal("fetch", fetch);
     const { signal } = new AbortController();
-    await characterAdapter.read(signal);
-    expect(fetch).toHaveBeenCalledExactlyOnceWith("/api/character", {
-      signal,
-      cache: "no-store",
+    beforeEach(async () => {
+      vi.stubGlobal("fetch", fetch);
+      await characterAdapter.read(signal);
+    });
+    it("uses the supplied abort signal and always requests fresh data", () => {
+      expect(fetch).toHaveBeenCalledExactlyOnceWith("/api/character", {
+        signal,
+        cache: "no-store",
+      });
     });
   });
+  describe("given safe integer limits", () => {
+    beforeEach(async () => {
+      const dto = characterResponse();
+      dto.character.baseAbilities.strength = Number.MAX_SAFE_INTEGER;
+      Reflect.set(
+        dto.definitions[10]?.data ?? {},
+        "speedBonusFeet",
+        Number.MIN_SAFE_INTEGER,
+      );
+      result = await read(dto);
+    });
+    it("accepts both limits", () => {
+      expect(result.input.baseAbilities.strength).toBe(Number.MAX_SAFE_INTEGER);
+      expect(result.input.itemDefinitions[1]?.speedBonusFeet).toBe(
+        Number.MIN_SAFE_INTEGER,
+      );
+    });
+  });
+  describe.each(["homebrew armor", "published boots"] as const)(
+    "given %s",
+    (variant) => {
+      let stats: ReturnType<typeof calculateCharacter>;
+      beforeEach(async () => {
+        const dto = characterResponse();
+        const armor = variant === "homebrew armor";
+        const index = armor ? 0 : 1;
+        const metadata = armor
+          ? { id: "00000000-0000-4000-8000-000000000109", origin: "homebrew" }
+          : { id: "boots", origin: "compendium", edition: "2024" };
+        const { id, origin } = metadata;
+        const items = dto.items.map((item, i) =>
+          i === index ? { ...item, origin, definitionId: id } : item,
+        );
+        const definitions = dto.definitions.map((def, i) =>
+          i === 9 + index ? { ...metadata, type: "item", data: def.data } : def,
+        );
+        result = await read({ ...dto, items, definitions });
+        stats = calculateCharacter(result.input);
+      });
+      it("preserves the active equipment effects", () => {
+        expect(stats.armorClass.value).toBe(16);
+        expect(stats.speedFeet.value).toBe(35);
+      });
+    },
+  );
 
   describe("when the caller cancels the request", () => {
-    let error: unknown;
     const cancellation = new Error("cancelled");
     beforeEach(async () => {
       const controller = new AbortController();
@@ -189,7 +270,6 @@ describe("characterAdapter", () => {
   });
 
   describe("given malformed JSON in a successful response", () => {
-    let error: unknown;
     beforeEach(async () => {
       vi.stubGlobal("fetch", async () => new Response("{"));
       error = await characterAdapter
@@ -202,7 +282,6 @@ describe("characterAdapter", () => {
   });
 
   describe("when the network fails", () => {
-    let error: unknown;
     beforeEach(async () => {
       vi.stubGlobal("fetch", async () => {
         throw new TypeError("offline");

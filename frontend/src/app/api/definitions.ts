@@ -54,20 +54,34 @@ function rule(value: unknown) {
   }
 }
 
+function itemData(value: unknown) {
+  const data = object(value, [
+    "spells",
+    "armorClass",
+    "armorClassBonus",
+    "speedBonusFeet",
+  ]);
+  if (array(data.spells).length) throw new InvalidResponse();
+  if ("speedBonusFeet" in data) {
+    if ("armorClass" in data || "armorClassBonus" in data)
+      throw new InvalidResponse();
+    return { speedBonusFeet: integer(data.speedBonusFeet) };
+  }
+  return {
+    armorClass: armorClass(data.armorClass),
+    ...("armorClassBonus" in data
+      ? { armorClassBonus: integer(data.armorClassBonus) }
+      : {}),
+  };
+}
+
 function definition(value: unknown) {
   const entry = object(value, ["id", "type", "origin", "edition", "data"]);
   const id = text(entry.id);
   const { type, origin } = entry;
   if (origin === "homebrew") {
     if (type !== "item" || "edition" in entry) throw new InvalidResponse();
-    const data = object(entry.data, ["spells", "speedBonusFeet"]);
-    if (array(data.spells).length) throw new InvalidResponse();
-    return {
-      id: uuid(id),
-      origin,
-      type,
-      data: { speedBonusFeet: integer(data.speedBonusFeet) },
-    } as const;
+    return { id: uuid(id), origin, type, data: itemData(entry.data) } as const;
   }
   if (origin !== "compendium") throw new InvalidResponse();
   if (type === "rule") {
@@ -132,26 +146,8 @@ function definition(value: unknown) {
         data: { abilityScoreIncrease },
       } as const;
     }
-    case "item": {
-      const data = object(entry.data, [
-        "spells",
-        "armorClass",
-        "armorClassBonus",
-      ]);
-      if (array(data.spells).length) throw new InvalidResponse();
-      return {
-        id,
-        origin,
-        type,
-        edition,
-        data: {
-          armorClass: armorClass(data.armorClass),
-          ...("armorClassBonus" in data
-            ? { armorClassBonus: integer(data.armorClassBonus) }
-            : {}),
-        },
-      } as const;
-    }
+    case "item":
+      return { id, origin, type, edition, data: itemData(entry.data) } as const;
     default:
       throw new InvalidResponse();
   }
