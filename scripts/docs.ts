@@ -8,7 +8,10 @@ import { parse } from "yaml";
 const index = "docs/adr/README.md";
 const id = /^[A-Z]+-\d+$/;
 const prefixes = "ADR|AC|RULE|REQ|AG|BE|FE";
-const candidate = new RegExp("\\b(?:" + prefixes + ")-?[\\w-]+\\b", "g");
+const candidate = new RegExp(
+  "\\b(?:" + prefixes + ")(?=[_-]*[0-9])[\\w-]+\\b",
+  "gi",
+);
 const slug = (s: string) =>
   s
     .toLowerCase()
@@ -123,7 +126,7 @@ export function inspectDocs(
         for (const m of t.text.matchAll(/\b[A-Z]+-\d+\b/g))
           refs.push({ where, value: m[0] });
         for (const m of t.text.matchAll(candidate))
-          if (m[0].includes("-") && !id.test(m[0]))
+          if (!id.test(m[0]))
             errors.push(where + " malformed reference " + m[0]);
       }
       if (["text", "codespan", "code"].includes(t.type)) {
@@ -140,7 +143,11 @@ export function inspectDocs(
     if (!definitions.has(value)) errors.push(where + " unknown " + value);
   const incoming = new Set<string>();
   for (const { where, value } of links) {
-    if (/^[a-z]+:|^\/\//i.test(value)) continue;
+    if (/^https?:\/\//i.test(value)) continue;
+    if (/^[a-z]+:|^\/|\\/.test(value)) {
+      errors.push(where + " use a relative repository path");
+      continue;
+    }
     try {
       const [name, anchor] = decodeURIComponent(value).split("#");
       const file = where.split(":")[0];
@@ -175,18 +182,49 @@ export function inspectDocs(
   }
   return { errors, incoming, links };
 }
+// Forward only literal, reviewed public URLs. Never follow a redirect to an unknown host.
+async function checkPublicLinks(links: Ref[]) {
+  const allowed = new Set(["https://www.dndbeyond.com/srd"]);
+  for (const url of new Set(links.map((link) => link.value))) {
+    if (!/^https?:/.test(url)) continue;
+    if (!allowed.has(url)) {
+      console.warn("Skipped an unapproved or local URL.");
+      continue;
+    }
+    try {
+      const result = await fetch(url, {
+        method: "HEAD",
+        redirect: "manual",
+        signal: AbortSignal.timeout(10000),
+      });
+      console.log(url, result.status);
+      if (!result.ok) process.exitCode = 1;
+    } catch {
+      console.error("Could not reach " + url);
+      process.exitCode = 1;
+    }
+  }
+}
+
 if (import.meta.main) {
+  const staged = process.env.MIRA_DOCS_STAGED === "1";
+  const read = (file: string) =>
+    staged
+      ? execFileSync("git", ["show", ":" + file], { encoding: "utf8" })
+      : readFileSync(file, "utf8");
+  const external = process.argv.includes("--links");
   const files = new Set(
     execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
       .split("\0")
-      .filter((f) => f && existsSync(f)),
+      .filter((f) => f && (staged || existsSync(f))),
   );
   const docs = new Map<string, string>();
-  const fix = process.argv.includes("--format");
+  const fix = !staged && process.argv.includes("--format");
   for (const file of files) {
     if (!file.endsWith(".md") || file.startsWith("compendium/")) continue;
-    const text = readFileSync(file, "utf8").replaceAll("\r\n", "\n");
+    const text = read(file).replaceAll("\r\n", "\n");
     docs.set(file, text);
+    if (external) continue;
     const pretty = await format(text, {
       parser: "markdown",
       embeddedLanguageFormatting: "off",
@@ -202,14 +240,19 @@ if (import.meta.main) {
   if (!fix) {
     const tasks = new Set(
       Array.from(
-        readFileSync("mise.toml", "utf8").matchAll(
-          /^\[tasks\."?([^"\]]+)"?\]/gm,
-        ),
+        read("mise.toml").matchAll(/^\[tasks\."?([^"\]]+)"?\]/gm),
         (m) => m[1],
       ),
     );
-    const { errors } = inspectDocs(docs, tasks, files);
-    for (const error of errors) console.error(error);
-    if (errors.length) process.exitCode = 1;
+    const { errors, incoming, links } = inspectDocs(docs, tasks, files);
+    if (external) {
+      await checkPublicLinks(links);
+    } else {
+      for (const file of docs.keys())
+        if (file !== "README.md" && !incoming.has(file))
+          console.warn(file + ":1 no incoming link");
+      for (const error of errors) console.error(error);
+      if (errors.length) process.exitCode = 1;
+    }
   }
 }

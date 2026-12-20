@@ -28,7 +28,7 @@ for (const [id, text] of [
   });
 }
 
-test("F11c · letzter Stand nach Fehler und manueller Wiederholung", async ({
+test("retains the last snapshot on failure and refreshes on retry", async ({
   page,
 }) => {
   const start = Date.UTC(2026, 11, 20);
@@ -55,7 +55,7 @@ test("F11c · letzter Stand nach Fehler und manueller Wiederholung", async ({
   await expect(page.getByText("43", { exact: true })).toBeVisible();
 });
 
-test("MED2 · Übersicht ohne Bildreferenzen", async ({ page }) => {
+test("renders the overview without image references", async ({ page }) => {
   await page.goto("/iframe.html?id=spielansicht--ohne-bilder&viewMode=story");
   await expect(page.getByText("Mira Thalwind", { exact: true })).toBeVisible();
   await expect(page.getByRole("img")).toHaveCount(0);
@@ -64,7 +64,7 @@ test("MED2 · Übersicht ohne Bildreferenzen", async ({ page }) => {
   await page.screenshot({ path: test.info().outputPath("ohne-bilder.jpg") });
 });
 
-test("05 · Mondwacht", async ({ page }) => {
+test("matches the Mondwacht layout across viewport sizes", async ({ page }) => {
   for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     const landscape = page.waitForResponse((response) =>
@@ -88,7 +88,7 @@ test("05 · Mondwacht", async ({ page }) => {
   }
 });
 
-test("06 · Light und Dark für denselben Spielstand", async ({ page }) => {
+test("switches themes without changing character values", async ({ page }) => {
   await page.goto("/iframe.html?id=spielansicht--mira&viewMode=story");
   await expect(page.getByText("42", { exact: true })).toBeVisible();
   const mode = page.getByRole("switch", { name: "Dunkelmodus" });
@@ -126,9 +126,7 @@ test("06 · Light und Dark für denselben Spielstand", async ({ page }) => {
   });
 });
 
-test("TH1 · Die Theme-Übersicht zeigt beide Paletten auf kleinem Display", async ({
-  page,
-}) => {
+test("shows both theme palettes on a narrow screen", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/iframe.html?id=design-theme--overview&viewMode=story");
   await expect(page.getByRole("heading", { name: "Mondwacht" })).toBeVisible();
@@ -157,7 +155,7 @@ test("TH1 · Die Theme-Übersicht zeigt beide Paletten auf kleinem Display", asy
 });
 
 for (const motion of ["no-preference", "reduce"] as const) {
-  test(`06a · Modussymbol bleibt an derselben Stelle · ${motion}`, async ({
+  test(`keeps the theme icon in place with motion preference ${motion}`, async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: motion });
@@ -183,11 +181,13 @@ for (const motion of ["no-preference", "reduce"] as const) {
   });
 }
 
-test("T07 · Storybook", async ({ page }) => {
+test("displays the overview across languages, themes and widths", async ({
+  page,
+}) => {
   await page.goto("/iframe.html?id=spielansicht--mira&viewMode=story");
   await checkPresentation(page);
 });
-test("Bewegung null und negative Initiative", async ({ page }) => {
+test("shows zero movement and negative initiative", async ({ page }) => {
   await page.goto("/iframe.html?id=spielansicht--slow&viewMode=story");
   await expect(page.getByText("0 Fuß")).toBeVisible();
   await expect(page.locator("dd").filter({ hasText: "−1" }).first()).toHaveText(
@@ -195,7 +195,9 @@ test("Bewegung null und negative Initiative", async ({ page }) => {
   );
 });
 
-test("07e · lange Beschriftung auf kleinem Display", async ({ page }) => {
+test("keeps a long retry label visible on a narrow screen", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto(
     "/iframe.html?id=spielansicht-abruf--lange-beschriftung&viewMode=story",

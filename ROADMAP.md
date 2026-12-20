@@ -8,19 +8,19 @@ The [read-only sheet](specs/README.md) opens a synthetic character. A reproducib
 
 Extend Storybook and Playwright with each step. Each row gives the prerequisite and the first visible result. Keep foundations as small as the first consumer permits.
 
-| Step | Depends on | Result |
-| --- | --- | --- |
-| Navigation | Overview and boots | Follow walking speed to the equipped pair and back. |
-| Character details | Overview | Explain levels, multiclassing and hit dice. |
-| Training | Navigation and proficiency ranks | Show saves, skills, passive perception and other training. |
-| Features | Navigation and proficiency bonus | Explain grants, costs and maximum uses. |
-| Inventory | Navigation and ownership | Inspect containers, wealth, weight and attunement. |
-| Equipment effects | Navigation, item state and effect groups | Trace bonuses through abilities to dependent values. |
-| Spells | Navigation, grants, pools and activity | Compare sources, slots and previews. |
-| Attacks | Navigation, weapons, profiles and available spells | Compare legal attack variants. |
-| Profile | Overview and navigation | Read personality, biography and relationships. |
-| Notes | Navigation and target records such as Oda | Search, filter and follow links both ways. |
-| Complete sheet | All preceding results | Verify 14 areas, 12 user goals and eight views together, including the original visible overview and error cases. |
+| Step              | Depends on                                         | Result                                                                                                            |
+| ----------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Navigation        | Overview and boots                                 | Follow walking speed to the equipped pair and back.                                                               |
+| Character details | Overview                                           | Explain levels, multiclassing and hit dice.                                                                       |
+| Training          | Navigation and proficiency ranks                   | Show saves, skills, passive perception and other training.                                                        |
+| Features          | Navigation and proficiency bonus                   | Explain grants, costs and maximum uses.                                                                           |
+| Inventory         | Navigation and ownership                           | Inspect containers, wealth, weight and attunement.                                                                |
+| Equipment effects | Navigation, item state and effect groups           | Trace bonuses through abilities to dependent values.                                                              |
+| Spells            | Navigation, grants, pools and activity             | Compare sources, slots and previews.                                                                              |
+| Attacks           | Navigation, weapons, profiles and available spells | Compare legal attack variants.                                                                                    |
+| Profile           | Overview and navigation                            | Read personality, biography and relationships.                                                                    |
+| Notes             | Navigation and target records such as Oda          | Search, filter and follow links both ways.                                                                        |
+| Complete sheet    | All preceding results                              | Verify 14 areas, 12 user goals and eight views together, including the original visible overview and error cases. |
 
 ## Delivery evidence
 

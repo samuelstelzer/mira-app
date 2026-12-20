@@ -35,13 +35,13 @@ To start the servers individually, keep `mise run backend:dev` and `mise run fro
 
 ## Project Structure
 
-| Directory | Responsibility |
-| --- | --- |
-| [frontend](frontend/) | Vue app, stories and browser tests |
-| [backend](backend/) | HTTP contract, use cases, database adapters and commands |
-| [mechanics](mechanics/) | Creature and character calculations |
-| [compendium](compendium/) | Sources, schemas, fixtures and package builder |
-| [db](db/) | PostgreSQL bootstrap and isolated verification |
+| Directory                 | Responsibility                                           |
+| ------------------------- | -------------------------------------------------------- |
+| [frontend](frontend/)     | Vue app, stories and browser tests                       |
+| [backend](backend/)       | HTTP contract, use cases, database adapters and commands |
+| [mechanics](mechanics/)   | Creature and character calculations                      |
+| [compendium](compendium/) | Sources, schemas, fixtures and package builder           |
+| [db](db/)                 | PostgreSQL bootstrap and isolated verification           |
 
 ## Documentation
 

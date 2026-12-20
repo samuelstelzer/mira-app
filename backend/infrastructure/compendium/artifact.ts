@@ -25,7 +25,7 @@ function parseEntry(value: unknown) {
 }
 
 function contentDigest(data: unknown, schemaVersion: number) {
-  // PK3 gilt auch für nicht kanonisch angeordnete JSON-Objektschlüssel.
+  // Object key order cannot change an entry's content hash.
   return sha256(
     JSON.stringify({ data, schemaVersion }, (_, value: unknown) =>
       record(value)

@@ -8,16 +8,16 @@ A player opens Mira Thalwind, checks a value during play and follows it to its s
 
 **REQ-020** Keep all eight views reachable and use overview as the entry point. The fourteen areas are grouped below. Overlapping values use the same result.
 
-| View | Content |
-| --- | --- |
-| Overview | Identity, basic statistics and six abilities with modifiers. Include class levels, species, background, proficiency and passive Perception. |
-| Skills | Saves, eighteen skills and other training under [training](actions.md#training). |
-| Combat | [Attacks](actions.md#attacks), active abilities and [resource capacities](../domains/resources.md), including hit dice. |
-| Spells | [Spells](../domains/spells.md), source details, slots and rank preview. |
-| Inventory | [Possessions](../domains/inventory.md), equipment, containers, wealth, load and attunement. |
-| Features | [Grants](actions.md#features), feats and passive effects. |
-| Profile | [Personality and profile](profile.md), biography and relationships. |
-| Notes | [Personal notes](../domains/notes.md), search and links. |
+| View      | Content                                                                                                                                     |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overview  | Identity, basic statistics and six abilities with modifiers. Include class levels, species, background, proficiency and passive Perception. |
+| Skills    | Saves, eighteen skills and other training under [training](actions.md#training).                                                            |
+| Combat    | [Attacks](actions.md#attacks), active abilities and [resource capacities](../domains/resources.md), including hit dice.                     |
+| Spells    | [Spells](../domains/spells.md), source details, slots and rank preview.                                                                     |
+| Inventory | [Possessions](../domains/inventory.md), equipment, containers, wealth, load and attunement.                                                 |
+| Features  | [Grants](actions.md#features), feats and passive effects.                                                                                   |
+| Profile   | [Personality and profile](profile.md), biography and relationships.                                                                         |
+| Notes     | [Personal notes](../domains/notes.md), search and links.                                                                                    |
 
 **REQ-021** The overview uses landscape, portrait, name, total level and maximum HP. Keep AC, initiative and walking speed together. Show signed modifiers above scores in one row of six on wide screens and two rows of three on narrow screens. Separate portrait and full illustration. Compact headers elsewhere contain portrait, name and total level. Reserve alignment for profile. Preserve legibility with long names, missing images, zero movement and negative initiative. Distinguish total and class levels, maximum hit dice and HP per level using [level history](../domains/characters.md).
 

@@ -89,7 +89,7 @@ const RuleSetEntrySchema = closedObject({
         ),
       }),
       ({ hitPoints, armorClass, initiative }) => {
-        // LA-K packages have only GR01. The overview requires all three additional rules together.
+        // Minimal packages contain only the ability maximum rule. The overview requires all three additional rules together.
         const count = [hitPoints, armorClass, initiative].filter(
           Boolean,
         ).length;
@@ -181,7 +181,7 @@ const collectors = new Map(
   ),
 );
 
-// PK2 excludes package metadata even when the caller passes a non-literal object.
+// The entry contract excludes package metadata even when the caller passes a non-literal object.
 type ReferenceSource = (Entry | ItemData) & {
   contentHash?: never;
   schemaVersion?: never;

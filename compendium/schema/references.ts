@@ -17,7 +17,7 @@ export function reference(field: ReferenceField) {
 
 type Collect = (value: unknown, result: EntryReference[]) => void;
 
-// Apart from annotations, nested schemas must be visited or rejected (TB8).
+// Apart from annotations, nested schemas must be visited or rejected.
 function checkChildren(schema: Type.TSchema, children?: string) {
   for (const [key, option] of Object.entries(schema)) {
     if (key === children || key === "default" || key === "examples") continue;

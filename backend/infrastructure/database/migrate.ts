@@ -90,7 +90,7 @@ async function assertMigrationTarget(client: Client) {
       "Zieldatenbank ist nicht leer und die Charaktertabellen passen nicht zum Journal",
     );
 
-  // 0001 führt die einzige Schreibschnittstelle für DB21 ein.
+  // Migration 0001 introduces the importer's only write operation.
   const installer = await client.query(`
     SELECT proowner = current_user::regrole AND prosecdef AS owned
     FROM pg_proc WHERE oid = to_regprocedure('compendium.install_package(jsonb)')`);

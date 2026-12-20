@@ -35,7 +35,7 @@ for relation in app.characters app.items app.rule_contexts app.rule_context_pack
     [ "$readable" = f ] || exit 1
     deny mira_importer "SELECT $key FROM $relation"
     for role in mira_app mira_importer; do
-        # Über die OID prüfen, auch wenn DB21 kein USAGE auf app hat.
+        # Über die OID prüfen, auch wenn mira_importer kein USAGE auf app hat.
         writable=$(query "$role" -c "SELECT has_any_column_privilege(c.oid, 'INSERT,UPDATE')
             FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
             WHERE n.nspname='$schema' AND c.relname='$table'")
@@ -54,12 +54,12 @@ for relation in app.items app.characters; do
         deny mira_app "SELECT $field FROM $relation"
     done
 done
-echo '09a Charakter- und Inventarrechte geprüft'
+echo 'Charakter- und Inventarrechte geprüft'
 deny mira_app 'SELECT created_at FROM app.rule_contexts'
 deny mira_app 'SELECT updated_at FROM app.rule_contexts'
 query mira_app -c 'SELECT id,rule_context_id,revision,type,source,data FROM homebrew.entries' \
     -c 'SELECT source_id,compendium_entry_id,homebrew_entry_id,relationship,expected_type FROM homebrew.entry_references' >/dev/null
-echo '07d/08c Kontext- und Homebrew-Rechte geprüft'
+echo 'Kontext- und Homebrew-Rechte geprüft'
 
 tables='packages entry_identities package_entries entry_references'
 for table in $tables; do
@@ -92,7 +92,7 @@ for role in mira_app mira_importer; do
     deny "$role" "UPDATE compendium.entry_identities SET type='item'"
     deny "$role" "UPDATE compendium.entry_references SET relationship='other'"
 done
-echo '05c P3 Neue Spalte auf allen vier Tabellen für DB20 und DB21 gesperrt'
+echo 'Neue Spalte auf allen vier Tabellen für mira_app und mira_importer gesperrt'
 
 query mira_app -c 'SELECT schema_version FROM compendium.packages' \
     -c 'SELECT id, type, edition FROM compendium.entry_identities' \
@@ -107,12 +107,12 @@ checksum=$(query mira_importer -c "SELECT artifact_checksum = repeat('a',64) FRO
 deny mira_importer 'SELECT schema_version FROM compendium.packages'
 for table in entry_identities package_entries entry_references; do
     readable=$(query mira_importer -c "SELECT has_any_column_privilege('compendium.$table','SELECT')")
-    [ "$readable" = f ] || { echo "DB21: Leserecht auf $table" >&2; exit 1; }
+    [ "$readable" = f ] || { echo "mira_importer: Leserecht auf $table" >&2; exit 1; }
     deny mira_importer "SELECT * FROM compendium.$table"
 done
 access=$(query mira_importer -c "SELECT has_schema_privilege('app','USAGE'), has_schema_privilege('homebrew','USAGE')")
 [ "$access" = 'f|f' ] || exit 1
-echo '05c DB18, DB20 und DB21 bestanden'
+echo 'mira_owner, mira_app und mira_importer bestanden'
 
 # Direkter Aufruf mit separatem Login, ohne TypeScript und ohne Tabellenrechte.
 payload='{
@@ -140,12 +140,12 @@ result=$(query mira_app -c "SELECT count(*) FROM compendium.package_entries WHER
         WHERE namespace='probe' AND version='A'")
 [ "$result" = '2
 probe:item:lamp|probe:spell:light|grantSpell|spell' ] || exit 1
-echo '06c P1/P2 DB21 installiert und liest, DB20 kann nicht installieren'
+echo 'mira_importer installiert und liest, mira_app kann nicht installieren'
 
 reject_install() {
     if error=$(query mira_importer -c "SELECT compendium.install_package($1)" 2>&1) ||
        ! echo "$error" | grep -q "ERROR:  $2:"; then
-        echo "DB21: SQLSTATE $2 erwartet, erhalten $error" >&2
+        echo "mira_importer: SQLSTATE $2 erwartet, erhalten $error" >&2
         exit 1
     fi
 }
@@ -173,13 +173,13 @@ package_rows() {
 before=$(package_rows)
 reject_install "'$addition'::jsonb" 23505
 after=$(package_rows)
-[ "$before" = "$after" ] || { echo 'B3: Nachtrag änderte den Bestand' >&2; exit 1; }
+[ "$before" = "$after" ] || { echo 'Nachtrag änderte den Bestand' >&2; exit 1; }
 
 query mira_importer -c "SELECT compendium.install_package(jsonb_set('$addition','{manifest,version}','\"B\"'))"
 link=$(query mira_app -c "SELECT source_id, target_id FROM compendium.entry_references
     WHERE namespace='probe' AND version='B'")
 [ "$link" = 'probe:item:ring|probe:spell:glow' ] || exit 1
-echo '06c B3 P3 Neue Fassungen mit neuer Beziehung in A abgewiesen und in B installiert'
+echo 'Neue Fassungen mit neuer Beziehung in A abgewiesen und in B installiert'
 
 for role in mira_importer mira_app; do
     deny "$role" "INSERT INTO compendium.package_entries (namespace,version,entry_id,content_hash,data)
@@ -188,4 +188,4 @@ for role in mira_importer mira_app; do
         (namespace,version,source_id,target_id,relationship,expected_type)
         VALUES ('probe','A','probe:item:lamp','probe:spell:light','later','spell')"
 done
-echo '06c P3/P4/P6 Nachträge, Änderungen, Löschen, DDL und Rollenwechsel verweigert'
+echo 'Nachträge, Änderungen, Löschen, DDL und Rollenwechsel verweigert'

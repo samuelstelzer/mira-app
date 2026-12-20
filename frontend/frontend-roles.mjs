@@ -196,7 +196,7 @@ export function frontendRoles(options) {
         if (name === "@mira/character-mechanics") {
           if (from !== "fixture" && !allowsCharacter(from, node))
             return deny(
-              "IM1–IM10: import only the types or functions allowed for this role.",
+              "FE-903: import only the types or functions allowed for this role.",
             );
           if (from === "application")
             for (const specifier of node.specifiers)
@@ -244,7 +244,7 @@ export function frontendRoles(options) {
             node.type.startsWith("Export") ||
             !["query", "composable", "startup"].includes(from)
           )
-            deny("IG8: queries and composables own server access.");
+            deny("FE-9: queries and composables own server access.");
           return;
         }
         if (!local) {
@@ -263,7 +263,7 @@ export function frontendRoles(options) {
               name,
             )
           )
-            deny("FP3/DI3: framework or external dependency is not allowed.");
+            deny("FE-8: framework or external dependency is not allowed.");
           return;
         }
         if (!path) return;
@@ -313,7 +313,7 @@ export function frontendRoles(options) {
         "Program:exit"() {
           for (const node of localExports)
             if (isInternal(node.name))
-              report(node, "IG1–IG8: do not re-export internal imports.");
+              report(node, "FE-9: do not re-export internal imports.");
         },
         // DOM properties can also expose a Window, even through aliases.
         "MemberExpression, ObjectPattern > Property"(node) {
@@ -333,7 +333,7 @@ export function frontendRoles(options) {
               name,
             )
           )
-            report(node, "IG8: keep browser window access in the API client.");
+            report(node, "FE-9: keep browser window access in the API client.");
         },
         Identifier(node) {
           // Operations may be called but must never become values passed on to a component.
@@ -349,18 +349,18 @@ export function frontendRoles(options) {
             return;
           report(
             node,
-            "IM6: call the calculation here instead of forwarding it.",
+            "FE-903: call the calculation here instead of forwarding it.",
           );
         },
         ImportExpression: inspect,
         TSImportType: inspect,
         ExportAllDeclaration(node) {
-          if (entry) report(node, "FP4: name every public export.");
+          if (entry) report(node, "FE-4: name every public export.");
           else inspect(node);
         },
         ExportNamedDeclaration(node) {
           if (entry && !node.source)
-            report(node, "FP4: use direct named re-exports.");
+            report(node, "FE-4: use direct named re-exports.");
           else if (!node.source)
             for (const specifier of node.specifiers)
               localExports.push(specifier.local);
@@ -369,7 +369,7 @@ export function frontendRoles(options) {
         ExportDefaultDeclaration(node) {
           const source = binding(node.declaration);
           if (source) localExports.push(source);
-          if (entry) report(node, "FP4: use named exports.");
+          if (entry) report(node, "FE-4: use named exports.");
         },
       };
     },

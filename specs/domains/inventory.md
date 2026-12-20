@@ -22,13 +22,13 @@ With 100 GP in a pouch in a stored chest and 20 GP carried, show 120 GP and 0.4 
 
 Count attuned instances independently of activity and link them from the capacity display. Add active permanent bonuses at the appropriate class thresholds to the selected base. Two attuned items, one worn and one removed, plus ordinary boots use two of three slots. A class bonus of one raises three to four or a custom five to six.
 
-| Synthetic moon shield | Active effects | Slots used |
-| --- | --- | --- |
-| Removed, unattuned | None | 0 |
-| Equipped, unattuned | +2 AC | 0 |
-| In carried pack, attuned | Moonbeam | 1 |
-| Equipped, attuned | +2 AC, +1 Intelligence and Moonbeam | 1 |
-| Stored at estate, attuned | None | 1 |
+| Synthetic moon shield     | Active effects                      | Slots used |
+| ------------------------- | ----------------------------------- | ---------- |
+| Removed, unattuned        | None                                | 0          |
+| Equipped, unattuned       | +2 AC                               | 0          |
+| In carried pack, attuned  | Moonbeam                            | 1          |
+| Equipped, attuned         | +2 AC, +1 Intelligence and Moonbeam | 1          |
+| Stored at estate, attuned | None                                | 1          |
 
 The shield is a separate example. Other spell grants retain their own availability. See [armor conflicts](mechanics.md) and [item records](persistence.md).
 

@@ -7,7 +7,7 @@ $port = $Matches[1]
 
 function Invoke-OwnerSql([string]$Sql) {
     docker @compose exec -T db sh /migrator-psql.sh -qAt -c 'SET ROLE mira_owner' -c $Sql
-    if ($LASTEXITCODE) { throw 'SQL als DB18 fehlgeschlagen.' }
+    if ($LASTEXITCODE) { throw 'SQL als mira_owner fehlgeschlagen.' }
 }
 
 function Assert-DatabaseState([string]$Expected) {
@@ -55,7 +55,7 @@ function Invoke-Migration([switch]$ExpectNonEmpty, [switch]$ImportOnly) {
 }
 
 if ($PackageImport) {
-    # Ein geerbter Host darf den DB20-Abruf nicht aus dem Compose-Projekt leiten.
+    # Ein geerbter Host darf den mira_app-Abruf nicht aus dem Compose-Projekt leiten.
     $env:MIRA_DB_HOST = 'db.invalid'
     Invoke-TestCommand @('exec','--','node','--eval',"require('node:assert/strict').equal(process.env.MIRA_DB_HOST, '127.0.0.1')")
     Invoke-Migration
@@ -65,13 +65,13 @@ if ($PackageImport) {
 
 Invoke-Migration -ImportOnly
 Assert-DatabaseState 'public'
-Write-Output '05d Modul geladen ohne Migration'
+Write-Output 'Modul geladen ohne Migration'
 Invoke-OwnerSql 'CREATE TABLE public.marker AS SELECT 42 AS value'
 Invoke-Migration -ExpectNonEmpty
 Assert-DatabaseState 'public'
 if ((Invoke-OwnerSql 'SELECT value FROM public.marker') -ne '42') { throw 'Marker verändert.' }
 Invoke-OwnerSql 'DROP TABLE public.marker'
-Write-Output '05a Fremder Bestand geschützt'
+Write-Output 'Fremder Bestand geschützt'
 
 $journal = (Get-Content -Raw "$PSScriptRoot/../migrations/meta/_journal.json" | ConvertFrom-Json).entries
 $initial = $journal[0]
@@ -94,16 +94,16 @@ Assert-DatabaseState 'drizzle,public'
 Invoke-OwnerSql 'DELETE FROM drizzle.__drizzle_migrations'
 Invoke-Migration -ExpectNonEmpty
 Assert-DatabaseState 'drizzle,public'
-Write-Output '05a B1 Fremdes und leeres Journal abgewiesen'
+Write-Output 'Fremdes und leeres Journal abgewiesen'
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ('$hash', $($initial.when))"
 Invoke-Migration -ExpectNonEmpty
 Assert-DatabaseState 'drizzle,public'
 Invoke-OwnerSql 'DROP TABLE drizzle.__drizzle_migrations; DROP SCHEMA drizzle'
-Write-Output '05a B1 Kopiertes Journal ohne Mira-Tabellen abgewiesen'
+Write-Output 'Kopiertes Journal ohne Mira-Tabellen abgewiesen'
 
 Invoke-Migration
 Assert-DatabaseState 'app,compendium,drizzle,homebrew,public'
-Write-Output '05a Schemas erstellt'
+Write-Output 'Schemas erstellt'
 Assert-Journal
 docker @compose exec -T db sh -c (Get-Content -Raw "$PSScriptRoot/test-packages.sh")
 if ($LASTEXITCODE) { throw 'Paketprobe fehlgeschlagen.' }
@@ -160,7 +160,7 @@ $beforeRepeat = @(Invoke-OwnerSql $allRows)
 if (!($beforeRepeat -like 'app.items|*')) { throw '0004 ohne Inventar.' }
 Invoke-Migration
 if (Compare-Object $beforeRepeat @(Invoke-OwnerSql $allRows) -CaseSensitive) { throw '0004 änderte Daten bei Wiederholung.' }
-Write-Output '09a Migration ab 0003 und Wiederholung mit Figur und Inventar bestanden'
+Write-Output 'Migration ab 0003 und Wiederholung mit Figur und Inventar bestanden'
 Invoke-OwnerSql "$dropCharacters $forgetCharacters"
 $dropHomebrew = 'DROP TABLE homebrew.entry_references, homebrew.entries; REVOKE USAGE ON SCHEMA homebrew FROM mira_app;'
 $forgetHomebrew = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[3].when)"
@@ -176,7 +176,7 @@ $previous = @(Invoke-OwnerSql $withContext)
 Invoke-Migration
 Assert-Journal
 if (Compare-Object $previous @(Invoke-OwnerSql $withContext) -CaseSensitive | Where-Object SideIndicator -eq '<=') { throw '0003 änderte Altbestand.' }
-Write-Output '08c Migration ab 07 mit Kontext bestanden'
+Write-Output 'Migration ab 07 mit Kontext bestanden'
 Invoke-OwnerSql "$dropCharacters $forgetCharacters $dropHomebrew $forgetHomebrew"
 $dropContext = 'DROP TABLE app.rule_context_rule_sets, app.rule_context_packages, app.rule_contexts; REVOKE USAGE ON SCHEMA app FROM mira_app;'
 Invoke-OwnerSql $dropContext
@@ -186,7 +186,7 @@ $old = @(Invoke-OwnerSql $snapshot)
 Invoke-Migration
 Assert-Journal
 if (Compare-Object $old @(Invoke-OwnerSql $snapshot) -CaseSensitive | Where-Object SideIndicator -eq '<=') { throw '0002 änderte Altbestand.' }
-Write-Output '07d Migration ab 06 bestanden'
+Write-Output 'Migration ab 06 bestanden'
 Invoke-OwnerSql "$dropCharacters $forgetCharacters $dropHomebrew $forgetHomebrew; $dropContext DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[2].when)"
 # Auch die Funktion von 06 darf ihrem Journal nicht voraus sein.
 Invoke-OwnerSql "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[1].when)"
@@ -203,7 +203,7 @@ $before = @(Invoke-OwnerSql $snapshot)
 if ($existing.Count -ne 17 -or (Compare-Object $existing $before -CaseSensitive | Where-Object SideIndicator -eq '<=')) {
     throw 'Folgemigration änderte den Altbestand.'
 }
-Write-Output '06c Migration von 05 mit Testbestand bestanden'
+Write-Output 'Migration von 05 mit Testbestand bestanden'
 Invoke-OwnerSql "$dropCharacters $forgetCharacters $dropHomebrew $forgetHomebrew"
 Invoke-OwnerSql "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[2].when)"
 Invoke-Migration -ExpectNonEmpty
@@ -216,7 +216,7 @@ $after = @(Invoke-OwnerSql $snapshot)
 # Journal, 3 Pakete, 4 Identitäten, 6 Fassungen und 3 Beziehungen.
 if ($before.Count -ne (16 + $journal.Count)) { throw 'Testbestand vor Wiederholung unvollständig.' }
 if (Compare-Object $before $after -CaseSensitive) { throw 'Wiederholung änderte den Bestand.' }
-Write-Output '05a P1 Journal, Pakete, Identitäten, Fassungen und Beziehungen unverändert'
+Write-Output 'Journal, Pakete, Identitäten, Fassungen und Beziehungen unverändert'
 docker @compose exec -T db sh -c (Get-Content -Raw "$PSScriptRoot/test-grants.sh")
 if ($LASTEXITCODE) { throw 'Rechteprobe fehlgeschlagen.' }
 
@@ -229,14 +229,14 @@ foreach ($entry in $journal) {
     Invoke-OwnerSql "UPDATE drizzle.__drizzle_migrations SET created_at=$($entry.when) WHERE created_at=$($entry.when)+1"
 }
 Assert-Journal
-Write-Output '05a B1 Falscher SQL-Hash und abweichender Zeitstempel abgewiesen'
+Write-Output 'Falscher SQL-Hash und abweichender Zeitstempel abgewiesen'
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ('$hash', $($initial.when))"
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($initial.when)"
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql 'DELETE FROM drizzle.__drizzle_migrations'
 Invoke-Migration -ExpectNonEmpty
-Write-Output '05a B1 Zusätzliche und fehlende Journalzeile auf migriertem Ziel abgewiesen'
+Write-Output 'Zusätzliche und fehlende Journalzeile auf migriertem Ziel abgewiesen'
 
 Invoke-OwnerSql (Get-Content -Raw "$PSScriptRoot/rollback.sql")
 Assert-DatabaseState 'public'
@@ -250,9 +250,9 @@ Invoke-Migration -ExpectNonEmpty
 Assert-DatabaseState 'public'
 if ((Invoke-OwnerSql 'SELECT enum_range(NULL::public.marker)') -cne '{keep}') { throw 'Enum verändert.' }
 Invoke-OwnerSql 'DROP TYPE public.marker'
-Write-Output '05a B2 Funktion und Enum geschützt'
+Write-Output 'Funktion und Enum geschützt'
 Invoke-Migration
 Assert-DatabaseState 'app,compendium,drizzle,homebrew,public'
 Assert-Journal
 if ((Invoke-OwnerSql 'SELECT count(*) FROM compendium.packages') -ne '0') { throw 'Paketbestand nicht leer.' }
-Write-Output '05a Rückmigration und erneute Migration bestanden'
+Write-Output 'Rückmigration und erneute Migration bestanden'

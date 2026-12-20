@@ -48,7 +48,7 @@ foreach ($scenario in $cases) {
         $before = @(Get-SeedSnapshot)
         Invoke-IsolatedTask 'MIRA_DB_PASSWORD' @('exec','--','pnpm','--dir','frontend','exec','playwright','test','-c','e2e/app.config.ts')
         if (Compare-Object $before @(Get-SeedSnapshot) -CaseSensitive) { throw "Seed $scenario verändert" }
-        Write-Output "Q10 $scenario bestanden"
+        Write-Output "$scenario bestanden"
     } finally {
         docker @compose down --volumes
         if ($LASTEXITCODE) { throw "Aufräumen von $project fehlgeschlagen" }

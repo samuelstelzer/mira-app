@@ -132,7 +132,7 @@ describe("parseArtifact", () => {
       expect(parse).toThrow(/Manifest/);
     });
   });
-  describe("given an opaque entry ID (IR4)", () => {
+  describe("given an opaque entry ID", () => {
     it("keeps the ID without interpreting its segments", () => {
       const input = bytes.toString().replace(moonbeam, "opaque");
       expect(parseArtifact(Buffer.from(input)).entries.at(-1)?.id).toBe(

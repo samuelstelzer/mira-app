@@ -60,13 +60,13 @@ describe("calculateCharacter", () => {
     beforeEach(() => {
       result = calculateCharacter(reference());
     });
-    it("calculates MA1–MA6 and W1–W4 together", () =>
+    it("calculates all six abilities and overview statistics together", () =>
       expect(overview(result)).toEqual(expected));
-    it("retains the level totals for ML1–ML5", () =>
+    it("retains cumulative hit points for every ranger level", () =>
       expect(result.hitPointsByLevel.map((v) => v.value)).toEqual([
         12, 20, 27, 36, 42,
       ]));
-    it("traces ML1–ML5 back to the class, rolls, adjustments and GR04", () => {
+    it("traces hit points to class, rolls, adjustments and the hit point rule", () => {
       const bonus = {
         operation: "add",
         value: 2,
@@ -124,7 +124,7 @@ describe("calculateCharacter", () => {
         { value: 1, source: { itemId: "armor", definitionId: "leather" } },
       ]);
     });
-    it("attributes W4 to the species and equipped instance", () => {
+    it("attributes walking speed to the species and equipped instance", () => {
       expect(result.speedFeet.steps).toMatchObject([
         { value: 30, source: { definitionId: "half-elf" } },
         { value: 5, source: { definitionId: "moon-boots", itemId: "boots" } },
@@ -132,10 +132,10 @@ describe("calculateCharacter", () => {
     });
   });
   describe.each([
-    ["E1", unequip("boots"), { speedFeet: 30 }],
-    ["E2", lastRoll(5), { maxHitPoints: 43 }],
+    ["unequipped boots", unequip("boots"), { speedFeet: 30 }],
+    ["a higher final roll", lastRoll(5), { maxHitPoints: 43 }],
     [
-      "E3",
+      "higher base Dexterity",
       {
         ...reference(),
         baseAbilities: { ...reference().baseAbilities, dexterity: 15 },
@@ -143,17 +143,17 @@ describe("calculateCharacter", () => {
       { dexterity: [18, 4], initiativeBonus: 4, armorClass: 17 },
     ],
     [
-      "STR9",
+      "Strength nine",
       {
         ...reference(),
         baseAbilities: { ...reference().baseAbilities, strength: 9 },
       },
       { strength: [9, -1] },
     ],
-    ["T04", lastRoll(9), { maxHitPoints: 47 }],
-    ["GR05", unequip("armor"), { armorClass: 13 }],
+    ["a final roll of nine", lastRoll(9), { maxHitPoints: 47 }],
+    ["no equipped armor", unequip("armor"), { armorClass: 13 }],
     [
-      "GR06",
+      "Wisdom for initiative",
       {
         ...reference(),
         rules: {
@@ -164,7 +164,7 @@ describe("calculateCharacter", () => {
       { initiativeBonus: 2 },
     ],
     [
-      "T03",
+      "plate armor and reduced speed and abilities",
       {
         ...unequip("boots"),
         species: { id: "swiftling", speedFeet: 25 },
@@ -197,7 +197,7 @@ describe("calculateCharacter", () => {
         ...changes,
       }));
   });
-  it("keeps the unequipped bonus separate in E1", () => {
+  it("keeps the unequipped speed bonus separate", () => {
     const movement = calculateCharacter(unequip("boots")).speedFeet;
     expect(movement.steps).toHaveLength(1);
     expect(movement.inactive).toMatchObject([
@@ -388,7 +388,7 @@ describe("resolved definitions", () => {
         expect(result.armorClass.value).toBe(16));
     });
   });
-  it("selects the equipped formula even if GR05 would yield more", () => {
+  it("selects the equipped formula even if the unarmored formula would yield more", () => {
     const input = reference();
     const result = calculateCharacter({
       ...input,

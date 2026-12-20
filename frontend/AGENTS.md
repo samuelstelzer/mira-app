@@ -4,11 +4,11 @@ Read the [repo rules](../AGENTS.md) and [quality matrix](../docs/development/qua
 
 ## Import boundaries
 
-| ID | Area | Allowed dependencies and responsibilities |
-|---|---|---|
-| **FE-1** | `src/app` | Own code, shared code and public feature entry points. Own startup, layout, routing, service wiring, the manual API client and adapters. |
-| **FE-2** | `src/shared` | Only shared code. Provide UI primitives and generic helpers without feature knowledge. |
-| **FE-3** | `src/features/<name>` | Own internals, shared code and explicitly approved public entry points of other features. |
+| ID       | Area                           | Allowed dependencies and responsibilities                                                                                                                                                                                                                    |
+| -------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **FE-1** | `src/app`                      | Own code, shared code and public feature entry points. Own startup, layout, routing, service wiring, the manual API client and adapters.                                                                                                                     |
+| **FE-2** | `src/shared`                   | Only shared code. Provide UI primitives and generic helpers without feature knowledge.                                                                                                                                                                       |
+| **FE-3** | `src/features/<name>`          | Own internals, shared code and explicitly approved public entry points of other features.                                                                                                                                                                    |
 | **FE-4** | `src/features/<name>/index.ts` | Keep the framework-independent entry point separate from `ui.ts`. Publish only named re-exports of the permitted role per [the export decision](../docs/adr/0035-exports.md). Use direct imports inside the feature to avoid cycles through its entry point. |
 
 - **FE-401** Use `@/` for imports across directories under `frontend/src`, including type imports, tests and stories. Use `@/features/character-sheet` for the public contracts and `@/features/character-sheet/ui` for Vue integrations from the app. A sibling such as `./CombatStats.vue` may stay relative. Inside a feature, target the owning module directly. Apply FE-1–FE-4 to the resolved file regardless of spelling.

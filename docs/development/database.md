@@ -8,13 +8,13 @@ Use a dedicated PostgreSQL 17 instance and Linux Compose. Choose a fresh `COMPOS
 
 Set distinct local passwords per [.env.example](../../.env.example) in the Compose shell or supply a local ignored `.env` to Compose. Roles are initialized only on empty volumes. Changing environment values never updates existing passwords. Node commands use process variables, so use separate shells with the same port and only the relevant login.
 
-| Role | Variable | Responsibility |
-| --- | --- | --- |
-| `postgres` | `MIRA_DB_ADMIN_PASSWORD` | Cluster initialization and administration |
-| `mira_owner` | No login | Database and object ownership |
-| `mira_migrator` | `MIRA_DB_MIGRATOR_PASSWORD` | Migration and synthetic preparation with explicit `SET ROLE mira_owner` |
+| Role            | Variable                    | Responsibility                                                           |
+| --------------- | --------------------------- | ------------------------------------------------------------------------ |
+| `postgres`      | `MIRA_DB_ADMIN_PASSWORD`    | Cluster initialization and administration                                |
+| `mira_owner`    | No login                    | Database and object ownership                                            |
+| `mira_migrator` | `MIRA_DB_MIGRATOR_PASSWORD` | Migration and synthetic preparation with explicit `SET ROLE mira_owner`  |
 | `mira_importer` | `MIRA_DB_IMPORTER_PASSWORD` | Package verification and [atomic installation](../adr/0017-installer.md) |
-| `mira_app` | `MIRA_DB_PASSWORD` | Read permitted columns only |
+| `mira_app`      | `MIRA_DB_PASSWORD`          | Read permitted columns only                                              |
 
 Run `mise run db:up` and `mise run db:check` in the Compose shell. Verify database `mira`, migrator session and active owner. Local container initialization and health checks need the credentials. Each client receives only its own password. Infrastructure provisions operational logins, while Mira migrations grant object privileges. Use `mise run db:down` for the manual project to keep data.
 
@@ -28,10 +28,10 @@ Edit the [Drizzle schema](../../backend/infrastructure/database/schema.ts), then
 
 Build one synthetic package per command. Outputs are `compendium/dist/core-<version>.json` and the corresponding `.sha256`. Keep the [fixed example](../../compendium/fixtures/core-a.json) and [independent checksum](../../compendium/fixtures/core-a.sha256) unchanged.
 
-| Command | Source and expectation |
-| --- | --- |
-| `mise run builder:build A` | [Base](../../compendium/sources/core/) with Silberlicht and the ability maximum rule |
-| `mise run builder:build B` | [Alternative](../../compendium/fixtures/b/sources/core/) with Mondschein and Glimmer, the latter exclusive to B |
+| Command                    | Source and expectation                                                                                                                                                     |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mise run builder:build A` | [Base](../../compendium/sources/core/) with Silberlicht and the ability maximum rule                                                                                       |
+| `mise run builder:build B` | [Alternative](../../compendium/fixtures/b/sources/core/) with Mondschein and Glimmer, the latter exclusive to B                                                            |
 | `mise run builder:build C` | [Overview](../../compendium/fixtures/c/sources/core/) with species, background, class, feat, armor, equipment effects and rules for ability maximum, HP, AC and initiative |
 
 For the sheet use a fresh migrated project. Import with `mise run import-compendium compendium/dist/core-C.json` as importer and then run `mise run db:seed-character T02` as migrator. Use separate test projects for variants. The command reads exactly one artifact without a source tree or checksum file. Identical bytes are a no-op. Different bytes under the same version conflict. Build a new version. Import never migrates or activates a package.

@@ -85,7 +85,7 @@ describe("readStandardRules", () => {
       error: "Regelsatz fehlt",
     },
     {
-      scenario: "a rule set without a GR01 reference",
+      scenario: "a rule set without an ability maximum reference",
       reader: () => fixture({ rules: {} }),
       error: "GR01-Verweis fehlt",
     },

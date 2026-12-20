@@ -20,7 +20,7 @@ foreach ($name in $passwords) {
         if ($message.Contains([Environment]::GetEnvironmentVariable($key))) { throw 'Passwort in der Ausgabe.' }
     }
 }
-Write-Output '02c Pflichtvariablen bestanden'
+Write-Output 'Pflichtvariablen bestanden'
 
 $testFailure = $null
 try {
@@ -48,7 +48,7 @@ try {
             throw "Healthcheck erkennt falsches $name nicht."
         }
     }
-    Write-Output '02d Healthcheck bestanden'
+    Write-Output 'Healthcheck bestanden'
 } catch {
     $testFailure = $_
     throw

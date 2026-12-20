@@ -4,15 +4,14 @@ Follow the [version decision](../adr/0037-versioning.md). This is the target pro
 
 ## Product versions
 
-
 Give Mira one `MAJOR.MINOR.PATCH` version. We borrow the numbering convention from SemVer to describe the impact on players. A major version marks a product generation. It makes no compatibility promise for APIs, database schemas, character exports or rule packages. Each data format owns its compatibility policy. The package policy governs compendium packages independently.
 
-| ID | Change | Version rule |
-|---|---|---|
-| V2a.2 | A new product generation fundamentally changes how players use Mira | Increment major from 1.0.0 onward |
-| V2b | A new capability or substantial extension of an existing one | Increment minor |
-| V2c | A bug fix, security correction, performance improvement or small usability improvement | Increment patch |
-| V2d.2 | Internal work with no product impact, such as a refactoring or CI change | Keep the current version |
+| ID    | Change                                                                                 | Version rule                      |
+| ----- | -------------------------------------------------------------------------------------- | --------------------------------- |
+| V2a.2 | A new product generation fundamentally changes how players use Mira                    | Increment major from 1.0.0 onward |
+| V2b   | A new capability or substantial extension of an existing one                           | Increment minor                   |
+| V2c   | A bug fix, security correction, performance improvement or small usability improvement | Increment patch                   |
+| V2d.2 | Internal work with no product impact, such as a refactoring or CI change               | Keep the current version          |
 
 Apply the highest applicable increment once per planned product release. Reset lower components to zero. A coordinated internal API change or a migration that limits rollback does not by itself trigger a major increment.
 
@@ -30,10 +29,10 @@ Record the approved version in the root `VERSION` file and group the correspondi
 
 Check release intent during manual production approval in addition to the infrastructure checks. The version string alone cannot establish eligibility.
 
-| ID | Current staging build | Eligible for production |
-|---|---|---|
-| RS1 | Development build with product changes outside an approved release | No |
-| RS2 | Prepared product release covering all included product changes | Yes, after successful staging checks |
+| ID  | Current staging build                                                                        | Eligible for production              |
+| --- | -------------------------------------------------------------------------------------------- | ------------------------------------ |
+| RS1 | Development build with product changes outside an approved release                           | No                                   |
+| RS2 | Prepared product release covering all included product changes                               | Yes, after successful staging checks |
 | RS3 | Verified technical follow-up to a published version with no pending product changes included | Yes, after successful staging checks |
 
 After the first successful production deployment of a product version, automatically tag the deployed app revision with `v<version>` and create the GitHub Release `Mira <version>`. Staging-only milestones receive neither. Technical follow-ups retain the version and leave the tag and release in place.
@@ -52,14 +51,12 @@ Treat localized German and English release notes and the discreet “New” indi
 
 The maintainer explicitly approves 1.0.0 once a player in the first group can reliably replace their paper sheet with Mira. Require at least one complete regular game session using Mira as the primary sheet without critical data loss or needing the paper sheet. This practical check complements the [product acceptance scenarios](../product.md).
 
-| ID | Required capabilities |
-|---|---|
-| GA1–GA3 | Protected personal access, manual entry and editing of an existing character, and a calculated sheet supporting house rules |
+| ID      | Required capabilities                                                                                                        |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| GA1–GA3 | Protected personal access, manual entry and editing of an existing character, and a calculated sheet supporting house rules  |
 | GA4–GA6 | In-session tracking of hit points, resources, spell slots and inventory, short and long rests, and reliable saving on mobile |
-| GA7–GA8 | Protection against silent loss of concurrent edits, export, validated import and demonstrated recovery from backup |
+| GA7–GA8 | Protection against silent loss of concurrent edits, export, validated import and demonstrated recovery from backup           |
 
 The qualifying session may require connectivity. Offline play is optional for 1.0.0. The separate REQ-008 and AC-002 goal covers offline edits and later synchronization.
 
 Guided character creation, guided level advancement, a complete compendium, campaign and game master tools, and in-app release notes are outside the 1.0.0 acceptance criteria.
-
-

@@ -22,7 +22,7 @@ owner=$(query mira_migrator -c "SELECT rolcanlogin, pg_has_role('mira_owner', 'U
     pg_get_userbyid(datdba) FROM pg_roles CROSS JOIN pg_database
     WHERE datname = current_database() AND rolname = 'mira_owner'")
 assert_equal "$owner" 'f|f|mira_owner'
-echo '02a Rollenwechsel bestanden'
+echo 'Rollenwechsel bestanden'
 
 for login in mira_app mira_importer; do
     result=$(query "$login" -c "$identity, pg_has_role('mira_owner', 'MEMBER')")
@@ -33,21 +33,21 @@ for login in mira_app mira_importer; do
             exit 1
         fi
     done
-    echo "02b $login bestanden"
+    echo "$login bestanden"
 done
 
 query postgres -c 'CREATE DATABASE foreign_probe'
 for host in 127.0.0.1 /var/run/postgresql; do
     if error=$(query mira_importer -h "$host" -d foreign_probe -c 'SELECT 1' 2>&1) ||
        ! echo "$error" | grep -q 'pg_hba.conf rejects connection'; then
-        echo "P7: Ablehnung für foreign_probe über $host erwartet" >&2
+        echo "Ablehnung für foreign_probe über $host erwartet" >&2
         exit 1
     fi
 done
-echo '02b P7 bestanden'
+echo 'Fremde Datenbank gesperrt'
 
 for login in postgres mira_migrator mira_app mira_importer; do
     names=$(query "$login" -c '\! env | cut -d= -f1 | grep PASSWORD')
     assert_equal "$names" PGPASSWORD
 done
-echo '02c psql-Umgebung bestanden'
+echo 'psql-Umgebung bestanden'

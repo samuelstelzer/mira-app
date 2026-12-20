@@ -26,13 +26,13 @@ For future validation reconstruct the acquisition context in order using permane
 
 **AC-010** Mira Thalwind uses 2024 creation, Medium 2014 half-elf, 2024 Guide (Wegfinderin), ranger five and Hunter (2024). Keep the amulet, shield and multiclass examples separate.
 
-| Ability | Base | Guide | Level four | Result | Modifier |
-| --- | --- | --- | --- | --- | --- |
-| Strength | 12 | 0 | 0 | 12 | +1 |
-| Dexterity | 13 | 2 | 1 | 16 | +3 |
-| Constitution | 14 | 0 | 0 | 14 | +2 |
-| Intelligence | 10 | 0 | 0 | 10 | +0 |
-| Wisdom | 13 | 1 | 1 | 15 | +2 |
-| Charisma | 8 | 0 | 0 | 8 | −1 |
+| Ability      | Base | Guide | Level four | Result | Modifier |
+| ------------ | ---- | ----- | ---------- | ------ | -------- |
+| Strength     | 12   | 0     | 0          | 12     | +1       |
+| Dexterity    | 13   | 2     | 1          | 16     | +3       |
+| Constitution | 14   | 0     | 0          | 14     | +2       |
+| Intelligence | 10   | 0     | 0          | 10     | +0       |
+| Wisdom       | 13   | 1     | 1          | 15     | +2       |
+| Charisma     | 8    | 0     | 0          | 8      | −1       |
 
 A starting d10 and rolls 6, 5, 7, 4 yield cumulative HP of 12, 20, 27, 36 and 42. Equipped +1 studded leather with no shield gives 12 + 1 + 3 = 16 AC. Dexterity yields initiative +3. Boots increase 30 feet to 35. These are expected outputs of [Mechanics](mechanics.md), never parallel stored totals.

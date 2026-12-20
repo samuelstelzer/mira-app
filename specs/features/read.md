@@ -12,12 +12,12 @@ As views expand, include creation rules, decisions and acquisitions, ordered lev
 
 ## Request states
 
-| Response | Meaning |
-| --- | --- |
-| 200 | Validate the snapshot before showing it. |
-| 404 with `character_missing` | Only this combination confirms absence. Clear prior data. |
-| 503 with `source_unavailable` | Distinguish source unavailability from a network failure. |
-| 500 with `character_invalid` | Report integrity failure for invalid data or unresolved required targets. |
+| Response                      | Meaning                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------- |
+| 200                           | Validate the snapshot before showing it.                                  |
+| 404 with `character_missing`  | Only this combination confirms absence. Clear prior data.                 |
+| 503 with `source_unavailable` | Distinguish source unavailability from a network failure.                 |
+| 500 with `character_invalid`  | Report integrity failure for invalid data or unresolved required targets. |
 
 **REQ-051** Distinguish `missing`, `network`, `unavailable`, `decode`, `contract` and `integrity`. Preserve cancellation separately. Distinguish initial loading from refresh. Keep existing data readable during refresh. Label the last valid result on technical failure and offer retry. Never render fictional values. Reopening and manual retry fetch immediately. Refresh on tab return or reconnection once 60 seconds have elapsed since the last attempt, including failures.
 

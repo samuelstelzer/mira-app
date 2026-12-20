@@ -54,14 +54,14 @@ links=$(owner "SELECT version FROM entry_references
     WHERE namespace='demo' AND source_id='demo:item:lamp' AND target_id='demo:spell:light:2024'
     AND relationship='grantSpell' AND expected_type='spell' ORDER BY version")
 [ "$links" = 'A
-B' ] || { echo "Quellfassungen für T7 fehlen: $links" >&2; exit 1; }
-echo '05b P2 Gleiche Beziehung in A und B bestanden'
+B' ] || { echo "Quellfassungen für Eintragsverweise fehlen: $links" >&2; exit 1; }
+echo 'Gleiche Beziehung in A und B bestanden'
 
-# T7 braucht die Zielidentität, die Auswahl der Zielfassung folgt erst im Regelkontext.
+# Ein Verweis braucht die Zielidentität, die Auswahl der Zielfassung folgt erst im Regelkontext.
 owner "BEGIN;
     DELETE FROM package_entries WHERE version='A' AND entry_id='demo:spell:light:2024';
     ROLLBACK;"
-echo '05b Paketstände, Identitäten, Fassungen und Beziehungen bestanden'
+echo 'Paketstände, Identitäten, Fassungen und Beziehungen bestanden'
 
 context=$(owner 'INSERT INTO app.rule_contexts(id) VALUES(gen_random_uuid()) RETURNING id')
 character="INSERT INTO app.characters(id,rule_context_id,name,data,schema_version) VALUES(gen_random_uuid(),'$context','Probe','{}',1)"
@@ -80,4 +80,4 @@ reject 23503 "UPDATE app.items SET compendium_entry_id='missing'"
 reject 23503 "UPDATE app.items SET compendium_entry_id=NULL,homebrew_entry_id=gen_random_uuid()"
 reject 23514 "UPDATE app.items SET quantity=0"
 reject 23514 "UPDATE app.items SET revision=0"
-echo '09a Fremdschlüssel, Revision, Menge und exklusive Herkunft geprüft'
+echo 'Fremdschlüssel, Revision, Menge und exklusive Herkunft geprüft'

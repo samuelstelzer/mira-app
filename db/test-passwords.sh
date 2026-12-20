@@ -20,4 +20,4 @@ reject_duplicate MIRA_DB_IMPORTER_PASSWORD "$MIRA_DB_MIGRATOR_PASSWORD" mira_mig
 reject_duplicate MIRA_DB_MIGRATOR_PASSWORD "$POSTGRES_PASSWORD" postgres
 reject_duplicate MIRA_DB_MIGRATOR_PASSWORD "$MIRA_DB_PASSWORD" mira_app
 reject_duplicate MIRA_DB_PASSWORD "$POSTGRES_PASSWORD" postgres
-echo '02d Passwortpaare bestanden'
+echo 'Passwortpaare bestanden'

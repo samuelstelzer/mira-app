@@ -42,3 +42,15 @@ test("validates ADR metadata, headings, index and replacement chains", () => {
   assert.ok(check(adr.replace("## Decision", "")).length);
   assert.ok(check(adr.replace("12-15", "02-30")).length);
 });
+test("rejects malformed bare citations and ignores literal examples", () => {
+  for (const bad of [
+    "REQ042",
+    "AC_01",
+    "RULE-003a",
+    "**req-123**",
+    "[local](file:///tmp/x)",
+  ]) {
+    assert.ok(inspect(bad).errors.length, bad);
+  }
+  assert.deepEqual(inspect("~~~\nRULE-01 [x](bad)\n~~~").errors, []);
+});

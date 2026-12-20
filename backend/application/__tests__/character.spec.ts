@@ -191,7 +191,7 @@ it("refuses a rule of a different mechanic", async () => {
   });
   await expect(readCharacter(r)).rejects.toThrow("Falsche Regel");
 });
-it("rejects a GR01-only selection for the overview", async () => {
+it("rejects a selection with only the ability maximum rule for the overview", async () => {
   const base = reader();
   const r = reader({
     find: async (ctx, id) => {

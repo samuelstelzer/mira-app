@@ -1,13 +1,13 @@
 # Documentation guide
 
-| Goal | Start here |
-| --- | --- |
-| Understand the product | [Player needs](product.md), [terminology](glossary.md), [roadmap and evidence](../ROADMAP.md) |
-| Follow a rule or user journey | [Specifications](../specs/README.md), [OpenAPI](../specs/openapi.json), [design study](../examples/mondwacht/README.md) |
-| Understand a technical choice | [Decisions](adr/README.md) and [operating boundaries](operations.md) |
-| Run locally | [Tools](development/tools.md), [startup](development/start.md), [database and packages](development/database.md) |
-| Verify a change | [Quality matrix](development/quality.md), [test design](development/testing.md), [sheet integration](development/sheet.md) |
-| Prepare a release | [Release procedure](development/releases.md) and [changelog](../CHANGELOG.md) |
-| Maintain documentation | [Writing conventions](conventions.md) and [agent instructions](../AGENTS.md) |
+| Goal                          | Start here                                                                                                                         |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Understand the product        | [Player needs](product.md), [terminology](glossary.md), [roadmap and evidence](../ROADMAP.md)                                      |
+| Follow a rule or user journey | [Specifications](../specs/README.md), [OpenAPI](../specs/openapi.json), [design study](../examples/mondwacht/README.md)            |
+| Understand a technical choice | [Decisions](adr/README.md) and [operating boundaries](operations.md)                                                               |
+| Run locally                   | [Tools](development/tools.md), [startup](development/start.md), [database and packages](development/database.md)                   |
+| Verify a change               | [Quality matrix](development/quality.md), [test design](development/testing.md), [sheet integration](development/sheet.md)         |
+| Prepare a release             | [Release procedure](development/releases.md) and [changelog](../CHANGELOG.md)                                                      |
+| Maintain documentation        | [Writing conventions](conventions.md), [documentation checks](development/documentation.md) and [agent instructions](../AGENTS.md) |
 
 Return to [Mira](../README.md).

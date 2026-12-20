@@ -4,12 +4,12 @@
 
 Show a shared pool once with links in both directions. Three actions may cost one, one and two points from the same five. A feature defines activation and effect. Each grant defines its own cost options.
 
-| Reference | Resolution |
-| --- | --- |
-| `source` | Key on the actual source. Two shields have separate `charges`. |
-| `class` | Full class ID and key such as `focusPoints` identify the character's class pool. |
-| `spellSlot` | Shared pool for the specified rank. Keep pact magic separate. |
-| `input` | Resolve declared `resourceInputs` through explicit `resourceBindings` of this grant. Never search ancestors or create another pool. |
+| Reference   | Resolution                                                                                                                          |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `source`    | Key on the actual source. Two shields have separate `charges`.                                                                      |
+| `class`     | Full class ID and key such as `focusPoints` identify the character's class pool.                                                    |
+| `spellSlot` | Shared pool for the specified rank. Keep pact magic separate.                                                                       |
+| `input`     | Resolve declared `resourceInputs` through explicit `resourceBindings` of this grant. Never search ancestors or create another pool. |
 
 **RULE-051** Resolve costs to pools, sum each pool's costs within an option, then check every sum against maximum. Any legal variable assignment within bounds suffices. One feasible alternative is enough. Support fixed, bounded variable, combined, rank-dependent, alternative and zero-cost uses. A limited free use still costs its own capacity. Explain effects of different costs. Complex conditions remain prose.
 

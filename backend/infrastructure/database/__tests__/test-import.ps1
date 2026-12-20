@@ -55,7 +55,7 @@ Invoke-OwnerSql @'
 CREATE SEQUENCE compendium.writes;
 CREATE FUNCTION compendium.count_write() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-    IF session_user <> 'mira_importer' THEN RAISE EXCEPTION 'DB21 erwartet'; END IF;
+    IF session_user <> 'mira_importer' THEN RAISE EXCEPTION 'mira_importer erwartet'; END IF;
     PERFORM nextval('compendium.writes');
     RETURN NULL;
 END;
@@ -71,11 +71,11 @@ Test-ContextA
 $first = @(Get-PackageRows)
 $writes = Invoke-OwnerSql 'SELECT last_value FROM compendium.writes WHERE is_called'
 if ($first.Count -ne 8 -or !$writes) { throw 'Stand A oder Schreibprobe unvollständig.' }
-Write-Output '06a I1 A vollständig als DB21 installiert'
+Write-Output 'A vollständig als mira_importer installiert'
 Invoke-PackageImport $a
 Assert-Unchanged $first
-if ((Invoke-OwnerSql 'SELECT last_value FROM compendium.writes') -ne $writes) { throw 'Schreibversuch bei I2.' }
-Write-Output '06a I2 Wiederholung ohne Schreibanweisung'
+if ((Invoke-OwnerSql 'SELECT last_value FROM compendium.writes') -ne $writes) { throw 'Schreibversuch bei Wiederholung.' }
+Write-Output 'Wiederholung ohne Schreibanweisung'
 
 $tmp = Join-Path ([IO.Path]::GetTempPath()) "mira-$([guid]::NewGuid()).json"
 try {
@@ -83,7 +83,7 @@ try {
     [IO.File]::WriteAllText($tmp, $original + " ")
     Invoke-PackageImport $tmp 'Versionskonflikt'
     Assert-Unchanged $first
-    Write-Output '06a I3 Andere Bytes bei identischen Inhalts-Hashes abgelehnt'
+    Write-Output 'Andere Bytes bei identischen Inhalts-Hashes abgelehnt'
 
     Invoke-PackageImport $b
     Assert-Installed $b 'B'
@@ -95,19 +95,19 @@ try {
     $writes = Invoke-OwnerSql 'SELECT last_value FROM compendium.writes'
     Invoke-PackageImport $a
     Assert-Unchanged $both
-    if ((Invoke-OwnerSql 'SELECT last_value FROM compendium.writes') -ne $writes) { throw 'Schreibversuch bei I6.' }
+    if ((Invoke-OwnerSql 'SELECT last_value FROM compendium.writes') -ne $writes) { throw 'Schreibversuch bei erneutem Import von A.' }
     Invoke-Seed
     Assert-ContextStable
     Invoke-Read B
     Test-ShieldTargets
-    Write-Output '06b I4/I6/I7 A und B nach Rückkehr zu A unverändert'
+    Write-Output 'A und B nach Rückkehr zu A unverändert'
 
     $candidate = $original.Replace('"version":"A"', '"version":"C"').Replace('moonbeam','new-spell')
     [IO.File]::WriteAllText($tmp, $candidate.Replace('"id":"core:rule:ability-score-maximum"', '"id":"core:rule:other"'))
     Invoke-PackageImport $tmp 'Regelpaket fehlt oder ist ungültig'
     Assert-Unchanged $both
     if ((Invoke-OwnerSql 'SELECT last_value FROM compendium.writes') -ne $writes) { throw 'Schreibversuch vor Validierung.' }
-    Write-Output '06b I5 Fehlendes Pflichtziel trotz installierter Identität vor dem Schreiben erkannt'
+    Write-Output 'Fehlendes Pflichtziel trotz installierter Identität vor dem Schreiben erkannt'
 
     Invoke-OwnerSql @'
 CREATE SEQUENCE compendium.failure;
@@ -126,10 +126,10 @@ CREATE TRIGGER fail_import AFTER INSERT ON compendium.entry_references
     Invoke-PackageImport $tmp 'Paketinstallation fehlgeschlagen'
     if ((Invoke-OwnerSql 'SELECT is_called FROM compendium.failure') -ne 't') { throw 'Fehlerstelle nicht erreicht.' }
     Assert-Unchanged $both
-    Write-Output '06b I5 Fehler nach Einträgen und Verweis, kein Teilbestand'
+    Write-Output 'Fehler nach Einträgen und Verweis, kein Teilbestand'
 
     Invoke-OwnerSql 'DROP TRIGGER fail_import ON compendium.entry_references'
-    # Gleiche Version wie core/A, eigener Namensraum und größter zulässiger PK1-Wert.
+    # Gleiche Version wie core/A, eigener Namensraum und größter zulässiger Schema-Versionswert.
     $other = @'
 {"manifest":{"namespace":"other","version":"A","schemaVersion":2147483647},"entries":[
   {"id":"other:rule:ability-score-maximum","type":"rule","schemaVersion":2147483647,
@@ -152,9 +152,9 @@ CREATE TRIGGER fail_import AFTER INSERT ON compendium.entry_references
     foreach ($path in $a,$tmp) {
         Invoke-PackageImport $path
         Assert-Unchanged $all
-        if ((Invoke-OwnerSql 'SELECT last_value FROM compendium.writes') -ne $writes) { throw 'Schreibversuch bei B4.' }
+        if ((Invoke-OwnerSql 'SELECT last_value FROM compendium.writes') -ne $writes) { throw 'Schreibversuch bei erneutem Import des zweiten Namensraums.' }
     }
-    Write-Output '06a B1/B4 Schema-Version 2147483647 installiert, core/A und other/A getrennt wiederholt'
+    Write-Output 'Schema-Version 2147483647 installiert, core/A und other/A getrennt wiederholt'
 
     $grants = @'
 {"manifest":{"namespace":"grants","version":"A","schemaVersion":1},"entries":[
@@ -173,13 +173,13 @@ SELECT data->'spells' = '[{"key":"dawn","spellId":"grants:spell:light"},{"key":"
 FROM compendium.package_entries
 WHERE namespace='grants' AND version='A' AND entry_id='grants:item:lantern'
 '@
-    if ($bothGrants -cne 't') { throw 'B5 Gewährungen im Gegenstand verändert.' }
+    if ($bothGrants -cne 't') { throw 'Gewährungen im Gegenstand verändert.' }
     $links = @(Invoke-OwnerSql "SELECT source_id,target_id,relationship,expected_type
         FROM compendium.entry_references WHERE namespace='grants' AND version='A'")
     if ($links.Count -ne 1 -or $links[0] -cne 'grants:item:lantern|grants:spell:light|grantSpell|spell') {
-        throw 'B5 Genau eine Beziehung zwischen Gegenstand und Zauber erwartet.'
+        throw 'Genau eine Beziehung zwischen Gegenstand und Zauber erwartet.'
     }
-    Write-Output '06a B5 Beide Gewährungen im JSONB erhalten und genau eine Zauberbeziehung gespeichert'
+    Write-Output 'Beide Gewährungen im JSONB erhalten und genau eine Zauberbeziehung gespeichert'
     Test-RuleCollision $tmp
 } finally {
     if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp }

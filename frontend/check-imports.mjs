@@ -154,7 +154,7 @@ await check(
 await check(feature, 'void import("./"+name)', "no-restricted-syntax");
 await check(feature, 'import.meta.glob("./*.ts")', "no-restricted-syntax");
 
-// EP2: the selected symbol matters even when both share one entry.
+// The selected symbol matters even when both share one entry.
 await check(
   application,
   'import {mapCharacterSheet} from "@/features/character-sheet/overview/characterSheetMapper"',
@@ -233,7 +233,7 @@ for (const file of [fp1, port, application, mapper, model]) {
   );
 }
 
-// IM1–IM10: no executable imports outside the application.
+// No executable imports outside the application.
 const typed = 'import type {Ability} from "@mira/character-mechanics"';
 const mixed =
   'import {type Ability,calculateCharacter as run} from "@mira/character-mechanics"';
@@ -315,7 +315,7 @@ await check(
   boundary,
 );
 
-// EP3: only the feature composable joins the query and application.
+// Only the feature composable joins the query and application.
 for (const [file, allowed] of [
   [component, []],
   [asyncView, [composable]],
@@ -494,7 +494,7 @@ await check(
   'import {signedBonus} from "../signedBonus"',
   role,
 );
-// FT11 has no notes implementation yet. Check the configured allowance without
+// Notes are not implemented yet. Check the configured allowance without
 // creating placeholder features. Run a real import probe when notes ships.
 const [{ rules }] = config;
 const policies = rules["boundaries/dependencies"][1].policies;

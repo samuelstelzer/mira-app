@@ -49,9 +49,9 @@ await assert.rejects(seedContext('$context', 'A', 'core:rule-set:alternative:202
 "@
     Invoke-TestCommand @('exec','--','node','--input-type=module','--eval',$differentRuleSet) 'MIRA_DB_MIGRATOR_PASSWORD'
     Assert-ContextStable
-    Write-Output '07a Andere Regelsatz-ID bei gleichem Paketstand A abgewiesen, Kontext unverändert'
+    Write-Output 'Andere Regelsatz-ID bei gleichem Paketstand A abgewiesen, Kontext unverändert'
     Invoke-Read A
-    Write-Output '07a/07b Wiederholung und Standard 2024 mit GR01 bestanden'
+    Write-Output 'Wiederholung und Standard 2024 mit Attributsobergrenze bestanden'
 }
 function Test-ContextB {
     Assert-ContextRejected "INSERT INTO app.rule_context_packages VALUES ('$context','core','B')" 23505
@@ -68,8 +68,8 @@ function Test-ContextB {
     Invoke-Seed
     Assert-ContextStable
     Invoke-Read B
-    Write-Output '08a Moonbeam in A und B, Herkunft und Wiederholung bestanden'
-    Write-Output '07a/07c A nach Installation und Auswahlkonflikt B unverändert'
+    Write-Output 'Moonbeam in A und B, Herkunft und Wiederholung bestanden'
+    Write-Output 'A nach Installation und Auswahlkonflikt B unverändert'
 }
 
 function Test-ShieldTargets {
@@ -88,7 +88,7 @@ function Test-ShieldTargets {
     Invoke-OwnerSql "UPDATE homebrew.entry_references SET compendium_entry_id='core:spell:moonbeam:2024', relationship='other' WHERE source_id='$shield'"
     Invoke-Read inconsistent
     Invoke-OwnerSql "UPDATE homebrew.entry_references SET relationship='grantSpell' WHERE source_id='$shield'"
-    Write-Output 'F02 Abweichende Ziel-ID und Beziehungsart separat abgewiesen'
+    Write-Output 'Abweichende Ziel-ID und Beziehungsart separat abgewiesen'
     Invoke-OwnerSql "UPDATE homebrew.entries SET data=jsonb_set(data,'{spells,0,spellId}',to_jsonb('core:rule:ability-score-maximum'::text)) WHERE id='$shield';
         UPDATE homebrew.entry_references SET compendium_entry_id='core:rule:ability-score-maximum' WHERE source_id='$shield'"
     Invoke-Read wrong
@@ -98,7 +98,7 @@ function Test-ShieldTargets {
     $beforeFailedSeed = @(Get-ContextRows)
     Invoke-Seed A 'Regelkontext konnte nicht'
     Assert-ContextStable $beforeFailedSeed
-    Write-Output 'F03 Kontext samt Schild und Beziehungen nach Seed-Fehler unverändert'
+    Write-Output 'Kontext samt Schild und Beziehungen nach Seed-Fehler unverändert'
     Invoke-OwnerSql "UPDATE homebrew.entries SET data=jsonb_set(data,'{spells,0,spellId}',to_jsonb('$spell'::text));
         INSERT INTO homebrew.entries(id,rule_context_id,type,data) VALUES ('$spell','477ea8a2-8732-49e4-a6a2-e33dc9cf21dc','spell',
             jsonb_build_object('translations',jsonb_build_object('de',jsonb_build_object('name','Licht'))));
@@ -108,11 +108,11 @@ function Test-ShieldTargets {
     Invoke-Read inconsistent
     Invoke-OwnerSql "DELETE FROM homebrew.entry_references WHERE source_id='$shield'"
     Invoke-Read absent
-    Write-Output '08b/c Zieltyp, Glimmer, eigene und fremde UUID, Constraints bestanden'
+    Write-Output 'Zieltyp, Glimmer, eigene und fremde UUID, Constraints bestanden'
 }
 
 function Test-RuleCollision([string]$Path) {
-    # IK7: GR01 trägt eine opake ID, die auch als lokale UUID vorkommt.
+    # Attributsobergrenze trägt eine opake ID, die auch als lokale UUID vorkommt.
     $artifact = @'
 {"manifest":{"namespace":"core","version":"collision","schemaVersion":1},"entries":[
   {"id":"116dd77d-4c0f-44de-ba89-24c1b3993504","type":"rule","schemaVersion":1,
@@ -138,5 +138,5 @@ function Test-RuleCollision([string]$Path) {
     Invoke-TestCommand $command 'MIRA_DB_MIGRATOR_PASSWORD' 'Mehrdeutige Definition'
     Invoke-Read ambiguousRule
     Assert-ContextStable $before
-    Write-Output 'B4-F1 GR01 und Homebrew mit gleicher ID nur im selben Kontext durch Seed und DB20 abgewiesen'
+    Write-Output 'Attributsobergrenze und Homebrew mit gleicher ID nur im selben Kontext durch Seed und mira_app abgewiesen'
 }

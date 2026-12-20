@@ -94,7 +94,7 @@ async function checkImages(page: Page, prefix: string) {
   }
 }
 
-test("Overview · " + scenario + " öffnen und neu laden", async ({ page }) => {
+test("opens and reloads the overview for " + scenario, async ({ page }) => {
   const requests: string[] = [];
   page.on("request", (request) => {
     if (new URL(request.url()).pathname.startsWith("/api/"))

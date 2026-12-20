@@ -36,7 +36,7 @@ Invoke-CharacterSeed E1 'Auswahlkonflikt'
 Assert-CharacterStable $seeded
 Invoke-CharacterRead T02
 Assert-CharacterStable $seeded
-# B5/B6-F01: Die UUID-Reihenfolge darf keine RK-Formel auswählen.
+# Die UUID-Reihenfolge darf keine RK-Formel auswählen.
 foreach ($plate in '00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000999') {
     Invoke-OwnerSql "INSERT INTO app.items(id,character_id,compendium_entry_id,quantity,equipped,attuned)
         SELECT '$plate',id,'core:item:plate:2024',1,true,false FROM app.characters"
@@ -46,7 +46,7 @@ foreach ($plate in '00000000-0000-4000-8000-000000000001','00000000-0000-4000-80
     Invoke-OwnerSql "DELETE FROM app.items WHERE id='$plate'"
 }
 Assert-CharacterStable $seeded
-# 09-S2: Öffentliche Daten bleiben gleich, die interne Kontext-ID wechselt.
+# Öffentliche Daten bleiben gleich, die interne Kontext-ID wechselt.
 $second = '00000000-0000-4000-8000-000000000200'
 Invoke-OwnerSql "INSERT INTO app.rule_contexts(id) VALUES ('$second');
     INSERT INTO app.rule_context_packages VALUES ('$second','core','C');
@@ -62,7 +62,7 @@ function Assert-SeedContextConflict {
 Assert-SeedContextConflict
 Invoke-OwnerSql "INSERT INTO app.rule_context_packages VALUES ('$second','grants','A')"
 Assert-SeedContextConflict
-Write-Output '09-S2 Abweichende Kontext-ID bei identischer und erweiterter Auswahl abgewiesen'
+Write-Output 'Abweichende Kontext-ID bei identischer und erweiterter Auswahl abgewiesen'
 Invoke-OwnerSql "UPDATE app.characters SET name='Probe'"
 Invoke-CharacterRead renamed
 Invoke-OwnerSql "UPDATE app.items SET homebrew_entry_id='116dd77d-4c0f-44de-ba89-24c1b3993501' WHERE homebrew_entry_id IS NOT NULL"
@@ -70,8 +70,8 @@ Invoke-CharacterRead invalid
 Invoke-OwnerSql "UPDATE app.items SET homebrew_entry_id='00000000-0000-4000-8000-000000000103' WHERE homebrew_entry_id IS NOT NULL;
     UPDATE app.items SET compendium_entry_id='core:class:ranger:2024' WHERE compendium_entry_id IS NOT NULL"
 Invoke-CharacterRead invalid
-Write-Output '09c/09b C, Rollback, Wiederholung, Konflikt, Umbenennung und fehlerhafte Zuordnungen bestanden'
-# HB14: Paketstiefel und eigene Rüstung nutzen dieselben Wirkungen wie T02.
+Write-Output 'C, Rollback, Wiederholung, Konflikt, Umbenennung und fehlerhafte Zuordnungen bestanden'
+# Paketstiefel und eigene Rüstung nutzen dieselben Wirkungen wie T02.
 $gear = Join-Path ([IO.Path]::GetTempPath()) "mira-$([guid]::NewGuid()).json"
 try {
     [IO.File]::WriteAllText($gear, '{"manifest":{"namespace":"gear","version":"A","schemaVersion":1},"entries":[{"id":"gear:item:boots:2024","edition":"2024","type":"item","schemaVersion":1,"data":{"spells":[],"speedBonusFeet":5},"contentHash":"b3ad20a03836ce8b295ef8742fa05fb2d2bb34c158ce978007b1b32e0dc51683"}]}')
@@ -83,7 +83,7 @@ Invoke-OwnerSql @"
 UPDATE homebrew.entries SET data='{"spells":[],"armorClass":{"base":12,"modifiers":[{"ability":"dexterity"}]},"armorClassBonus":1}' WHERE id='00000000-0000-4000-8000-000000000103';
 UPDATE app.items SET compendium_entry_id='gear:item:boots:2024' WHERE compendium_entry_id IS NOT NULL;
 "@
-# 09-T1: Die Paketidentität existiert bereits, die Fassung fehlt in der Auswahl.
+# Die Paketidentität existiert bereits, die Fassung fehlt in der Auswahl.
 $unselected = @(Get-CharacterRows)
 Invoke-CharacterRead invalid
 Assert-CharacterStable $unselected
