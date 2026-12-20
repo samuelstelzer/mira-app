@@ -27,7 +27,7 @@ Das lokale Compose-Projekt heißt standardmäßig `mira-app-local`. PostgreSQL v
 | ID | Schritt |
 |---|---|
 | L1 | Nach Prüfung der Konfiguration einmal `mise trust mise.toml`, dann `mise install` ausführen. Einzelbefehle wie `mise exec -- pnpm --version` verwenden die Projektversionen. |
-| L1a | `mise run setup` installiert alle Workspace-Projekte mit `pnpm install --frozen-lockfile` aus dem [gemeinsamen Lockfile](pnpm-lock.yaml). |
+| L1a | `mise run dependencies` installiert alle Workspace-Projekte mit `pnpm install --frozen-lockfile` aus dem [gemeinsamen Lockfile](pnpm-lock.yaml). |
 | L2 | Für eine dauerhafte lokale Datenbank [die Vorlage](.env.example) als `.env` anlegen und vier verschiedene Passwörter für `mira_app` (`MIRA_DB_PASSWORD`), `mira_migrator` (`MIRA_DB_MIGRATOR_PASSWORD`), `mira_importer` (`MIRA_DB_IMPORTER_PASSWORD`) und `postgres` (`MIRA_DB_ADMIN_PASSWORD`) setzen. Alternativ die Variablen in der Shell setzen. Alle vier Passwörter beim nächsten Start beibehalten. |
 | L3 | `mise run db:up` startet PostgreSQL unter `postgresql://127.0.0.1:55432/mira` mit dem BFF-Benutzernamen `mira_app` und wartet auf Bereitschaft. `MIRA_DB_PORT` überschreibt den Port. |
 | L4 | `mise run db:check` aktiviert ausdrücklich `mira_owner` und zeigt Datenbank, Login `mira_migrator`, aktive Rolle `mira_owner` und Version. |

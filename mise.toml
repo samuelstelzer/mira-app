@@ -3,6 +3,12 @@ node = "24.22.3"
 pnpm = "10.34.10"
 
 [tasks.setup]
+run = "pwsh -NoProfile -File local-app.ps1 setup"
+
+[tasks.dev]
+run = "pwsh -NoProfile -File local-app.ps1 dev"
+
+[tasks.dependencies]
 run = "pnpm install --frozen-lockfile"
 
 [tasks."db:up"]
