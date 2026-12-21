@@ -4,7 +4,7 @@ These documents define intended behavior unless marked proposed or open. [Produc
 
 ## Player goals
 
-These [Epic A](../docs/epics.md#character-management) specifications describe the read-only sheet. The [Epic B](../docs/epics.md#session-mode) concept covers changes during play.
+These [Epic A](../docs/epics.md#a--character-management) specifications describe the read-only sheet. The [Epic B](../docs/epics.md#b--session-mode) concept covers changes during play.
 
 | Goal                                     | Specification                                                        |
 | ---------------------------------------- | -------------------------------------------------------------------- |

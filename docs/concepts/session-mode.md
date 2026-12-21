@@ -1,6 +1,6 @@
 # Session mode
 
-[Epic B](../epics.md#session-mode) covers play at the table. The feature index links the outcomes below to their requirements.
+[Epic B](../epics.md#b--session-mode) covers play at the table. The [session mode features](../features/b-session-mode.md) link the outcomes below to their requirements.
 
 Can I leave my paper sheet at home and still give the people around the table my full attention? That is the test for session mode. A player should be able to put the phone down for a whole turn, then catch up in a few seconds.
 

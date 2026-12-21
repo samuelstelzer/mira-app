@@ -2,7 +2,7 @@
 
 Who am I, what can I do and how did I get here? A player should be able to answer those questions on the night they bring a paper character to Mira and years later when they revisit the campaign.
 
-[Epic A](../epics.md#character-management) expands [bringing a character to the table](../vision.md#bringing-a-character-to-the-table). Its existing sheet journeys cover opening and refreshing a character (F006), following details and returning (F003), tracing bonuses and comparing actions (F004), and exploring a profile and its connections (F005).
+[Epic A](../epics.md#a--character-management) expands [bringing a character to the table](../vision.md#bringing-a-character-to-the-table). Its [existing sheet journeys](../features/a-character-management.md#read-only-sheet) cover opening and refreshing a character (F006), following details and returning (F003), tracing bonuses and comparing actions (F004), and exploring a profile and its connections (F005).
 
 ## What a first release should offer
 
