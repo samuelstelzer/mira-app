@@ -4,7 +4,7 @@ The [vision](vision.md) describes where Mira could go. This index groups player 
 
 ## Character management
 
-**Epic A** covers [bringing a character to the table](vision.md#bringing-a-character-to-the-table). A player can prepare a character and understand the choices behind the values on the sheet. The [sheet specifications](../specs/README.md#player-goals) describe the read-only journeys.
+**Epic A** covers [bringing a character to the table](vision.md#bringing-a-character-to-the-table). The [character management concept](concepts/character-management.md) follows a player from a first draft or paper sheet to a personal chronicle. The [sheet specifications](../specs/README.md#player-goals) describe the read-only journeys.
 
 | Feature  | Player outcome                                                      | Source                                               |
 | -------- | ------------------------------------------------------------------- | ---------------------------------------------------- |
