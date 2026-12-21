@@ -1,16 +1,22 @@
 # Session mode
 
+[Epic B](../epics.md#session-mode) covers play at the table. The feature index links the outcomes below to their requirements.
+
 Can I leave my paper sheet at home and still give the people around the table my full attention? That is the test for session mode. A player should be able to put the phone down for a whole turn, then catch up in a few seconds.
 
 This concept expands the [product vision](../vision.md). It describes the intended experience. [Product requirements and acceptance](../product.md) and the [roadmap](../../ROADMAP.md) retain their own scope and delivery decisions.
 
 ## Starting an evening
 
+F007 covers starting and resuming a session. F008 covers correcting a mistake.
+
 A player can start a personal session with a character at any time, as easily as switching views. No campaign, connected Dungeon Master (DM) or other Mira user is required. Joining a shared game adds ways to play together, even if some people at the table use paper.
 
 The session records the starting state. Changes take effect on the character immediately. Players can undo an individual action or restore the starting state. They can pause and resume, finish, abandon the session and discard its changes, correct a finished session or record a past evening played on paper.
 
 ## Finding what matters on a phone
+
+In combat, players need to see their remaining hit points (F001) and understand active conditions (F002). Spending and recovering resources (F009) matters across encounters.
 
 Key values stay in sight and favourite actions stay within reach. Mira makes a useful selection for each character from the outset. Players can pick favourites, reorder content and show or hide it for each character without having to build a dashboard.
 
@@ -28,6 +34,8 @@ A short or long rest is an action. Players can preview what they would recover, 
 An active effect leads directly to its source, duration and consequences. A condition leads to the applicable rules and house rules. A player looking up an item or spell can use it there and return to the same point in play. Finding a suitable countermeasure on the player's behalf remains a longer-term idea.
 
 ## Playing a turn
+
+Using an item (F010) is one example of an action that must survive a lost connection (F011).
 
 **At the table.** A player can announce a spell, roll physical dice, add bonuses and tell the DM the result. Afterwards, recording the cast is enough for Mira to spend the appropriate slot and track concentration where applicable. Recording individual rolls, bonuses or damage for statistics is optional.
 

@@ -1,6 +1,6 @@
 # Mira roadmap
 
-The [product vision](docs/vision.md) describes how play, preparation and shared history could fit together. This roadmap tracks delivery.
+The [product vision](docs/vision.md) describes how play, preparation and shared history could fit together. The [product index](docs/epics.md) groups features by player outcome. This roadmap tracks delivery.
 
 ## Available locally
 

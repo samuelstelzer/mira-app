@@ -1,5 +1,11 @@
 # Glossary
 
+## Product planning
+
+The [vision](vision.md) describes the experience Mira aims to offer. An **epic** groups related player outcomes in one concept. A **product feature** delivers an independently useful outcome. A specification makes its behavior testable. A **task** is a local, verifiable step through the layers needed for that outcome. See the [product index](epics.md) and [ID conventions](conventions.md#product-ids).
+
+On a character sheet, a **feature** can also mean an ability granted by the game rules. Product IDs apply only to development work.
+
 ## Players and play
 
 **Account** identifies a user and their preferences. A **character** belongs to an account and may later participate in a campaign. The read-only **character sheet** explains values. **Session mode** tracks the changing **game state**, including HP, supplies and uses. Unknown, empty and full are distinct.

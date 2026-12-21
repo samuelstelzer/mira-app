@@ -6,7 +6,9 @@ import { format } from "prettier";
 import { parse } from "yaml";
 
 const index = "docs/adr/README.md";
-const id = /^[A-Z]+-\d+$/;
+const id = /^(?:(?!F-)[A-Z]+-\d+|Epic [A-Z]+|F(?!000)(?:\d{3}|[1-9]\d{3,}))$/;
+// Qualify epic letters so ordinary words and abbreviations stay ordinary text.
+const productCandidate = /\b(?:Epic [A-Z0-9][\w-]*|[Ff][_-]?\d[\w-]*)\b/g;
 const prefixes = "ADR|AC|RULE|REQ|AG|BE|FE";
 const candidate = new RegExp(
   "\\b(?:" + prefixes + ")(?=[_-]*[0-9])[\\w-]+\\b",
@@ -118,11 +120,16 @@ export function inspectDocs(
         links.push({ where, value: t.href });
       if (
         t.type === "strong" &&
-        (/^[A-Z]+-\d+$/.test(t.text) ||
+        (id.test(t.text) ||
+          /^(?:Epic |[Ff][_-]?\d)/.test(t.text) ||
           new RegExp("^(?:" + prefixes + ")(?:-|\\d)").test(t.text))
       )
         define(t.text, where);
       if (t.type === "text") {
+        for (const [value] of t.text.matchAll(productCandidate)) {
+          if (id.test(value)) refs.push({ where, value });
+          else errors.push(where + " malformed reference " + value);
+        }
         for (const m of t.text.matchAll(/\b[A-Z]+-\d+\b/g))
           refs.push({ where, value: m[0] });
         for (const m of t.text.matchAll(candidate))

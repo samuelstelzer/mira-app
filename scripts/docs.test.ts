@@ -22,6 +22,36 @@ test("checks paths, anchors, ids and task names outside examples", () => {
     assert.ok(inspect(text).errors.length, text);
   }
 });
+test("resolves product references across files and allows wider IDs", () => {
+  const catalog = {
+    "docs/epics.md":
+      "**Epic A** **Epic Z** **Epic AA** **F001** **F999** **F1000**",
+  };
+  assert.deepEqual(
+    inspect(
+      "A player. Epic AA, Epic Z, Epic A. F001 F999 F1000. `F001-T01`",
+      catalog,
+    ).errors,
+    [],
+  );
+  for (const text of ["Epic B", "F002", "**Epic A**", "**F001**"]) {
+    assert.ok(inspect(text, catalog).errors.length, text);
+  }
+});
+test("rejects malformed product IDs and local task citations in tracked text", () => {
+  for (const text of [
+    "F01",
+    "F000",
+    "F0001",
+    "F-01",
+    "f001",
+    "**Epic A1**",
+    "**Epic a**",
+    "F001-T01",
+  ]) {
+    assert.ok(inspect("**F001** " + text).errors.length, text);
+  }
+});
 test("validates ADR metadata, headings, index and replacement chains", () => {
   const adr =
     "---\nid: ADR-0001\nstatus: accepted\ndate: 2026-12-15\n---\n# Test\n## Context\na\n## Decision\nb\n## Consequences\nc";

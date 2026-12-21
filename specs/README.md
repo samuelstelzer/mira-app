@@ -4,12 +4,14 @@ These documents define intended behavior unless marked proposed or open. [Produc
 
 ## Player goals
 
-| Goal                              | Specification                                                        |
-| --------------------------------- | -------------------------------------------------------------------- |
-| Understand and explore the sheet  | [Views, navigation and return paths](features/sheet.md)              |
-| Trace bonuses and compare actions | [Training, grants and attacks](features/actions.md)                  |
-| Read personal details             | [Profile and linked notes](features/profile.md)                      |
-| Load, refresh and recover         | [Read contract](features/read.md) and [active OpenAPI](openapi.json) |
+These [Epic A](../docs/epics.md#character-management) specifications describe the read-only sheet. The [Epic B](../docs/epics.md#session-mode) concept covers changes during play.
+
+| Goal                                     | Specification                                                        |
+| ---------------------------------------- | -------------------------------------------------------------------- |
+| F003 · Understand and explore the sheet  | [Views, navigation and return paths](features/sheet.md)              |
+| F004 · Trace bonuses and compare actions | [Training, grants and attacks](features/actions.md)                  |
+| F005 · Read personal details             | [Profile and linked notes](features/profile.md)                      |
+| F006 · Load, refresh and recover         | [Read contract](features/read.md) and [active OpenAPI](openapi.json) |
 
 ## Domains
 

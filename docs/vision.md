@@ -2,6 +2,8 @@
 
 Mira helps a private D&D group stay immersed in tonight's game and remember years of adventures together.
 
+The [epics and features](epics.md) connect selected ideas to concepts and specifications.
+
 ## What matters
 
 **At the table**, a player can run even a complex character from a phone without losing the thread of the conversation.

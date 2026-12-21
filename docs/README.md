@@ -3,7 +3,7 @@
 | Goal                          | Start here                                                                                                                         |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Understand the product        | [Vision](vision.md), [player needs](product.md), [terminology](glossary.md), [roadmap and evidence](../ROADMAP.md)                 |
-| Explore a product concept     | [Session mode](concepts/session-mode.md)                                                                                           |
+| Explore player outcomes       | [Epics and features](epics.md), [session mode concept](concepts/session-mode.md)                                                   |
 | Follow a rule or user journey | [Specifications](../specs/README.md), [OpenAPI](../specs/openapi.json), [design study](../examples/mondwacht/README.md)            |
 | Understand a technical choice | [Decisions](adr/README.md) and [operating boundaries](operations.md)                                                               |
 | Run locally                   | [Tools](development/tools.md), [startup](development/start.md), [database and packages](development/database.md)                   |
