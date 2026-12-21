@@ -95,6 +95,7 @@ Longer-term ideas include marking key moments, linking notes as they are written
 
 ## Questions that remain open
 
+- **Delegated control** · [F089](../features/b-session-mode.md#controlling-forms-and-creatures) covers switching between figures I am authorised to play. Should granting control be a separate feature? Which decisions belong to [live play](../epics.md#g--running-a-session) and which defaults belong to [campaign management](../epics.md#h--campaign-management)? [F041](../features/h-campaign-management.md#sharing-character-information) governs visibility only.
 - **Undo across characters** · What happens when a player restores a session after giving away an item or undoes healing after the recipient has taken another turn?
 - **Concurrent changes** · How should the group reconcile an offline correction with a change applied by another participant?
 - **Attention** · How can reminders and multiple creatures stay manageable on a small screen during a busy turn?

@@ -1,6 +1,10 @@
-# Epics and features
+# Product areas and features
 
-The [vision](vision.md) describes where Mira could go. Epic E through Epic L are proposals from the vision. Their boundaries remain open until we explore their concepts. The [product requirements](product.md) define scope. The [roadmap](../ROADMAP.md) records delivery order and evidence.
+The [vision](vision.md) describes where Mira could go. Each product area groups related user goals. Its letter stays stable across releases. The [ID conventions](conventions.md#product-ids) retain the workflow label `Epic` for references. The [product requirements](product.md) define scope. The [roadmap](../ROADMAP.md) records delivery order and evidence.
+
+Areas E through K describe the longer-term vision. Their detailed concepts remain open. The assignments below do not commit a feature to a release.
+
+Choose a feature’s primary area by what the user wants to accomplish, even when the action starts elsewhere. For example, a player can [read a spell (F090)](features/d-compendium-usage.md#reading-a-rule), [prepare it (F023)](features/a-character-management.md#first-release--preparing-for-play-and-keeping-a-record) and [cast it (F076)](features/b-session-mode.md#playing-a-turn) from the same sheet. Each feature has one definition. Other areas link to it. [Standalone features](features/standalone.md) need no area.
 
 ## A · Character management
 
@@ -16,7 +20,7 @@ The [vision](vision.md) describes where Mira could go. Epic E through Epic L are
 
 ## C · Compendium authoring
 
-**Epic C** covers [preparing the rule collection](operations.md#rules-and-sources) that Mira uses. Editors structure and translate entries, check references and publish versioned rule packages. The detailed concept remains open.
+**Epic C** covers the internal editorial work of [preparing the rule collection](operations.md#rules-and-sources) that Mira uses. Editors structure and translate entries, check references and publish versioned rule packages. [Rule lookup](#d--compendium-usage) serves readers. [Homebrew](#j--homebrew) covers custom content. The editorial concept remains open.
 
 [Compendium domain specification](../specs/domains/compendium.md) · [Rule packages](adr/0027-packages.md)
 
@@ -38,31 +42,39 @@ The [vision](vision.md) describes where Mira could go. Epic E through Epic L are
 
 **Epic G** covers [leading the group through a live game](vision.md#preparing-and-running-an-adventure). The DM could run encounters and reveal information while players follow the shared scene. [Personal session play](#b--session-mode) remains possible without a DM.
 
+The shared play concept should revisit [who can delegate control of a figure](concepts/session-mode.md#questions-that-remain-open) alongside [F089](features/b-session-mode.md#controlling-forms-and-creatures).
+
 ## H · Campaign management
 
 **Epic H** covers [organising a campaign](vision.md#remembering-the-game-together). Players and the DM organise participation directly within each campaign. Mira has no separate gaming group to set up or maintain.
 
-Players could join by invitation, associate their characters with the campaign, agree on the next game and manage the party’s shared possessions. [Access boundaries](product.md#beyond-the-mvp) protect private information. [Live play](#g--running-a-session) and the [campaign chronicle](#i--campaign-wiki-and-chronicle) have their own scopes.
+Players could join by invitation, associate their characters with the campaign, agree on the next game and manage the party’s shared possessions. The DM chooses the rules in effect. Participants decide what to share within the [access boundaries](product.md#beyond-the-mvp).
+
+[Campaign membership, rules and visibility](features/h-campaign-management.md) · [Questions for the concept](features/h-campaign-management.md#questions-for-the-campaign-concept)
 
 ## I · Campaign wiki and chronicle
 
 **Epic I** covers [remembering the campaign together](vision.md#remembering-the-game-together). The group could trace a discovery back to an earlier encounter and pick up an unfinished story. The DM could keep unrevealed connections private.
 
+[Item history](features/i-campaign-wiki-and-chronicle.md) follows an object across owners. A character’s personal chronicle stays with [character management](#a--character-management).
+
 ## J · Homebrew
 
-**Epic J** covers [creating custom game content](vision.md#preparing-and-running-an-adventure). A DM could prepare an original item or rule for their group. [Compendium authoring](#c--compendium-authoring) maintains the published rule collection.
+**Epic J** covers [designing house rules and custom game content](vision.md#preparing-and-running-an-adventure). A DM could prepare an original item or rule for the campaign. [Campaign management](#h--campaign-management) determines which rules apply.
+
+[Shared homebrew](features/j-homebrew.md) · [Question for the concept](features/j-homebrew.md#question-for-the-homebrew-concept)
 
 ## K · Accounts and access
 
 **Epic K** covers [managing a personal account](vision.md#remembering-the-game-together). Players could access their characters across devices and recover their data. Managing access to Mira is separate from running a campaign.
 
-## L · AI assistance
+The account concept should revisit [the scope of recovery](concepts/character-management.md#questions-at-the-boundaries) alongside [F026](features/a-character-management.md#first-release--preparing-for-play-and-keeping-a-record).
 
-**Epic L** covers [optional help with creative work](vision.md#remembering-the-game-together). Players and DMs could develop ideas or draft recaps. They would choose which private material to share and review suggestions before adopting them.
+## Capabilities across areas
 
-## Features across epics
+### AI assistance
 
-Each feature has one definition and a [stable ID](conventions.md#product-ids). Other epics link to that definition. [Standalone features](features/standalone.md) belong to no epic.
+[Optional creative help](vision.md#remembering-the-game-together) belongs with the outcome it supports. Drafting a character background belongs to character management and drafting a shared recap belongs to the campaign chronicle. People choose which private material to share and review suggestions before adopting them. **Epic L** is retired and its letter remains reserved.
 
 ### Offline use after 1.0.0
 

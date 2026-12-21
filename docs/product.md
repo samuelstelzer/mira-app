@@ -8,7 +8,7 @@ The [product index](epics.md) links features to these requirements and the [spec
 
 [Version 1.0.0](development/releases.md#accepting-100) requires an internet connection. During an interruption, players can still read the sheet already open. They can tell when the connection is lost and whether a change was saved, failed or remains unconfirmed. Retrying an action after a lost response must not apply it twice. Protection against conflicting edits (AC-003) applies even when both devices are online.
 
-[Offline use across epics](epics.md#offline-use-after-100) comes later. Reopening Mira offline, recording actions without a connection and synchronizing them later are outside 1.0.0. Live sharing is a separate capability.
+[Offline use across areas](epics.md#offline-use-after-100) comes later. Reopening Mira offline, recording actions without a connection and synchronizing them later are outside 1.0.0. Live sharing is a separate capability.
 
 ## Player management
 

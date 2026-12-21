@@ -2,7 +2,7 @@
 
 ## Product planning
 
-The [vision](vision.md) describes the experience Mira aims to offer. An **epic** groups related player outcomes in one concept. A **product feature** delivers an independently useful outcome. It can belong to one or more epics or [stand alone](features/standalone.md). A specification makes its behavior testable. A **task** is a local, verifiable step through the layers needed for that outcome. See the [product index](epics.md) and [ID conventions](conventions.md#product-ids).
+The [vision](vision.md) describes the experience Mira aims to offer. A **product area** groups related user goals over the life of the product. A **product feature** delivers an independently useful outcome. Its primary area owns the definition. Other areas can link to it. Some features [stand alone](features/standalone.md). A specification makes its behavior testable. A **task** is a local, verifiable step through the layers needed for that outcome. See the [product index](epics.md) and [ID conventions](conventions.md#product-ids).
 
 On a character sheet, a **feature** can also mean an ability granted by the game rules. Product IDs apply only to development work.
 

@@ -2,7 +2,7 @@
 
 Mira helps a private D&D group stay immersed in tonight's game and remember years of adventures together.
 
-The [epics and features](epics.md) connect selected ideas to concepts and specifications.
+The [product areas and features](epics.md) connect selected ideas to concepts and specifications.
 
 ## What matters
 

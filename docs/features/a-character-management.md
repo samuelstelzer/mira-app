@@ -60,24 +60,21 @@ These outcomes extend [the sheet](../concepts/character-management.md#understand
 | **F032** | Saved preparations | Keep spell and equipment selections for different situations and apply them when play allows.                                                                             |
 | **F033** | Offline editing    | Prepare, edit and advance an existing character using available material offline. Share reconciliation with [F011](b-session-mode.md#offline-play-after-100) after 1.0.0. |
 | **F034** | Stored belongings  | Locate possessions and money across storage places and distinguish ownership from immediate access.                                                                       |
-| **F035** | Item history       | Follow one item through changes of hands, powers and condition back to its origin.                                                                                        |
 | **F036** | Companions         | Develop a lasting companion with its own possessions and history, or keep just what a brief summon needs.                                                                 |
 | **F037** | Forms              | Compare and favourite known forms, personalise their appearance and use custom creatures under existing transformation rules.                                             |
 
 ### Long-term vision · Playing together and looking back
 
-[Campaign rules](../concepts/character-management.md#playing-by-the-campaigns-rules) govern play. [Personal history](../concepts/character-management.md#looking-back) and access to private information remain separate from the DM’s authority over rules.
+A player can [join a campaign (F038)](h-campaign-management.md#joining-a-campaign) and review how its [rules (F040)](h-campaign-management.md#choosing-campaign-rules) affect their character. These rules can include [shared homebrew (F039)](j-homebrew.md#shared-homebrew). The DM’s authority over rules does not grant access to private information. [Selective sharing (F041)](h-campaign-management.md#sharing-character-information) governs ongoing visibility.
 
-| Feature  | Name                 | Player outcome and boundary                                                                                                                                                              |
-| -------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **F038** | Campaign membership  | Create a character under the campaign’s rules or bring in an unbound character and review adjustments.                                                                                   |
-| **F039** | Shared homebrew      | Reuse custom origins, items, spells and abilities within the campaign with the same kinds of effects as published content.                                                               |
-| **F040** | Campaign rules       | As DM, change shared rules for future play without individual approval. Players can understand the impact and record individual exceptions subject to DM authority. Earlier gains stand. |
-| **F041** | Selective sharing    | Choose what individual people, the group or the DM can see over time. This grants no editing rights.                                                                                     |
-| **F042** | Perceived identities | Let different people know my character under different identities.                                                                                                                       |
-| **F043** | Character collection | Revisit drafts, related copies and former characters together. Archiving remains independent of a character’s fate in the world.                                                         |
-| **F044** | Personal chronicle   | Link development, relationships, promises and goals to people and events in the campaign, even after retirement.                                                                         |
-| **F045** | Selective recovery   | Restore an earlier choice while keeping later unrelated changes. This rare case needs no separate group workflow. Players resolve discrepancies themselves.                              |
+A [personal history](../concepts/character-management.md#looking-back) can connect to [an item’s history (F035)](i-campaign-wiki-and-chronicle.md#item-history) even after the character gives it away. Possessions and equipment still describe the item’s current effects on the character.
+
+| Feature  | Name                 | Player outcome and boundary                                                                                                                                 |
+| -------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **F042** | Perceived identities | Let different people know my character under different identities.                                                                                          |
+| **F043** | Character collection | Revisit drafts, related copies and former characters together. Archiving remains independent of a character’s fate in the world.                            |
+| **F044** | Personal chronicle   | Link development, relationships, promises and goals to people and events in the campaign, even after retirement.                                            |
+| **F045** | Selective recovery   | Restore an earlier choice while keeping later unrelated changes. This rare case needs no separate group workflow. Players resolve discrepancies themselves. |
 
 ### Optional extensions
 
@@ -97,6 +94,6 @@ These [possibilities](../concepts/character-management.md#optional-extensions-an
 
 [Session mode](b-session-mode.md) and the sheet use the same character. A player can return to play after a correction or advancement. F001 and F002 cover health and conditions, F007 and F008 cover session continuity and corrections, F009 and F010 cover expenditure, and [F011](b-session-mode.md#offline-play-after-100) covers later offline play. [Controlling creatures during play](../concepts/session-mode.md#playing-more-than-one-form-or-creature) stays with Epic B.
 
-When I follow a bonus to its source in F004, I can use the [compendium](d-compendium-usage.md) to compare terms (F054) or check the edition and citation (F055). Choosing which rules apply to my character stays with F017.
+When I follow a bonus to its source in F004, I can [read the rule (F090)](d-compendium-usage.md#reading-a-rule) with its edition and citation. I can also [compare terms (F054) or investigate supporting evidence (F055)](d-compendium-usage.md#understanding-terms-sources-and-differences). Choosing which rules apply to my character stays with F017.
 
-[Campaign entry](../concepts/character-management.md#questions-at-the-boundaries) still leaves incompatible personal content open. Campaign exit, transfers between campaigns, estate or vehicle management, arbitrary transformation mechanics and coordinated reversals across characters have no feature here.
+[Open concept questions](../concepts/character-management.md#questions-at-the-boundaries) cover recovery, visibility, campaign entry and incompatible personal content. Campaign exit, transfers between campaigns, estate or vehicle management, arbitrary transformation mechanics and coordinated reversals across characters have no feature here.

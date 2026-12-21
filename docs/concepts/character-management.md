@@ -82,6 +82,12 @@ A personal chronicle connects changes in the character to [memories of play](ses
 
 ## Questions at the boundaries
 
+These are open questions about feature boundaries. The current definitions remain in place until the relevant concepts resolve them.
+
+- **Recovery** · Should [F026](../features/a-character-management.md#first-release--preparing-for-play-and-keeping-a-record) cover character export and recovery only, with recovery of all personal data as a separate outcome in [accounts and access](../epics.md#k--accounts-and-access)?
+- **Character adjustments** · Should [F038](../features/h-campaign-management.md#joining-a-campaign) separate joining a campaign from reviewing and applying changes in [character management](../epics.md#a--character-management)?
+- **Visibility** · Should [F041](../features/h-campaign-management.md#sharing-character-information) separate the player’s choice of character details to reveal from campaign-wide access rules? Neither decision grants control over a character.
+
 **Joining a campaign.** How should a player reconcile personal content with the campaign’s rules if the campaign lacks an equivalent? The [rule context](../../specs/domains/context.md#changes-and-campaigns) also discusses exit, which this concept excludes.
 
 **Shared play.** Personal restoration leaves the group to reconcile consequences. Undoing a live action after another player has acted on it remains a [session question](session-mode.md#questions-that-remain-open).
