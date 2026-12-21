@@ -16,7 +16,11 @@ Each online outcome can stand on its own with a useful subset of the rules. Thes
 
 F090 alone can answer a question at the table, even if only one kind of entry is available. For example, I open `Segnen` from my filtered list of prepared spells. My character uses the 2014 variant even though our group uses the 2024 general rules. I see the applicable material requirement alongside my preparation details. If a house rule changes it, the exception is clear and I can still read the published rule.
 
-The shared detail view shows available names, properties, edition, publication and [citation](../../specs/domains/compendium.md#editorial-content) (REQ-011). I can distinguish original wording, official and editorial translations, and summaries. If Mira lacks information about a material component, I can see the gap and handle the requirement manually. A missing value does not mean the spell needs no materials.
+The shared detail view shows available names, properties, edition, publication and [citation](../../specs/domains/compendium.md#editorial-content) (REQ-011). I can distinguish original wording, official and editorial translations, and summaries.
+
+As I read, I can tell whether a claim comes directly from the published rule, from an official clarification or from an editorial conclusion drawn from several rules. For example, the 2024 text of `Bless` specifies the minimum value of the holy symbol. Whether casting consumes it follows from reading the spell together with the general material component rules. I can use F055 to check that reasoning.
+
+If Mira lacks information about a material component, I can see the gap and handle the requirement manually. A missing value does not mean the spell needs no materials.
 
 I can switch between available languages and variants. Changing language keeps my character details. When I read another variant, I can still identify my own, and only my own shows personal values and actions. Reading never changes my selection. I can return straight to the same spell, filters and position in the list.
 
@@ -34,7 +38,7 @@ I can switch between available languages and variants. Changing language keeps m
 | Feature  | Name                     | Player outcome and boundary                                                                                                                                                  |
 | -------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **F054** | Bilingual terms          | Check the German or English equivalent where a term appears on the sheet, in play or in a rule, without opening the full entry or changing the interface language (REQ-010). |
-| **F055** | Check supporting sources | Trace a claim beyond its basic citation. Identify additional sources and distinguish the published rule, official clarification and conclusions drawn from several rules.    |
+| **F055** | Check supporting sources | Inspect the passages and official clarifications behind a claim. Follow the reasoning that connects several rules to a conclusion.                                           |
 | **F096** | Compare variants         | Compare available variants side by side, for example the material requirements of `Bless` in 2014 and 2024.                                                                  |
 | **F097** | Compare languages        | Compare German and English wording of the same variant side by side. Recognise an editorial translation where one is used.                                                   |
 
@@ -48,6 +52,6 @@ I can switch between available languages and variants. Changing language keeps m
 
 The [character sheet](a-character-management.md#read-only-sheet) preserves my place (F003) and explains how a rule affects my character (F004). [Choosing rules (F017)](a-character-management.md#first-release--getting-a-character-ready) and [preparing spells (F023)](a-character-management.md#first-release--preparing-for-play-and-keeping-a-record) stay with character management. [Session mode](b-session-mode.md#online-play) tracks and explains active conditions (F002). [Acting from a detail (F067)](b-session-mode.md#playing-from-a-phone) and [casting a spell (F076)](b-session-mode.md#playing-a-turn) are independent of reading the rule.
 
-Personal bookmarks span product areas. I can save a rule to find it again without a character. [Session favourites (F065)](b-session-mode.md#playing-from-a-phone) keep actions handy for one character. Extending [contextual notes (F051)](a-character-management.md#optional-extensions) across areas to annotate a rule privately remains a proposal. Bookmarks and annotations are independent, optional additions to lookup.
+I can [annotate a rule privately (F051)](standalone.md#personal-annotations) or [bookmark it for later (F098)](standalone.md#personal-bookmarks). Both are optional additions to rule lookup.
 
 [Compendium authoring](../epics.md#c--compendium-authoring) covers how editors prepare the rule collection. The [domain specification](../../specs/domains/compendium.md) defines how Mira stores and resolves entries. These proposals leave campaign lore, private DM knowledge and a [full wiki](../product.md#beyond-the-mvp) for separate consideration.

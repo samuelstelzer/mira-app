@@ -87,10 +87,11 @@ These [possibilities](../concepts/character-management.md#optional-extensions-an
 | **F048** | Historical copy   | Start an independent variant from an earlier state. F013 starts from the current character. |
 | **F049** | External exchange | Move a character between Mira and other applications beyond the Mira backup in F026.        |
 | **F050** | Sheet preferences | Rearrange or hide parts of the full sheet independently of session favourites.              |
-| **F051** | Contextual notes  | Attach a personal reminder to a particular spell, item, value or ability.                   |
-| **F052** | Linked notes      | Connect those reminders to rules, past events and other notes.                              |
+| **F052** | Linked notes      | Connect a reminder on my character to rules, past events and other notes.                   |
 
 ## Shared outcomes and limits
+
+I can attach a [personal annotation (F051)](standalone.md#personal-annotations) to a particular spell, item, value or ability on my sheet and use F052 to link it to other material.
 
 [Session mode](b-session-mode.md) and the sheet use the same character. A player can return to play after a correction or advancement. F001 and F002 cover health and conditions, F007 and F008 cover session continuity and corrections, F009 and F010 cover expenditure, and [F011](b-session-mode.md#offline-play-after-100) covers later offline play. [Controlling creatures during play](../concepts/session-mode.md#playing-more-than-one-form-or-creature) stays with Epic B.
 
