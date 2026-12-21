@@ -8,6 +8,8 @@ On a character sheet, a **feature** can also mean an ability granted by the game
 
 ## Players and play
 
+A **gaming group** is the people who play together. A **campaign** is the ongoing game they organise in Mira, with its own participants, characters, rules and history. The **party** is the group of characters adventuring together in the game world. [Campaign management](epics.md#h--campaign-management) covers participation and party organisation.
+
 **Account** identifies a user and their preferences. A **character** belongs to an account and may later participate in a campaign. The read-only **character sheet** explains values. **Session mode** tracks the changing **game state**, including HP, supplies and uses. Unknown, empty and full are distinct.
 
 **Bloodied** is a visual hint when known current HP are below half maximum. It has no mechanical effect and is never persisted. **Initiative** on the sheet means the signed bonus. The rolled result belongs to the tracker. **Dark mode** is the active moon switch state. The sun indicates light mode. Mondwacht is the design for both.

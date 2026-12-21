@@ -108,6 +108,6 @@ F002 tracks conditions on my character and explains them in play. I can also [lo
 
 ### Proposed boundaries with shared play
 
-[Epic G](../epics.md#g--running-a-session) covers joining and following a live encounter, including initiative, shared time and public states. F085 can describe healing another character without changing their record. Applying that healing to a connected character requires permission. [F041](a-character-management.md#long-term-vision--playing-together-and-looking-back) controls visibility only. The home for delegated changes and their defaults remains open between live play and [party management](../epics.md#h--party-management).
+[Epic G](../epics.md#g--running-a-session) covers joining and following a live encounter, including initiative, shared time and public states. F085 can describe healing another character without changing their record. Applying that healing to a connected character requires permission. [F041](a-character-management.md#long-term-vision--playing-together-and-looking-back) controls visibility only. The home for delegated changes and their defaults remains open between live play and [campaign management](../epics.md#h--campaign-management).
 
 A [shared chronicle](../epics.md#i--campaign-wiki-and-chronicle) and [optional AI assistance](../epics.md#l--ai-assistance) go beyond the personal recap. [Longer-term documentation ideas](../concepts/session-mode.md#remembering-the-evening), tactical advice and map-based targeting remain open.

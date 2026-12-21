@@ -54,11 +54,11 @@ A player can try new armour, a different feat and a changed ability score togeth
 
 After 1.0.0, [offline play](../features/b-session-mode.md#offline-play-after-100) covers the loaded character and the rules needed during play. Separately, players could manage existing characters offline using the information already available to them, including preparing spells, editing equipment and advancing a level. [Reconnecting](session-mode.md#playing-together) keeps conflicting changes visible.
 
-### Playing by the group’s rules
+### Playing by the campaign’s rules
 
-An independent character can use personal rules. A player can create a character within a campaign or bring in an unbound character and review necessary adjustments. Once attached, the character belongs to that group. A campaign can combine 2014 and 2024 material, shared homebrew and house rules. Custom spells, origins, items and abilities can participate in the same calculations and actions as published content.
+An independent character can use personal rules. A player can create a character within a campaign or bring in an unbound character and review necessary adjustments. A character can belong to [one campaign at a time](../product.md#beyond-the-mvp). A campaign can combine 2014 and 2024 material, shared homebrew and house rules. Custom spells, origins, items and abilities can participate in the same calculations and actions as published content.
 
-The Dungeon Master (DM) can change the group’s rules directly. Changes apply automatically to participating characters going forward, without individual approval. A new rule for hit points on advancement governs the next level. Earlier gains stand. Players can see what changed and why, make individual exceptions and discuss them with the DM, who has final authority over the rules. This grants no general right to edit another player’s character or read private notes. See [access boundaries](../product.md#beyond-the-mvp).
+The Dungeon Master (DM) can change the campaign’s rules directly. Changes apply automatically to participating characters going forward, without individual approval. A new rule for hit points on advancement governs the next level. Earlier gains stand. Players can see what changed and why, make individual exceptions and discuss them with the DM, who has final authority over the rules. This grants no general right to edit another player’s character or read private notes. See [access boundaries](../product.md#beyond-the-mvp).
 
 ### Preparing possessions, companions and forms
 
@@ -78,10 +78,10 @@ A personal chronicle connects changes in the character to [memories of play](ses
 
 **Personal preferences.** Rearranging the full sheet could come much later. Attaching notes directly to features or spells and linking them to rules and memories are possible refinements to general character notes.
 
-**Outside this concept.** Managing properties, vehicles and shared estates, defining arbitrary transformation mechanics and coordinating reversals across characters are outside scope. Leaving a campaign is not a supported journey. Bringing a copy into another group under different rules, potentially losing items or changing values, remains speculative.
+**Outside this concept.** Managing properties, vehicles and shared estates, defining arbitrary transformation mechanics and coordinating reversals across characters are outside scope. Leaving a campaign is not a supported journey. Bringing a copy into another campaign under different rules, potentially losing items or changing values, remains speculative.
 
 ## Questions at the boundaries
 
-**Joining a campaign.** How should a player reconcile personal content with the group’s rules if the campaign lacks an equivalent? The [rule context](../../specs/domains/context.md#changes-and-campaigns) also discusses exit, which this concept excludes.
+**Joining a campaign.** How should a player reconcile personal content with the campaign’s rules if the campaign lacks an equivalent? The [rule context](../../specs/domains/context.md#changes-and-campaigns) also discusses exit, which this concept excludes.
 
 **Shared play.** Personal restoration leaves the group to reconcile consequences. Undoing a live action after another player has acted on it remains a [session question](session-mode.md#questions-that-remain-open).

@@ -38,9 +38,11 @@ The [vision](vision.md) describes where Mira could go. Epic E through Epic L are
 
 **Epic G** covers [leading the group through a live game](vision.md#preparing-and-running-an-adventure). The DM could run encounters and reveal information while players follow the shared scene. [Personal session play](#b--session-mode) remains possible without a DM.
 
-## H · Party management
+## H · Campaign management
 
-**Epic H** covers [organising a group](vision.md#remembering-the-game-together). Members could bring their characters together, agree on the next game and manage shared possessions while keeping personal information private.
+**Epic H** covers [organising a campaign](vision.md#remembering-the-game-together). Players and the DM organise participation directly within each campaign. Mira has no separate gaming group to set up or maintain.
+
+Players could join by invitation, associate their characters with the campaign, agree on the next game and manage the party’s shared possessions. [Access boundaries](product.md#beyond-the-mvp) protect private information. [Live play](#g--running-a-session) and the [campaign chronicle](#i--campaign-wiki-and-chronicle) have their own scopes.
 
 ## I · Campaign wiki and chronicle
 

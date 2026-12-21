@@ -34,7 +34,7 @@ From a laptop, the DM could follow party statistics, manage opponents and track 
 
 A searchable wiki could bring published rules, homebrew and campaign lore together. A player could compare German and English terms, follow a link to a 2014 or 2024 source, bookmark a ruling or follow backlinks to earlier encounters. Separate views could show what the party has learned while keeping DM knowledge private.
 
-Invitations could bring characters into a party with a shared overview, journal, treasury, item transfers, scheduling and reminders. Players could choose what to share and keep personal goals and secrets. The [access boundaries](product.md#beyond-the-mvp) distinguish granting loot from editing someone else's character.
+Players could join a campaign by invitation, bring their characters and schedule games with reminders. The party could have a shared overview, journal and treasury, and characters could exchange items. Players could choose what to share and keep personal goals and secrets. The [access boundaries](product.md#beyond-the-mvp) distinguish granting loot from editing someone else's character.
 
 Players could manage access, change their profile name and preferences, associate characters with their account, sync across devices and recover from a backup. Platform administration and running a game are independent roles.
 

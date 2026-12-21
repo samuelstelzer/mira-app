@@ -66,12 +66,12 @@ These outcomes extend [the sheet](../concepts/character-management.md#understand
 
 ### Long-term vision · Playing together and looking back
 
-[Campaign rules](../concepts/character-management.md#playing-by-the-groups-rules) govern play. [Personal history](../concepts/character-management.md#looking-back) and access to private information remain separate from the DM’s authority over rules.
+[Campaign rules](../concepts/character-management.md#playing-by-the-campaigns-rules) govern play. [Personal history](../concepts/character-management.md#looking-back) and access to private information remain separate from the DM’s authority over rules.
 
 | Feature  | Name                 | Player outcome and boundary                                                                                                                                                              |
 | -------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **F038** | Campaign membership  | Create a character under the group’s rules or bring in an unbound character and review adjustments.                                                                                      |
-| **F039** | Shared homebrew      | Reuse custom origins, items, spells and abilities across the group with the same kinds of effects as published content.                                                                  |
+| **F038** | Campaign membership  | Create a character under the campaign’s rules or bring in an unbound character and review adjustments.                                                                                   |
+| **F039** | Shared homebrew      | Reuse custom origins, items, spells and abilities within the campaign with the same kinds of effects as published content.                                                               |
 | **F040** | Campaign rules       | As DM, change shared rules for future play without individual approval. Players can understand the impact and record individual exceptions subject to DM authority. Earlier gains stand. |
 | **F041** | Selective sharing    | Choose what individual people, the group or the DM can see over time. This grants no editing rights.                                                                                     |
 | **F042** | Perceived identities | Let different people know my character under different identities.                                                                                                                       |
@@ -99,4 +99,4 @@ These [possibilities](../concepts/character-management.md#optional-extensions-an
 
 When I follow a bonus to its source in F004, I can use the [compendium](d-compendium-usage.md) to compare terms (F054) or check the edition and citation (F055). Choosing which rules apply to my character stays with F017.
 
-[Campaign entry](../concepts/character-management.md#questions-at-the-boundaries) still leaves incompatible personal content open. Campaign exit, transfers between groups, estate or vehicle management, arbitrary transformation mechanics and coordinated reversals across characters have no feature here.
+[Campaign entry](../concepts/character-management.md#questions-at-the-boundaries) still leaves incompatible personal content open. Campaign exit, transfers between campaigns, estate or vehicle management, arbitrary transformation mechanics and coordinated reversals across characters have no feature here.
