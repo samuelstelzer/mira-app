@@ -6,6 +6,8 @@ Write tracked documentation and instructions in English. Use German for replies 
 
 Link vision points by heading. Define each epic once in the [product index](epics.md). Start its heading with the letter, as in `## B · Session mode`, then open the description with `**Epic B**`.
 
+An epic can enter the index as a proposal while its concept is open. Link it to the vision and describe the intended outcome. Create its feature file only when there are features to define.
+
 Define each feature once in the file for the epic that best matches its player outcome, for example [session mode](features/b-session-mode.md). Name the file `features/<lowercase-letter>-<epic-name>.md` in kebab case. In other epics that share the feature, cite its ID and link to its definition. Use [standalone features](features/standalone.md) for outcomes outside all epics. Use bold for definitions and plain text for citations. Keep examples in code spans.
 
 | Kind       | Definition or example | Allocation                                                                                                                                                                          |
