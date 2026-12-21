@@ -22,7 +22,7 @@ A player could transfer a paper character at any level, including gaps in its hi
 
 A player can start a personal session at any time, even without a campaign or a DM. Getting started should feel as easy as switching views. Joining a DM-led game is optional.
 
-On a phone, a player could reach favourite actions, spells and items quickly, jot down a clue and undo a mistake. The active profile could show hit points, Bloodied, death saves, conditions, concentration and ongoing effects. Players could track spell slots, hit dice and class resources through encounters and rests, enter physical rolls or choose to roll digitally. A loaded character should remain playable offline, with pending changes visible.
+On a phone, a player could reach favourite actions, spells and items quickly, jot down a clue and undo a mistake. The active profile could show hit points, Bloodied, death saves, conditions, concentration and ongoing effects. Players could track spell slots, hit dice and class resources through encounters and rests, enter physical rolls or choose to roll digitally. After 1.0.0, a loaded character should remain playable offline, with pending changes visible.
 
 ### Preparing and running an adventure
 
@@ -47,5 +47,5 @@ After play, the group could revisit the evening, link journal entries to people 
 The [session mode concept](concepts/session-mode.md) follows a player through an evening and into the next game. Some questions remain open.
 
 - **Session history** · How should undoing an action work when another character has already acted on its consequences?
-- **Connectivity** · How should players reconcile conflicting changes when a shared game reconnects? [Offline play](adr/0013-offline.md) remains a product goal and is optional for [1.0.0](development/releases.md#accepting-100).
+- **Connectivity** · How should players reconcile conflicting changes when a shared game reconnects? [1.0.0](development/releases.md#accepting-100) requires a connection. [Offline use](epics.md#offline-use-after-100) remains a longer-term goal across play, character management and rule lookup.
 - **Dice** · Which actions might offer an optional roll remains open. Under AC-001, consuming a potion never rolls healing automatically.

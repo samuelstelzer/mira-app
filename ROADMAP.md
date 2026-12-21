@@ -38,6 +38,8 @@ The following order is provisional. See [product acceptance](docs/product.md). C
 
 1. Accounts, sessions, allowlisting and ownership (AC-005).
 2. Manual transfer, editing, inventory and JSON round trips (AC-001 and AC-004).
-3. Asynchronous session play and replay-safe offline potion use before expanding actions (AC-002 and AC-003).
+3. Online session play with reliable saving, safe retries and protection against conflicting edits (AC-001 and AC-003).
 4. More rule content, resource and spell consumption, rest and advancement (AC-006).
 5. Background, notes, localization, recovery and sharing (AC-007).
+
+[Offline capabilities](docs/epics.md#offline-use-after-100) are outside [1.0.0](docs/development/releases.md#accepting-100). Expanding online actions does not depend on offline play or synchronization (AC-002).

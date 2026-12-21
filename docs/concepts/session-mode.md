@@ -35,7 +35,7 @@ An active effect leads directly to its source, duration and consequences. A cond
 
 ## Playing a turn
 
-Using an item (F010) is one example of an action that must survive a lost connection (F011).
+In 1.0.0, using an item (F010) requires a connection. If the response is lost, the player can see that the outcome is uncertain and retry without spending a second potion.
 
 **At the table.** A player can announce a spell, roll physical dice, add bonuses and tell the DM the result. Afterwards, recording the cast is enough for Mira to spend the appropriate slot and track concentration where applicable. Recording individual rolls, bonuses or damage for statistics is optional.
 
@@ -71,7 +71,9 @@ Players can follow initiative, the round, the active participant and public cond
 
 **Visibility.** The starting point is public character information, approximate health and visible effects or conditions. Over time, individual sharing choices could cover exact values, remaining resources, enemy descriptions, discovered strengths and weaknesses, and information entrusted to selected people. Permission to see something and permission to change it are separate choices.
 
-**Connection loss.** Personal play continues in full with a loaded character. Live interactions pause and pending changes stay visible. When connectivity returns, Mira reconciles changes and brings incompatible versions to the players' attention.
+**Connection loss in 1.0.0.** The player can still read the open sheet and see the interruption and save status. Recording further actions requires a connection. [Online reliability](../product.md#connectivity) includes protection against conflicting changes on another device.
+
+**Offline play after 1.0.0.** With [F011](../features/b-session-mode.md#offline-play-after-100), personal play continues in full with a loaded character, including the rules needed to play it. Live interactions pause and pending changes stay visible. When connectivity returns, Mira reconciles changes and brings incompatible versions to the players' attention.
 
 ## Keeping time across evenings
 

@@ -10,7 +10,7 @@ The [vision](vision.md) describes where Mira could go. Epic E through Epic L are
 
 ## B · Session mode
 
-**Epic B** covers [playing at the table](vision.md#exploring-session-play). Players track changes during an evening, correct mistakes and resume play after a break or connection loss.
+**Epic B** covers [playing at the table](vision.md#exploring-session-play). Players track changes during an evening, correct mistakes and resume play after a break.
 
 [Session mode features](features/b-session-mode.md) · [Concept](concepts/session-mode.md)
 
@@ -61,3 +61,11 @@ The [vision](vision.md) describes where Mira could go. Epic E through Epic L are
 ## Features across epics
 
 Each feature has one definition and a [stable ID](conventions.md#product-ids). Other epics link to that definition. [Standalone features](features/standalone.md) belong to no epic.
+
+### Offline use after 1.0.0
+
+[Online reliability](product.md#connectivity) applies across Mira from the first release. Offline use is a shared capability with distinct player outcomes. Each can stand on its own beyond 1.0.0. [ADR-0013](adr/0013-offline.md) remains the long-term direction.
+
+- [F011 · Play](features/b-session-mode.md#offline-play-after-100) with a loaded character and the rules needed at the table, then reconcile changes.
+- [F033 · Edit](features/a-character-management.md#long-term-vision--exploring-and-preparing) an existing character between games using available material.
+- [F056 · Look up rules](features/d-compendium-usage.md#proposed-offline-lookup-after-100) available on the device independently of a character. This remains a proposal.

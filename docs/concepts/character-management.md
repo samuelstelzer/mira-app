@@ -6,7 +6,7 @@ Who am I, what can I do and how did I get here? A player should be able to answe
 
 ## What a first release should offer
 
-Here, first release means what would be enough when each capability first reaches players. These capabilities can arrive separately. The [product requirements](../product.md), [roadmap](../../ROADMAP.md) and [release criteria](../development/releases.md#accepting-100) govern delivery. In particular, offline play remains optional for 1.0.0.
+Here, first release means what would be enough when each capability first reaches players. These capabilities can arrive separately. The [product requirements](../product.md), [roadmap](../../ROADMAP.md) and [release criteria](../development/releases.md#accepting-100) govern delivery. Mira 1.0.0 requires an internet connection.
 
 ### Bringing an existing character or creating a new one
 
@@ -18,7 +18,7 @@ For a new character, guided creation explains available choices and prerequisite
 
 A profile holds appearance, background, personality, goals, an optional portrait and private character notes. Correcting a transcription error is distinct from gaining Strength through a blessing. Being able to trace earlier values and choices is desirable from the outset. A player can keep a full export for validated import, print a playable sheet or share a summary containing only the information they choose.
 
-The first sheet adapts automatically to the character. Equipment affects play through values, abilities and charges. Offline use covers reading and playing a loaded character. Creation and extensive editing may need a connection.
+The first sheet adapts automatically to the character. Equipment affects play through values, abilities and charges. If the connection drops, the [open sheet stays readable](../product.md#connectivity). Players can see which changes are confirmed and resume editing once connected.
 
 ## Understanding and playing the character
 
@@ -52,7 +52,7 @@ Over time, Mira helps reconstruct earlier choices from partial records without i
 
 A player can try new armour, a different feat and a changed ability score together, compare the result with Nera today and adopt or discard the changes. Mira explains conflicts and alternatives while leaving room for individual rulings. Players can keep several spell and equipment selections ready for different situations. Preparing tomorrow’s spells while the party is still in a dungeon leaves tonight’s resources and choices intact until the change is possible.
 
-Players can manage existing characters offline using the information already available to them, including preparing spells, editing equipment and advancing a level. [Reconnecting](session-mode.md#playing-together) keeps conflicting changes visible.
+After 1.0.0, [offline play](../features/b-session-mode.md#offline-play-after-100) covers the loaded character and the rules needed during play. Separately, players could manage existing characters offline using the information already available to them, including preparing spells, editing equipment and advancing a level. [Reconnecting](session-mode.md#playing-together) keeps conflicting changes visible.
 
 ### Playing by the group’s rules
 

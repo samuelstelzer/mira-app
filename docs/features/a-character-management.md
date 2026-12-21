@@ -2,6 +2,8 @@
 
 [Epic A](../epics.md#a--character-management) follows a player from a first draft or paper sheet to a personal chronicle. The [concept](../concepts/character-management.md) describes the experience.
 
+[Mira 1.0.0 runs online](../product.md#connectivity). F006 keeps the open sheet readable during an interruption. Reopening it offline and making changes without a connection belong to [later capabilities](../epics.md#offline-use-after-100).
+
 ## Read-only sheet
 
 | Feature  | Player outcome                                                      | Source                                                  |
@@ -50,17 +52,17 @@ These outcomes extend [the sheet](../concepts/character-management.md#understand
 
 [Between games](../concepts/character-management.md#exploring-choices-between-games), players can revisit decisions without interrupting play. [Possessions, companions and forms](../concepts/character-management.md#preparing-possessions-companions-and-forms) extend what they can prepare.
 
-| Feature  | Name               | Player outcome and boundary                                                                                                   |
-| -------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| **F029** | Reconstruction     | Fill gaps in a transferred character’s earlier choices with guidance while leaving uncertain facts open.                      |
-| **F030** | Character design   | Start with a story or desired play style and explore how different combinations would feel in play.                           |
-| **F031** | Trial changes      | Compare several edits together against my current character and adopt or discard them as a group.                             |
-| **F032** | Saved preparations | Keep spell and equipment selections for different situations and apply them when play allows.                                 |
-| **F033** | Offline editing    | Prepare, edit and advance an existing character using available material offline. Reuse F011 for reconciliation.              |
-| **F034** | Stored belongings  | Locate possessions and money across storage places and distinguish ownership from immediate access.                           |
-| **F035** | Item history       | Follow one item through changes of hands, powers and condition back to its origin.                                            |
-| **F036** | Companions         | Develop a lasting companion with its own possessions and history, or keep just what a brief summon needs.                     |
-| **F037** | Forms              | Compare and favourite known forms, personalise their appearance and use custom creatures under existing transformation rules. |
+| Feature  | Name               | Player outcome and boundary                                                                                                                                               |
+| -------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **F029** | Reconstruction     | Fill gaps in a transferred character’s earlier choices with guidance while leaving uncertain facts open.                                                                  |
+| **F030** | Character design   | Start with a story or desired play style and explore how different combinations would feel in play.                                                                       |
+| **F031** | Trial changes      | Compare several edits together against my current character and adopt or discard them as a group.                                                                         |
+| **F032** | Saved preparations | Keep spell and equipment selections for different situations and apply them when play allows.                                                                             |
+| **F033** | Offline editing    | Prepare, edit and advance an existing character using available material offline. Share reconciliation with [F011](b-session-mode.md#offline-play-after-100) after 1.0.0. |
+| **F034** | Stored belongings  | Locate possessions and money across storage places and distinguish ownership from immediate access.                                                                       |
+| **F035** | Item history       | Follow one item through changes of hands, powers and condition back to its origin.                                                                                        |
+| **F036** | Companions         | Develop a lasting companion with its own possessions and history, or keep just what a brief summon needs.                                                                 |
+| **F037** | Forms              | Compare and favourite known forms, personalise their appearance and use custom creatures under existing transformation rules.                                             |
 
 ### Long-term vision · Playing together and looking back
 
@@ -93,7 +95,7 @@ These [possibilities](../concepts/character-management.md#optional-extensions-an
 
 ## Shared outcomes and limits
 
-[Session mode](b-session-mode.md) and the sheet use the same character. A player can return to play after a correction or advancement. F001 and F002 cover health and conditions, F007 and F008 cover session continuity and corrections, F009 and F010 cover expenditure, and F011 covers playing a loaded character offline. [Controlling creatures during play](../concepts/session-mode.md#playing-more-than-one-form-or-creature) stays with Epic B.
+[Session mode](b-session-mode.md) and the sheet use the same character. A player can return to play after a correction or advancement. F001 and F002 cover health and conditions, F007 and F008 cover session continuity and corrections, F009 and F010 cover expenditure, and [F011](b-session-mode.md#offline-play-after-100) covers later offline play. [Controlling creatures during play](../concepts/session-mode.md#playing-more-than-one-form-or-creature) stays with Epic B.
 
 When I follow a bonus to its source in F004, I can use the [compendium](d-compendium-usage.md) to compare terms (F054) or check the edition and citation (F055). Choosing which rules apply to my character stays with F017.
 

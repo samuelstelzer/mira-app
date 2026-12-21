@@ -2,7 +2,7 @@
 
 ## Introduction
 
-Mira is a mobile character manager for private D&D groups. The [product vision](docs/vision.md) connects preparation, play and shared history. The [product goal](docs/product.md) is to let players prepare on a computer and play at the table from a phone, even through connection loss.
+Mira is a mobile character manager for private D&D groups. The [product vision](docs/vision.md) connects preparation, play and shared history. The [product goal](docs/product.md) is to let players prepare on a computer and play at the table from a phone. [Mira 1.0.0](docs/development/releases.md#accepting-100) requires a connection. Offline play remains a longer-term goal.
 
 ## Features
 
