@@ -28,7 +28,7 @@ Choose a feature’s primary area by what the user wants to accomplish, even whe
 
 **Epic D** covers [looking up rules](vision.md#remembering-the-game-together) in Mira. Players and DMs can find a rule, compare German and English terms and check the edition and source.
 
-[Proposed compendium usage features](features/d-compendium-usage.md)
+[Proposed compendium usage features](features/d-compendium-usage.md) · [Concept](concepts/compendium-usage.md)
 
 ## E · Worldbuilding
 

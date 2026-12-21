@@ -1,6 +1,6 @@
 # D · Compendium usage
 
-[Epic D](../epics.md#d--compendium-usage) helps players and DMs [look up rules](../vision.md#remembering-the-game-together) during preparation or play. A player checks the material component of `Bless` on their sheet. A DM browses spells without opening a character. Both read the same entry when they choose the same variant.
+[Epic D](../epics.md#d--compendium-usage) helps players and DMs [look up rules](../vision.md#remembering-the-game-together) during preparation or play. The [concept](../concepts/compendium-usage.md) follows a player at the table and a DM researching a question between games.
 
 ## Proposed feature boundaries
 
@@ -14,15 +14,9 @@ Each online outcome can stand on its own with a useful subset of the rules. Thes
 | **F053** | Browse by category    | Explore spells, conditions or another category across publications and read an entry without a character, session or search.                                                           |
 | **F091** | Read a publication    | Follow a publication's own structure and read sections and tables in context without needing a category list.                                                                          |
 
-F090 alone can answer a question at the table, even if only one kind of entry is available. For example, I open `Segnen` from my filtered list of prepared spells. My character uses the 2014 variant even though our group uses the 2024 general rules. I see the applicable material requirement alongside my preparation details. If a house rule changes it, the exception is clear and I can still read the published rule.
+[F090 alone](../concepts/compendium-usage.md#back-to-the-table) can answer a question at the table with one kind of entry. The [shared detail view](../concepts/compendium-usage.md#reading-the-same-entry-from-different-places) shows the applicable rule, any house rule exception and relevant gaps. Switching languages or inspecting another variant preserves the character’s choices.
 
-The shared detail view shows available names, properties, edition, publication and [citation](../../specs/domains/compendium.md#editorial-content) (REQ-011). I can distinguish original wording, official and editorial translations, and summaries.
-
-As I read, I can tell whether a claim comes directly from the published rule, from an official clarification or from an editorial conclusion drawn from several rules. For example, the 2024 text of `Bless` specifies the minimum value of the holy symbol. Whether casting consumes it follows from reading the spell together with the general material component rules. I can use F055 to check that reasoning.
-
-If Mira lacks information about a material component, I can see the gap and handle the requirement manually. A missing value does not mean the spell needs no materials.
-
-I can switch between available languages and variants. Changing language keeps my character details. When I read another variant, I can still identify my own, and only my own shows personal values and actions. Reading never changes my selection. I can return straight to the same spell, filters and position in the list.
+Ordinary reading includes the edition, publication, available [citation](../../specs/domains/compendium.md#editorial-content) and [the origin of individual claims](../concepts/compendium-usage.md#how-do-we-know) (REQ-011). F055 lets readers examine the evidence and reasoning in depth.
 
 ### Finding and following rules
 
