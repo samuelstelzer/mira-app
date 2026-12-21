@@ -95,6 +95,6 @@ These [possibilities](../concepts/character-management.md#optional-extensions-an
 
 [Session mode](b-session-mode.md) and the sheet use the same character. A player can return to play after a correction or advancement. F001 and F002 cover health and conditions, F007 and F008 cover session continuity and corrections, F009 and F010 cover expenditure, and F011 covers playing a loaded character offline. [Controlling creatures during play](../concepts/session-mode.md#playing-more-than-one-form-or-creature) stays with Epic B.
 
-When I follow a bonus to its source in F004, I can use the [compendium](c-compendium.md) to compare terms (F054) or check the edition and citation (F055). Choosing which rules apply to my character stays with F017.
+When I follow a bonus to its source in F004, I can use the [compendium](d-compendium-usage.md) to compare terms (F054) or check the edition and citation (F055). Choosing which rules apply to my character stays with F017.
 
 [Campaign entry](../concepts/character-management.md#questions-at-the-boundaries) still leaves incompatible personal content open. Campaign exit, transfers between groups, estate or vehicle management, arbitrary transformation mechanics and coordinated reversals across characters have no feature here.

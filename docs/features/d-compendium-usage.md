@@ -1,6 +1,6 @@
-# C · Compendium
+# D · Compendium usage
 
-[Epic C](../epics.md#c--compendium) helps players and DMs answer a rules question during preparation or play. For example, a player who knows a spell by its German name can find its English name and check which edition the group is reading.
+[Epic D](../epics.md#d--compendium-usage) helps players and DMs answer a rules question during preparation or play. For example, a player who knows a spell by its German name can find its English name and check which edition the group is reading.
 
 ## Proposed feature boundaries
 
@@ -14,4 +14,4 @@
 
 The [character sheet](a-character-management.md#read-only-sheet) explains how a rule affects my character (F004). [Session mode](b-session-mode.md) tracks which conditions are active (F002). Looking up another edition leaves my character’s rule choices (F017) unchanged.
 
-The [domain specification](../../specs/domains/compendium.md) defines how Mira stores and resolves entries. These proposals leave campaign lore, private DM knowledge and a [full wiki](../product.md#beyond-the-mvp) for separate consideration.
+[Compendium authoring](../epics.md#c--compendium-authoring) covers how editors prepare the rule collection. The [domain specification](../../specs/domains/compendium.md) defines how Mira stores and resolves entries. These proposals leave campaign lore, private DM knowledge and a [full wiki](../product.md#beyond-the-mvp) for separate consideration.

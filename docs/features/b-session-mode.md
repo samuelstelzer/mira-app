@@ -14,4 +14,4 @@
 
 ## Shared outcomes
 
-F002 tracks conditions on my character and explains them in play. I can also [look up a rule](c-compendium.md) without an active condition (F053) or compare its German and English names (F054). The [character sheet](a-character-management.md#shared-outcomes-and-limits) and session mode share the same character.
+F002 tracks conditions on my character and explains them in play. I can also [look up a rule](d-compendium-usage.md) without an active condition (F053) or compare its German and English names (F054). The [character sheet](a-character-management.md#shared-outcomes-and-limits) and session mode share the same character.

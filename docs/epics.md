@@ -1,6 +1,6 @@
 # Epics and features
 
-The [vision](vision.md) describes where Mira could go. Epic D through Epic K are proposals from the vision. Their boundaries remain open until we explore their concepts. The [product requirements](product.md) define scope. The [roadmap](../ROADMAP.md) records delivery order and evidence.
+The [vision](vision.md) describes where Mira could go. Epic E through Epic L are proposals from the vision. Their boundaries remain open until we explore their concepts. The [product requirements](product.md) define scope. The [roadmap](../ROADMAP.md) records delivery order and evidence.
 
 ## A · Character management
 
@@ -14,43 +14,49 @@ The [vision](vision.md) describes where Mira could go. Epic D through Epic K are
 
 [Session mode features](features/b-session-mode.md) · [Concept](concepts/session-mode.md)
 
-## C · Compendium
+## C · Compendium authoring
 
-**Epic C** covers [looking up rules](vision.md#remembering-the-game-together). Players and DMs can find a rule, compare German and English terms and check the edition and source.
+**Epic C** covers [preparing the rule collection](operations.md#rules-and-sources) that Mira uses. Editors structure and translate entries, check references and publish versioned rule packages. The detailed concept remains open.
 
-[Proposed compendium features](features/c-compendium.md) · [Compendium domain specification](../specs/domains/compendium.md)
+[Compendium domain specification](../specs/domains/compendium.md) · [Rule packages](adr/0027-packages.md)
 
-## D · Worldbuilding
+## D · Compendium usage
 
-**Epic D** covers [building a world](vision.md#preparing-and-running-an-adventure). A DM could connect places, people and factions across maps at different scales. Whether several campaigns could share a world remains open.
+**Epic D** covers [looking up rules](vision.md#remembering-the-game-together) in Mira. Players and DMs can find a rule, compare German and English terms and check the edition and source.
 
-## E · Adventure preparation
+[Proposed compendium usage features](features/d-compendium-usage.md)
 
-**Epic E** covers [preparing an adventure](vision.md#preparing-and-running-an-adventure). A DM could turn a storyline into quests and encounters and gather the maps, handouts and rewards needed for the next game.
+## E · Worldbuilding
 
-## F · Running a session
+**Epic E** covers [building a world](vision.md#preparing-and-running-an-adventure). A DM could connect places, people and factions across maps at different scales. Whether several campaigns could share a world remains open.
 
-**Epic F** covers [leading the group through a live game](vision.md#preparing-and-running-an-adventure). The DM could run encounters and reveal information while players follow the shared scene. [Personal session play](#b--session-mode) remains possible without a DM.
+## F · Adventure preparation
 
-## G · Party management
+**Epic F** covers [preparing an adventure](vision.md#preparing-and-running-an-adventure). A DM could turn a storyline into quests and encounters and gather the maps, handouts and rewards needed for the next game.
 
-**Epic G** covers [organising a group](vision.md#remembering-the-game-together). Members could bring their characters together, agree on the next game and manage shared possessions while keeping personal information private.
+## G · Running a session
 
-## H · Campaign wiki and chronicle
+**Epic G** covers [leading the group through a live game](vision.md#preparing-and-running-an-adventure). The DM could run encounters and reveal information while players follow the shared scene. [Personal session play](#b--session-mode) remains possible without a DM.
 
-**Epic H** covers [remembering the campaign together](vision.md#remembering-the-game-together). The group could trace a discovery back to an earlier encounter and pick up an unfinished story. The DM could keep unrevealed connections private.
+## H · Party management
 
-## I · Homebrew
+**Epic H** covers [organising a group](vision.md#remembering-the-game-together). Members could bring their characters together, agree on the next game and manage shared possessions while keeping personal information private.
 
-**Epic I** covers [creating custom game content](vision.md#preparing-and-running-an-adventure). A DM could prepare an original item or rule for the group. The [compendium](#c--compendium) covers looking up rules.
+## I · Campaign wiki and chronicle
 
-## J · Accounts and access
+**Epic I** covers [remembering the campaign together](vision.md#remembering-the-game-together). The group could trace a discovery back to an earlier encounter and pick up an unfinished story. The DM could keep unrevealed connections private.
 
-**Epic J** covers [managing a personal account](vision.md#remembering-the-game-together). Players could access their characters across devices and recover their data. Managing access to Mira is separate from running a campaign.
+## J · Homebrew
 
-## K · AI assistance
+**Epic J** covers [creating custom game content](vision.md#preparing-and-running-an-adventure). A DM could prepare an original item or rule for their group. [Compendium authoring](#c--compendium-authoring) maintains the published rule collection.
 
-**Epic K** covers [optional help with creative work](vision.md#remembering-the-game-together). Players and DMs could develop ideas or draft recaps. They would choose which private material to share and review suggestions before adopting them.
+## K · Accounts and access
+
+**Epic K** covers [managing a personal account](vision.md#remembering-the-game-together). Players could access their characters across devices and recover their data. Managing access to Mira is separate from running a campaign.
+
+## L · AI assistance
+
+**Epic L** covers [optional help with creative work](vision.md#remembering-the-game-together). Players and DMs could develop ideas or draft recaps. They would choose which private material to share and review suggestions before adopting them.
 
 ## Features across epics
 
