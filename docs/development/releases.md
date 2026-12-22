@@ -53,8 +53,10 @@ The maintainer explicitly approves 1.0.0 once a player in the first group can re
 | --------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Character | Protected personal access, manual entry and editing of an existing character, and a calculated sheet supporting house rules  |
 | Play      | In-session tracking of hit points, resources, spell slots and inventory, short and long rests, and reliable saving on mobile |
-| Recovery  | Protection against silent loss of concurrent edits, export, validated import and demonstrated recovery from backup           |
+| Saving    | Private online storage and protection against silent loss of concurrent edits (AC-003)                                       |
 
 The qualifying session uses an internet connection. [Online reliability](../product.md#connectivity) includes keeping an open sheet readable during an interruption, showing save status, avoiding duplicate actions on retry and protecting concurrent edits (AC-003). [Offline use](../epics.md#offline-use-after-100), including restarting without a connection and synchronizing later (AC-002), is deferred beyond 1.0.0.
+
+[Character export, validated import and demonstrated recovery from backup](../features/a-character-management.md#backup-and-recovery-after-100) are deferred beyond 1.0.0. The separate [operational safeguard for real data](../operations.md#infrastructure) still applies.
 
 Guided character creation, guided level advancement, a complete compendium, campaign and game master tools, and in-app release notes are outside the 1.0.0 acceptance criteria.

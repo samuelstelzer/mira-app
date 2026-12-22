@@ -19,7 +19,7 @@ F003–F006 keep their existing scope. The following entries propose how to divi
 
 ### First release · Getting a character ready
 
-Players can [transfer a paper record or create a new character](../concepts/character-management.md#bringing-an-existing-character-or-creating-a-new-one). Restoring a saved Mira export belongs to F026. Each can lead to a playable character without a campaign.
+Players can [transfer a paper record or create a new character](../concepts/character-management.md#bringing-an-existing-character-or-creating-a-new-one) without a campaign. Manual entry works independently of [file import (F026)](#backup-and-recovery-after-100).
 
 | Feature  | Name                | Player outcome and boundary                                                                                                                                             |
 | -------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -37,16 +37,19 @@ Players can [transfer a paper record or create a new character](../concepts/char
 
 These outcomes extend [the sheet](../concepts/character-management.md#understanding-and-playing-the-character) and [the record of play](../concepts/character-management.md#playing-and-keeping-a-record). Reading an explanation, changing a choice and spending a resource serve different needs.
 
-| Feature  | Name                | Player outcome and boundary                                                                                                    |
-| -------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| **F021** | Possessions         | Record what I receive or give away, including custom or unidentified items. Organise quantities, containers, weight and money. |
-| **F022** | Equipment           | Equip or attune an item and see its effects, actions and available charges. F010 covers using it.                              |
-| **F023** | Spell preparation   | Choose spells for play and distinguish my selections from permanent grants. F009 covers spending slots.                        |
-| **F024** | Personal resources  | Set up limited uses and recovery for a character ability so I can track it during play with F009.                              |
-| **F025** | Change history      | Trace how a value or choice changed and distinguish a correction from an advancement. This is desirable from the outset.       |
-| **F026** | Backup and recovery | Keep a complete Mira export, review conflicts on import and recover an earlier state (REQ-009).                                |
-| **F027** | Paper sheet         | Print a character sheet I can play from away from Mira.                                                                        |
-| **F028** | Selected summary    | Give someone a readable snapshot containing only the information I choose.                                                     |
+| Feature  | Name               | Player outcome and boundary                                                                                                    |
+| -------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| **F021** | Possessions        | Record what I receive or give away, including custom or unidentified items. Organise quantities, containers, weight and money. |
+| **F022** | Equipment          | Equip or attune an item and see its effects, actions and available charges. F010 covers using it.                              |
+| **F023** | Spell preparation  | Choose spells for play and distinguish my selections from permanent grants. F009 covers spending slots.                        |
+| **F024** | Personal resources | Set up limited uses and recovery for a character ability so I can track it during play with F009.                              |
+| **F025** | Change history     | Trace how a value or choice changed and distinguish a correction from an advancement. This is desirable from the outset.       |
+| **F027** | Paper sheet        | Print a character sheet I can play from away from Mira.                                                                        |
+| **F028** | Selected summary   | Give someone a readable snapshot containing only the information I choose.                                                     |
+
+### Backup and recovery after 1.0.0
+
+**F026** · Keep a complete character export, review conflicts during validated import and recover an earlier state from a backup (REQ-009, AC-004, AC-007). The [scope of account-wide recovery](../concepts/character-management.md#questions-at-the-boundaries) remains open.
 
 ### Long-term vision · Exploring and preparing
 

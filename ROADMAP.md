@@ -37,9 +37,11 @@ Extend Storybook and Playwright with each step. Each row gives the prerequisite 
 The following order is provisional. See [product acceptance](docs/product.md). Consider language and access control from the first module.
 
 1. Accounts, sessions, allowlisting and ownership (AC-005).
-2. Manual transfer, editing, inventory and JSON round trips (AC-001 and AC-004).
+2. Manual transfer, editing and inventory (AC-001).
 3. Online session play with reliable saving, safe retries and protection against conflicting edits (AC-001 and AC-003).
 4. More rule content, resource and spell consumption, rest and advancement (AC-006).
-5. Background, notes, localization, recovery and sharing (AC-007).
+5. Background, notes, localization and sharing.
+
+[Character export, validated import and demonstrated backup recovery](docs/features/a-character-management.md#backup-and-recovery-after-100) follow 1.0.0 (F026, file exchange in AC-004 and recovery in AC-007). Manual transfer and online saving stand on their own.
 
 [Offline capabilities](docs/epics.md#offline-use-after-100) are outside [1.0.0](docs/development/releases.md#accepting-100). Expanding online actions does not depend on offline play or synchronization (AC-002).

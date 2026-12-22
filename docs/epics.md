@@ -68,7 +68,7 @@ Players could join by invitation, associate their characters with the campaign, 
 
 **Epic K** covers [managing a personal account](vision.md#remembering-the-game-together). Players could access their characters across devices and recover their data. Managing access to Mira is separate from running a campaign.
 
-The account concept should revisit [the scope of recovery](concepts/character-management.md#questions-at-the-boundaries) alongside [F026](features/a-character-management.md#first-release--preparing-for-play-and-keeping-a-record).
+The account concept should revisit [the scope of recovery](concepts/character-management.md#questions-at-the-boundaries) alongside [F026](features/a-character-management.md#backup-and-recovery-after-100).
 
 ## Capabilities across areas
 

@@ -16,7 +16,7 @@ Tonight is Nera’s first evening in Mira. She is already level twelve. The play
 
 For a new character, guided creation explains available choices and prerequisites and previews their effects. Later, the player can edit abilities, classes, features and spells with rule guidance and explicit exceptions. At the next level they can compare choices, including another class, see how hit points would change and confirm the advancement. One level ahead is enough.
 
-A profile holds appearance, background, personality, goals, an optional portrait and private character notes. Correcting a transcription error is distinct from gaining Strength through a blessing. Being able to trace earlier values and choices is desirable from the outset. A player can keep a full export for validated import, print a playable sheet or share a summary containing only the information they choose.
+A profile holds appearance, background, personality, goals, an optional portrait and private character notes. Correcting a transcription error is distinct from gaining Strength through a blessing. Being able to trace earlier values and choices is desirable from the outset. A player can print a playable sheet or share a summary containing only the information they choose.
 
 The first sheet adapts automatically to the character. Equipment affects play through values, abilities and charges. If the connection drops, the [open sheet stays readable](../product.md#connectivity). Players can see which changes are confirmed and resume editing once connected.
 
@@ -68,6 +68,8 @@ A wolf that travels with Nera for years can have its own portrait, equipment, de
 
 ### Looking back
 
+After 1.0.0, players can [save a complete character export](../features/a-character-management.md#backup-and-recovery-after-100), check for conflicts before importing it and recover an earlier state. In 1.0.0, Mira saves the character online and protects concurrent edits.
+
 A personal collection brings together active characters, drafts, related copies and former adventurers. Archiving Nera is independent of whether she retired, died or still appears in the campaign. Her relationships, goals and promises can evolve alongside the group’s history. Players choose what to share with particular people, the DM or the group. In the longer term, different people might even know Nera by different identities.
 
 A personal chronicle connects changes in the character to [memories of play](session-mode.md#remembering-the-evening). The player can revisit the night Nera earned the blessing and distinguish it from a later correction. They can restore an earlier choice while keeping later loot, spending and notes. Personal restoration is a rare case. If it brings back a sword another character already sold, the group resolves the discrepancy. Restoring Nera leaves the other character alone.
@@ -84,7 +86,7 @@ A personal chronicle connects changes in the character to [memories of play](ses
 
 These are open questions about feature boundaries. The current definitions remain in place until the relevant concepts resolve them.
 
-- **Recovery** · Should [F026](../features/a-character-management.md#first-release--preparing-for-play-and-keeping-a-record) cover character export and recovery only, with recovery of all personal data as a separate outcome in [accounts and access](../epics.md#k--accounts-and-access)?
+- **Recovery** · Should [F026](../features/a-character-management.md#backup-and-recovery-after-100) cover character export and recovery only, with recovery of all personal data as a separate outcome in [accounts and access](../epics.md#k--accounts-and-access)?
 - **Character adjustments** · Should [F038](../features/h-campaign-management.md#joining-a-campaign) separate joining a campaign from reviewing and applying changes in [character management](../epics.md#a--character-management)?
 - **Visibility** · Should [F041](../features/h-campaign-management.md#sharing-character-information) separate the player’s choice of character details to reveal from campaign-wide access rules? Neither decision grants control over a character.
 
