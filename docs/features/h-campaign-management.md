@@ -10,11 +10,11 @@
 
 **F040** · Campaign rules. As DM, change shared rules for future play without individual approval. Players can understand the impact and record individual exceptions subject to DM authority. Earlier gains stand.
 
-The DM can select [shared homebrew (F039)](j-homebrew.md#shared-homebrew). Players choose [personal rules (F017)](a-character-management.md#first-release--getting-a-character-ready) for independent characters. A [one-off ruling (F072)](b-session-mode.md#managing-consequences) applies to a particular situation.
+The DM can select [shared homebrew (F039)](j-homebrew.md#shared-homebrew). Players [choose rule versions (F017) and adjust known parameters (F102)](a-character-management.md#first-release--getting-a-character-ready) for independent characters. A [one-off ruling (F072)](b-session-mode.md#managing-consequences) applies to a particular situation.
 
 ## Sharing character information
 
-**F041** · Selective sharing. Choose what individual people, the group or the DM can see over time. This grants no editing rights. [Access boundaries](../product.md#beyond-the-mvp) still protect private notes. A [one-time summary (F028)](a-character-management.md#first-release--preparing-for-play-and-keeping-a-record) and [different identities (F042)](a-character-management.md#long-term-vision--playing-together-and-looking-back) belong to character management.
+**F041** · Selective sharing. Choose what individual people, the group or the DM can see over time. This grants no editing rights. [Access boundaries](../product.md#beyond-the-mvp) still protect private notes. A [one-time summary (F028)](a-character-management.md#printing-and-sharing-after-100) and [different identities (F042)](a-character-management.md#long-term-vision--playing-together-and-looking-back) belong to character management.
 
 ## Questions for the campaign concept
 

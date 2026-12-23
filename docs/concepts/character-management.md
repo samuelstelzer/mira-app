@@ -4,21 +4,19 @@ Who am I, what can I do and how did I get here? A player should be able to answe
 
 [Epic A](../epics.md#a--character-management) expands [bringing a character to the table](../vision.md#bringing-a-character-to-the-table). Its [existing sheet journeys](../features/a-character-management.md#read-only-sheet) cover opening and refreshing a character (F006), following details and returning (F003), tracing bonuses and comparing actions (F004), and exploring a profile and its connections (F005).
 
-## What a first release should offer
+## Bringing a paper character to Mira 1.0.0
 
-Here, first release means what would be enough when each capability first reaches players. These capabilities can arrive separately. The [product requirements](../product.md), [roadmap](../../ROADMAP.md) and [release criteria](../development/releases.md#accepting-100) govern delivery. Mira 1.0.0 requires an internet connection.
+A player recognises Nera among several characters, switches to her sheet and archives a former adventurer. Nera can be played indefinitely without a campaign. The [1.0.0 release criteria](../development/releases.md#accepting-100) focus on replacing the paper sheet during a regular evening online. The [feature boundaries](../features/a-character-management.md#feature-boundaries) distinguish that experience from later additions.
 
 ### Bringing an existing character or creating a new one
 
-A player recognises Nera among several characters by name, optional portrait, species, classes, level and campaign where applicable. Switching, copying and archiving are personal choices. Copies can develop independently. A player can play indefinitely without a campaign.
+Tonight is Nera’s first evening in Mira. She is already level twelve. The player enters her details through the same editing tools they will use to change them later. They know her maximum of 97 hit points but have lost the rolls from earlier levels. Missing rolls and the origin of an extra language can stay unknown. Resources start full. The player can use the usual play controls to reflect expenditure on paper.
 
-Tonight is Nera’s first evening in Mira. She is already level twelve. The player knows her maximum of 97 hit points but has lost the rolls from earlier levels. They can record what they know and play from that snapshot. Missing rolls and the origin of an extra language can stay unknown.
+The player selects Nera’s rule versions and adjusts known settings such as the number of attunement slots. A missing spell can be recorded with its name, range, cost and duration. Mira can track its uses without knowing every effect. An individual shield can grant an extra bonus without changing other shields. The player sees unresolved questions alongside the affected values.
 
-For a new character, guided creation explains available choices and prerequisites and previews their effects. Later, the player can edit abilities, classes, features and spells with rule guidance and explicit exceptions. At the next level they can compare choices, including another class, see how hit points would change and confirm the advancement. One level ahead is enough.
+For now, basic identity and free text can describe Nera’s past and her relationship with her brother. The player can distinguish correcting an entry from gaining a new ability and add a level manually. Current values lead back to their sources. A full history of edits comes later.
 
-A profile holds appearance, background, personality, goals, an optional portrait and private character notes. Correcting a transcription error is distinct from gaining Strength through a blessing. Being able to trace earlier values and choices is desirable from the outset. A player can print a playable sheet or share a summary containing only the information they choose.
-
-The first sheet adapts automatically to the character. Equipment affects play through values, abilities and charges. If the connection drops, the [open sheet stays readable](../product.md#connectivity). Players can see which changes are confirmed and resume editing once connected.
+The sheet adapts to the character. If the connection drops, the [open sheet stays readable](../product.md#connectivity). Players can see which changes are confirmed and resume editing once connected.
 
 ## Understanding and playing the character
 
@@ -40,17 +38,25 @@ Suppose the paper sheet says 21 but known sources explain only 19. The player ca
 
 The sheet and [session mode](session-mode.md#starting-an-evening) are two views of the same character. A player can correct a missing language or level up during an evening and return to play. Changes take effect on the character. Ending the evening leaves the character as played.
 
-Nera can receive, equip, consume and give away items, organise containers and track quantities, weight and money. Equipment can grant actions, change values and spend charges. An unidentified crystal can have unknown properties until the party learns more.
+Nera can receive, equip, consume and give away items and track quantities and money. Organising containers and assessing carrying capacity come after 1.0.0. Equipment can grant actions, change values and spend charges. An unidentified crystal can have unknown properties until the party learns more.
 
 Personalising [session favourites](session-mode.md#finding-what-matters-on-a-phone) remains independent of customising the full sheet.
+
+## After 1.0.0
+
+A player taking Nera to the next level can work through the new choices together. The longer-term goal is to preview hit points and compare another level in her current class with starting a second class. A player returning from a game on paper can set current health, remaining uses and effects directly without reconstructing the evening.
+
+A dedicated transfer can guide players through an existing paper sheet. [Guided creation (F015)](../features/a-character-management.md#after-100--editing-and-progression) helps someone who already wants a level-three paladin make the required choices and understand their consequences. [Character design (F030)](../features/a-character-management.md#long-term-vision--exploring-and-preparing) helps someone who starts with a story or play style discover what kind of character would fit.
+
+The profile can grow to include the usual fields of a paper sheet, a portrait and a full illustration. A player can keep private [personal notes](../features/standalone.md#personal-notes) separately from Nera’s biography. Printing a playable sheet and sharing a selected summary serve different audiences.
 
 ## Long-term vision
 
 ### Exploring choices between games
 
-Over time, Mira helps reconstruct earlier choices from partial records without inventing a past. A new character might start with a broken oath or a wish to protect allies while fighting on the move. Players can start with either idea, explore combinations in any order and ask for guidance about how each would feel in play.
+Mira helps reconstruct earlier choices from partial records without inventing a past. A player can match a manually recorded spell to a newly available entry and review the differences. A whole-sheet review can flag a missing choice, explain a conflict and eventually suggest corrections while respecting deliberate exceptions.
 
-A player can try new armour, a different feat and a changed ability score together, compare the result with Nera today and adopt or discard the changes. Mira explains conflicts and alternatives while leaving room for individual rulings. Players can keep several spell and equipment selections ready for different situations. Preparing tomorrow’s spells while the party is still in a dungeon leaves tonight’s resources and choices intact until the change is possible.
+A player can explore changes on an independent copy. Saved spell selections and equipment sets can each be reused on their own. Preparing tomorrow’s spells while the party is still in a dungeon leaves tonight’s resources and choices intact until the change is possible.
 
 After 1.0.0, [offline play](../features/b-session-mode.md#offline-play-after-100) covers the loaded character and the rules needed during play. Separately, players could manage existing characters offline using the information already available to them, including preparing spells, editing equipment and advancing a level. [Reconnecting](session-mode.md#playing-together) keeps conflicting changes visible.
 
@@ -64,17 +70,19 @@ The Dungeon Master (DM) can change the campaign’s rules directly. Changes appl
 
 Nera owns the shield even when it is back at the inn. A player can distinguish everything they own from what they carry and can use now, including valuables in saddlebags or money left elsewhere. An individual sword can change hands, gain powers or break while retaining its connections to the smith, the quest and the evening it was found.
 
-A wolf that travels with Nera for years can have its own portrait, equipment, development, relationships and life beyond its owner. A brief summon may need only actions, values and resources. A druid’s forms belong to the same character. Players can compare known forms, keep favourites, personalise appearance and use custom creatures under existing transformation rules. [Playing more than one form or creature](session-mode.md#playing-more-than-one-form-or-creature) describes how these distinctions carry into play.
+A wolf that travels with Nera for years can have its own portrait, equipment, development, relationships and life beyond its owner. A returning familiar can keep its identity between appearances. A brief summon may need only actions, values and resources during play. Players could keep templates for creatures they summon frequently. A druid’s forms belong to the same character. Players can compare known forms, keep favourites, personalise appearance and use custom creatures under existing transformation rules. [Playing more than one form or creature](session-mode.md#playing-more-than-one-form-or-creature) describes how these distinctions carry into play.
 
 ### Looking back
 
-After 1.0.0, players can [save a complete character export](../features/a-character-management.md#backup-and-recovery-after-100), check for conflicts before importing it and recover an earlier state. In 1.0.0, Mira saves the character online and protects concurrent edits.
+[Character recovery](../features/a-character-management.md#backup-and-recovery-after-100) can use either an exported file with conflict review or an automatic recovery point in Mira. Recovering all personal data together belongs to [accounts and access](../features/k-accounts-and-access.md#personal-data-recovery).
 
-A personal collection brings together active characters, drafts, related copies and former adventurers. Archiving Nera is independent of whether she retired, died or still appears in the campaign. Her relationships, goals and promises can evolve alongside the group’s history. Players choose what to share with particular people, the DM or the group. In the longer term, different people might even know Nera by different identities.
+A personal collection brings together active characters, drafts, related copies and former adventurers. Archiving Nera is independent of whether she retired, died or still appears in the campaign. A player can record people, places and organisations from Nera’s backstory before a campaign exists and link them to the shared world later. Her relationships, goals and promises can evolve alongside the group’s history. Players choose what to share with particular people, the DM or the group. In the longer term, different people might even know Nera by different identities.
 
 A personal chronicle connects changes in the character to [memories of play](session-mode.md#remembering-the-evening). The player can revisit the night Nera earned the blessing and distinguish it from a later correction. They can restore an earlier choice while keeping later loot, spending and notes. Personal restoration is a rare case. If it brings back a sword another character already sold, the group resolves the discrepancy. Restoring Nera leaves the other character alone.
 
 ## Optional extensions and boundaries
+
+**Trying changes.** A low-priority option (F031) would let a player compare new armour, a different feat and a changed ability score together, then adopt or discard the changes. Guided creation and character design each work without it.
 
 **Further exploration.** Possible extensions include comparing several future levels, exploring paths towards a personal goal, creating a copy from a historical state and exchanging characters with other applications. These are separate from next-level previews, ordinary copies and personal exports.
 
@@ -86,7 +94,6 @@ A personal chronicle connects changes in the character to [memories of play](ses
 
 These are open questions about feature boundaries. The current definitions remain in place until the relevant concepts resolve them.
 
-- **Recovery** · Should [F026](../features/a-character-management.md#backup-and-recovery-after-100) cover character export and recovery only, with recovery of all personal data as a separate outcome in [accounts and access](../epics.md#k--accounts-and-access)?
 - **Character adjustments** · Should [F038](../features/h-campaign-management.md#joining-a-campaign) separate joining a campaign from reviewing and applying changes in [character management](../epics.md#a--character-management)?
 - **Visibility** · Should [F041](../features/h-campaign-management.md#sharing-character-information) separate the player’s choice of character details to reveal from campaign-wide access rules? Neither decision grants control over a character.
 

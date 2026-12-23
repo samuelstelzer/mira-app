@@ -34,13 +34,13 @@ The proposed split keeps F009 for spending spell slots. Together with F057 and F
 
 [Starting and ending a session](../concepts/session-mode.md#starting-an-evening) with F007 includes pausing and resuming the same character. A change takes effect immediately. F008 undoes an individual mistake.
 
-| Feature  | Name           | Player outcome and boundary                                                                                                                                  |
-| -------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **F059** | Session reset  | Abandon an evening and return my character to the session's starting state.                                                                                  |
-| **F060** | Past sessions  | Record an evening played on paper or correct a finished session.                                                                                             |
-| **F061** | Action history | Review the actions Mira recorded and see which changes each action caused.                                                                                   |
-| **F062** | Quick notes    | Capture a clue without losing my place in play. [F020](a-character-management.md#first-release--getting-a-character-ready) keeps my private character notes. |
-| **F063** | Personal recap | Revisit changes and notes from one evening together before the next game. Gaps in the record can remain.                                                     |
+| Feature  | Name           | Player outcome and boundary                                                                                                                                              |
+| -------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **F059** | Session reset  | After 1.0.0, undo the evening’s gameplay changes while keeping unrelated corrections, profile edits and preferences.                                                     |
+| **F060** | Past sessions  | Record an evening played on paper or correct a finished session.                                                                                                         |
+| **F061** | Action history | Review actions and their consequences during one evening. [F025](a-character-management.md#after-100--editing-and-progression) follows the same changes across evenings. |
+| **F062** | Quick notes    | After 1.0.0, capture a clue without losing my place in play. Find it as a [private note (F020)](standalone.md#personal-notes) with this character and session.           |
+| **F063** | Personal recap | Revisit changes and notes from one evening together before the next game. Gaps in the record can remain.                                                                 |
 
 ### Playing from a phone
 
@@ -58,13 +58,13 @@ The [mobile experience](../concepts/session-mode.md#finding-what-matters-on-a-ph
 
 F001 includes temporary hit points and the Bloodied indicator. [Player control](../concepts/session-mode.md#keeping-the-player-in-control) applies throughout. Mira applies known consequences, asks about choices and allows corrections. Automation can expand without making a complete rules check necessary for every action.
 
-| Feature  | Name            | Player outcome and boundary                                                                                                                                                              |
-| -------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **F069** | Death saves     | Follow successes and failures at zero hit points alongside F001.                                                                                                                         |
-| **F070** | Ongoing effects | Track the source, remaining duration and impact of an effect and use actions it makes available. F002 covers conditions.                                                                 |
-| **F071** | Concentration   | Know what I am concentrating on, recognise when a check is due and end concentration.                                                                                                    |
-| **F072** | One-off rulings | Waive a cost or apply a temporary bonus for this situation. Lasting [personal rules (F017)](a-character-management.md#first-release--getting-a-character-ready) stay with the character. |
-| **F073** | Personal time   | Advance rounds or elapsed game time for my own effects without a shared encounter. How time advances outside combat remains open.                                                        |
+| Feature  | Name            | Player outcome and boundary                                                                                                                                                                      |
+| -------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **F069** | Death saves     | Follow successes and failures at zero hit points alongside F001.                                                                                                                                 |
+| **F070** | Ongoing effects | Track the source, remaining duration and impact of an effect and use actions it makes available. F002 covers conditions.                                                                         |
+| **F071** | Concentration   | Know what I am concentrating on, recognise when a check is due and end concentration.                                                                                                            |
+| **F072** | One-off rulings | Waive a cost or apply a temporary bonus for this situation. Lasting [personal rule settings (F102)](a-character-management.md#first-release--getting-a-character-ready) stay with the character. |
+| **F073** | Personal time   | Advance rounds or elapsed game time for my own effects without a shared encounter. How time advances outside combat remains open.                                                                |
 
 ### Playing a turn
 

@@ -12,7 +12,9 @@ F007 covers starting and resuming a session. F008 covers correcting a mistake.
 
 A player can start a personal session with a character at any time, as easily as switching views. No campaign, connected Dungeon Master (DM) or other Mira user is required. Joining a shared game adds ways to play together, even if some people at the table use paper.
 
-The session records the starting state. Changes take effect on the character immediately. Players can undo an individual action or restore the starting state. They can pause and resume, finish, abandon the session and discard its changes, correct a finished session or record a past evening played on paper.
+The session records the starting state. Changes take effect on the character immediately. Players can undo an individual action, pause and resume, finish, correct a finished session or record a past evening played on paper.
+
+After 1.0.0, [abandoning a session (F059)](../features/b-session-mode.md#following-an-evening) can undo its gameplay consequences. A player gets spent spell slots back and loses the sword found that evening. A corrected language, a biography edit and new favourites survive.
 
 ## Finding what matters on a phone
 
@@ -87,7 +89,7 @@ A group might always finish combat before stopping and usually take a long rest 
 
 ## Remembering the evening
 
-The foundation is an automatic history of actions taken in Mira and optional quick notes. A player can finish the evening without writing a report. A history of casts and inventory changes can tell the player when they acquired a sword. A note can tell them why they promised to return it.
+The [action history (F061)](../features/b-session-mode.md#following-an-evening) can tell a player when they acquired a sword. The same event can appear in the [character’s change history (F025)](../features/a-character-management.md#after-100--editing-and-progression). A player can finish the evening without writing a report. After 1.0.0, a quick note can record why they promised to return the sword. It stays private and belongs to both the character and that evening.
 
 The wider goal is a personal account of changes and discoveries, a shared recap, open questions and plans for next time, and a chronicle connecting events to people, places and items. Statistics are optional and can only reflect what players recorded.
 
