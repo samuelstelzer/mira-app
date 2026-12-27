@@ -10,7 +10,7 @@ Choose a feature’s primary area by what the user wants to accomplish, even whe
 
 **Epic A** covers [bringing a character to the table](vision.md#bringing-a-character-to-the-table). Players create or transfer a character, understand the sheet and follow the character’s development over time.
 
-[Character management features](features/a-character-management.md) · [Concept](concepts/character-management.md) · [Sheet specifications](../specs/README.md#player-goals)
+The [concept](concepts/character-management.md) and [feature boundaries](features/a-character-management.md) are agreed. The first release covers one character entered manually and played online. The [full sheet specifications](../specs/README.md#player-goals) also describe later capabilities.
 
 ## B · Session mode
 

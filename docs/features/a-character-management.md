@@ -1,17 +1,26 @@
 # A · Character management
 
-[Epic A](../epics.md#a--character-management) follows a player from a first draft or paper sheet to a personal chronicle. The [concept](../concepts/character-management.md) describes the experience.
+[Epic A](../epics.md#a--character-management) follows a player from a first draft or paper sheet to a personal chronicle. The [concept](../concepts/character-management.md) describes the experience. Each feature counts once, according to its main outcome.
 
-[Mira 1.0.0 runs online](../product.md#connectivity). F006 keeps the open sheet readable during an interruption. Reopening it offline and making changes without a connection belong to [later capabilities](../epics.md#offline-use-after-100).
+| Scope               | Features | What it covers                                                                                                                                                                                  |
+| ------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| First release (v1)  | 16       | [Read the sheet](#read-only-sheet), [enter one character](#first-release--getting-a-character-ready) and [prepare for play](#first-release--preparing-for-play-and-keeping-a-record).           |
+| Backlog             | 16       | [Manage and develop characters](#after-100--editing-and-progression), [recover them](#backup-and-recovery-after-100) and [print or share a snapshot](#printing-and-sharing-after-100).          |
+| Long-term vision    | 13       | [Explore choices and prepare between games](#long-term-vision--exploring-and-preparing), [play together and revisit a character’s story](#long-term-vision--playing-together-and-looking-back). |
+| Optional extensions | 6        | [Experiment, explore future paths and customise the sheet](#optional-extensions).                                                                                                               |
+
+For example, opening a character (F006) counts towards v1 even though live updates across devices come later. Only explicitly agreed priorities are shown. The backlog has no fixed delivery order or release date.
+
+[Mira 1.0.0 runs online](../product.md#connectivity). The open sheet stays readable during an interruption (F006). Reopening it offline and making changes without a connection belong to [later capabilities](../epics.md#offline-use-after-100).
 
 ## Read-only sheet
 
-| Feature  | Player outcome                                                                                                                              | Source                                                  |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| **F003** | Follow linked details and return directly or step by step with my place, filters and search intact.                                         | [Sheet navigation](../../specs/features/sheet.md)       |
-| **F004** | Trace calculated values to their components and sources. Comparing attacks and explaining inactive or conditional effects can follow later. | [Training and actions](../../specs/features/actions.md) |
-| **F005** | Read a compact profile with the information supplied through F019. Empty optional fields stay out of view.                                  | [Profile](../../specs/features/profile.md)              |
-| **F006** | Open my character after sign-in, retry or refresh manually and see current data again when returning to the app or reconnecting.            | [Read contract](../../specs/features/read.md)           |
+| Feature  | Player outcome                                                                                                                                            | Source                                                  |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| **F003** | Follow linked details and return directly or step by step with my place, filters and search intact.                                                       | [Sheet navigation](../../specs/features/sheet.md)       |
+| **F004** | Trace calculated values to their components and sources. Comparing attacks and explaining inactive or conditional effects belong to the long-term vision. | [Training and actions](../../specs/features/actions.md) |
+| **F005** | Read a compact profile with the information supplied through F019. Empty optional fields stay out of view.                                                | [Profile](../../specs/features/profile.md)              |
+| **F006** | Open my character after sign-in, retry or refresh manually and see current data again when returning to the app or reconnecting.                          | [Read contract](../../specs/features/read.md)           |
 
 Keep useful views already available. The [full sheet specifications](../../specs/README.md#player-goals) describe the long-term experience. New views for deferred features can follow those features, including structured relationships, notes, containers and load. Completing every read-only journey is outside the [1.0.0 acceptance criteria](../development/releases.md#accepting-100).
 
@@ -55,8 +64,8 @@ New characters start with full resources. Use the ordinary [session actions](b-s
 | -------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **F012** | Character selection             | Switch between several characters and identify them by name, class and level (medium to high priority). Archiving, unarchiving and reopening the last character have medium priority. |
 | **F013** | Independent copy                | Keep an independent variant of my current character and compare the two manually. Medium priority.                                                                                    |
-| **F014** | Paper transfer                  | Work through a paper sheet with support for finding and filling gaps. F016 already lets me enter the character manually.                                                              |
-| **F015** | Guided creation                 | Turn a character idea into a playable new character with guidance on prerequisites, choices and their consequences.                                                                   |
+| **F014** | Guided paper transfer           | Work through an existing sheet by section, match entries, see gaps and compare recorded values with calculations. Pause and resume with my progress intact. High priority.            |
+| **F015** | Guided creation                 | Create a character at level one or a higher level. Resume a draft, check prerequisites and see what my choices change. Medium priority.                                               |
 | **F018** | Next level                      | Add a level with guidance on the choices it brings. High priority. Longer term, preview and compare class, multiclass and hit point options before committing.                        |
 | **F025** | Change history                  | See previous values, changes and reasons across evenings. Follow a change back to the [action that caused it (F061)](b-session-mode.md#following-an-evening).                         |
 | **F102** | Personal rule settings          | Adjust known parameters such as attunement slots. Configuring all supported rules is a longer-term goal.                                                                              |
@@ -66,7 +75,9 @@ New characters start with full resources. Use the ordinary [session actions](b-s
 | **F112** | Missing character options       | Supply basic properties for an unavailable class, subclass, species or background. Low priority.                                                                                      |
 | **F113** | Individual abilities and spells | Change supported properties for one character, such as the damage type of a known spell. Low to medium priority.                                                                      |
 
-Expanding F005 to show the usual structured profile and illustrations has medium priority. Live updates across devices (F006) and exchanging coins or settling purchases against inventory (F104) have low priority.
+[Guided transfer and creation](../concepts/character-management.md#guided-transfer-and-creation) start from different information. Ordinary editing (F016) already covers manual entry at any level. Guided transfer (F014) preserves gaps in the original. Reconstructing earlier choices (F029) belongs to the vision. Guided creation (F015) helps me choose ability scores, species, background, classes, feats, spells, equipment and money. Comparing alternatives in depth belongs to the vision.
+
+Expanding the profile (F005) to show the usual structured profile and illustrations has medium priority. Live updates across devices (F006) and exchanging coins or settling purchases against inventory (F104) have low priority.
 
 After 1.0.0, F019 adds the structured fields of a paper profile and personal portrait and illustration uploads. Motivations, titles, honours and a personal media collection across areas belong to the longer-term vision.
 
@@ -134,14 +145,14 @@ These [possibilities](../concepts/character-management.md#optional-extensions-an
 | **F049** | External exchange | Move a character between Mira and other applications beyond the Mira backup in F026.                                                                         |
 | **F050** | Sheet preferences | Rearrange or hide parts of the full sheet independently of session favourites.                                                                               |
 
-Possible additions include comparing dated character states (F025) and reconciling a whole paper game state at once (F107).
+Possible additions include extracting entries from a photo or PDF during guided transfer (F014), comparing dated character states (F025) and reconciling a whole paper game state at once (F107).
 
 ## Shared outcomes and limits
 
-[Personal notes (F020)](standalone.md#personal-notes) and [linked notes (F052)](standalone.md#linked-notes) work across areas. A [personal annotation (F051)](standalone.md#personal-annotations) can belong to a spell on my sheet or to the rule itself.
+After 1.0.0, [personal notes (F020)](standalone.md#personal-notes) and optional [links between notes (F052)](standalone.md#linked-notes) work across areas. A [personal annotation (F051)](standalone.md#personal-annotations) can belong to a spell on my sheet or to the rule itself.
 
-[Session mode](b-session-mode.md) and the sheet use the same character. A player can return to play after a correction or advancement. F001 and F002 cover health and conditions, F007 and F008 cover session continuity and corrections, F009 and F010 cover expenditure, and [F011](b-session-mode.md#offline-play-after-100) covers later offline play. [Controlling creatures during play](../concepts/session-mode.md#playing-more-than-one-form-or-creature) stays with Epic B.
+[Session mode](b-session-mode.md#online-play) and the sheet use the same character. A player can return to play after a correction or advancement. Session mode covers health and conditions (F001 and F002), continuity and corrections (F007 and F008), [spending resources and resting (F009)](b-session-mode.md#spending-resources-and-resting), consuming items (F010) and [activating reusable items (F079)](b-session-mode.md#playing-a-turn). [Offline play (F011)](b-session-mode.md#offline-play-after-100) and [controlling creatures during play](../concepts/session-mode.md#playing-more-than-one-form-or-creature) also belong to session mode.
 
 When I follow a bonus to its source in F004, I can [read the rule (F090)](d-compendium-usage.md#reading-a-rule) with its edition and citation. I can also [compare terms (F054) or investigate supporting evidence (F055)](d-compendium-usage.md#understanding-terms-sources-and-differences). Choosing which rules apply to my character stays with F017.
 
-[Open concept questions](../concepts/character-management.md#questions-at-the-boundaries) cover visibility, campaign entry and incompatible personal content. Campaign exit, transfers between campaigns, estate or vehicle management, arbitrary transformation mechanics and coordinated reversals across characters have no feature here.
+[Open concept questions](../concepts/character-management.md#questions-at-the-boundaries) cover campaign entry, visibility, shared homebrew and recovery across an account. Campaign exit, transfers between campaigns, estate or vehicle management, arbitrary transformation mechanics and coordinated reversals across characters have no feature here.
