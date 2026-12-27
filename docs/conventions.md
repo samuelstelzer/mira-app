@@ -4,19 +4,19 @@ Write tracked documentation and instructions in English. Use German for replies 
 
 ## Product IDs
 
-Link vision points by heading. Define each product area once in the [product index](epics.md). Keep the workflow label `Epic` in stable references for the documentation checker. Start each area heading with its letter, as in `## B · Session mode`, then open the description with `**Epic B**`.
+Define planning identities and titles in YAML in the [product vault](../planning/README.md). Keep product context, scope and specification links in the [product index](epics.md), [feature overviews](features/) and [specifications](../specs/README.md). A feature record links to that scope and may name one owning epic and one planned release. Link vision points by heading.
 
-An area can enter the index as a proposal while its concept is open. Link it to the vision and describe the intended outcome. Create its feature file only when there are features to define.
+| Kind            | Example     | Allocation                                                                   |
+| --------------- | ----------- | ---------------------------------------------------------------------------- |
+| Epic            | `MIR-A`     | Use letters from A to Z, then AA, AB and onward.                             |
+| Feature         | `MIR-3`     | Count from 1 across Mira without leading zeros.                              |
+| Feature task    | `MIR-3-001` | Count separately per feature, with at least three digits.                    |
+| Standalone task | `MIR-T001`  | Count in a separate project sequence with at least three digits.             |
+| Release         | `MIR-1.0.0` | Use the planned [product version](development/releases.md#product-versions). |
 
-Define each feature once in the file for the area that best matches the user’s goal, for example [session mode](features/b-session-mode.md). Name the file `features/<lowercase-letter>-<area-name>.md` in kebab case. In other areas that share the feature, cite its ID and link to its definition. Use [standalone features](features/standalone.md) for outcomes outside all areas. Use bold for definitions and plain text for citations. Keep examples in code spans.
+Name epic, feature and task files with their ID and a short English slug in kebab case. Release filenames use the ID alone. Use the complete ID in references and handoffs. Keep examples and historical identifiers in code spans. Keep local task definitions and dependencies in the ignored vault folder. Declare dependencies once under the task's `## Blocked by` heading.
 
-| Kind         | Definition or example | Allocation                                                                                                                                                                          |
-| ------------ | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Product area | `**Epic A**`          | Use uppercase letters from `A` to `Z`, then `AA`, `AB` through `AZ`, `BA` and so on. Include the word `Epic` when citing a letter.                                                  |
-| Feature      | `**F001**`            | Count across the whole project from `F001` to `F999`, then `F1000` and beyond. Check every file in `docs/features/` before allocating a number.                                     |
-| Local task   | `F001-T01`            | Count separately per feature from `T01` to `T99`, then `T100` and beyond. Use the full ID in local filenames and handoffs. Keep task definitions and dependencies in ignored files. |
-
-Allocate the next value after the highest assigned in each sequence. Keep retired entries reserved. Preserve IDs when moving or reordering work. Numbers carry no priority. Keep existing local task names and historical discussion labels separate from these sequences.
+Allocate the next value after the highest ever assigned in each sequence. Keep retired entries reserved. Preserve IDs when moving or reordering work. Numbers carry no priority. Earlier identifiers in historical records retain their original meaning.
 
 ## Stable references
 

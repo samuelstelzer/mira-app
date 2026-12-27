@@ -22,36 +22,44 @@ test("checks paths, anchors, ids and task names outside examples", () => {
     assert.ok(inspect(text).errors.length, text);
   }
 });
-test("resolves product references across files and allows wider IDs", () => {
+test("resolves planning IDs from records and checks ownership", () => {
+  const epic = "---\nkind: epic\nid: MIR-A\ntitle: Character management\n---";
+  const feature =
+    "---\nkind: feature\nid: MIR-3\ntitle: Sheet navigation\nstatus: specified\nepic: MIR-A\n---";
   const catalog = {
-    "docs/epics.md":
-      "**Epic A** **Epic Z** **Epic AA** **F001** **F999** **F1000**",
+    "planning/Epics/MIR-A-character-management.md": epic,
+    "planning/Features/MIR-3-sheet-navigation.md": feature,
   };
   assert.deepEqual(
-    inspect(
-      "A player. Epic AA, Epic Z, Epic A. F001 F999 F1000. `F001-T01`",
-      catalog,
-    ).errors,
+    inspect("MIR-A and MIR-3. `F003` and `MIR-3-001`.", catalog).errors,
     [],
   );
-  for (const text of ["Epic B", "F002", "**Epic A**", "**F001**"]) {
-    assert.ok(inspect(text, catalog).errors.length, text);
-  }
-});
-test("rejects malformed product IDs and local task citations in tracked text", () => {
-  for (const text of [
-    "F01",
-    "F000",
-    "F0001",
-    "F-01",
-    "f001",
-    "**Epic A1**",
-    "**Epic a**",
-    "F001-T01",
+  for (const citation of [
+    "MIR-B",
+    "MIR-4",
+    "MIR-03",
+    "MIR-3-001",
+    "F003",
+    "Epic A",
   ]) {
-    assert.ok(inspect("**F001** " + text).errors.length, text);
+    assert.ok(inspect(citation, catalog).errors.length, citation);
+  }
+  for (const [file, invalid] of [
+    ["planning/Features/MIR-4-sheet-navigation.md", feature],
+    [
+      "planning/Features/MIR-3-sheet-navigation.md",
+      feature.replace("epic: MIR-A", "epic: MIR-Z"),
+    ],
+    [
+      "planning/Features/MIR-3-sheet-navigation.md",
+      feature.replace("specified", "in-progress"),
+    ],
+    ["planning/Features/MIR-3-other.md", feature],
+  ]) {
+    assert.ok(inspect("", { ...catalog, [file]: invalid }).errors.length, file);
   }
 });
+
 test("validates ADR metadata, headings, index and replacement chains", () => {
   const adr =
     "---\nid: ADR-0001\nstatus: accepted\ndate: 2026-12-15\n---\n# Test\n## Context\na\n## Decision\nb\n## Consequences\nc";

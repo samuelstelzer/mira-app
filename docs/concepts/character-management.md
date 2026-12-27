@@ -2,7 +2,7 @@
 
 Who am I, what can I do and how did I get here? A player should be able to answer those questions on the night they bring a paper character to Mira and years later when they revisit the campaign.
 
-[Epic A](../epics.md#a--character-management) expands [bringing a character to the table](../vision.md#bringing-a-character-to-the-table). The [feature overview](../features/a-character-management.md) distinguishes the first release, backlog, long-term vision and optional extensions.
+[MIR-A](../epics.md#a--character-management) expands [bringing a character to the table](../vision.md#bringing-a-character-to-the-table). The [feature overview](../features/a-character-management.md) distinguishes the first release, backlog, long-term vision and optional extensions.
 
 ## Bringing a paper character to Mira 1.0.0
 
@@ -48,9 +48,9 @@ Personalising [session favourites](session-mode.md#finding-what-matters-on-a-pho
 
 ### Guided transfer and creation
 
-[Guided paper transfer (F014)](../features/a-character-management.md#after-100--editing-and-progression) starts with a character who already exists. Nera’s player can work by section, match a handwritten spell to a rule, pause and later see what remains. Mira points out gaps and shows where a calculated total differs from the paper sheet. The player can keep the recorded total and finish without reconstructing the missing rolls.
+[Guided paper transfer (MIR-14)](../features/a-character-management.md#after-100--editing-and-progression) starts with a character who already exists. Nera’s player can work by section, match a handwritten spell to a rule, pause and later see what remains. Mira points out gaps and shows where a calculated total differs from the paper sheet. The player can keep the recorded total and finish without reconstructing the missing rolls.
 
-[Guided creation (F015)](../features/a-character-management.md#after-100--editing-and-progression) starts with choices still to make. A player who wants a level-three paladin can start at that level, choose a standard array, buy scores with points or enter rolls. They can see how species, background and class affect the available choices, then return to the draft to choose feats, spells, starting equipment and money. Mira explains prerequisites and the effects of each choice. Exploring whole alternatives side by side belongs to the long-term vision.
+[Guided creation (MIR-15)](../features/a-character-management.md#after-100--editing-and-progression) starts with choices still to make. A player who wants a level-three paladin can start at that level, choose a standard array, buy scores with points or enter rolls. They can see how species, background and class affect the available choices, then return to the draft to choose feats, spells, starting equipment and money. Mira explains prerequisites and the effects of each choice. Exploring whole alternatives side by side belongs to the long-term vision.
 
 ### Managing and developing characters
 
@@ -68,7 +68,7 @@ Nera’s player can trace a change across evenings to the [action that caused it
 
 ### Exploring choices between games
 
-[Character design (F030)](../features/a-character-management.md#long-term-vision--exploring-and-preparing) helps someone who starts with a story or play style discover what kind of character would fit. At the next level, Nera’s player could preview hit points and compare advancing in her current class with starting a second class.
+[Character design (MIR-30)](../features/a-character-management.md#long-term-vision--exploring-and-preparing) helps someone who starts with a story or play style discover what kind of character would fit. At the next level, Nera’s player could preview hit points and compare advancing in her current class with starting a second class.
 
 Mira helps reconstruct earlier choices from partial records without inventing a past. A player can match a manually recorded spell to a newly available entry and review the differences. A whole-sheet review could explain conflicts and suggest corrections while respecting deliberate exceptions.
 
@@ -100,7 +100,7 @@ A personal chronicle connects changes in the character to [memories of play](ses
 
 **Transferring and comparing records.** Extracting entries from a photo or PDF could speed up guided transfer. Comparing dated states or reconciling everything that changed during a game on paper could help players review a character.
 
-**Trying changes.** A low-priority option (F031) would let a player compare new armour, a different feat and a changed ability score together, then adopt or discard the changes. Guided creation and character design each work without it.
+**Trying changes.** A low-priority option (MIR-31) would let a player compare new armour, a different feat and a changed ability score together, then adopt or discard the changes. Guided creation and character design each work without it.
 
 **Further exploration.** Possible extensions include comparing several future levels, exploring paths towards a personal goal, creating a copy from a historical state and exchanging characters with other applications. These are separate from next-level previews, ordinary copies and personal exports.
 
@@ -112,9 +112,9 @@ A personal chronicle connects changes in the character to [memories of play](ses
 
 The current feature assignments stand. The following questions belong to the neighbouring concepts and leave the first release unchanged.
 
-- **Campaign entry** · [Joining a campaign (F038)](../features/h-campaign-management.md#joining-a-campaign) includes reviewing adjustments. Should applying them become a separate character feature? What happens when personal content has no campaign equivalent? The [rule context](../../specs/domains/context.md#changes-and-campaigns) also discusses exit, which this concept excludes.
-- **Visibility** · Should [selective sharing (F041)](../features/h-campaign-management.md#sharing-character-information) separate the player’s choice of details to reveal from campaign-wide access rules? Neither grants control over a character.
-- **Homebrew** · An individual shield can have its own effects. How could a player offer it as [shared homebrew (F039)](../features/j-homebrew.md#shared-homebrew)? Whether making it available to a campaign is a separate outcome remains a [homebrew question](../features/j-homebrew.md#question-for-the-homebrew-concept).
-- **Recovery** · [Character export and import (F026)](../features/a-character-management.md#backup-and-recovery-after-100) covers one character. [Personal data recovery (F111)](../features/k-accounts-and-access.md#personal-data-recovery) covers the account. Which parts should the two share, especially when a character refers to campaign material?
+- **Campaign entry** · [Joining a campaign (MIR-38)](../features/h-campaign-management.md#joining-a-campaign) includes reviewing adjustments. Should applying them become a separate character feature? What happens when personal content has no campaign equivalent? The [rule context](../../specs/domains/context.md#changes-and-campaigns) also discusses exit, which this concept excludes.
+- **Visibility** · Should [selective sharing (MIR-41)](../features/h-campaign-management.md#sharing-character-information) separate the player’s choice of details to reveal from campaign-wide access rules? Neither grants control over a character.
+- **Homebrew** · An individual shield can have its own effects. How could a player offer it as [shared homebrew (MIR-39)](../features/j-homebrew.md#shared-homebrew)? Whether making it available to a campaign is a separate outcome remains a [homebrew question](../features/j-homebrew.md#question-for-the-homebrew-concept).
+- **Recovery** · [Character export and import (MIR-26)](../features/a-character-management.md#backup-and-recovery-after-100) covers one character. [Personal data recovery (MIR-111)](../features/k-accounts-and-access.md#personal-data-recovery) covers the account. Which parts should the two share, especially when a character refers to campaign material?
 
 **Shared play.** Personal restoration leaves the group to reconcile consequences. Undoing a live action after another player has acted on it remains a [session question](session-mode.md#questions-that-remain-open).

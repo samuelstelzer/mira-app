@@ -10,7 +10,7 @@ Mira owns tests, Dockerfiles, application Compose, migrations and image builds. 
 
 Follow infrastructure ADR 0003 for deployment. Tag both images with `sha-<short-revision>` for lookup. Record the app revision, Compose revision and both image digests together. A [product version](development/releases.md) alone cannot identify a deployment. Check rollback compatibility for each actual transition.
 
-Before real data, exercise encrypted off-site backup and restore to a separate database. Document retention, failure notifications and updates. Keep secrets out of logs and instructions. See [delivery evidence](../ROADMAP.md#delivery-evidence).
+Before real data, exercise encrypted off-site backup and restore to a separate database. Document retention, failure notifications and updates. Keep secrets out of logs and instructions. See [delivery evidence](../planning/Roadmap.md#delivery-evidence).
 
 ## Rules and sources
 

@@ -1,17 +1,17 @@
 # Specifications
 
-These documents define intended behavior unless marked proposed or open. [Product](../docs/product.md) describes the wider scope. Use the [roadmap](../ROADMAP.md) for availability and delivery order, and the [decision index](../docs/adr/README.md) for rationale. Examples and acceptance cases describe expectations. They do not certify a successful run.
+These documents define intended behavior unless marked proposed or open. [Product](../docs/product.md) describes the wider scope. Use the [roadmap](../planning/Roadmap.md) for availability and delivery order, and the [decision index](../docs/adr/README.md) for rationale. Examples and acceptance cases describe expectations. They do not certify a successful run.
 
 ## Player goals
 
-These [Epic A](../docs/epics.md#a--character-management) specifications describe the read-only sheet. The [Epic B](../docs/epics.md#b--session-mode) concept covers changes during play.
+These [MIR-A](../docs/epics.md#a--character-management) specifications describe the read-only sheet. The [MIR-B](../docs/epics.md#b--session-mode) concept covers changes during play.
 
-| Goal                                     | Specification                                                        |
-| ---------------------------------------- | -------------------------------------------------------------------- |
-| F003 · Understand and explore the sheet  | [Views, navigation and return paths](features/sheet.md)              |
-| F004 · Trace bonuses and compare actions | [Training, grants and attacks](features/actions.md)                  |
-| F005 · Read personal details             | [Profile and linked notes](features/profile.md)                      |
-| F006 · Load, refresh and recover         | [Read contract](features/read.md) and [active OpenAPI](openapi.json) |
+| Goal                                      | Specification                                                        |
+| ----------------------------------------- | -------------------------------------------------------------------- |
+| MIR-3 · Understand and explore the sheet  | [Views, navigation and return paths](features/sheet.md)              |
+| MIR-4 · Trace bonuses and compare actions | [Training, grants and attacks](features/actions.md)                  |
+| MIR-5 · Read personal details             | [Profile and linked notes](features/profile.md)                      |
+| MIR-6 · Load, refresh and recover         | [Read contract](features/read.md) and [active OpenAPI](openapi.json) |
 
 ## Domains
 

@@ -1,24 +1,24 @@
 # Session mode
 
-[Epic B](../epics.md#b--session-mode) covers play at the table. The [session mode features](../features/b-session-mode.md) link the outcomes below to their requirements.
+[MIR-B](../epics.md#b--session-mode) covers play at the table. The [session mode features](../features/b-session-mode.md) link the outcomes below to their requirements.
 
 Can I leave my paper sheet at home and still give the people around the table my full attention? That is the test for session mode. A player should be able to put the phone down for a whole turn, then catch up in a few seconds.
 
-This concept expands the [product vision](../vision.md). It describes the intended experience. [Product requirements and acceptance](../product.md) and the [roadmap](../../ROADMAP.md) retain their own scope and delivery decisions.
+This concept expands the [product vision](../vision.md). It describes the intended experience. [Product requirements and acceptance](../product.md) and the [roadmap](../../planning/Roadmap.md) retain their own scope and delivery decisions.
 
 ## Starting an evening
 
-F007 covers starting and resuming a session. F008 covers correcting a mistake.
+MIR-7 covers starting and resuming a session. MIR-8 covers correcting a mistake.
 
 A player can start a personal session with a character at any time, as easily as switching views. No campaign, connected Dungeon Master (DM) or other Mira user is required. Joining a shared game adds ways to play together, even if some people at the table use paper.
 
 The session records the starting state. Changes take effect on the character immediately. Players can undo an individual action, pause and resume, finish, correct a finished session or record a past evening played on paper.
 
-After 1.0.0, [abandoning a session (F059)](../features/b-session-mode.md#following-an-evening) can undo its gameplay consequences. A player gets spent spell slots back and loses the sword found that evening. A corrected language, a biography edit and new favourites survive.
+After 1.0.0, [abandoning a session (MIR-59)](../features/b-session-mode.md#following-an-evening) can undo its gameplay consequences. A player gets spent spell slots back and loses the sword found that evening. A corrected language, a biography edit and new favourites survive.
 
 ## Finding what matters on a phone
 
-In combat, players need to see their remaining hit points (F001) and understand active conditions (F002). Spending and recovering resources (F009) matters across encounters.
+In combat, players need to see their remaining hit points (MIR-1) and understand active conditions (MIR-2). Spending and recovering resources (MIR-9) matters across encounters.
 
 Key values stay in sight and favourite actions stay within reach. Mira makes a useful selection for each character from the outset. Players can pick favourites, reorder content and show or hide it for each character without having to build a dashboard.
 
@@ -37,7 +37,7 @@ An active effect leads directly to its source, duration and consequences. A cond
 
 ## Playing a turn
 
-In 1.0.0, using an item (F010) requires a connection. If the response is lost, the player can see that the outcome is uncertain and retry without spending a second potion.
+In 1.0.0, using an item (MIR-10) requires a connection. If the response is lost, the player can see that the outcome is uncertain and retry without spending a second potion.
 
 **At the table.** A player can announce a spell, roll physical dice, add bonuses and tell the DM the result. Afterwards, recording the cast is enough for Mira to spend the appropriate slot and track concentration where applicable. Recording individual rolls, bonuses or damage for statistics is optional.
 
@@ -75,7 +75,7 @@ Players can follow initiative, the round, the active participant and public cond
 
 **Connection loss in 1.0.0.** The player can still read the open sheet and see the interruption and save status. Recording further actions requires a connection. [Online reliability](../product.md#connectivity) includes protection against conflicting changes on another device.
 
-**Offline play after 1.0.0.** With [F011](../features/b-session-mode.md#offline-play-after-100), personal play continues in full with a loaded character, including the rules needed to play it. Live interactions pause and pending changes stay visible. When connectivity returns, Mira reconciles changes and brings incompatible versions to the players' attention.
+**Offline play after 1.0.0.** With [MIR-11](../features/b-session-mode.md#offline-play-after-100), personal play continues in full with a loaded character, including the rules needed to play it. Live interactions pause and pending changes stay visible. When connectivity returns, Mira reconciles changes and brings incompatible versions to the players' attention.
 
 ## Keeping time across evenings
 
@@ -89,7 +89,7 @@ A group might always finish combat before stopping and usually take a long rest 
 
 ## Remembering the evening
 
-The [action history (F061)](../features/b-session-mode.md#following-an-evening) can tell a player when they acquired a sword. The same event can appear in the [character’s change history (F025)](../features/a-character-management.md#after-100--editing-and-progression). A player can finish the evening without writing a report. After 1.0.0, a quick note can record why they promised to return the sword. It stays private and belongs to both the character and that evening.
+The [action history (MIR-61)](../features/b-session-mode.md#following-an-evening) can tell a player when they acquired a sword. The same event can appear in the [character’s change history (MIR-25)](../features/a-character-management.md#after-100--editing-and-progression). A player can finish the evening without writing a report. After 1.0.0, a quick note can record why they promised to return the sword. It stays private and belongs to both the character and that evening.
 
 The wider goal is a personal account of changes and discoveries, a shared recap, open questions and plans for next time, and a chronicle connecting events to people, places and items. Statistics are optional and can only reflect what players recorded.
 
@@ -97,7 +97,7 @@ Longer-term ideas include marking key moments, linking notes as they are written
 
 ## Questions that remain open
 
-- **Delegated control** · [F089](../features/b-session-mode.md#controlling-forms-and-creatures) covers switching between figures I am authorised to play. Should granting control be a separate feature? Which decisions belong to [live play](../epics.md#g--running-a-session) and which defaults belong to [campaign management](../epics.md#h--campaign-management)? [F041](../features/h-campaign-management.md#sharing-character-information) governs visibility only.
+- **Delegated control** · [MIR-89](../features/b-session-mode.md#controlling-forms-and-creatures) covers switching between figures I am authorised to play. Should granting control be a separate feature? Which decisions belong to [live play](../epics.md#g--running-a-session) and which defaults belong to [campaign management](../epics.md#h--campaign-management)? [MIR-41](../features/h-campaign-management.md#sharing-character-information) governs visibility only.
 - **Undo across characters** · What happens when a player restores a session after giving away an item or undoes healing after the recipient has taken another turn?
 - **Concurrent changes** · How should the group reconcile an offline correction with a change applied by another participant?
 - **Attention** · How can reminders and multiple creatures stay manageable on a small screen during a busy turn?

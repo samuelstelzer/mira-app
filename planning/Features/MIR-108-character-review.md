@@ -1,0 +1,11 @@
+---
+kind: "feature"
+id: "MIR-108"
+title: "Character review"
+status: "backlog"
+epic: "MIR-A"
+---
+
+# Character review
+
+[Player outcome and scope](../../docs/features/a-character-management.md#after-100--editing-and-progression).

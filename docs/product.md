@@ -1,6 +1,6 @@
 # Product and acceptance
 
-Mira helps a private tabletop group transfer existing paper characters, prepare on a computer and play on a phone. Support mixed 2014 and 2024 D&D rules, custom origins, abilities and items. Suggest calculations, explain exceptions and preserve unknowns. The [product vision](vision.md) connects these needs to the wider life of the group. The [roadmap](../ROADMAP.md) tracks availability and release boundaries.
+Mira helps a private tabletop group transfer existing paper characters, prepare on a computer and play on a phone. Support mixed 2014 and 2024 D&D rules, custom origins, abilities and items. Suggest calculations, explain exceptions and preserve unknowns. The [product vision](vision.md) connects these needs to the wider life of the group. The [roadmap](../planning/Roadmap.md) tracks availability and release boundaries.
 
 The [product index](epics.md) links features to these requirements and the [specifications](../specs/README.md).
 

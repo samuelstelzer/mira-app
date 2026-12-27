@@ -11,7 +11,7 @@ Follow the [writing conventions](../conventions.md). Stage new files before chec
 
 Documents without incoming links produce warnings. Run `mise run docs:links` separately to probe reviewed public HTTPS destinations. The allowlist uses exact URLs and disables redirects. Review new public targets before adding them. Local or private addresses, credentials and query parameters must never be submitted. Additional style tooling is optional.
 
-For [product IDs](../conventions.md#product-ids), the check reports duplicate definitions, unresolved references, malformed feature numbers and local task IDs in prose. Use code spans for literal examples. Check the allocation history and product area assignments manually.
+For [product IDs](../conventions.md#product-ids), the check reports duplicate definitions, unresolved references, invalid planning record metadata and filenames, unresolved epic and release assignments, legacy product IDs and local task IDs in tracked prose. Use code spans for literal examples. Check the allocation history and product area assignments manually.
 
 ## Manual review
 

@@ -3,6 +3,8 @@
 !.env.example
 !.env.*.example
 /.task/
+/planning/Local/
+/planning/.obsidian/
 /.tmp/
 /docs/local/
 *.tmp.*

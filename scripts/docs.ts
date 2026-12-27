@@ -6,9 +6,13 @@ import { format } from "prettier";
 import { parse } from "yaml";
 
 const index = "docs/adr/README.md";
-const id = /^(?:(?!F-)[A-Z]+-\d+|Epic [A-Z]+|F(?!000)(?:\d{3}|[1-9]\d{3,}))$/;
-// Qualify epic letters so ordinary words and abbreviations stay ordinary text.
-const productCandidate = /\b(?:Epic [A-Z0-9][\w-]*|[Ff][_-]?\d[\w-]*)\b/g;
+const id = /^(?!F-)(?!MIR-)[A-Z]+-\d+$/;
+const planningRecord = /^planning\/(Epics|Features|Releases)\//;
+const epicId = /^MIR-[A-Z]+$/;
+const featureId = /^MIR-[1-9]\d*$/;
+const releaseVersion = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
+const productCandidate = /\bMIR[-_][\w-]+(?:\.\d+)*\b/gi;
+const legacyProduct = /\b(?:Epic [A-Z0-9][\w-]*|[Ff][_-]?\d[\w-]*)\b/g;
 const prefixes = "ADR|AC|RULE|REQ|AG|BE|FE";
 const candidate = new RegExp(
   "\\b(?:" + prefixes + ")(?=[_-]*[0-9])[\\w-]+\\b",
@@ -32,8 +36,7 @@ export function inspectDocs(
     anchors = new Map<string, Set<string>>();
   const decisions = new Map<string, { file: string; next?: string }>();
   function define(value: string, where: string) {
-    if (!id.test(value)) errors.push(where + " invalid definition " + value);
-    else if (definitions.has(value))
+    if (definitions.has(value))
       errors.push(
         where + " duplicate " + value + " at " + definitions.get(value),
       );
@@ -43,6 +46,80 @@ export function inspectDocs(
     const headings = new Set<string>();
     anchors.set(file, headings);
     let body = source;
+    const planningKind = planningRecord.exec(file)?.[1];
+    if (planningKind) {
+      const header = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(source);
+      const where = file + ":1";
+      try {
+        const record = parse(header?.[1] ?? "");
+        if (
+          !header ||
+          typeof record?.title !== "string" ||
+          !record.title.trim() ||
+          typeof record.id !== "string"
+        )
+          throw Error();
+        const name = path.basename(file);
+        const sluggedName =
+          name.startsWith(record.id + "-") &&
+          /^[a-z0-9]+(?:-[a-z0-9]+)*\.md$/.test(
+            name.slice(record.id.length + 1),
+          );
+        if (planningKind === "Epics") {
+          if (
+            record.kind !== "epic" ||
+            !epicId.test(record.id) ||
+            !sluggedName ||
+            record.status !== undefined
+          )
+            throw Error();
+        } else if (planningKind === "Features") {
+          if (
+            record.kind !== "feature" ||
+            !featureId.test(record.id) ||
+            !sluggedName ||
+            !["backlog", "concept", "specified", "done", "discarded"].includes(
+              record.status,
+            )
+          )
+            throw Error();
+          if (record.epic !== undefined) {
+            if (typeof record.epic !== "string" || !epicId.test(record.epic))
+              throw Error();
+            refs.push({ where, value: record.epic });
+          }
+          if (record.release !== undefined) {
+            if (
+              typeof record.release !== "string" ||
+              !releaseVersion.test(record.release)
+            )
+              throw Error();
+            refs.push({ where, value: "MIR-" + record.release });
+          }
+        } else if (
+          record.kind !== "release" ||
+          typeof record.version !== "string" ||
+          !releaseVersion.test(record.version) ||
+          record.id !== "MIR-" + record.version ||
+          name !== record.id + ".md" ||
+          ![
+            "planned",
+            "active",
+            "candidate",
+            "approved",
+            "completed",
+            "released",
+            "cancelled",
+          ].includes(record.status) ||
+          !["staging", "production"].includes(record.target)
+        )
+          throw Error();
+        define(record.id, where);
+        body = source.slice(header[0].length);
+      } catch {
+        errors.push(where + " invalid planning metadata or filename");
+      }
+    }
     if (
       file.startsWith("docs/adr/") &&
       file !== index &&
@@ -118,20 +195,19 @@ export function inspectDocs(
       }
       if (t.type === "link" || t.type === "image")
         links.push({ where, value: t.href });
-      if (
-        t.type === "strong" &&
-        (id.test(t.text) ||
-          /^(?:Epic |[Ff][_-]?\d)/.test(t.text) ||
-          new RegExp("^(?:" + prefixes + ")(?:-|\\d)").test(t.text))
-      )
-        define(t.text, where);
+      if (t.type === "strong") {
+        if (id.test(t.text)) define(t.text, where);
+        else if (new RegExp("^(?:" + prefixes + ")(?:-|\\d)").test(t.text))
+          errors.push(where + " invalid definition " + t.text);
+      }
       if (t.type === "text") {
         for (const [value] of t.text.matchAll(productCandidate)) {
-          if (id.test(value)) refs.push({ where, value });
-          else errors.push(where + " malformed reference " + value);
+          refs.push({ where, value });
         }
+        for (const [value] of t.text.matchAll(legacyProduct))
+          errors.push(where + " legacy reference " + value);
         for (const m of t.text.matchAll(/\b[A-Z]+-\d+\b/g))
-          refs.push({ where, value: m[0] });
+          if (!m[0].startsWith("MIR-")) refs.push({ where, value: m[0] });
         for (const m of t.text.matchAll(candidate))
           if (!id.test(m[0]))
             errors.push(where + " malformed reference " + m[0]);

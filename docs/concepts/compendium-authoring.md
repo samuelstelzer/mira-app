@@ -2,7 +2,7 @@
 
 A player asks whether casting `Bless` uses up the holy symbol. The editor needs to know which version the player chose, what the spell actually says and which other rules support the answer. The next group may ask the same question in German.
 
-[Epic C](../epics.md#c--compendium-authoring) prepares the published material behind [rule lookup](compendium-usage.md) and the [shared reference collection](../vision.md#remembering-the-game-together). The editor works exclusively through Codex in the Mira repository. Editorial tools, review decisions and progress reports stay outside the app. Players can use Mira independently of AI.
+[MIR-C](../epics.md#c--compendium-authoring) prepares the published material behind [rule lookup](compendium-usage.md) and the [shared reference collection](../vision.md#remembering-the-game-together). The editor works exclusively through Codex in the Mira repository. Editorial tools, review decisions and progress reports stay outside the app. Players can use Mira independently of AI.
 
 ## Starting with a publication
 
@@ -41,7 +41,7 @@ Review official clarifications systematically and associate them with the releva
 
 A reference to concentration identifies a related rule. Explaining how rules interact requires a separate judgement. Cover explicit interactions systematically and investigate further combinations when useful. For instance, a death saving throw is a saving throw, so an active `Bless` can help. A total of 20 after the bonus does not turn the die into a natural 20. State which rules the conclusion assumes. Leave uncertain interactions in mixed editions visible.
 
-[Readers](compendium-usage.md#how-do-we-know) can recognise the origin of a claim during ordinary reading and use F055 to examine the reasoning. Preserve edition-specific references even when a general reference can lead to the active campaign rule during play.
+[Readers](compendium-usage.md#how-do-we-know) can recognise the origin of a claim during ordinary reading and use MIR-55 to examine the reasoning. Preserve edition-specific references even when a general reference can lead to the active campaign rule during play.
 
 ## Finishing a useful piece of work
 

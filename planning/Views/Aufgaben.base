@@ -1,0 +1,105 @@
+filters:
+  and:
+    - file.ext == "md"
+    - or:
+        - file.inFolder("Local/Tasks")
+        - file.inFolder("Local/Reports") && kind == "report" && waiting_on_me == true
+formulas:
+  unknown: file.properties.keys().filter(!["kind", "id", "feature", "title", "status", "blocked_reason", "next", "due", "defer_until", "waiting_on_me"].contains(value)).join(", ")
+  validFeatureTask: id.isType("string") && feature.isType("string") && /^MIR-[1-9][0-9]*-(00[1-9]|0[1-9][0-9]|[1-9][0-9]{2,})$/.matches(id) && id.startsWith([feature, "-"].join("")) && /^MIR-[1-9][0-9]*$/.matches(feature) && file.folder == ["Local/Tasks", feature].join("/")
+  validStandaloneTask: id.isType("string") && !feature && /^MIR-T(00[1-9]|0[1-9][0-9]|[1-9][0-9]{2,})$/.matches(id) && file.folder == "Local/Tasks/Standalone"
+  issue: >-
+    if(kind != "task", "Art prüfen",
+    if(!id || !title || !title.isType("string"), "ID oder Titel fehlt",
+    if(!["backlog", "ready", "in-progress", "blocked", "review", "done", "inbox", "paused", "cancelled"].contains(status), "Status prüfen",
+    if((status == "blocked" || waiting_on_me == true) && !blocked_reason, "Grund fehlt",
+    if(formula.unknown, "Unbekannte Felder",
+    if((!formula.validFeatureTask && !formula.validStandaloneTask) || !file.name.startsWith([id, "-"].join("")), "Zuordnung prüfen",
+    if(due && defer_until && defer_until > due, "Wiedervorlage liegt nach Frist", "")))))))
+properties:
+  file.name:
+    displayName: Datei
+  note.title:
+    displayName: Titel
+  note.feature:
+    displayName: Feature
+  note.status:
+    displayName: Status
+  note.blocked_reason:
+    displayName: Grund
+  note.due:
+    displayName: Frist
+  note.defer_until:
+    displayName: Wiedervorlage
+  formula.issue:
+    displayName: Hinweis
+views:
+  - type: kanban
+    name: Board
+    filters:
+      and:
+        - kind == "task"
+        - '["backlog", "ready", "in-progress", "blocked", "review", "done"].contains(status)'
+    groupBy:
+      property: status
+      direction: ASC
+    groupOrder:
+      - backlog
+      - ready
+      - in-progress
+      - blocked
+      - review
+      - done
+    order: [title, id, feature, blocked_reason]
+  - type: table
+    name: Aktiv
+    filters:
+      and:
+        - kind == "task"
+        - '["in-progress", "blocked", "review"].contains(status)'
+    order: [file.name, title, status, blocked_reason]
+  - type: table
+    name: Inbox
+    filters:
+      and:
+        - kind == "task"
+        - status == "inbox"
+    order: [file.name, title, feature, due]
+  - type: table
+    name: Als Nächstes
+    filters:
+      and:
+        - kind == "task"
+        - '!["done", "cancelled"].contains(status)'
+        - '(due && due <= today()) || (status != "inbox" && next == true && (!defer_until || defer_until <= today()))'
+    order: [file.name, title, status, due, defer_until, blocked_reason]
+  - type: table
+    name: Wartet auf mich
+    filters:
+      and:
+        - waiting_on_me == true
+        - or:
+            - file.inFolder("Local/Reports") && kind == "report"
+            - 'kind == "task" && !["done", "cancelled"].contains(status)'
+    order: [file.name, title, blocked_reason]
+  - type: table
+    name: Reviews
+    filters:
+      and:
+        - kind == "task"
+        - status == "review"
+    order: [file.name, title, feature]
+  - type: table
+    name: Kontrolle
+    filters:
+      and:
+        - file.inFolder("Local/Tasks")
+        - formula.issue != ""
+    order: [file.name, formula.issue, formula.unknown, id, feature, status]
+  - type: table
+    name: Archiv
+    filters:
+      and:
+        - kind == "task"
+        - '["done", "cancelled"].contains(status)'
+    order: [file.name, title, feature, status]

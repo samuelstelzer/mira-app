@@ -14,7 +14,7 @@ The [product areas and features](epics.md) connect selected ideas to concepts an
 
 ## Ideas to explore
 
-These possibilities carry no priority or release commitment. See [product requirements and acceptance](product.md) for existing boundaries and the [roadmap](../ROADMAP.md) for delivery order and evidence.
+These possibilities carry no priority or release commitment. See [product requirements and acceptance](product.md) for existing boundaries and the [roadmap](../planning/Roadmap.md) for delivery order and evidence.
 
 ### Bringing a character to the table
 

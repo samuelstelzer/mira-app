@@ -1,0 +1,45 @@
+filters:
+  and:
+    - file.ext == "md"
+    - or:
+        - file.inFolder("Epics")
+        - file.inFolder("Features")
+        - file.inFolder("Releases")
+formulas:
+  feature_number: number(id.split("-")[1])
+properties:
+  file.name:
+    displayName: Datei
+  note.title:
+    displayName: Titel
+  note.epic:
+    displayName: Produktbereich
+  note.status:
+    displayName: Planungsstand
+  note.release:
+    displayName: Zielrelease
+views:
+  - type: table
+    name: Features
+    filters:
+      and:
+        - file.inFolder("Features")
+        - kind == "feature"
+    order: [file.name, title, epic, status, release]
+    sort:
+      - property: formula.feature_number
+        direction: ASC
+  - type: table
+    name: Produktbereiche
+    filters:
+      and:
+        - file.inFolder("Epics")
+        - kind == "epic"
+    order: [file.name, title]
+  - type: table
+    name: Releases
+    filters:
+      and:
+        - file.inFolder("Releases")
+        - kind == "release"
+    order: [file.name, title, status, target]
