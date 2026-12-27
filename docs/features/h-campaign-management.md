@@ -10,7 +10,7 @@
 
 **F040** · Campaign rules. As DM, change shared rules for future play without individual approval. Players can understand the impact and record individual exceptions subject to DM authority. Earlier gains stand.
 
-The DM can select [shared homebrew (F039)](j-homebrew.md#shared-homebrew). Players [choose rule versions (F017) and adjust known parameters (F102)](a-character-management.md#first-release--getting-a-character-ready) for independent characters. A [one-off ruling (F072)](b-session-mode.md#managing-consequences) applies to a particular situation.
+The DM can select [shared homebrew (F039)](j-homebrew.md#shared-homebrew). Players [choose rule versions (F017)](a-character-management.md#first-release--getting-a-character-ready) and later [adjust known parameters (F102)](a-character-management.md#after-100--editing-and-progression) for independent characters. A [one-off ruling (F072)](b-session-mode.md#managing-consequences) applies to a particular situation.
 
 ## Sharing character information
 

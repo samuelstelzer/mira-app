@@ -6,17 +6,17 @@ Who am I, what can I do and how did I get here? A player should be able to answe
 
 ## Bringing a paper character to Mira 1.0.0
 
-A player recognises Nera among several characters, switches to her sheet and archives a former adventurer. Nera can be played indefinitely without a campaign. The [1.0.0 release criteria](../development/releases.md#accepting-100) focus on replacing the paper sheet during a regular evening online. The [feature boundaries](../features/a-character-management.md#feature-boundaries) distinguish that experience from later additions.
+After sign-in Mira opens Nera’s sheet automatically. One character is enough for the first release. Nera can be played indefinitely without a campaign. The [1.0.0 release criteria](../development/releases.md#accepting-100) focus on replacing the paper sheet during a regular evening online. The [feature boundaries](../features/a-character-management.md#feature-boundaries) distinguish that experience from later additions.
 
 ### Bringing an existing character or creating a new one
 
 Tonight is Nera’s first evening in Mira. She is already level twelve. The player enters her details through the same editing tools they will use to change them later. They know her maximum of 97 hit points but have lost the rolls from earlier levels. Missing rolls and the origin of an extra language can stay unknown. Resources start full. The player can use the usual play controls to reflect expenditure on paper.
 
-The player selects Nera’s rule versions and adjusts known settings such as the number of attunement slots. A missing spell can be recorded with its name, range, cost and duration. Mira can track its uses without knowing every effect. An individual shield can grant an extra bonus without changing other shields. The player sees unresolved questions alongside the affected values.
+The player prefers the 2024 rules but chooses the 2014 version of one spell. Individual adjustments to values cover exceptions in 1.0.0. A missing spell can be recorded with its name, range, cost and duration. Mira can track its uses without knowing every effect. An individual shield can grant an extra bonus without changing other shields. The player sees unresolved questions alongside the affected values.
 
-For now, basic identity and free text can describe Nera’s past and her relationship with her brother. The player can distinguish correcting an entry from gaining a new ability and add a level manually. Current values lead back to their sources. A full history of edits comes later.
+A name is enough for Nera’s profile. The player can add age, gender, pronouns and alignment and describe her past and her relationship with her brother in free text. The player can distinguish correcting an entry from gaining a new ability and add a level manually. Current values lead back to their sources. A full history of edits comes later.
 
-The sheet adapts to the character. If the connection drops, the [open sheet stays readable](../product.md#connectivity). Players can see which changes are confirmed and resume editing once connected.
+The sheet adapts to the character. If the connection drops, the [open sheet stays readable](../product.md#connectivity). Players can see which changes are confirmed, retry a failed load and refresh manually. The sheet refreshes automatically when they return to Mira or reconnect.
 
 ## Understanding and playing the character
 
@@ -30,7 +30,7 @@ Mira brings forward what matters for this character automatically. A player can 
 | +3           | Magic Armor       | Cast by Elara    |
 | +1           | Divine Protection | Passive feature  |
 
-The shield leads to the actual item in Nera’s pack. The spell leads to the effect on Nera, its duration, the caster and the applicable rule or house rule. Players can follow further connections where visible to them and return to the same explanation. Conditional bonuses and inactive effects stay separate from the total. A player can find out why a ring contributes nothing until attuned.
+The shield leads to the actual item in Nera’s pack. The spell leads to the effect on Nera, its duration, the caster and the applicable rule or house rule. Players can follow further connections where visible to them and return to the same explanation. For 1.0.0, the breakdown and its sources are enough. Later explanations can distinguish conditional bonuses and show why an unattuned ring contributes nothing.
 
 Suppose the paper sheet says 21 but known sources explain only 19. The player can keep the recorded total alongside the calculation. If they know an extra bonus applies but have forgotten its source, they can keep that bonus separately. Mira cannot infer a permanent +2 from the discrepancy alone. The distinction matters when Nera puts down her shield.
 
@@ -44,7 +44,7 @@ Personalising [session favourites](session-mode.md#finding-what-matters-on-a-pho
 
 ## After 1.0.0
 
-A player taking Nera to the next level can work through the new choices together. The longer-term goal is to preview hit points and compare another level in her current class with starting a second class. A player returning from a game on paper can set current health, remaining uses and effects directly without reconstructing the evening.
+Players can switch between characters and eventually archive a former adventurer. Personal rule settings can change limits such as the number of attunement slots. When Nera gains a level, Mira can guide the player through the new choices. The longer-term goal is to preview hit points and compare another level in her current class with starting a second class. A player returning from a game on paper can set current health, remaining uses and effects directly without reconstructing the evening.
 
 A dedicated transfer can guide players through an existing paper sheet. [Guided creation (F015)](../features/a-character-management.md#after-100--editing-and-progression) helps someone who already wants a level-three paladin make the required choices and understand their consequences. [Character design (F030)](../features/a-character-management.md#long-term-vision--exploring-and-preparing) helps someone who starts with a story or play style discover what kind of character would fit.
 

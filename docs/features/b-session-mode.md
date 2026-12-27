@@ -58,13 +58,13 @@ The [mobile experience](../concepts/session-mode.md#finding-what-matters-on-a-ph
 
 F001 includes temporary hit points and the Bloodied indicator. [Player control](../concepts/session-mode.md#keeping-the-player-in-control) applies throughout. Mira applies known consequences, asks about choices and allows corrections. Automation can expand without making a complete rules check necessary for every action.
 
-| Feature  | Name            | Player outcome and boundary                                                                                                                                                                      |
-| -------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **F069** | Death saves     | Follow successes and failures at zero hit points alongside F001.                                                                                                                                 |
-| **F070** | Ongoing effects | Track the source, remaining duration and impact of an effect and use actions it makes available. F002 covers conditions.                                                                         |
-| **F071** | Concentration   | Know what I am concentrating on, recognise when a check is due and end concentration.                                                                                                            |
-| **F072** | One-off rulings | Waive a cost or apply a temporary bonus for this situation. Lasting [personal rule settings (F102)](a-character-management.md#first-release--getting-a-character-ready) stay with the character. |
-| **F073** | Personal time   | Advance rounds or elapsed game time for my own effects without a shared encounter. How time advances outside combat remains open.                                                                |
+| Feature  | Name            | Player outcome and boundary                                                                                                                                                                |
+| -------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **F069** | Death saves     | Follow successes and failures at zero hit points alongside F001.                                                                                                                           |
+| **F070** | Ongoing effects | Track the source, remaining duration and impact of an effect and use actions it makes available. F002 covers conditions.                                                                   |
+| **F071** | Concentration   | Know what I am concentrating on, recognise when a check is due and end concentration.                                                                                                      |
+| **F072** | One-off rulings | Waive a cost or apply a temporary bonus for this situation. Lasting [personal rule settings (F102)](a-character-management.md#after-100--editing-and-progression) stay with the character. |
+| **F073** | Personal time   | Advance rounds or elapsed game time for my own effects without a shared encounter. How time advances outside combat remains open.                                                          |
 
 ### Playing a turn
 

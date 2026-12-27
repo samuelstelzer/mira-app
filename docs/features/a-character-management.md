@@ -6,33 +6,31 @@
 
 ## Read-only sheet
 
-| Feature  | Player outcome                                                      | Source                                                  |
-| -------- | ------------------------------------------------------------------- | ------------------------------------------------------- |
-| **F003** | Explore the sheet and return from a detail without losing my place. | [Sheet navigation](../../specs/features/sheet.md)       |
-| **F004** | Trace a bonus and compare available actions.                        | [Training and actions](../../specs/features/actions.md) |
-| **F005** | Read my character’s profile and follow personal connections.        | [Profile](../../specs/features/profile.md)              |
-| **F006** | Open a character, refresh the sheet and recover from a failed load. | [Read contract](../../specs/features/read.md)           |
+| Feature  | Player outcome                                                                                                                              | Source                                                  |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| **F003** | Follow linked details and return directly or step by step with my place, filters and search intact.                                         | [Sheet navigation](../../specs/features/sheet.md)       |
+| **F004** | Trace calculated values to their components and sources. Comparing attacks and explaining inactive or conditional effects can follow later. | [Training and actions](../../specs/features/actions.md) |
+| **F005** | Read a compact profile with the information supplied through F019. Empty optional fields stay out of view.                                  | [Profile](../../specs/features/profile.md)              |
+| **F006** | Open my character after sign-in, retry or refresh manually and see current data again when returning to the app or reconnecting.            | [Read contract](../../specs/features/read.md)           |
 
 Keep useful views already available. The [full sheet specifications](../../specs/README.md#player-goals) describe the long-term experience. New views for deferred features can follow those features, including structured relationships, notes, containers and load. Completing every read-only journey is outside the [1.0.0 acceptance criteria](../development/releases.md#accepting-100).
 
 ## Feature boundaries
 
-The first two groups describe the proposed 1.0.0 experience for a player bringing a paper character to an online game. Later enhancements are listed separately. Priority labels express preferences for those enhancements.
+One character per player is sufficient for 1.0.0. The four reading journeys above and the two groups below describe the required scope. The linked specifications also cover later additions.
 
 ### First release · Getting a character ready
 
 Players [enter an existing character](../concepts/character-management.md#bringing-an-existing-character-or-creating-a-new-one) at any level through ordinary editing. They can leave earlier choices unknown. Neither a campaign nor a dedicated transfer assistant is required.
 
-| Feature  | Name                   | Player outcome and boundary                                                                                                                                   |
-| -------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **F012** | Character selection    | Recognise, switch between and archive my characters. F006 opens the selected sheet.                                                                           |
-| **F016** | Character editing      | Enter and correct scores, origin, training, classes and level choices, including manually adding a level. Distinguish corrections from character development. |
-| **F017** | Rule selection         | Choose applicable published material and versions, including individual 2014 and 2024 variants.                                                               |
-| **F102** | Personal rule settings | Adjust known rule parameters for this character, such as the number of attunement slots.                                                                      |
-| **F099** | Abilities and feats    | Record acquired abilities, feats, blessings and passive effects, including their sources when known.                                                          |
-| **F100** | Known spells           | Record spells learned or lost and where they came from. Preparing a selection for play belongs to F023.                                                       |
-| **F101** | Individual values      | Keep a stated total alongside the calculation or record a known modifier of uncertain origin. F003 and F004 explain the result.                               |
-| **F019** | Profile editing        | Record a name, basic identity and free text for appearance, history and relationships. F005 covers reading the profile.                                       |
+| Feature  | Name                | Player outcome and boundary                                                                                                                                             |
+| -------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **F016** | Character editing   | Enter scores, origin, training, classes and levels with rule guidance. See dependent changes, including lost abilities, and keep corrections distinct from advancement. |
+| **F017** | Rule selection      | Choose a preferred rule version for new selections and make individual exceptions across 2014 and 2024 material.                                                        |
+| **F099** | Abilities and feats | Receive known grants from species, background, class and level automatically. Make choices and add or correct abilities, feats and blessings.                           |
+| **F100** | Known spells        | Manage learned spells and class lists alongside automatic grants. Keep the sources, costs, prerequisites and casting abilities of the same spell distinct.              |
+| **F101** | Individual values   | Override a total or add a positive or negative modifier. Optionally explain its source while retaining the original calculation.                                        |
+| **F019** | Profile editing     | Record a name, optionally add age, gender, pronouns and alignment, and use free text for appearance, history and relationships.                                         |
 
 For F099 and F100, I can record a missing ability or spell with what I know about its use, range, duration, cost and available uses. Mira can track supported properties even when the full definition is missing. Changing the mechanics of an existing ability or spell comes later (F113). I can see issues where I edit or inspect a value and recognise deliberate exceptions.
 
@@ -40,29 +38,35 @@ For F099 and F100, I can record a missing ability or spell with what I know abou
 
 New characters start with full resources. Use the ordinary [session actions](b-session-mode.md#online-play) to reflect prior expenditure. The sheet explains current values and their sources. Reviewing past edits comes later (F025).
 
-| Feature  | Name               | Player outcome and boundary                                                                                                                                                                          |
-| -------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **F021** | Possessions        | Record what I receive or give away, quantities, names and descriptions. Leave unknown properties of unidentified items open.                                                                         |
-| **F103** | Individual items   | Give one item its own supported bonuses, actions, charges or effects without changing other copies.                                                                                                  |
-| **F104** | Money              | Track balances by currency and record income and spending independently of item changes.                                                                                                             |
-| **F022** | Equipment          | Equip or attune an item and see its effects, actions and available charges. [F010](b-session-mode.md#online-play) covers consumption and [F079](b-session-mode.md#playing-a-turn) covers activation. |
-| **F023** | Spell preparation  | Choose prepared spells and distinguish them from permanent grants. [F009](b-session-mode.md#spending-resources-and-resting) covers slot use.                                                         |
-| **F024** | Personal resources | Use the resources supplied by known abilities or configure personal limits, shared pools and recovery. [F057 and F058](b-session-mode.md#spending-resources-and-resting) cover spending and resting. |
+| Feature  | Name               | Player outcome and boundary                                                                                                                       |
+| -------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **F021** | Possessions        | Receive, give away, categorise, search and sort items. Manage stacks and individual copies, including unidentified items with unknown properties. |
+| **F103** | Individual items   | Give one item supported bonuses, passive effects, spells, actions or charges. Handle unusual conditions manually.                                 |
+| **F104** | Money              | Track five coin denominations separately, add or subtract amounts and see the total value in gold.                                                |
+| **F022** | Equipment          | Equip or attune an item, see its effects and track attunement slots. Review known conflicts and allow deliberate exceptions.                      |
+| **F023** | Spell preparation  | Prepare spells with source-specific limits, permanent grants and warnings about excess selections. Allow individual exceptions.                   |
+| **F024** | Personal resources | Use built-in resources or configure named counters with current and maximum uses, short or long rest recovery and links to abilities or items.    |
+
+[Session mode](b-session-mode.md#online-play) covers spending resources, using items and resting. Custom shared pools, dynamic limits and unusual recovery rules belong to the longer-term vision. Built-in resources can already follow their own rules.
 
 ### After 1.0.0 · Editing and progression
 
-| Feature  | Name                            | Player outcome and boundary                                                                                                                                    |
-| -------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **F013** | Independent copy                | Keep an independent variant of my current character and compare the two manually. Medium priority.                                                             |
-| **F014** | Paper transfer                  | Work through a paper sheet with support for finding and filling gaps. F016 already lets me enter the character manually.                                       |
-| **F015** | Guided creation                 | Turn a character idea into a playable new character with guidance on prerequisites, choices and their consequences.                                            |
-| **F018** | Next level                      | Add a level with guidance on the choices it brings. High priority. Longer term, preview and compare class, multiclass and hit point options before committing. |
-| **F025** | Change history                  | See previous values, changes and reasons across evenings. Follow a change back to the [action that caused it (F061)](b-session-mode.md#following-an-evening).  |
-| **F105** | Containers and load             | Organise belongings in containers and understand carried weight and capacity. F034 extends this to belongings kept elsewhere.                                  |
-| **F107** | Current game state              | Set current health, remaining uses, conditions and active effects directly, without inventing actions. High priority.                                          |
-| **F108** | Character review                | Review known conflicts, missing information and outstanding choices across the sheet. Longer term, explore explanations and suggested corrections.             |
-| **F112** | Missing character options       | Supply basic properties for an unavailable class, subclass, species or background. Low priority.                                                               |
-| **F113** | Individual abilities and spells | Change supported properties for one character, such as the damage type of a known spell. Low to medium priority.                                               |
+| Feature  | Name                            | Player outcome and boundary                                                                                                                                                           |
+| -------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **F012** | Character selection             | Switch between several characters and identify them by name, class and level (medium to high priority). Archiving, unarchiving and reopening the last character have medium priority. |
+| **F013** | Independent copy                | Keep an independent variant of my current character and compare the two manually. Medium priority.                                                                                    |
+| **F014** | Paper transfer                  | Work through a paper sheet with support for finding and filling gaps. F016 already lets me enter the character manually.                                                              |
+| **F015** | Guided creation                 | Turn a character idea into a playable new character with guidance on prerequisites, choices and their consequences.                                                                   |
+| **F018** | Next level                      | Add a level with guidance on the choices it brings. High priority. Longer term, preview and compare class, multiclass and hit point options before committing.                        |
+| **F025** | Change history                  | See previous values, changes and reasons across evenings. Follow a change back to the [action that caused it (F061)](b-session-mode.md#following-an-evening).                         |
+| **F102** | Personal rule settings          | Adjust known parameters such as attunement slots. Configuring all supported rules is a longer-term goal.                                                                              |
+| **F105** | Containers and load             | Organise belongings in containers and understand carried weight and capacity. F034 extends this to belongings kept elsewhere.                                                         |
+| **F107** | Current game state              | Set current health, remaining uses, conditions and active effects directly, without inventing actions. High priority.                                                                 |
+| **F108** | Character review                | Review known conflicts, missing information and outstanding choices across the sheet. Longer term, explore explanations and suggested corrections.                                    |
+| **F112** | Missing character options       | Supply basic properties for an unavailable class, subclass, species or background. Low priority.                                                                                      |
+| **F113** | Individual abilities and spells | Change supported properties for one character, such as the damage type of a known spell. Low to medium priority.                                                                      |
+
+Expanding F005 to show the usual structured profile and illustrations has medium priority. Live updates across devices (F006) and exchanging coins or settling purchases against inventory (F104) have low priority.
 
 After 1.0.0, F019 adds the structured fields of a paper profile and personal portrait and illustration uploads. Motivations, titles, honours and a personal media collection across areas belong to the longer-term vision.
 
@@ -83,6 +87,10 @@ After 1.0.0, F019 adds the structured fields of a paper profile and personal por
 | **F028** | Selected summary | Give someone a readable snapshot containing only the information I choose. |
 
 ### Long-term vision · Exploring and preparing
+
+Players could compare actions and explore synergies (F004), inspect details side by side and search the sheet (F003). Later refinements could include reusable rule selections (F017), richer modifiers (F101) and previews of changes to the character (F016).
+
+A player could identify items against the compendium (F021), configure conditional effects (F103), compare equipment (F022) and use custom currencies with a transaction history (F104). Guidance could cover future abilities (F099), learning spells (F100) and preparing for another day (F023).
 
 [Between games](../concepts/character-management.md#exploring-choices-between-games), players can explore character ideas and prepare for play. A player can use either kind of saved selection independently when the game allows a change.
 
