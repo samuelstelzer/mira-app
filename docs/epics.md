@@ -20,9 +20,9 @@ Choose a feature’s primary area by what the user wants to accomplish, even whe
 
 ## C · Compendium authoring
 
-**Epic C** covers the internal editorial work of [preparing the rule collection](operations.md#rules-and-sources) that Mira uses. Editors structure and translate entries, check references and publish versioned rule packages. [Rule lookup](#d--compendium-usage) serves readers. [Homebrew](#j--homebrew) covers custom content. The editorial concept remains open.
+**Epic C** covers the internal editorial work of [preparing the rule collection](operations.md#rules-and-sources) that Mira uses. Editors use Codex outside the app to structure and translate entries, check references and publish versioned rule packages. [Rule lookup](#d--compendium-usage) serves readers. [Homebrew](#j--homebrew) covers custom content.
 
-[Compendium domain specification](../specs/domains/compendium.md) · [Rule packages](adr/0027-packages.md)
+[Editorial features](features/c-compendium-authoring.md) · [Concept](concepts/compendium-authoring.md) · [Compendium domain specification](../specs/domains/compendium.md) · [Rule packages](adr/0027-packages.md)
 
 ## D · Compendium usage
 
