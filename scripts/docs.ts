@@ -24,6 +24,14 @@ const slug = (s: string) =>
     .replace(/[^\p{L}\p{M}\p{N}_ -]/gu, "")
     .replace(/ /g, "-");
 type Ref = { where: string; value: string };
+type ProductRecord = { id: string; title: string; file: string };
+type Feature = ProductRecord & { status: string; epic?: string };
+export type Catalog = {
+  epics: Map<string, ProductRecord>;
+  features: Map<string, Feature>;
+  concepts: Map<string, { file: string; stage: string }>;
+  specifications: Set<string>;
+};
 export function inspectDocs(
   docs: Map<string, string>,
   tasks: Set<string>,
@@ -31,7 +39,13 @@ export function inspectDocs(
 ) {
   const errors: string[] = [],
     refs: Ref[] = [],
-    links: Ref[] = [];
+    links: (Ref & { image: boolean })[] = [];
+  const catalog: Catalog = {
+    epics: new Map(),
+    features: new Map(),
+    concepts: new Map(),
+    specifications: new Set(),
+  };
   const definitions = new Map<string, string>(),
     anchors = new Map<string, Set<string>>();
   const decisions = new Map<string, { file: string; next?: string }>();
@@ -46,6 +60,23 @@ export function inspectDocs(
     const headings = new Set<string>();
     anchors.set(file, headings);
     let body = source;
+    if (file.startsWith("docs/concepts/")) {
+      const header = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(source);
+      try {
+        const { owner, stage } = parse(header?.[1] ?? "");
+        if (
+          typeof owner !== "string" ||
+          !["proposed", "documented", "agreed"].includes(stage)
+        )
+          throw Error();
+        if (catalog.concepts.has(owner))
+          errors.push(file + ":1 duplicate concept for " + owner);
+        catalog.concepts.set(owner, { file, stage });
+        body = source.slice(header![0].length);
+      } catch {
+        errors.push(file + ":1 expected concept owner and stage");
+      }
+    }
     const planningKind = planningRecord.exec(file)?.[1];
     if (planningKind) {
       const header = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(source);
@@ -65,6 +96,7 @@ export function inspectDocs(
           /^[a-z0-9]+(?:-[a-z0-9]+)*\.md$/.test(
             name.slice(record.id.length + 1),
           );
+        const entry = { id: record.id, title: record.title, file };
         if (planningKind === "Epics") {
           if (
             record.kind !== "epic" ||
@@ -73,6 +105,8 @@ export function inspectDocs(
             record.status !== undefined
           )
             throw Error();
+          // The retired letter stays resolvable in historical references only.
+          if (record.id !== "MIR-L") catalog.epics.set(record.id, entry);
         } else if (planningKind === "Features") {
           if (
             record.kind !== "feature" ||
@@ -83,6 +117,11 @@ export function inspectDocs(
             )
           )
             throw Error();
+          catalog.features.set(record.id, {
+            ...entry,
+            status: record.status,
+            epic: record.epic,
+          });
           if (record.epic !== undefined) {
             if (typeof record.epic !== "string" || !epicId.test(record.epic))
               throw Error();
@@ -194,7 +233,7 @@ export function inspectDocs(
         headings.add(name);
       }
       if (t.type === "link" || t.type === "image")
-        links.push({ where, value: t.href });
+        links.push({ where, value: t.href, image: t.type === "image" });
       if (t.type === "strong") {
         if (id.test(t.text)) define(t.text, where);
         else if (new RegExp("^(?:" + prefixes + ")(?:-|\\d)").test(t.text))
@@ -225,7 +264,7 @@ export function inspectDocs(
   for (const { where, value } of refs)
     if (!definitions.has(value)) errors.push(where + " unknown " + value);
   const incoming = new Set<string>();
-  for (const { where, value } of links) {
+  for (const { where, value, image } of links) {
     if (/^https?:\/\//i.test(value)) continue;
     if (/^[a-z]+:|^\/|\\/.test(value)) {
       errors.push(where + " use a relative repository path");
@@ -237,6 +276,14 @@ export function inspectDocs(
       const target = name.split("?")[0]
         ? path.join(path.dirname(file), name.split("?")[0]).replace(/\/$/, "")
         : file;
+      if (
+        file.startsWith("planning/Features/") &&
+        !image &&
+        target.startsWith("specs/") &&
+        !target.endsWith("/README.md") &&
+        docs.has(target)
+      )
+        catalog.specifications.add(file);
       if (
         !files.has(target) &&
         ![...files].some((f) => f.startsWith(target + "/"))
@@ -263,7 +310,23 @@ export function inspectDocs(
       seen.add(n);
     }
   }
-  return { errors, incoming, links };
+  for (const [owner, concept] of catalog.concepts) {
+    if (!catalog.epics.has(owner) && !catalog.features.has(owner))
+      errors.push(concept.file + ":1 unknown concept owner " + owner);
+  }
+  for (const { file, id, status, epic } of catalog.features.values()) {
+    if (epic && !catalog.epics.has(epic))
+      errors.push(file + ":1 inactive epic " + epic);
+    if (status === "specified" && !catalog.specifications.has(file))
+      errors.push(file + ":1 specified feature needs a specification link");
+    if (
+      status === "concept" &&
+      !catalog.concepts.has(id) &&
+      !(epic && catalog.concepts.has(epic))
+    )
+      errors.push(file + ":1 missing concept");
+  }
+  return { errors, incoming, links, catalog };
 }
 // Forward only literal, reviewed public URLs. Never follow a redirect to an unknown host.
 async function checkPublicLinks(links: Ref[]) {

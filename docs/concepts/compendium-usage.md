@@ -1,3 +1,8 @@
+---
+owner: MIR-D
+stage: proposed
+---
+
 # Compendium usage
 
 “Which version of this spell am I using, and what do I need to cast it?” At the table, a player wants an answer before the conversation moves on. Between games, the Dungeon Master (DM) might want to check exactly how the group reached that answer.

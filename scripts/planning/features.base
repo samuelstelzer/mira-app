@@ -1,0 +1,81 @@
+filters:
+  and:
+    - file.ext == "md"
+    - file.inFolder("Features")
+    - kind == "feature"
+formulas:
+  number: number(id.split("-")[1])
+  identity: id + if(file.properties.keys().contains("epic"), " · " + epic, " · Eigenständig")
+  feature: file.asLink(id + " · " + title)
+  hasSpec: file("Local/Produktindex.md").properties.spec_links.contains(id)
+  detail: if(formula.completed && status != "done" && status != "discarded", "Aufgaben abgeschlossen · ", "") + if(release, "Ziel " + release, "Ziel offen") + if(formula.hasSpec, " · Spec verlinkt", "")
+  related: file.backlinks.map(value.asFile()).filter(value && value.properties.feature == id)
+  tasks: formula.related.filter(value.inFolder("Local/Tasks") && value.properties.kind == "task").map(value.properties.status)
+  acceptance: formula.related.filter(value.inFolder("Local/Reports") && value.properties.kind == "report" && value.properties.waiting_on_me == true && value.properties.decision == "acceptance").length > 0
+  counted: formula.tasks.filter(!["inbox", "cancelled"].contains(value))
+  completed: formula.counted.length > 0 && formula.counted.filter(value != "done").length == 0
+  started: formula.tasks.filter(["in-progress", "review", "blocked", "paused", "done"].contains(value)).length > 0
+  phase: if(status == "done", "Fertig", if(status == "discarded", "Verworfen", if(formula.acceptance, "Abnahme", if(formula.started, "Umsetzung", if(status == "specified", "Spezifiziert", if(status == "concept", "Konzept", "Backlog"))))))
+properties:
+  formula.feature:
+    displayName: Feature
+  formula.identity:
+    displayName: Zuordnung
+  formula.phase:
+    displayName: Stand
+  formula.detail:
+    displayName: Planung
+  formula.area:
+    displayName: Bereich
+  note.status:
+    displayName: Planungsstand
+views:
+  - type: kanban
+    name: Alle Features
+    filters:
+      and:
+        - status != "discarded"
+    groupBy:
+      property: formula.phase
+      direction: ASC
+    groupOrder:
+      - Backlog
+      - Konzept
+      - Spezifiziert
+      - Umsetzung
+      - Abnahme
+      - Fertig
+    order:
+      - title
+      - formula.identity
+      - formula.detail
+    sort:
+      - property: formula.number
+        direction: ASC
+    columnWidth: 204
+  - type: table
+    name: Nach Epic
+    groupBy:
+      property: formula.area
+      direction: ASC
+    order:
+      - formula.feature
+      - formula.phase
+      - formula.detail
+    sort:
+      - property: formula.number
+        direction: ASC
+    columnSize:
+      formula.feature: 400
+      formula.phase: 120
+      formula.detail: 235
+  - type: table
+    name: Bestandsprüfung
+    filters:
+      or:
+        - '!file("Local/Produktindex.md").hasLink(file)'
+        - '!["backlog", "concept", "specified", "done", "discarded"].contains(status)'
+    order:
+      - formula.feature
+      - status
+      - formula.area

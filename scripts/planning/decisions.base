@@ -1,0 +1,25 @@
+filters:
+  and:
+    - file.ext == "md"
+    - waiting_on_me == true
+    - or:
+        - file.inFolder("Local/Reports") && kind == "report"
+        - file.inFolder("Local/Tasks") && kind == "task" && !["done", "cancelled"].contains(status)
+formulas:
+  item: file.asLink(if(title, title, file.name))
+  reason: if(blocked_reason, blocked_reason, "Entscheidung noch zu beschreiben")
+properties:
+  formula.item:
+    displayName: Thema
+  formula.reason:
+    displayName: Was du entscheiden kannst
+views:
+  - type: table
+    name: Wartet auf mich
+    order:
+      - formula.item
+      - formula.reason
+    columnSize:
+      formula.item: 211
+      formula.reason: 474
+    rowHeight: tall

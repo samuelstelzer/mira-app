@@ -2,6 +2,8 @@
 
 Follow the [writing conventions](../conventions.md). Stage new files before checking. Run commands from the repository root.
 
+For [planning changes](../../planning/README.md#local-checks), run `mise run planning:sync` followed by `mise run planning:check`. The latter checks local tasks, decisions and derived views without writing. The documentation check uses synthetic local work and validates versioned planning sources. The pre-commit hook reads staged product metadata and board templates without requiring a personal vault.
+
 | When              | Action                                                                                                                                                                                                                                                                                           |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Editing           | Run `mise run docs:check` offline. It reports formatting, tracked case-sensitive paths and anchors, stable IDs, ADR metadata, sections, index and replacement chains, and task names including commands with arguments.                                                                          |

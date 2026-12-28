@@ -1,3 +1,8 @@
+---
+owner: MIR-A
+stage: agreed
+---
+
 # Character management
 
 Who am I, what can I do and how did I get here? A player should be able to answer those questions on the night they bring a paper character to Mira and years later when they revisit the campaign.

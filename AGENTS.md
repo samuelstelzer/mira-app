@@ -19,3 +19,9 @@
 
 - **AG-7** Never copy private character data from the neighboring directory into Git, public builds, tests, stories, logs or CI. Use synthetic fixtures. Do not read populated secret files or private keys. Maintain only credential-free templates. Ask before pushing. Approval to push dotfiles does not extend to Mira.
 - **AG-9** Treat external work-project examples as references. Keep company identifiers, private feeds, credentials, mandatory ticket or branch formats and company scripts out of Mira. This repo's instructions must stand on their own.
+
+## Product planning
+
+- **AG-11** Every authorized writer maintains the [planning sources](planning/README.md#maintaining-product-progress) affected by their assignment. Read the current records and evidence first. Update the source as part of the same change, including when a blocker, decision or review changes the outcome. Delegated workers with narrower permissions return evidence to the responsible writer. Keep reviews and read-only requests read-only.
+- **AG-12** Before reporting a relevant write complete, pausing for a decision or handing back work, run `mise run planning:sync` followed by `mise run planning:check`. Check the result for the affected IDs. Fix discrepancies within scope or report the affected records as stale. For tracked changes also run `mise run docs:check`. Preserve local notes, decisions and edits. Never commit local views or tasks.
+- **AG-13** Planning maintenance must never start chats, launch agents, advance development phases, grant approvals, integrate changes or publish. Stop at the requested boundary. A status change, a completed check or an existing task cannot authorize further work.

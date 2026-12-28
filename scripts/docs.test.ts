@@ -25,8 +25,10 @@ test("checks paths, anchors, ids and task names outside examples", () => {
 test("resolves planning IDs from records and checks ownership", () => {
   const epic = "---\nkind: epic\nid: MIR-A\ntitle: Character management\n---";
   const feature =
-    "---\nkind: feature\nid: MIR-3\ntitle: Sheet navigation\nstatus: specified\nepic: MIR-A\n---";
+    "---\nkind: feature\nid: MIR-3\ntitle: Sheet navigation\nstatus: specified\nepic: MIR-A\n---\n[Spec](../../specs/sheet.md)";
   const catalog = {
+    "specs/sheet.md": "# Sheet",
+    "specs/README.md": "# Overview",
     "planning/Epics/MIR-A-character-management.md": epic,
     "planning/Features/MIR-3-sheet-navigation.md": feature,
   };
@@ -45,6 +47,22 @@ test("resolves planning IDs from records and checks ownership", () => {
     assert.ok(inspect(citation, catalog).errors.length, citation);
   }
   for (const [file, invalid] of [
+    [
+      "planning/Features/MIR-3-sheet-navigation.md",
+      feature.replace("[Spec]", "![Spec]"),
+    ],
+    [
+      "planning/Features/MIR-3-sheet-navigation.md",
+      feature.replace("specs/sheet.md", "specs/README.md"),
+    ],
+    ["planning/Features/MIR-3-sheet-navigation.md", feature.split("[Spec]")[0]],
+    [
+      "planning/Features/MIR-3-sheet-navigation.md",
+      feature.replace("epic: MIR-A", "epic: MIR-L"),
+    ],
+    ["docs/concepts/sheet.md", "# No owner"],
+    ["docs/concepts/sheet.md", "---\nowner: MIR-A\nstage: approved\n---"],
+    ["docs/concepts/sheet.md", "---\nowner: MIR-Z\nstage: agreed\n---"],
     ["planning/Features/MIR-4-sheet-navigation.md", feature],
     [
       "planning/Features/MIR-3-sheet-navigation.md",

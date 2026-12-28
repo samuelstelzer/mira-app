@@ -1,3 +1,8 @@
+---
+owner: MIR-C
+stage: proposed
+---
+
 # Compendium authoring
 
 A player asks whether casting `Bless` uses up the holy symbol. The editor needs to know which version the player chose, what the spell actually says and which other rules support the answer. The next group may ask the same question in German.

@@ -7,3 +7,19 @@ Open this folder as the Mira vault. [Roadmap](Roadmap.md) owns delivery order an
 - **PV3 · Validation** — Run `mise run docs:check` from the repository root. Read each task's `Blocked by` section and verify its external prerequisites before marking it ready. The [board](Views/Aufgaben.base) shows metadata and status.
 
 See the [ID conventions](../docs/conventions.md#product-ids) and [release procedure](../docs/development/releases.md).
+
+## Maintaining product progress
+
+Each writer records the result of the current assignment at its source, including corrections. Keep the last evidenced state when a decision is missing. No board action or command starts a chat or a development phase.
+
+- **PV4 · Scope** Maintain epic and feature files, ownership and links when outcomes change. Keep retired IDs reserved. Features without an epic omit the field. The overview includes empty areas and a separate group for independent features.
+- **PV5 · Concepts** Link the concept from the product documentation. In `docs/concepts/`, set YAML `owner` to the epic or feature ID and `stage` to `proposed`, `documented` or `agreed`. Keep one concept per owner. Use `agreed` only with an explicit decision. An area with no concept is open. An epic has no work status.
+- **PV6 · Feature status** Start with `backlog`. Record `concept` when the selected outcome is defined in its own or its area's concept. Link specifications directly from the feature to Markdown in `specs/`. A draft link alone leaves the status unchanged. Record `specified` when the agreed scope, behavior and acceptance criteria are complete and required decisions have been received. Skip unnecessary intermediate stages. Preserve later states during routine edits. Record `discarded` only on an explicit decision.
+- **PV7 · Work** Keep `feature` and an internal Markdown or wiki link to the same feature in each feature task. A standalone task uses `Local/Tasks/Standalone/` and omits `feature`. Update actual task status and evidence, including review corrections. The board derives implementation from started work. Completing every task leaves the feature open until the responsible writer verifies the whole requested outcome, review and required personal approvals and records `done` within an authorized closeout.
+- **PV8 · Decisions** For an outstanding personal decision, set `waiting_on_me: true`, a descriptive `title` and a nonempty `blocked_reason` on the task or a `kind: report` note in `Local/Reports/`. Use `decision: acceptance` only for actual feature acceptance, with the feature ID in `feature` and an internal link to the feature. Remove the flag when resolved and record the outcome. Keep unrelated blockers visible. A decision alone never authorizes the next phase.
+
+## Local checks
+
+- **PV9 · Refresh** Run `mise run planning:sync` then `mise run planning:check` from the repository root after changing planning sources, local work or decisions. Repeat after changing branches before relying on the local overview. The check is read-only. Invalid sources block refresh. The commands never edit source status, approvals, task files or reports. Reopen Obsidian views after changing backlinks.
+- **PV10 · Generated files** Under `planning/Local/`, sync creates `Start.md` only if missing. It maintains `Produktindex.md`, `Bereiche.base`, `Features.base`, `Feature-Board.md` and `Wartet auf mich.base`. Configure generated views in [the view templates](../scripts/planning/). Keep personal notes outside these five files. Changed outputs are backed up under `.tmp/planning-sync/`. Keep independent vault backups.
+- **PV11 · Repository checks** Run `mise run docs:check` for versioned records, links, concept owners, feature status prerequisites and synthetic planning tests. The staged hook checks the index. It does not depend on a personal vault.

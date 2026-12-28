@@ -126,7 +126,13 @@ run = "pnpm exec vitest run"
 run = ["pnpm --dir mechanics/creature run check", "pnpm --dir mechanics/character run check"]
 
 [tasks."docs:check"]
-run = ["node --test scripts/docs.test.ts", "node scripts/docs.ts"]
+run = ["node --test scripts/docs.test.ts scripts/planning.test.ts", "node scripts/docs.ts"]
+
+[tasks."planning:sync"]
+run = "node scripts/planning.ts --sync"
+
+[tasks."planning:check"]
+run = "node scripts/planning.ts --check"
 
 [tasks."docs:format"]
 run = "node scripts/docs.ts --format"

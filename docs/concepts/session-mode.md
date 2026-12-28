@@ -1,3 +1,8 @@
+---
+owner: MIR-B
+stage: documented
+---
+
 # Session mode
 
 [MIR-B](../epics.md#b--session-mode) covers play at the table. The [session mode features](../features/b-session-mode.md) link the outcomes below to their requirements.
