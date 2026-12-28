@@ -13,6 +13,8 @@ These [MIR-A](../docs/epics.md#a--character-management) specifications describe 
 | MIR-5 · Read personal details             | [Profile and linked notes](features/profile.md)                      |
 | MIR-6 · Load, refresh and recover         | [Read contract](features/read.md) and [active OpenAPI](openapi.json) |
 
+For [Compendium usage (MIR-D)](../docs/epics.md#d--compendium-usage), [lookup from the sheet (MIR-90)](features/lookup-from-the-sheet.md) covers reading the applicable rule and returning to the character.
+
 ## Domains
 
 | Question                         | Owner                                                                                                       |
