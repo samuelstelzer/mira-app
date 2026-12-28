@@ -17,7 +17,7 @@ properties:
   note.status:
     displayName: Planungsstand
   note.release:
-    displayName: Zielrelease
+    displayName: Target
 views:
   - type: table
     name: Features

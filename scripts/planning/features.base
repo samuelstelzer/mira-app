@@ -8,7 +8,7 @@ formulas:
   identity: id + if(file.properties.keys().contains("epic"), " · " + epic, " · Eigenständig")
   feature: file.asLink(id + " · " + title)
   hasSpec: file("Local/Produktindex.md").properties.spec_links.contains(id)
-  detail: if(formula.completed && status != "done" && status != "discarded", "Aufgaben abgeschlossen · ", "") + if(release, "Ziel " + release, "Ziel offen") + if(formula.hasSpec, " · Spec verlinkt", "")
+  detail: if(formula.completed && status != "done" && status != "discarded", "Aufgaben abgeschlossen · ", "") + if(release, "Target " + release, "Target offen") + if(formula.hasSpec, " · Spec verlinkt", "")
   related: file.backlinks.map(value.asFile()).filter(value && value.properties.feature == id)
   tasks: formula.related.filter(value.inFolder("Local/Tasks") && value.properties.kind == "task").map(value.properties.status)
   acceptance: formula.related.filter(value.inFolder("Local/Reports") && value.properties.kind == "report" && value.properties.waiting_on_me == true && value.properties.decision == "acceptance").length > 0
