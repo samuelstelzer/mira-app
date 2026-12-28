@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import type { RegistrationLink } from "@/features/auth/registrationPreview";
+import RegistrationPreview from "./RegistrationPreview.vue";
 import RegistrationForm from "./RegistrationForm.vue";
+import { useRegistrationPreview } from "@/features/auth/composables/useRegistrationPreview";
 import { useRegistration } from "@/features/auth/composables/useRegistration";
 import { useSignIn } from "@/features/auth/composables/useSignIn";
 const { t } = useI18n({
@@ -23,6 +26,8 @@ const { t } = useI18n({
       welcome: "Willkommen zurück",
       register: "Registrieren",
       authenticated: "Angemeldet",
+      leaveFirst:
+        "Melde dich in diesem Browser ab, um mit der Registrierung fortzufahren.",
       confirmed: "Du bist in diesem Browser angemeldet.",
       email: "E-Mail-Adresse",
       password: "Passwort",
@@ -54,6 +59,7 @@ const { t } = useI18n({
       welcome: "Welcome back",
       register: "Register",
       authenticated: "Signed in",
+      leaveFirst: "Sign out on this browser to continue registration.",
       confirmed: "You’re signed in on this browser.",
       email: "Email address",
       password: "Password",
@@ -70,7 +76,12 @@ const { t } = useI18n({
     },
   },
 });
-const emit = defineEmits<{ signedOut: [] }>();
+const props = defineProps<{ registration?: RegistrationLink }>();
+const emit = defineEmits<{
+  signedOut: [];
+  remember: [reference: string];
+  dismiss: [];
+}>();
 const {
   pending,
   ending,
@@ -88,6 +99,31 @@ const {
   submit,
   retry,
 } = useSignIn(() => emit("signedOut"));
+const {
+  email: boundEmail,
+  busy: checking,
+  result: preview,
+  edit,
+  check,
+} = useRegistrationPreview(
+  () =>
+    authenticated.value === false &&
+    !error.value &&
+    !storageError.value &&
+    !pending.value
+      ? props.registration
+      : undefined,
+  (reference) => emit("remember", reference),
+  () => void retry(),
+);
+function checkRegistration(event?: SubmitEvent) {
+  if (!event) return void check();
+  const form = new FormData(event.currentTarget as HTMLFormElement);
+  void check({
+    displayName: String(form.get("displayName")),
+    password: String(form.get("password")),
+  });
+}
 const registering = ref(false);
 const {
   result: linkResult,
@@ -101,7 +137,7 @@ function openRegistration() {
 }
 const username = ref<HTMLInputElement>();
 watch(
-  registering,
+  () => registering.value || Boolean(props.registration),
   (show) => {
     if (!show) username.value?.focus();
   },
@@ -214,6 +250,19 @@ function signIn(e: SubmitEvent) {
           {{ t("retry") }}
         </button>
       </template>
+      <RegistrationPreview
+        v-else-if="authenticated === false && registration"
+        :email="boundEmail"
+        :busy="checking"
+        :result="preview"
+        @check="checkRegistration"
+        @edit="edit"
+        @back="emit('dismiss')"
+        @request="
+          emit('dismiss');
+          openRegistration();
+        "
+      />
       <RegistrationForm
         :sending="requesting"
         :result="linkResult"
@@ -269,7 +318,9 @@ function signIn(e: SubmitEvent) {
       <template v-else-if="authenticated && !busy">
         <h1>{{ t("authenticated") }}</h1>
         <p v-if="error" role="alert">{{ t("unavailable") }}</p>
-        <p v-else role="status">{{ t("confirmed") }}</p>
+        <p v-else role="status">
+          {{ t(registration ? "leaveFirst" : "confirmed") }}
+        </p>
         <button type="button" ref="leave" @click="signOut(authenticated)">
           {{ t("leave") }}
         </button>

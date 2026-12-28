@@ -42,6 +42,7 @@ export const registrationLinks = app.table(
     approvalId: uuid("approval_id").notNull(),
     issuedAt: timestamp("issued_at", { withTimezone: true }).notNull(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    consumedAt: timestamp("consumed_at", { withTimezone: true }),
   },
   (t) => [
     index("registration_issues").on(t.email, t.issuedAt),

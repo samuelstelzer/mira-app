@@ -1,4 +1,4 @@
-import { InvalidResponse, object, integer } from "./validation";
+import { InvalidResponse, object, integer, text } from "./validation";
 
 async function sessionRequest(init: RequestInit) {
   return fetch("/api/session", {
@@ -69,6 +69,67 @@ export async function postCredentials(
     const body = object(payload, ["code", "retryAfterSeconds"]);
     if (body.code === "paused")
       return { retryAfterSeconds: integer(body.retryAfterSeconds, 1) };
+  }
+  throw new InvalidResponse();
+}
+
+export async function postRegistration(
+  link: { token: string } | { reference: string },
+  fields: { displayName: string; password: string } | undefined,
+  signal: AbortSignal,
+) {
+  const response = await fetch("/api/registration", {
+    method: "POST",
+    mode: "same-origin",
+    redirect: "error",
+    cache: "no-store",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Mira-Request": "registration",
+    },
+    body: JSON.stringify({ ...link, ...fields }),
+    signal,
+  });
+  const payload: unknown = await response.json();
+  if (
+    response.status === 409 &&
+    object(payload, ["code"]).code === "session_changed"
+  )
+    return { kind: "session-changed" } as const;
+  if (response.status !== 200) throw new InvalidResponse();
+  const { kind } = object(payload, [
+    "kind",
+    "email",
+    "reference",
+    "nameInvalid",
+    "passwordError",
+  ]);
+  if (kind === "invalid" || (fields && kind === "checked")) {
+    object(payload, ["kind"]);
+    return { kind } as const;
+  }
+  if (!fields && kind === "preview") {
+    const { email, reference } = object(payload, [
+      "kind",
+      "email",
+      "reference",
+    ]);
+    if (typeof reference === "string" && /^[a-f0-9]{64}$/.test(reference))
+      return { kind, email: text(email), reference } as const;
+  }
+  if (fields && kind === "errors") {
+    const { nameInvalid, passwordError } = object(payload, [
+      "kind",
+      "nameInvalid",
+      "passwordError",
+    ]);
+    if (
+      typeof nameInvalid === "boolean" &&
+      (passwordError === "length" ||
+        passwordError === "blocked" ||
+        (nameInvalid && passwordError === null))
+    )
+      return { kind, nameInvalid, passwordError } as const;
   }
   throw new InvalidResponse();
 }

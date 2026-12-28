@@ -141,6 +141,12 @@ for (const [file, source] of [
   [server, 'import "../infrastructure/database/runtime-pool.ts"'],
   [server, 'import "../infrastructure/database/registration.ts"'],
   ["application/registration.ts", 'import "./sign-in.ts"'],
+  ["application/registration.ts", 'import "./registration-input.ts"'],
+  [
+    "application/__tests__/registration-input.spec.ts",
+    'import "../registration-input.ts"',
+  ],
+  ["application/__tests__/registration-input.spec.ts", 'import "vitest"'],
   ["http/session.ts", 'import "../application/registration.ts"'],
   [
     "app/registration-approval.ts",
@@ -222,6 +228,13 @@ for (const [file, source] of [
   [server, 'import "../infrastructure/database/registration-approval.ts"'],
   ["application/registration.ts", 'import "../infrastructure/test-mailbox.ts"'],
   ["application/registration.ts", 'import "node:crypto"'],
+  ["application/registration-input.ts", 'import "pg"'],
+  ["application/registration-input.ts", 'import "fastify"'],
+  [
+    "application/__tests__/registration-input.spec.ts",
+    'import "../registration.ts"',
+  ],
+  ["http/session.ts", 'import "../application/registration-input.ts"'],
   ["http/session.ts", 'import "../infrastructure/database/registration.ts"'],
   ["infrastructure/database/registration.ts", 'import "./owner.ts"'],
   ["infrastructure/test-mailbox.ts", 'import "./database/registration.ts"'],

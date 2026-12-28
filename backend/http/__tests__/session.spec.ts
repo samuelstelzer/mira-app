@@ -79,6 +79,57 @@ function fixture(registration?: Parameters<typeof sessionApi>[2]) {
   };
 }
 
+describe("registration preview", () => {
+  const preview = {
+    ...post,
+    url: "/api/registration",
+    headers: { ...headers, "x-mira-request": "registration" },
+    payload: { token },
+  };
+  it.each([
+    { origin: "null" },
+    { cookie: "" },
+    { "x-mira-request": "sign-in" },
+    { "sec-fetch-site": "cross-site" },
+  ])("requires same-origin browser proof %#", async (changes) => {
+    const { api } = fixture();
+    expect(
+      (
+        await api.inject({
+          ...preview,
+          headers: { ...preview.headers, ...changes },
+        })
+      ).statusCode,
+    ).toBe(403);
+    await api.close();
+  });
+  it.each([
+    { email: "Other@example.test" },
+    { password: "unpaired" },
+    { displayName: "Ana" },
+  ])("rejects unexpected fields %#", async (fields) => {
+    const { api } = fixture();
+    expect(
+      (await api.inject({ ...preview, payload: { token, ...fields } }))
+        .statusCode,
+    ).toBe(400);
+    await api.close();
+  });
+  it("requires sign-out even before revealing whether a link is valid", async () => {
+    const { api } = fixture();
+    await api.inject(post);
+    const response = await api.inject({
+      ...preview,
+      headers: {
+        ...preview.headers,
+        cookie: headers.cookie + "; __Host-mira-session=" + token,
+      },
+    });
+    expect(response.statusCode).toBe(409);
+    expect(response.json()).toEqual({ code: "session_changed" });
+    await api.close();
+  });
+});
 describe("registration request", () => {
   const link = {
     ...post,
@@ -117,6 +168,9 @@ describe("registration request", () => {
   );
   it("reports an intake outage without reflecting input or errors", async () => {
     const { api } = fixture({
+      async preview() {
+        throw Error();
+      },
       async request() {
         throw Error("private");
       },

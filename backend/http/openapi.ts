@@ -21,6 +21,71 @@ export const openapi = {
   openapi: "3.1.0",
   info: { title: "Mira", version: "1.0.0" },
   paths: {
+    "/api/registration": {
+      post: {
+        operationId: "previewRegistration",
+        description:
+          "Check a link or its proposed fields without consuming it. Requires the browser binding. A successful preview sets a session-only HttpOnly cookie for reload with its matching reference.",
+        parameters: [
+          {
+            in: "header",
+            name: "X-Mira-Request",
+            required: true,
+            schema: { type: "string", const: "registration" },
+          },
+          {
+            in: "header",
+            name: "Origin",
+            required: true,
+            schema: { type: "string" },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                oneOf: ["token", "reference"].flatMap((key) => {
+                  const link = {
+                    [key]: { type: "string", writeOnly: key === "token" },
+                  };
+                  return [
+                    object(link),
+                    object({
+                      ...link,
+                      displayName: { type: "string" },
+                      password: { type: "string", writeOnly: true },
+                    }),
+                  ];
+                }),
+              },
+            },
+          },
+        },
+        responses: {
+          200: response("Registration preview", {
+            oneOf: [
+              object({
+                kind: { const: "preview" },
+                email: { type: "string" },
+                reference: { type: "string", pattern: "^[a-f0-9]{64}$" },
+              }),
+              object({ kind: { const: "invalid" } }),
+              object({
+                kind: { const: "errors" },
+                nameInvalid: { type: "boolean" },
+                passwordError: { enum: ["blocked", "length", null] },
+              }),
+              object({ kind: { const: "checked" } }),
+            ],
+          }),
+          400: error("invalid_request"),
+          403: forbidden,
+          409: error("session_changed"),
+          503: unavailable,
+        },
+      },
+    },
     "/api/registration-links": {
       post: {
         operationId: "requestRegistrationLink",

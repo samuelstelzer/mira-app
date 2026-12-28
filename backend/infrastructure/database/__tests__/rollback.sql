@@ -1,5 +1,6 @@
 -- Isolierter Rückweg zu DB17–DB21 ohne Anwendungsobjekte.
 BEGIN;
+ALTER TABLE app.registration_links DROP COLUMN consumed_at;
 DROP TABLE app.registration_sources, app.registration_links, app.registration_approvals;
 DROP TABLE app.sign_in_sessions, app.sign_in_failures, app.accounts;
 DROP TABLE app.items, app.characters;

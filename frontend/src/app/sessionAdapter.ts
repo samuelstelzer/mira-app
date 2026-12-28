@@ -2,6 +2,7 @@ import {
   fetchSession,
   postCredentials,
   postRegistrationLink,
+  postRegistration,
 } from "@/app/api/session";
 import type { SessionSource } from "@/features/auth";
 import {
@@ -13,6 +14,16 @@ import {
 
 const lockName = "mira-session";
 export const sessionAdapter: SessionSource = {
+  async preview(link, fields) {
+    const nonce = currentNonce();
+    const signal = AbortSignal.timeout(15000);
+    return navigator.locks.request(lockName, { signal }, async () => {
+      requireCurrent(nonce);
+      const result = await postRegistration(link, fields, signal);
+      requireCurrent(nonce);
+      return result;
+    });
+  },
   async requestLink(email, language) {
     try {
       if (browserSignOut.pending() !== null) return "unavailable";

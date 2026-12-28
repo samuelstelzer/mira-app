@@ -12,6 +12,9 @@ describe("registrationLinks", () => {
   function fixture(eligible = true) {
     const mail: RegistrationMail[] = [];
     const store: RegistrationStore = {
+      async lookup() {
+        return undefined;
+      },
       async admit() {
         return true;
       },
@@ -33,6 +36,49 @@ describe("registrationLinks", () => {
     );
     return { store, service, mail };
   }
+  it.each([0, 1])(
+    "rejects links at or beyond expiry by %i ms",
+    async (late) => {
+      const { store, service } = fixture();
+      store.lookup = async () => ({
+        email: "Jo@example.test",
+        expiresAt: -late,
+      });
+      expect(await service.preview("secret")).toEqual({ kind: "invalid" });
+    },
+  );
+  it("never substitutes another valid cookie on reload", async () => {
+    const { store, service } = fixture();
+    store.lookup = async () => ({ email: "Jo@example.test", expiresAt: 1 });
+    expect(
+      await service.preview("secret", undefined, "another-reference"),
+    ).toEqual({ kind: "invalid" });
+  });
+  it("checks the scoped digest and never returns credentials", async () => {
+    const { store, service } = fixture();
+    store.lookup = async (digest) =>
+      digest === "digest:registration:https://mira.example.test:secret"
+        ? { email: "Jo@example.test", expiresAt: 1 }
+        : undefined;
+    expect(await service.preview("other")).toEqual({ kind: "invalid" });
+    expect(await service.preview("secret")).toEqual({
+      kind: "preview",
+      email: "Jo@example.test",
+      reference: "digest:registration-preview:https://mira.example.test:secret",
+    });
+    expect(
+      await service.preview("secret", {
+        displayName: "Ana",
+        password: "password",
+      }),
+    ).toEqual({ kind: "errors", nameInvalid: false, passwordError: "blocked" });
+    expect(
+      await service.preview("secret", {
+        displayName: "Ana",
+        password: "zephyric",
+      }),
+    ).toEqual({ kind: "checked" });
+  });
   it("returns before eligibility is known", async () => {
     const { store, service, mail } = fixture();
     const gate = Promise.withResolvers<void>();

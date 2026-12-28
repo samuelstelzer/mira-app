@@ -1,3 +1,7 @@
+import {
+  registrationInput,
+  type RegistrationFields,
+} from "./registration-input.ts";
 import { mailbox } from "./sign-in.ts";
 const minute = 60_000;
 const hour = 60 * minute;
@@ -45,6 +49,10 @@ interface Eligibility {
   issues: number[];
 }
 export interface RegistrationStore {
+  // Match the current approval and exclude consumed links and existing accounts in one read.
+  lookup(
+    tokenDigest: string,
+  ): Promise<{ email: string; expiresAt: number } | undefined>;
   // Serialize each bucket through commit. Issue supplies the last five times across approval changes.
   admit(
     source: string,
@@ -71,6 +79,8 @@ export function registrationLinks(
 ) {
   if (!origin.startsWith("https://") || new URL(origin).origin !== origin)
     throw Error("Invalid registration origin");
+  const tokenDigest = (secret: string) =>
+    secrets.digest("registration:" + origin + ":" + secret);
   const pending = new Set<Promise<void>>();
   async function deliver(email: string, language: Language) {
     const secret = secrets.create();
@@ -82,7 +92,7 @@ export function registrationLinks(
         return {
           issuedAt,
           expiresAt: issuedAt + 24 * hour,
-          tokenDigest: secrets.digest("registration:" + origin + ":" + secret),
+          tokenDigest: tokenDigest(secret),
         };
       },
     );
@@ -104,6 +114,30 @@ export function registrationLinks(
     );
   }
   return {
+    async preview(
+      secret: string,
+      fields?: RegistrationFields,
+      resume?: string,
+    ) {
+      const reference = secrets.digest(
+        "registration-preview:" + origin + ":" + secret,
+      );
+      if (resume !== undefined && resume !== reference)
+        return { kind: "invalid" } as const;
+      const link = await store.lookup(tokenDigest(secret));
+      if (!link || clock() >= link.expiresAt)
+        return { kind: "invalid" } as const;
+      if (!fields)
+        return { kind: "preview", email: link.email, reference } as const;
+      const result = registrationInput(fields);
+      if ("nameInvalid" in result)
+        return {
+          kind: "errors",
+          nameInvalid: result.nameInvalid,
+          passwordError: result.passwordError,
+        } as const;
+      return { kind: "checked" } as const;
+    },
     async request(input: string, language: Language, source: string) {
       const email = registrationAddress(input);
       if (!email) return "invalid" as const;

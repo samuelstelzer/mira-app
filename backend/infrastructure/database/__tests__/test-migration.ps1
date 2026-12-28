@@ -116,7 +116,13 @@ function Get-RowSnapshotSql([string[]]$Names) {
 }
 $snapshot = Get-RowSnapshotSql $tables
 $dropRegistration = 'DROP TABLE app.registration_sources, app.registration_links, app.registration_approvals;'
-$forgetRegistration = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[6].when);"
+$forgetPreview = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[7].when);"
+$forgetRegistration = "$forgetPreview DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[6].when);"
+Invoke-OwnerSql $forgetPreview
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql 'ALTER TABLE app.registration_links DROP COLUMN consumed_at'
+Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[7])',$($journal[7].when))"
+Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql $forgetRegistration
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[6])',$($journal[6].when))"
@@ -197,13 +203,20 @@ INSERT INTO app.registration_links SELECT 'probe',email,id,now(),now()+interval 
 INSERT INTO app.registration_sources VALUES('peer',ARRAY[1797714975881]);
 '@
 $registrationTables = 'app.registration_links','app.registration_approvals','app.registration_sources'
+Invoke-OwnerSql "$forgetPreview ALTER TABLE app.registration_links DROP COLUMN consumed_at"
+$issues = 'SELECT xmin,token_digest,email,approval_id,issued_at,expires_at FROM app.registration_links'
+$previous = @(Invoke-OwnerSql $issues)
+Invoke-Migration
+Assert-Journal
+if (Compare-Object $previous @(Invoke-OwnerSql $issues) -CaseSensitive) { throw '0007 änderte bestehende Links.' }
+if ((Invoke-OwnerSql 'SELECT count(consumed_at) FROM app.registration_links') -ne '0') { throw '0007 verbrauchte Links.' }
 $allRows = Get-RowSnapshotSql ($tables + $characterTables + $signInTables + $registrationTables)
 $beforeRepeat = @(Invoke-OwnerSql $allRows)
 foreach ($table in ($signInTables + $registrationTables)) {
     if (!($beforeRepeat -like "$table|*")) { throw "0006 ohne Testbestand in $table." }
 }
 Invoke-Migration
-if (Compare-Object $beforeRepeat @(Invoke-OwnerSql $allRows) -CaseSensitive) { throw '0006 änderte Daten bei Wiederholung.' }
+if (Compare-Object $beforeRepeat @(Invoke-OwnerSql $allRows) -CaseSensitive) { throw '0007 änderte Daten bei Wiederholung.' }
 Write-Output 'Migration ab 0003 und 0004 sowie Wiederholung mit Figur, Inventar und Anmeldung bestanden'
 $removePersonalData = "$dropRegistration $forgetRegistration $dropSignIn $forgetSignIn $dropCharacters $forgetCharacters"
 Invoke-OwnerSql $removePersonalData

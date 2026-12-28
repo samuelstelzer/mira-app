@@ -9,6 +9,22 @@ export function registrationStore(
 ): RegistrationStore {
   const db = drizzle(pool);
   return {
+    async lookup(tokenDigest) {
+      const result = await db.execute<{
+        email: string;
+        expires_at: string;
+      }>(sql`
+        SELECT l.email, l.expires_at FROM app.registration_links l
+        JOIN app.registration_approvals a ON a.id=l.approval_id AND a.email=l.email
+        WHERE l.token_digest=${tokenDigest} AND l.consumed_at IS NULL
+          AND NOT EXISTS (SELECT email FROM app.accounts WHERE email=l.email)`);
+      const link = result.rows[0];
+      if (link)
+        return {
+          email: link.email,
+          expiresAt: new Date(link.expires_at).getTime(),
+        };
+    },
     admit(source, decide) {
       const bucket = digest("registration-source:" + source);
       return db.transaction(async (tx) => {

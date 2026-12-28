@@ -240,6 +240,41 @@ test("keeps a long retry label visible on a narrow screen", async ({
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
 });
 
+for (const [story, label] of [
+  ["link", "Anzeigename"],
+  ["link-ungueltig", "Link ungültig"],
+  ["link-ausfall", "Prüfung nicht verfügbar"],
+] as const) {
+  test("preview " + story, async ({ page }, info) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 320, height: 820 });
+    await page.goto(
+      "/iframe.html?id=konto-anmeldung--" + story + "&viewMode=story",
+    );
+    await expect(page.getByText(label, { exact: false })).toBeVisible();
+    if (story === "link") {
+      await page.getByLabel("Anzeigename").press("Enter");
+      await expect(page.getByRole("alert")).toHaveCount(2);
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(320);
+    await page.screenshot({
+      path: info.outputPath("mobile.png"),
+      fullPage: true,
+    });
+    await page.getByRole("switch").click();
+    await page.getByRole("button", { name: "English" }).click();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(
+      page.getByRole("button", { name: "Back to sign in" }),
+    ).toBeVisible();
+    await page.screenshot({
+      path: info.outputPath("desktop.png"),
+      fullPage: true,
+    });
+  });
+}
 for (const [story, expected] of [
   ["registrierung", "Spam"],
   ["anfrage-unklar", "unklar"],

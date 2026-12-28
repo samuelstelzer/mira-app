@@ -24,9 +24,10 @@ const exit: SessionSource["exit"] = {
   observe: () => () => {},
 };
 function scene(
-  source: () => Omit<SessionSource, "requestLink" | "exit">,
+  source: () => Omit<SessionSource, "requestLink" | "exit" | "preview">,
   requestLink: SessionSource["requestLink"] = async () => "accepted",
   pending = false,
+  preview?: SessionSource["preview"],
 ): StoryObj<typeof meta> {
   return {
     render: () => ({
@@ -34,9 +35,11 @@ function scene(
         provide(sessionSourceKey, {
           ...source(),
           requestLink,
+          preview: preview ?? (async () => ({ kind: "invalid" })),
           exit: pending ? { ...exit, pending: () => "original" } : exit,
         });
-        return () => h(AsyncSignIn);
+        return () =>
+          h(AsyncSignIn, preview ? { registration: { token: "fixture" } } : {});
       },
     }),
   };
@@ -107,6 +110,21 @@ export const Angemeldet = scene(() => ({
 const signedOut = () => ({
   read: async () => false as const,
   signIn: async () => "invalid" as const,
+});
+export const Link = scene(signedOut, undefined, false, async (_link, fields) =>
+  fields
+    ? { kind: "errors", nameInvalid: true, passwordError: "blocked" }
+    : {
+        kind: "preview",
+        email: "Sam.with.a.long.name+weekly-table@example.test",
+        reference: "sample",
+      },
+);
+export const LinkUngueltig = scene(signedOut, undefined, false, async () => ({
+  kind: "invalid",
+}));
+export const LinkAusfall = scene(signedOut, undefined, false, async () => {
+  throw Error();
 });
 export const Registrierung = scene(signedOut);
 export const AnfrageUnklar = scene(signedOut, async () => "uncertain");

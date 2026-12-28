@@ -18,6 +18,12 @@ Block link requests while [sign-out is pending](personal-access.md#sign-out), in
 
 A valid submission returns 202 and `{"accepted":true}` including suppressed requests. Invalid input returns 400, an untrusted request 403 and an unavailable intake 503. Treat an unrecognized or missing reply as uncertain. See [confidential registration requests](../../docs/adr/0042-registration.md) for admission, delivery and limits.
 
+## Implemented preview API
+
+Send `POST /api/registration` with the same browser binding and origin, `X-Mira-Request: registration` and JSON containing either the mail fragment's `token` or the reload `reference` with the matching HttpOnly registration cookie. Add both `displayName` and `password` to check the proposed fields. Never submit the address. See [OpenAPI](../openapi.json) and the [preview decision](../../docs/adr/0044-preview.md).
+
+A 200 response has one of four kinds. A `preview` returns the fixed email and reload reference. An `invalid` link reveals nothing else. For field checks, `errors` carries `nameInvalid` and `passwordError` (length, blocked or null). A `checked` response confirms the input only. Reject malformed and untrusted requests with 400 and 403 respectively. On 409 recheck the session. A 503 or unrecognized response allows retry. Neither operation consumes the link or creates an account.
+
 ## Complete registration
 
 **REQ-062** Opening the link on any device checks eligibility and shows a form with the bound address fixed. Opening, previewing and reloading cannot consume it. In a signed-in browser require deliberate [sign-out](personal-access.md#sign-out) before proceeding. Never attach the address to the active account. Treat an unknown, expired, used or withdrawn link alike. Offer another request and sign-in without revealing the address or account state.

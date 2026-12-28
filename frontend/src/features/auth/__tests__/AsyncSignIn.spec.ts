@@ -7,6 +7,7 @@ import AsyncSignIn from "@/features/auth/AsyncSignIn.vue";
 import { sessionSourceKey } from "@/features/auth/sessionSourceKey";
 import type { SessionSource } from "@/features/auth/ports/sessionSource";
 
+const preview = vi.fn<SessionSource["preview"]>();
 const read = vi.fn<SessionSource["read"]>();
 const requestLink = vi.fn<SessionSource["requestLink"]>();
 const signIn = vi.fn<SessionSource["signIn"]>();
@@ -25,7 +26,9 @@ function open() {
         PiniaColada,
         createI18n({ legacy: false, locale: "de" }),
       ],
-      provide: { [sessionSourceKey]: { read, signIn, requestLink, exit } },
+      provide: {
+        [sessionSourceKey]: { read, signIn, requestLink, exit, preview },
+      },
     },
   });
 }
@@ -43,6 +46,7 @@ describe("AsyncSignIn", () => {
     read.mockReset().mockRejectedValueOnce(new Error());
     signIn.mockReset();
     requestLink.mockReset();
+    preview.mockReset();
     exit.pending.mockReset().mockReturnValue(null);
     exit.hasWork.mockReset().mockReturnValue(true);
     exit.lock.mockReset();
@@ -60,6 +64,66 @@ describe("AsyncSignIn", () => {
     await page.get("button").trigger("click");
     await vi.waitFor(() => expect(page.get("h1").text()).toBe("Angemeldet"));
     expect(signIn).not.toHaveBeenCalled();
+  });
+  it.each([
+    ["a".repeat(9000), "zephyric", "1 bis 64"],
+    [" ".repeat(9000) + "\tA", "zephyric", "1 bis 64"],
+    ["Ana", "🌙".repeat(9000), "8 bis 128"],
+  ])(
+    "shows an oversized input at the field before transport %#",
+    async (displayName, password, message) => {
+      await waitFor('[role="alert"]');
+      await page.setProps({ registration: { token: "fixture" } });
+      preview.mockResolvedValueOnce({
+        kind: "preview",
+        email: "Sam@example.test",
+        reference: "a".repeat(64),
+      });
+      read.mockResolvedValueOnce(false);
+      await page.get("button").trigger("click");
+      await waitFor('input[name="displayName"]');
+      await field("displayName").setValue(displayName);
+      await field("password").setValue(password);
+      await page.get("form").trigger("submit");
+      expect(page.get('[role="alert"]').text()).toContain(message);
+      expect(preview).toHaveBeenCalledTimes(1);
+    },
+  );
+  it("allows correcting both fields on the same link", async () => {
+    await waitFor('[role="alert"]');
+    await page.setProps({ registration: { token: "fixture" } });
+    preview
+      .mockResolvedValueOnce({
+        kind: "preview",
+        email: "Sam@example.test",
+        reference: "a".repeat(64),
+      })
+      .mockResolvedValueOnce({
+        kind: "errors",
+        nameInvalid: true,
+        passwordError: "blocked",
+      })
+      .mockResolvedValueOnce({ kind: "checked" });
+    read.mockResolvedValueOnce(false);
+    await page.get("button").trigger("click");
+    await waitFor('input[name="displayName"]');
+    expect(page.text()).toContain("Sam@example.test");
+    await field("password").setValue("password");
+    await page.get("form").trigger("submit");
+    await vi.waitFor(() =>
+      expect(page.findAll('[aria-invalid="true"]')).toHaveLength(2),
+    );
+    await field("displayName").setValue(" ".repeat(9000) + "Ana");
+    expect(page.get('[role="alert"]').text()).toContain("Datenleck");
+    await field("password").setValue(" PhrasE  ");
+    await page.get("form").trigger("submit");
+    await vi.waitFor(() => expect(page.text()).toContain("Kein Konto"));
+    expect(preview).toHaveBeenLastCalledWith(
+      { token: "fixture" },
+      { displayName: "Ana", password: " PhrasE  " },
+    );
+    await field("displayName").setValue("New");
+    expect(page.text()).not.toContain("Kein Konto");
   });
   describe("given a confirmed browser", () => {
     beforeEach(async () => {

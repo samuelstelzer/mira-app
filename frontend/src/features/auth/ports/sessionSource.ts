@@ -1,6 +1,21 @@
 export type SignInResult = "verify" | "invalid" | { retryAfterSeconds: number };
 export type LinkResult = "invalid" | "unavailable" | "uncertain" | "accepted";
+export type RegistrationLink = { token: string } | { reference: string };
+export type RegistrationResult =
+  | { kind: "preview"; email: string; reference: string }
+  | { kind: "invalid" }
+  | { kind: "checked" }
+  | { kind: "session-changed" }
+  | {
+      kind: "errors";
+      nameInvalid: boolean;
+      passwordError: "length" | "blocked" | null;
+    };
 export interface SessionSource {
+  preview(
+    link: RegistrationLink,
+    fields?: { displayName: string; password: string },
+  ): Promise<RegistrationResult>;
   requestLink(email: string, language: "de" | "en"): Promise<LinkResult>;
   read(signal: AbortSignal): Promise<string | false>;
   signIn(email: string, password: string): Promise<SignInResult>;

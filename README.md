@@ -6,7 +6,7 @@ Mira is a mobile character manager for private D&D groups. The [product vision](
 
 ## Features
 
-The local app sends [registration links to a test mailbox](docs/development/start.md#registration-test-mail). It checks an existing account and signs out this browser across tabs. If confirmation is lost, the browser stays locked until a retry succeeds. Character access is not available yet. The isolated test build opens a read-only synthetic character. It calculates level, maximum hit points, armor class, initiative, walking speed and ability modifiers from character choices and equipment. Switch between German and English, change the theme or retry a failed request. The [roadmap](ROADMAP.md) covers the remaining sheet views, accounts, editing and offline play.
+The local app sends [registration links to a test mailbox](docs/development/start.md#registration-test-mail). You can check the link and correct your display name and password before account creation. Creating an account is still pending. It checks an existing account and signs out this browser across tabs. If confirmation is lost, the browser stays locked until a retry succeeds. Character access is not available yet. The isolated test build opens a read-only synthetic character. It calculates level, maximum hit points, armor class, initiative, walking speed and ability modifiers from character choices and equipment. Switch between German and English, change the theme or retry a failed request. The [roadmap](ROADMAP.md) covers the remaining sheet views, accounts, editing and offline play.
 
 ## Tech Stack
 

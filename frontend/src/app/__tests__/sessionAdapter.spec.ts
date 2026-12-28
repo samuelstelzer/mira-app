@@ -23,6 +23,42 @@ describe("sessionAdapter", () => {
     localStorage.clear();
     vi.unstubAllGlobals();
   });
+  describe("registration preview", () => {
+    const fields = { displayName: " Ada ", password: " PhrasE  " };
+    it("keeps all submitted characters and never sends an address", async () => {
+      request.mockResolvedValueOnce(Response.json({ kind: "checked" }));
+      expect(await sessionAdapter.preview({ token: "sample" }, fields)).toEqual(
+        { kind: "checked" },
+      );
+      expect(request).toHaveBeenCalledWith(
+        "/api/registration",
+        expect.objectContaining({
+          cache: "no-store",
+          redirect: "error",
+          mode: "same-origin",
+          body: JSON.stringify({ token: "sample", ...fields }),
+        }),
+      );
+    });
+    it.each([
+      { kind: "invalid", email: "leak" },
+      { kind: "checked" },
+      { kind: "preview", email: "test" },
+      { kind: "errors", passwordError: "unknown" },
+    ])("rejects inconsistent previews %#", async (payload) => {
+      request.mockResolvedValueOnce(Response.json(payload));
+      await expect(
+        sessionAdapter.preview({ reference: "sample" }),
+      ).rejects.toThrow();
+    });
+    it("prevents checks under the shared lock", async () => {
+      sessionAdapter.exit.lock("a".repeat(64));
+      await expect(
+        sessionAdapter.preview({ token: "sample" }, fields),
+      ).rejects.toThrow();
+      expect(request).not.toHaveBeenCalled();
+    });
+  });
   describe("registration", () => {
     it.each([
       [202, { accepted: true }, "accepted"],

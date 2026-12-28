@@ -87,7 +87,9 @@ query mira_migrator -c 'SET ROLE mira_owner' -c "INSERT INTO app.registration_ap
 query mira_app -c "INSERT INTO app.registration_links(token_digest,email,approval_id,issued_at,expires_at)
     SELECT 'probe',email,id,now(),now()+interval '24 hours' FROM app.registration_approvals"
 query mira_app -c 'SELECT email,issued_at FROM app.registration_links' >/dev/null
-deny mira_app 'SELECT token_digest FROM app.registration_links'
+query mira_app -c 'SELECT token_digest,approval_id,expires_at,consumed_at FROM app.registration_links' >/dev/null
+deny mira_app 'UPDATE app.registration_links SET consumed_at=now()'
+deny mira_app 'DELETE FROM app.registration_links'
 deny mira_app 'UPDATE app.registration_links SET expires_at=now()'
 deny mira_app "INSERT INTO app.registration_approvals(email) VALUES('Bad@example.test')"
 query mira_app -c "INSERT INTO app.registration_sources(bucket,requests) VALUES('peer',ARRAY[1])" \

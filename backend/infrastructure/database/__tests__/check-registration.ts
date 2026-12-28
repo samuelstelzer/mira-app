@@ -56,6 +56,26 @@ const request = async (
   assert.equal(response.headers["cache-control"], "no-store");
   assert.equal(response.headers["set-cookie"], undefined);
 };
+async function preview(
+  index: number,
+  fields?: { displayName: string; password: string },
+) {
+  const token = mail[index]?.body.match(/#register=([a-f0-9]{64})/)?.[1];
+  if (!token) throw Error("Missing synthetic link");
+  const response = await api.inject({
+    url: "/api/registration",
+    method: "POST",
+    headers: {
+      origin,
+      "x-mira-request": "registration",
+      cookie: "__Host-mira-browser=" + sessionSecrets.create(),
+    },
+    payload: { token, ...fields },
+  });
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.headers["cache-control"], "no-store");
+  return response.json();
+}
 const delivered = async (expected: number) => {
   await service.drain();
   assert.equal(mail.length, expected);
@@ -126,6 +146,18 @@ try {
   await request("Source@example.test", source);
   await delivered(8);
   assert.equal(failures, 1);
+  now = base + 24 * 3600_000 - 1;
+  assert.equal((await preview(0)).email, sam);
+  now++;
+  assert.deepEqual(
+    await preview(0, { displayName: "Ana", password: "zephyric" }),
+    { kind: "invalid" },
+  );
+  assert.deepEqual(
+    await preview(1, { displayName: "Ana", password: "zephyric" }),
+    { kind: "checked" },
+  );
+  assert.equal((await preview(1)).email, sam);
   console.log(
     "Eligibility, concurrency, failures, deadlines and source limits verified.",
   );

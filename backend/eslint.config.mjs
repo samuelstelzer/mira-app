@@ -26,6 +26,7 @@ const contract = backend("infrastructure/character-contract.ts");
 const characterReader = backend("infrastructure/database/character.ts");
 const characterSeed = backend("infrastructure/database/seed-character.ts");
 const route = backend("http/character.ts");
+const registrationInput = backend("application/registration-input.ts");
 const registration = backend("application/registration.ts");
 const registrationStore = backend("infrastructure/database/registration.ts");
 const testMailbox = backend("infrastructure/test-mailbox.ts");
@@ -127,7 +128,11 @@ export default [
           ],
         },
       },
-      { from: registration, allow: { to: signIn } },
+      { from: registration, allow: { to: [signIn, registrationInput] } },
+      {
+        from: backend("application/__tests__/registration-input.spec.ts"),
+        allow: { to: [registrationInput, external("vitest")] },
+      },
       {
         from: backend("application/__tests__/registration.spec.ts"),
         allow: { to: [registration, external("vitest")] },

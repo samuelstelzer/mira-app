@@ -5,9 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
     <script>
-      if (location.hash.startsWith("#register=")) {
-        history.replaceState(null, "", location.pathname);
-      }
+      const takeRegistrationToken = (() => {
+        let token;
+        if (location.hash.startsWith("#register=")) {
+          token = location.hash.slice("#register=".length);
+          history.replaceState(null, "", location.pathname);
+        }
+        return () => {
+          const value = token;
+          token = undefined;
+          return value;
+        };
+      })();
     </script>
     <title>Mira · Anmeldung</title>
   </head>

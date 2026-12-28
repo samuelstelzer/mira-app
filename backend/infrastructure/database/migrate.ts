@@ -116,6 +116,15 @@ async function assertMigrationTarget(client: Client) {
       "Zieldatenbank ist nicht leer und die Registrierungstabellen passen nicht zum Journal",
     );
 
+  const consumption = await client.query(`
+    SELECT EXISTS (SELECT FROM information_schema.columns
+      WHERE table_schema='app' AND table_name='registration_links'
+        AND column_name='consumed_at') AS present`);
+  if (consumption.rows[0].present !== applied.length >= 8)
+    throw new Error(
+      "Zieldatenbank ist nicht leer und der Linkverbrauch passt nicht zum Journal",
+    );
+
   // Migration 0001 introduces the importer's only write operation.
   const installer = await client.query(`
     SELECT proowner = current_user::regrole AND prosecdef AS owned
