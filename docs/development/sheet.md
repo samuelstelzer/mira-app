@@ -6,6 +6,8 @@ Keep `AsyncCharacterSheet` mounted while navigating. It owns loading and retry a
 
 The sheet owns overview, skills, combat, features, profile and composition. Inventory, spells, resources and notes provide their own mappers and UI on first use. Combine spells and capacities in the parent. Neither imports the other. Defer a separate characters feature until independent management. Follow the [frontend boundaries](../../frontend/AGENTS.md).
 
+The [spells feature](../../frontend/src/features/spells/) owns the list mapper, filtering and row selection. The sheet passes selected class spells separately from the mechanics input. Keep the list mounted across overview switches to preserve search, the prepared filter and selection. Identify each row by the opaque spell ID, class ID and grant key. Returning to the overview restores focus to the list button.
+
 ## Verification
 
 - **Inputs** Run each child mapper with its minimum public input and again with unrelated extra fields changed. Results must agree. Avoid copying solely to remove extras. Test signed presentation with a supplied modifier and distinct availability reasons for two spell sources.
@@ -13,5 +15,6 @@ The sheet owns overview, skills, combat, features, profile and composition. Inve
 - **Timing** Use a controlled port and clock to check [refresh rules](../../specs/features/read.md#request-states), including stale data, manual retry, missing and changed inputs. Count contractual full calculations and previews at their public boundary only.
 - **Browser** Use Storybook for all 64 regular combinations in AC-033 plus exceptional states. Repeat all eight overview combinations in the real app. Cover every other view with targeted real navigation. Use synthetic data, independent expected results and a fresh isolated database per case.
 - **Seeds** Start from AC-010. Remove boots from equipment for 30 feet (`E1`), change only the last roll to five for 43 HP (`E2`), or change base Dexterity to 15 for Dexterity 18, initiative +4 and AC 17 (`E3`). Separately check Strength 9 gives −1. Verify unchanged rows after reload. See [browser cases](../../frontend/e2e/app.spec.ts).
+- **Spells** Use [Nera and the invalid selection](database.md#neras-spell-list). Verify one request and one calculation through filtering and return. Reorder grants and check selection identity. Exercise both themes and languages in Storybook at 320 and 1280 px.
 - **Resolution** With two isolated [contexts](../../specs/domains/context.md), create distinct custom shields referencing the same Moonbeam ID. Check that the PostgreSQL adapter returns the version selected in each context. Reject a missing version and a shield from the other context. Keep the custom revision unchanged. For both origins assert the same fields under a single `data` object. Reuse identical content for the same entry across package versions.
 - **Images** For the future protected endpoint verify repeat seeding preserves IDs and metadata. Compare Mira and Oda image bytes and media types through the real file adapter. Reject unrelated media, omit requests for absent IDs and verify both endpoints against OpenAPI.

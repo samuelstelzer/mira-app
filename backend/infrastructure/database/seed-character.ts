@@ -9,8 +9,23 @@ import { characterId } from "../../application/character.ts";
 const contextId = "00000000-0000-4000-8000-000000000100";
 const bootsId = "00000000-0000-4000-8000-000000000103";
 const boots = { spells: [], speedBonusFeet: 5 };
-const name = "Mira Thalwind";
 function example(mode: string) {
+  const nera = mode === "Nera" || mode === "invalidSpell";
+  const spells = [
+    {
+      grantKey: "guidingLight",
+      spellId:
+        mode === "invalidSpell"
+          ? "trail:spell:star-path:2014"
+          : "trail:spell:starlight:2014",
+      prepared: true,
+    },
+    {
+      grantKey: "hiddenPath",
+      spellId: "trail:spell:star-path:2024",
+      prepared: false,
+    },
+  ];
   const combined = mode === "T03";
   const fifth = mode === "E2" ? 5 : mode === "T04" ? 9 : 4;
   const feat = {
@@ -43,11 +58,12 @@ function example(mode: string) {
     },
     levels: [undefined, 6, 5, 7, fifth].map((roll, index) => ({
       id: `00000000-0000-4000-8000-00000000011${index + 1}`,
-      classId: "core:class:ranger:2024",
+      classId: nera ? "trail:class:pathfinder:2024" : "core:class:ranger:2024",
       ...(roll === undefined
         ? {}
         : { hitPointRoll: roll, hitPointRollAdjustment: 0 }),
       ...(index === 3 ? { selections: { feat } } : {}),
+      ...(nera && index === 1 ? { selections: { spells } } : {}),
     })),
   };
   const items = [
@@ -70,14 +86,29 @@ function example(mode: string) {
       attuned: false,
     },
   ];
-  return { data, items };
+  return {
+    data,
+    items,
+    name: nera ? "Nera" : "Mira Thalwind",
+    supplement: nera ? { namespace: "trail", version: "A" } : undefined,
+  };
 }
 
 export async function seedCharacter(mode: string) {
   if (
-    !["T02", "T03", "T04", "E1", "E2", "E3", "STR9", "T14", "missing"].includes(
-      mode,
-    )
+    ![
+      "T02",
+      "T03",
+      "T04",
+      "E1",
+      "E2",
+      "E3",
+      "STR9",
+      "T14",
+      "missing",
+      "Nera",
+      "invalidSpell",
+    ].includes(mode)
   )
     throw new Error("Unbekannter Seed");
   await withOwner(async (client) => {
@@ -86,12 +117,13 @@ export async function seedCharacter(mode: string) {
         if (await readSnapshot(tx)) throw new SelectionConflict();
         return;
       }
-      const { data, items } = example(mode);
+      const { data, items, name, supplement } = example(mode);
       const created = await ensureContext(
         tx,
         contextId,
         "C",
         "core:rule-set:standard:2024",
+        supplement,
       );
       if (created) {
         await tx.execute(sql`INSERT INTO homebrew.entries(id,rule_context_id,type,data)

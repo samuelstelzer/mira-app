@@ -8,6 +8,8 @@ Mira is a mobile character manager for private D&D groups. The [product vision](
 
 The local app opens a read-only synthetic character. It calculates level, maximum hit points, armor class, initiative, walking speed and ability modifiers from character choices and equipment. Switch between German and English, change the theme or retry a failed request. The [roadmap](ROADMAP.md) covers the remaining sheet views, accounts, editing and offline play.
 
+The [Nera example](docs/development/database.md#neras-spell-list) adds a read-only list of class spells to the overview. Open **Spielansicht → Nera** in Storybook to search by name, show only prepared spells and select a row. The default local character has no spells.
+
 ## Tech Stack
 
 Vue 3 and Vite serve a TypeScript frontend. A Fastify backend reads PostgreSQL through Drizzle. Shared TypeScript packages handle game calculations and rule content. Storybook, Vitest and Playwright cover isolated states and full browser paths.

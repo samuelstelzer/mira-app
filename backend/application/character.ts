@@ -1,6 +1,7 @@
 import { readHomebrew } from "./homebrew.ts";
 import {
   readStandardRules,
+  readSpell,
   requireDefinition,
   type Definition,
   type RuleContextReader,
@@ -26,7 +27,10 @@ interface Character {
     classId: string;
     hitPointRoll?: number;
     hitPointRollAdjustment?: number;
-    selections?: { feat: { id: string; featId: string; selections: Increase } };
+    selections?: {
+      feat?: { id: string; featId: string; selections: Increase };
+      spells?: { grantKey: string; spellId: string; prepared: boolean }[];
+    };
   }[];
 }
 interface Item {
@@ -54,6 +58,21 @@ function unique(entries: { id: string }[]) {
     throw new Error("Doppelte ID");
 }
 
+// The list needs localized names only. Full descriptions stay in the compendium.
+function spellNames(value: unknown) {
+  if (!value || typeof value !== "object") throw new Error("Zaubername fehlt");
+  function name(translation: unknown) {
+    if (translation && typeof translation === "object" && "name" in translation)
+      return translation.name;
+  }
+  const de = name(Reflect.get(value, "de"));
+  const en = name(Reflect.get(value, "en"));
+  return {
+    de: { name: de },
+    ...(en === undefined ? {} : { en: { name: en } }),
+  };
+}
+
 export async function readCharacter(reader: CharacterReader) {
   const row = await reader.character(characterId);
   if (!row) return;
@@ -64,7 +83,7 @@ export async function readCharacter(reader: CharacterReader) {
   unique(levels);
   unique(
     levels.flatMap((level) =>
-      level.selections ? [level.selections.feat] : [],
+      level.selections?.feat ? [level.selections.feat] : [],
     ),
   );
 
@@ -83,6 +102,12 @@ export async function readCharacter(reader: CharacterReader) {
     if (known) {
       if (known.type !== type || known.origin !== "compendium")
         throw new Error("Falscher Definitionstyp");
+      return;
+    }
+    if (type === "spell") {
+      const { spell } = await readSpell(reader, contextId, id);
+      const { rank, translations } = spell.data;
+      add({ ...spell, data: { rank, translations: spellNames(translations) } });
       return;
     }
     add(await requireDefinition(reader, contextId, id, type));
@@ -104,9 +129,19 @@ export async function readCharacter(reader: CharacterReader) {
   }
   await include(origin.species.speciesId, "species");
   await include(origin.background.backgroundId, "background");
+  const grants = new Set<string>();
   for (const level of levels) {
     await include(level.classId, "class");
-    if (level.selections) await include(level.selections.feat.featId, "feat");
+    if (level.selections?.feat)
+      await include(level.selections.feat.featId, "feat");
+    for (const { grantKey, spellId } of level.selections?.spells ?? []) {
+      const key = JSON.stringify([level.classId, grantKey]);
+      if (grants.has(key)) throw new Error("Doppelte Zauberquelle");
+      grants.add(key);
+      await include(spellId, "spell");
+      if (!definitions.get(level.classId)?.data.translations)
+        throw new Error("Klassenname fehlt");
+    }
   }
   for (const item of items) {
     if (item.quantity !== 1) throw new Error("Ungültige Menge am Exemplar");

@@ -12,6 +12,7 @@ describe("buildCharacterSheet", () => {
     it("maps calculated values and media", () => {
       expect(result).toEqual({
         name: "Mira Thalwind",
+        spells: [],
         portraitUrl: mira.portraitUrl,
         illustrationUrl: mira.illustrationUrl,
         level: 5,

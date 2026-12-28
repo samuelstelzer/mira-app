@@ -13,6 +13,7 @@ test("Mira Story", async ({ page }) => {
 for (const [id, text] of [
   ["laden", "Spielstand wird geladen …"],
   ["fehlende-figur", "Figur nicht gefunden."],
+  ["ungueltiger-bogen", "Der Charakterbogen enthält ungültige Daten."],
   ["technischer-fehler", "Spielstand konnte nicht geladen werden."],
   ["neuer-versuch", "Spielstand konnte nicht geladen werden."],
 ] as const) {
@@ -55,6 +56,88 @@ test("retains the last snapshot on failure and refreshes on retry", async ({
   await expect(page.getByText("43", { exact: true })).toBeVisible();
 });
 
+test("keeps Nera's list readable and selectable in both languages and themes", async ({
+  page,
+}) => {
+  await page.goto("/iframe.html?id=spielansicht--nera&viewMode=story");
+  await page.setViewportSize({ width: 320, height: 800 });
+  const entry = page.getByRole("button", { name: /Zauber/ });
+  await expect(entry).toBeVisible({ timeout: 15000 });
+  await page
+    .getByRole("img")
+    .evaluateAll(async (images) =>
+      Promise.all(images.map((image) => (image as HTMLImageElement).decode())),
+    );
+  await page.screenshot({
+    path: test.info().outputPath("nera.jpg"),
+    fullPage: true,
+  });
+  await entry.press("Enter");
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const theme of ["dark", "light"]) {
+      for (const language of ["de", "en"]) {
+        const en = language === "en";
+        const heading = page.getByRole("heading", {
+          name: en ? "Spells" : "Zauber",
+        });
+        await expect(heading).toBeVisible();
+        await expect(page.getByRole("switch")).toHaveAttribute(
+          "aria-checked",
+          String(theme === "dark"),
+        );
+        await expect(page.getByRole("listitem")).toHaveCount(2);
+        const prepared = page.getByRole("button", {
+          name: en
+            ? /Rank 1 Starlight Pathfinder · 2014 Prepared/
+            : /Rang 1 Sternenlicht Pfadfinderin · 2014 Vorbereitet/,
+        });
+        await prepared.press("Space");
+        await expect(prepared).toHaveAttribute("aria-pressed", "true");
+        await expect(prepared).not.toHaveCSS("outline-style", "none");
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBe(width);
+        await page.screenshot({
+          path: test
+            .info()
+            .outputPath(`spells-${width}-${theme}-${language}.jpg`),
+          fullPage: true,
+        });
+        await prepared.press("Space");
+        await page
+          .getByRole("button", { name: en ? "Deutsch" : "English" })
+          .click();
+      }
+      await page.getByRole("switch").click();
+    }
+  }
+  await page.getByRole("searchbox").fill("pfad");
+  await page.getByRole("checkbox").check();
+  await expect(page.getByRole("status")).toHaveText("Keine passenden Zauber.");
+  await page.getByRole("button", { name: "Zurücksetzen" }).click();
+  await expect(page.getByRole("listitem")).toHaveCount(2);
+  await page.getByRole("button", { name: "Übersicht" }).click();
+  await expect(entry).toBeFocused();
+});
+
+test("wraps long spell and class names at 320px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(
+    "/iframe.html?id=spielansicht--lange-zaubernamen&viewMode=story",
+  );
+  await page.getByRole("button", { name: /Zauber/ }).click();
+  await expect(
+    page.getByRole("button", { name: /Wintersturmlichtungspfadfinderin/ }),
+  ).toHaveCount(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page.screenshot({
+    path: test.info().outputPath("long-spells.jpg"),
+    fullPage: true,
+  });
+});
 test("renders the overview without image references", async ({ page }) => {
   await page.goto("/iframe.html?id=spielansicht--ohne-bilder&viewMode=story");
   await expect(page.getByText("Mira Thalwind", { exact: true })).toBeVisible();

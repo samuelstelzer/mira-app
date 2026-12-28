@@ -26,5 +26,10 @@ export function useCharacterSheet() {
   async function retry() {
     if (!isLoading.value) await refetch();
   }
-  return { character, error, isLoading, retry };
+  const invalid = computed(
+    () =>
+      error.value instanceof CharacterReadError &&
+      error.value.reason === "integrity",
+  );
+  return { character, error, invalid, isLoading, retry };
 }

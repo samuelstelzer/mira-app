@@ -8,7 +8,9 @@ Validate relational integrity, JSONB references and local identities during seed
 
 **AC-060** For the overview require `character`, `items` and `definitions`. Respect schema minima and safe integer bounds ±9,007,199,254,740,991. Check first and subsequent HP fields under RULE-082. A custom item definition uses a UUID without edition. A package definition uses entry ID and edition. Both support armor with optional bonus or movement bonus and an empty spell list. Reject conflicting armor under RULE-083.
 
-As views expand, include creation rules, decisions and acquisitions, ordered level IDs, one copy per personal storage location, item names and direct locations, spell grants, preparation, favorites, costs and shared pools, optional profile fields and structured notes. Use [record boundaries](../domains/persistence.md) and load [images](../domains/media.md) separately. Update OpenAPI and consumers together.
+For the [sheet spell list](lookup-from-the-sheet.md), a granting level may include `selections.spells`. Each selection has a stable camelCase `grantKey`, the exact `spellId` and a boolean `prepared` flag. The level supplies the class ID. Reject duplicate grant keys within a class across levels. Include the class name and one definition per selected spell with its edition, rank and localized names. Multiple grants share that definition. Keep spell descriptions and publication data outside this list response.
+
+As views expand, include creation rules, decisions and acquisitions, ordered level IDs, one copy per personal storage location, item names and direct locations, favorites, costs and shared pools, optional profile fields and structured notes. Use [record boundaries](../domains/persistence.md) and load [images](../domains/media.md) separately. Update OpenAPI and consumers together.
 
 ## Request states
 

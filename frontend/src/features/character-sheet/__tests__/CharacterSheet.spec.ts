@@ -1,12 +1,37 @@
 import { mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mira } from "@/features/character-sheet/__stories__/mira";
+import { nera } from "@/features/character-sheet/__stories__/nera";
 import CharacterSheet from "@/features/character-sheet/CharacterSheet.vue";
 import { createSheetI18n } from "@/features/character-sheet/i18n";
 
 import { createSheetBuilder } from "@/features/character-sheet/application/buildCharacterSheet";
 
 describe("CharacterSheet", () => {
+  describe("given two sources of the same spell", () => {
+    it("keeps the selected grant when rows change order", async () => {
+      const grant = nera.spells?.[0];
+      if (!grant) throw Error();
+      const build = createSheetBuilder();
+      const spells = [grant, { ...grant, grantKey: "another", prepared: true }];
+      const sheet = mount(CharacterSheet, {
+        props: { character: build({ ...nera, spells }) },
+        global: { plugins: [createSheetI18n("de")] },
+      });
+      try {
+        await sheet.get("main button").trigger("click");
+        await sheet.get("li button").trigger("click");
+        await sheet.setProps({
+          character: build({ ...nera, spells: [...spells].reverse() }),
+        });
+        expect(sheet.get('li button[aria-pressed="true"]').text()).toContain(
+          "Nicht vorbereitet",
+        );
+      } finally {
+        sheet.unmount();
+      }
+    });
+  });
   describe.each([
     {
       language: "de",

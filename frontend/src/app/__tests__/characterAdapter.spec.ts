@@ -15,6 +15,71 @@ describe("characterAdapter", () => {
 
   let result: Awaited<ReturnType<typeof read>>;
   let error: unknown;
+  describe("given a class spell", () => {
+    const grant = { grantKey: "dawn", spellId: "opaque", prepared: false };
+    const translations = {
+      de: { name: "Sternenlicht" },
+      en: { name: "Starlight" },
+    };
+    function withSpell(grants: unknown[], rank: unknown = 1) {
+      const { character, items, definitions } = characterResponse();
+      const levels = character.levels.map((row, i) =>
+        i === 1 ? { ...row, selections: { spells: grants } } : row,
+      );
+      return {
+        character: { ...character, levels },
+        items,
+        definitions: [
+          ...definitions.map((d) =>
+            d.type === "class"
+              ? {
+                  ...d,
+                  data: {
+                    ...d.data,
+                    translations: { de: { name: "Waldläuferin" } },
+                  },
+                }
+              : d,
+          ),
+          {
+            id: "opaque",
+            origin: "compendium",
+            type: "spell",
+            edition: "2014",
+            data: { rank, translations },
+          },
+        ],
+      };
+    }
+    it("resolves the selected grant separately from calculation inputs", async () => {
+      const sheet = await read(withSpell([grant]));
+      expect(sheet.spells).toEqual([
+        {
+          ...grant,
+          classId: "ranger",
+          className: { de: "Waldläuferin" },
+          name: { de: "Sternenlicht", en: "Starlight" },
+          edition: "2014",
+          rank: 1,
+        },
+      ]);
+      expect(sheet.input.levels[1]).not.toHaveProperty("spells");
+    });
+    it.each([
+      [[grant, grant], 1],
+      [[{ ...grant, spellId: "absent" }], 1],
+      [[{ ...grant, spellId: "guide" }], 1],
+      [[{ ...grant, prepared: 0 }], 1],
+      [[{ ...grant, grantKey: "bad key" }], 1],
+      [[grant], -1],
+      [[grant], 10],
+      [[grant], 1.2],
+    ] as const)("rejects invalid grant or rank %#", async (grants, rank) => {
+      await expect(read(withSpell([...grants], rank))).rejects.toMatchObject({
+        reason: "contract",
+      });
+    });
+  });
   describe("given a complete response", () => {
     const dto = characterResponse();
     beforeEach(async () => {

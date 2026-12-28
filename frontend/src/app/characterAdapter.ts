@@ -44,7 +44,7 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
     throw new InvalidResponse();
   function level({ id, classId, selections }: (typeof levels)[number]) {
     if (index.get(classId)?.type !== "class") throw new InvalidResponse();
-    if (!selections) return { id, classId };
+    if (!selections?.feat) return { id, classId };
     const feat = selections.feat;
     if (index.get(feat.featId)?.type !== "feat") throw new InvalidResponse();
     return {
@@ -68,6 +68,26 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
   ] as const;
   return {
     name: character.name,
+    spells: levels.flatMap(({ classId, selections }) =>
+      (selections?.spells ?? []).map((grant) => {
+        const source = index.get(classId);
+        const spell = index.get(grant.spellId);
+        if (
+          source?.type !== "class" ||
+          !source.data.name ||
+          spell?.type !== "spell"
+        )
+          throw new InvalidResponse();
+        return {
+          ...grant,
+          classId,
+          className: source.data.name,
+          name: spell.data.name,
+          rank: spell.data.rank,
+          edition: spell.edition,
+        };
+      }),
+    ),
     ...(character.portraitId === "00000000-0000-4000-8000-000000000101"
       ? { portraitUrl: portrait }
       : {}),

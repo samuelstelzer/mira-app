@@ -31,16 +31,34 @@ function selections(value: unknown) {
   return { abilityScoreIncrease };
 }
 
+function classSpells(value: unknown) {
+  const spells = array(value);
+  if (!spells.length) throw new InvalidResponse();
+  return spells.map((row) => {
+    const spell = object(row, ["grantKey", "spellId", "prepared"]);
+    const grantKey = text(spell.grantKey);
+    if (
+      !/^[a-z][a-zA-Z0-9]*$/.test(grantKey) ||
+      typeof spell.prepared !== "boolean"
+    )
+      throw new InvalidResponse();
+    return { grantKey, spellId: text(spell.spellId), prepared: spell.prepared };
+  });
+}
 function level(source: Record<string, unknown>) {
   const id = uuid(source.id);
   const classId = text(source.classId);
   if (!("selections" in source)) return { id, classId };
-  const choice = object(source.selections, ["feat"]);
+  const choice = object(source.selections, ["feat", "spells"]);
+  if (!Object.keys(choice).length) throw new InvalidResponse();
+  const spells = "spells" in choice ? classSpells(choice.spells) : undefined;
+  if (!("feat" in choice)) return { id, classId, selections: { spells } };
   const feat = object(choice.feat, ["id", "featId", "selections"]);
   return {
     id,
     classId,
     selections: {
+      spells,
       feat: {
         id: uuid(feat.id),
         featId: text(feat.featId),
@@ -68,7 +86,16 @@ function levels(value: unknown) {
   const entries = [initial, ...rest] as const;
   unique(entries);
   unique(
-    entries.flatMap(({ selections }) => (selections ? [selections.feat] : [])),
+    entries.flatMap(({ selections }) =>
+      selections?.feat ? [selections.feat] : [],
+    ),
+  );
+  unique(
+    entries.flatMap(({ classId, selections }) =>
+      (selections?.spells ?? []).map(({ grantKey }) => ({
+        id: JSON.stringify([classId, grantKey]),
+      })),
+    ),
   );
   return entries;
 }

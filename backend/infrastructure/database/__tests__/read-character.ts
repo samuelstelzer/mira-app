@@ -96,7 +96,7 @@ try {
       { dexterity: 2, wisdom: 1 },
     );
     assert.deepEqual(
-      body.character.levels[3]?.selections?.feat.selections
+      body.character.levels[3]?.selections?.feat?.selections
         .abilityScoreIncrease,
       { dexterity: 1, wisdom: 1 },
     );

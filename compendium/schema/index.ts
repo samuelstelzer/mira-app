@@ -139,6 +139,7 @@ const SpellEntrySchema = closedObject({
   ...EntryMetadataSchema.properties,
   type: Type.Literal("spell"),
   data: closedObject({
+    rank: Type.Optional(Type.Number({ minimum: 0, maximum: 9, multipleOf: 1 })),
     sources: Type.Optional(Type.Array(citation)),
     translations: closedObject({
       de: closedObject({
@@ -194,7 +195,15 @@ const EntrySchema = Type.Union([
   characterEntry("species", {
     speedFeet: Type.Number({ minimum: 0, multipleOf: 1 }),
   }),
-  characterEntry("class", { hitDie: positive }),
+  characterEntry("class", {
+    hitDie: positive,
+    translations: Type.Optional(
+      closedObject({
+        de: closedObject({ name: nonEmptyString }),
+        en: Type.Optional(closedObject({ name: nonEmptyString })),
+      }),
+    ),
+  }),
   characterEntry("background", { abilityScoreIncrease }),
   characterEntry("feat", { abilityScoreIncrease }),
   RuleEntrySchema,

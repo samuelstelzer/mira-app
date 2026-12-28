@@ -32,7 +32,10 @@ function reader(overrides: Partial<CharacterReader> = {}): CharacterReader {
     ],
     ["init", ["rule", { mechanic: "initiative", ability: "wisdom" }]],
     ["species", ["species", { speedFeet: 30 }]],
-    ["class", ["class", { hitDie: 10 }]],
+    [
+      "class",
+      ["class", { hitDie: 10, translations: { de: { name: "Pfadfinderin" } } }],
+    ],
     [
       "leather",
       [
@@ -91,6 +94,72 @@ function reader(overrides: Partial<CharacterReader> = {}): CharacterReader {
     ...overrides,
   };
 }
+describe("readCharacter with class spells", () => {
+  const choice = { grantKey: "dawn", spellId: "light", prepared: true };
+  function withSpells(second = "dusk", spellId = "light") {
+    const base = reader();
+    return reader({
+      async character(id) {
+        const row = await base.character(id);
+        if (!row) throw Error();
+        return {
+          ...row,
+          levels: row.levels.map((level, index) => ({
+            ...level,
+            selections: {
+              spells: [
+                index === 0
+                  ? choice
+                  : { grantKey: second, spellId, prepared: false },
+              ],
+            },
+          })),
+        };
+      },
+      async find(context, id) {
+        if (context === "ctx" && id === "light")
+          return {
+            identity: { id, type: "spell", edition: "2014" },
+            version: { namespace: "trail", version: "A" },
+            data: {
+              rank: 1,
+              translations: {
+                de: { name: "Licht", description: "Full text" },
+                en: { name: "Light" },
+              },
+            },
+          };
+        return base.find(context, id);
+      },
+    });
+  }
+  it("shares one selected variant across separately prepared grants", async () => {
+    const result = await readCharacter(withSpells());
+    expect(result?.definitions.filter((d) => d.type === "spell")).toEqual([
+      {
+        id: "light",
+        type: "spell",
+        origin: "compendium",
+        edition: "2014",
+        data: {
+          rank: 1,
+          translations: { de: { name: "Licht" }, en: { name: "Light" } },
+        },
+      },
+    ]);
+    expect(result?.character.levels.map((l) => l.selections?.spells)).toEqual([
+      [choice],
+      [{ ...choice, grantKey: "dusk", prepared: false }],
+    ]);
+  });
+  it.each([
+    ["dawn", "light", "Doppelte Zauberquelle"],
+    ["dusk", "absent", "Pflichtdefinition fehlt"],
+    ["dusk", "class", "Falscher Definitionstyp"],
+  ])("rejects grant %s with target %s", async (key, id, error) => {
+    await expect(readCharacter(withSpells(key, id))).rejects.toThrow(error);
+  });
+});
 it("reads the configured character and resolves shared definitions once", async () => {
   const result = await readCharacter(reader());
   expect(result?.character.name).toBe("Anderer Name");

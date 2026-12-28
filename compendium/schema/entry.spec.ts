@@ -96,6 +96,32 @@ describe("ItemDataSchema", () => {
 });
 
 describe("isEntry", () => {
+  it.each([
+    [0, true],
+    [1, true],
+    [9, true],
+    [-1, false],
+    [1.5, false],
+    [10, false],
+  ] as const)("checks spell rank %s", (rank, expected) => {
+    expect(isEntry({ ...spell, data: { ...spell.data, rank } })).toBe(expected);
+  });
+  it("accepts a localized class name", () => {
+    expect(
+      isEntry({
+        id: "path",
+        type: "class",
+        edition: "2024",
+        data: {
+          hitDie: 10,
+          translations: {
+            de: { name: "Pfadfinderin" },
+            en: { name: "Pathfinder" },
+          },
+        },
+      }),
+    ).toBe(true);
+  });
   describe.each([
     rule,
     standard,

@@ -66,6 +66,11 @@ export const TechnischerFehler = scene(() => ({
     throw new CharacterReadError("unavailable");
   },
 }));
+export const UngueltigerBogen = scene(() => ({
+  async read() {
+    throw new CharacterReadError("integrity");
+  },
+}));
 export const LangeBeschriftung: StoryObj<typeof meta> = {
   ...TechnischerFehler,
   parameters: { longLabels: true },

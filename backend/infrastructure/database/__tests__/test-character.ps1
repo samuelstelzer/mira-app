@@ -23,6 +23,19 @@ function Assert-CharacterStable([string[]]$Expected) {
 }
 Invoke-CharacterRead missing
 Invoke-CharacterRead unavailable
+Invoke-TestCommand @('run','builder:build','trail')
+$trail = 'compendium/dist/trail-A.json'
+$trailHash = (Get-FileHash $trail).Hash
+Invoke-TestCommand @('run','builder:build','trail')
+if ((Get-FileHash $trail).Hash -cne $trailHash) { throw 'Trail nicht reproduzierbar.' }
+Invoke-PackageImport $trail
+if ((Invoke-OwnerSql "SELECT entry_id FROM compendium.package_entries WHERE namespace='trail' AND version='A' AND entry_id IN ('trail:spell:star-path:2014','trail:spell:star-path:2024')") -cne 'trail:spell:star-path:2024') {
+    throw 'Gegenprobe benötigt ausschließlich Sternenpfad 2024.'
+}
+$invalidSpell = "import {seedCharacter} from './backend/infrastructure/database/seed-character.ts'; await seedCharacter('invalidSpell')"
+Invoke-TestCommand @('exec','--','node','--input-type=module','--eval',$invalidSpell) 'MIRA_DB_MIGRATOR_PASSWORD' 'Pflichtdefinition fehlt'
+Assert-CharacterStable $before
+Write-Output 'Auswahl von Sternenpfad 2014 trotz vorhandener Variante 2024 abgewiesen, Seed zurückgerollt'
 Invoke-OwnerSql 'ALTER TABLE app.items ADD CONSTRAINT reject_boots CHECK (homebrew_entry_id IS NULL)'
 Invoke-CharacterSeed T02 'Charakter-Seed fehlgeschlagen'
 Assert-CharacterStable $before

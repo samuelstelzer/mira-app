@@ -1,0 +1,7 @@
+{
+  "hitDie": 10,
+  "translations": {
+    "de": { "name": "Pfadfinderin" },
+    "en": { "name": "Pathfinder" }
+  }
+}

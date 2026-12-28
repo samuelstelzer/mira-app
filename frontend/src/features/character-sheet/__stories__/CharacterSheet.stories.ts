@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { mira } from "./mira";
+import { nera } from "./nera";
 import { createSheetBuilder } from "@/features/character-sheet/application/buildCharacterSheet";
 
 import CharacterSheet from "@/features/character-sheet/CharacterSheet.vue";
@@ -14,6 +15,21 @@ const meta = {
 export default meta;
 
 export const Mira: StoryObj<typeof meta> = { args: { character: overview } };
+export const Nera: StoryObj<typeof meta> = {
+  args: { character: buildCharacterSheet(nera) },
+};
+export const LangeZaubernamen: StoryObj<typeof meta> = {
+  args: {
+    character: buildCharacterSheet({
+      ...nera,
+      spells: nera.spells?.map((spell) => ({
+        ...spell,
+        name: { de: "Sternenlicht der Wintersturmlichtung" },
+        className: { de: "Wintersturmlichtungspfadfinderin" },
+      })),
+    }),
+  },
+};
 export const OhneBilder: StoryObj<typeof meta> = {
   args: {
     character: buildCharacterSheet({ name: mira.name, input: mira.input }),

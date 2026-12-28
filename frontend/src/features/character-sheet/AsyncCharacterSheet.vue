@@ -2,7 +2,7 @@
 import { useI18n } from "vue-i18n";
 import CharacterSheet from "./CharacterSheet.vue";
 import { useCharacterSheet } from "@/features/character-sheet/composables/useCharacterSheet";
-const { character, error, isLoading, retry } = useCharacterSheet();
+const { character, error, invalid, isLoading, retry } = useCharacterSheet();
 const { t } = useI18n();
 </script>
 
@@ -18,7 +18,9 @@ const { t } = useI18n();
     <p v-else-if="character === null && !error" role="alert">
       {{ t("missing") }}
     </p>
-    <p v-else role="alert">{{ t(character ? "stale" : "unavailable") }}</p>
+    <p v-else role="alert">
+      {{ t(character ? "stale" : invalid ? "invalid" : "unavailable") }}
+    </p>
     <button
       v-if="error || character === null"
       type="button"

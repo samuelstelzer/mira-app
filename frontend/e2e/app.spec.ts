@@ -94,38 +94,124 @@ async function checkImages(page: Page, prefix: string) {
   }
 }
 
-test("opens and reloads the overview for " + scenario, async ({ page }) => {
-  const requests: string[] = [];
-  page.on("request", (request) => {
-    if (new URL(request.url()).pathname.startsWith("/api/"))
-      requests.push(request.method() + " " + new URL(request.url()).pathname);
+if (scenario === "invalidSpell") {
+  test("rejects missing 2014 rather than substituting the installed 2024 spell", async ({
+    page,
+  }) => {
+    const response = page.waitForResponse("**/api/character");
+    await page.goto("/");
+    const invalid = await response;
+    expect(invalid.status()).toBe(500);
+    expect(await invalid.json()).toEqual({ code: "character_invalid" });
+    await expect(page.getByRole("alert")).toHaveText(
+      "Der Charakterbogen enthält ungültige Daten.",
+    );
+    await expect(page.getByText("Sternenpfad")).toHaveCount(0);
   });
-  await page.goto("/");
-  await checkOverview(page, scenario);
-  if (scenario === "T02") {
+} else if (scenario === "Nera") {
+  test("finds Nera's prepared variant on one snapshot", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    const requests: string[] = [];
+    page.on("request", (r) => {
+      if (new URL(r.url()).pathname.startsWith("/api/"))
+        requests.push(r.method() + " " + new URL(r.url()).pathname);
+    });
+    const response = page.waitForResponse("**/api/character");
+    await page.goto("/");
+    const { definitions, character } = await (await response).json();
+    expect(
+      definitions.filter((d: { type: string }) => d.type === "spell"),
+    ).toHaveLength(2);
+    expect(definitions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ type: "rule-set", edition: "2024" }),
+        expect.objectContaining({
+          id: "trail:spell:starlight:2014",
+          type: "spell",
+          edition: "2014",
+        }),
+      ]),
+    );
+    expect(character.levels[1].selections.spells[0]).toEqual({
+      grantKey: "guidingLight",
+      spellId: "trail:spell:starlight:2014",
+      prepared: true,
+    });
+    await expect(page.getByRole("heading", { name: "Nera" })).toBeVisible();
+    const entry = page.getByRole("button", { name: /Zauber/ });
+    await entry.tap();
+    const back = page.getByRole("button", { name: "Übersicht" });
+    await expect(back).toBeFocused();
     await page.keyboard.press("Tab");
-    const english = page.getByRole("button", { name: "English" });
-    await expect(english).toBeFocused();
-    await expect(english).not.toHaveCSS("outline-style", "none");
-    await english.press("Enter");
-    await expect(page.getByText("35 ft")).toBeVisible();
-    await page.getByRole("button", { name: "Deutsch" }).tap();
-    await expect(page.getByText("35 Fuß")).toBeVisible();
-    const mode = page.getByRole("switch");
-    await mode.press("Space");
-    await expect(mode).toBeFocused();
-    await expect(mode).not.toHaveCSS("outline-style", "none");
-    await expect(mode).toHaveAttribute("aria-checked", "false");
-    await mode.tap();
-    await checkPresentation(page);
-  }
-  if (scenario === "T14") await checkImages(page, "app-");
-  expect(requests).toEqual(["GET /api/character"]);
-  await page.reload();
-  await checkOverview(page, scenario);
-  if (scenario === "T14") await checkImages(page, "app-reload-");
-  expect(requests).toEqual(["GET /api/character", "GET /api/character"]);
-});
+    const search = page.getByRole("searchbox");
+    await expect(search).toBeFocused();
+    await expect(page.getByRole("listitem")).toHaveCount(2);
+    await expect(page.getByRole("listitem").last()).toContainText(
+      "Nicht vorbereitet",
+    );
+    await search.fill("pfad");
+    await expect(page.getByRole("listitem")).toHaveCount(1);
+    await page.getByRole("checkbox").tap();
+    await expect(page.getByRole("status")).toHaveText(
+      "Keine passenden Zauber.",
+    );
+    await search.fill(" STERN ");
+    const spell = page.getByRole("button", {
+      name: /Rang 1 Sternenlicht Pfadfinderin · 2014 Vorbereitet/,
+    });
+    await expect(page.getByRole("listitem")).toHaveCount(1);
+    await spell.press("Enter");
+    await expect(spell).toBeFocused();
+    await expect(spell).not.toHaveCSS("outline-style", "none");
+    await expect(spell).toHaveAttribute("aria-pressed", "true");
+    await back.press("Enter");
+    await expect(entry).toBeFocused();
+    await entry.press("Enter");
+    await expect(spell).toHaveAttribute("aria-pressed", "true");
+    await expect(search).toHaveValue(" STERN ");
+    await page.getByRole("button", { name: "Zurücksetzen" }).tap();
+    await expect(search).toHaveValue("");
+    await expect(page.getByRole("checkbox")).not.toBeChecked();
+    await expect(page.getByRole("listitem")).toHaveCount(2);
+    await page.getByRole("button", { name: /Sternenpfad/ }).tap();
+    await expect(spell).toHaveAttribute("aria-pressed", "false");
+    await back.tap();
+    await expect(page.getByRole("heading", { name: "Nera" })).toBeVisible();
+    expect(requests).toEqual(["GET /api/character"]);
+  });
+} else
+  test("opens and reloads the overview for " + scenario, async ({ page }) => {
+    const requests: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname.startsWith("/api/"))
+        requests.push(request.method() + " " + new URL(request.url()).pathname);
+    });
+    await page.goto("/");
+    await checkOverview(page, scenario);
+    if (scenario === "T02") {
+      await page.keyboard.press("Tab");
+      const english = page.getByRole("button", { name: "English" });
+      await expect(english).toBeFocused();
+      await expect(english).not.toHaveCSS("outline-style", "none");
+      await english.press("Enter");
+      await expect(page.getByText("35 ft")).toBeVisible();
+      await page.getByRole("button", { name: "Deutsch" }).tap();
+      await expect(page.getByText("35 Fuß")).toBeVisible();
+      const mode = page.getByRole("switch");
+      await mode.press("Space");
+      await expect(mode).toBeFocused();
+      await expect(mode).not.toHaveCSS("outline-style", "none");
+      await expect(mode).toHaveAttribute("aria-checked", "false");
+      await mode.tap();
+      await checkPresentation(page);
+    }
+    if (scenario === "T14") await checkImages(page, "app-");
+    expect(requests).toEqual(["GET /api/character"]);
+    await page.reload();
+    await checkOverview(page, scenario);
+    if (scenario === "T14") await checkImages(page, "app-reload-");
+    expect(requests).toEqual(["GET /api/character", "GET /api/character"]);
+  });
 
 if (scenario === "T02") {
   for (const locale of ["en", "en-GB", "de-DE", "fr-FR"]) {

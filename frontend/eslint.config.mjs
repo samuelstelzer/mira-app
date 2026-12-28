@@ -34,6 +34,7 @@ const element = (type, pattern) => ({ type, pattern, partialMatch: false });
 const app = { element: { type: "app" } };
 const shared = { element: { type: "shared" } };
 const sheet = { element: { type: "character-sheet" } };
+const spells = { element: { type: "spells" } };
 
 export default [
   {
@@ -72,6 +73,7 @@ export default [
         element("creature", "mechanics/creature"),
         element("character", "mechanics/character"),
         element("notes", "frontend/src/features/notes"),
+        element("spells", "frontend/src/features/spells"),
         element("builder", "compendium/builder"),
         element("schema", "compendium/schema"),
         element("app", "frontend/src/app"),
@@ -122,6 +124,28 @@ export default [
           policies: [
             { from: app, allow: { to: app } },
             {
+              from: sheet,
+              allow: {
+                to: {
+                  element: {
+                    type: "spells",
+                    fileInternalPath: "{index,ui}.ts",
+                  },
+                },
+              },
+            },
+            {
+              from: spells,
+              allow: {
+                to: {
+                  element: {
+                    type: "spells",
+                    fileInternalPath: "!{index,ui}.ts",
+                  },
+                },
+              },
+            },
+            {
               from: [sheet, app],
               allow: {
                 to: {
@@ -151,7 +175,7 @@ export default [
                 },
               },
             })),
-            { from: [app, shared, sheet], allow: { to: shared } },
+            { from: [app, shared, sheet, spells], allow: { to: shared } },
             {
               from: app,
               allow: {

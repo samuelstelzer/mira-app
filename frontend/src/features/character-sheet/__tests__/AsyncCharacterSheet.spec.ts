@@ -1,4 +1,5 @@
 import { mira } from "@/features/character-sheet/__stories__/mira";
+import { nera } from "@/features/character-sheet/__stories__/nera";
 import { PiniaColada, useQueryCache } from "@pinia/colada";
 import { mount } from "@vue/test-utils";
 import { createPinia } from "pinia";
@@ -106,6 +107,24 @@ describe("AsyncCharacterSheet", () => {
     });
   });
 
+  describe("given a character with class spells", () => {
+    it("reuses the snapshot and calculation across selection, filtering and return", async () => {
+      first.resolve(nera);
+      await waitFor("h1");
+      await sheet.get("main button").trigger("click");
+      await sheet.get('input[type="search"]').setValue(" STERN ");
+      await sheet.get('input[type="checkbox"]').setValue(true);
+      const selected = sheet.get("li button");
+      expect(sheet.findAll("li button")).toHaveLength(1);
+      expect(selected.text()).toContain("Sternenlicht");
+      await selected.trigger("click");
+      expect(selected.attributes("aria-pressed")).toBe("true");
+      await sheet.get("main nav button").trigger("click");
+      expect(sheet.get("h1").text()).toBe("Nera");
+      expect(attempts).toBe(1);
+      expect(calculateCharacter).toHaveBeenCalledTimes(1);
+    });
+  });
   describe("given a loaded character", () => {
     beforeEach(async () => {
       vi.useFakeTimers({ toFake: ["Date"] });
@@ -332,6 +351,11 @@ describe("AsyncCharacterSheet", () => {
 
   describe.each([
     ["missing", "Figur nicht gefunden.", "Character not found."],
+    [
+      "integrity",
+      "Der Charakterbogen enthält ungültige Daten.",
+      "The character sheet contains invalid data.",
+    ],
     [
       "unavailable",
       "Spielstand konnte nicht geladen werden.",

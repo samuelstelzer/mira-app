@@ -54,13 +54,19 @@ export async function ensureContext(
   id: string,
   version: string,
   ruleSet: string,
+  supplement?: { namespace: string; version: string },
 ) {
+  const selection = [
+    { namespace: "core", version },
+    ...(supplement ? [supplement] : []),
+  ];
   const inserted = await tx.execute(sql`
         INSERT INTO app.rule_contexts(id) VALUES (${id}) ON CONFLICT DO NOTHING`);
   if (inserted.rowCount) {
-    await tx.execute(sql`
+    for (const pkg of selection)
+      await tx.execute(sql`
           INSERT INTO app.rule_context_packages(rule_context_id,namespace,version)
-          VALUES (${id},'core',${version})`);
+          VALUES (${id},${pkg.namespace},${pkg.version})`);
     await tx.execute(sql`
           INSERT INTO app.rule_context_rule_sets(rule_context_id,compendium_entry_id)
           VALUES (${id},${ruleSet})`);
@@ -68,9 +74,14 @@ export async function ensureContext(
     const packages = await tx.execute(sql`
           SELECT namespace,version FROM app.rule_context_packages WHERE rule_context_id=${id}`);
     if (
-      packages.rows.length !== 1 ||
-      packages.rows[0]?.namespace !== "core" ||
-      packages.rows[0].version !== version
+      packages.rows.length !== selection.length ||
+      selection.some(
+        (pkg) =>
+          !packages.rows.some(
+            (row) =>
+              row.namespace === pkg.namespace && row.version === pkg.version,
+          ),
+      )
     )
       throw new SelectionConflict();
   }

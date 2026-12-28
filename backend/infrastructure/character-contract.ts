@@ -45,7 +45,22 @@ const level = {
   id: uuid,
   classId: text,
   selections: Type.Optional(
-    closed({ feat: closed({ id: uuid, featId: text, selections }) }),
+    Type.Object(
+      {
+        feat: Type.Optional(closed({ id: uuid, featId: text, selections })),
+        spells: Type.Optional(
+          Type.Array(
+            closed({
+              grantKey: Type.String({ pattern: "^[a-z][a-zA-Z0-9]*$" }),
+              spellId: text,
+              prepared: Type.Boolean(),
+            }),
+            { minItems: 1 },
+          ),
+        ),
+      },
+      { additionalProperties: false, minProperties: 1 },
+    ),
   ),
 };
 const first = closed(level);
@@ -101,6 +116,10 @@ const itemData = Type.Union([
   }),
   closed({ spells: Type.Array(text, { maxItems: 0 }), speedBonusFeet: number }),
 ]);
+const names = closed({
+  de: closed({ name: text }),
+  en: Type.Optional(closed({ name: text })),
+});
 const definition = Type.Union([
   closed({
     ...variant,
@@ -140,7 +159,15 @@ const definition = Type.Union([
   closed({
     ...variant,
     type: Type.Literal("class"),
-    data: closed({ hitDie: positive }),
+    data: closed({ hitDie: positive, translations: Type.Optional(names) }),
+  }),
+  closed({
+    ...variant,
+    type: Type.Literal("spell"),
+    data: closed({
+      rank: Type.Integer({ minimum: 0, maximum: 9 }),
+      translations: names,
+    }),
   }),
   closed({ ...variant, type: Type.Literal("background"), data: increase }),
   closed({ ...variant, type: Type.Literal("feat"), data: increase }),

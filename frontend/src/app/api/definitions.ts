@@ -75,6 +75,15 @@ function itemData(value: unknown) {
   };
 }
 
+function names(value: unknown) {
+  const translations = object(value, ["de", "en"]);
+  const name = (row: unknown) => text(object(row, ["name"]).name);
+  return {
+    de: name(translations.de),
+    ...("en" in translations ? { en: name(translations.en) } : {}),
+  };
+}
+
 function definition(value: unknown) {
   const entry = object(value, ["id", "type", "origin", "edition", "data"]);
   const id = text(entry.id);
@@ -123,14 +132,31 @@ function definition(value: unknown) {
           speedFeet: integer(object(entry.data, ["speedFeet"]).speedFeet, 0),
         },
       } as const;
-    case "class":
+    case "spell": {
+      const data = object(entry.data, ["rank", "translations"]);
+      const rank = integer(data.rank, 0);
+      if (rank > 9) throw new InvalidResponse();
       return {
         id,
         origin,
         type,
         edition,
-        data: { hitDie: integer(object(entry.data, ["hitDie"]).hitDie, 1) },
+        data: { rank, name: names(data.translations) },
       } as const;
+    }
+    case "class": {
+      const data = object(entry.data, ["hitDie", "translations"]);
+      return {
+        id,
+        origin,
+        type,
+        edition,
+        data: {
+          hitDie: integer(data.hitDie, 1),
+          name: "translations" in data ? names(data.translations) : undefined,
+        },
+      } as const;
+    }
     case "background":
     case "feat": {
       const data = object(entry.data, ["abilityScoreIncrease"]);

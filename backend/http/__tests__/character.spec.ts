@@ -117,6 +117,25 @@ const data = {
   levels: [level, next],
 };
 describe("parseCharacter", () => {
+  const grant = { grantKey: "light", spellId: "opaque", prepared: false };
+  it("preserves preparation at its granting level", () => {
+    const row = {
+      ...data,
+      levels: [{ ...level, selections: { spells: [grant] } }],
+    };
+    expect(parseCharacter(row)).toEqual(row);
+  });
+  it.each([
+    {},
+    { spells: [] },
+    { spells: [{ ...grant, prepared: 1 }] },
+    { spells: [{ ...grant, grantKey: "Light" }] },
+    { spells: [{ ...grant, spellId: "" }] },
+  ])("rejects malformed selections %j", (selections) => {
+    expect(() =>
+      parseCharacter({ ...data, levels: [{ ...level, selections }] }),
+    ).toThrow("Ungültiges Charakterdokument");
+  });
   describe("given an explicit zero adjustment after level one", () => {
     let result: ReturnType<typeof parseCharacter>;
     beforeEach(() => {

@@ -60,6 +60,40 @@ const model = root + "overview/characterSheetViewModel.ts";
 const alias = "@/features/character-sheet";
 const vueScript = (source) => '<script setup lang="ts">' + source + "</script>";
 
+await check(application, 'import {mapSpellList} from "@/features/spells"');
+await check(
+  component,
+  vueScript('import {SpellList} from "@/features/spells/ui"'),
+);
+await check(
+  component,
+  vueScript('import {mapSpellList} from "@/features/spells"'),
+  role,
+);
+await check(
+  component,
+  vueScript('import SpellList from "@/features/spells/SpellList.vue"'),
+  boundary,
+);
+await check(
+  application,
+  'import {mapSpellList} from "@/features/spells/spellListMapper"',
+  boundary,
+);
+await check(
+  "src/features/spells/SpellList.vue",
+  vueScript('import {LanguageSwitch} from "@/features/character-sheet/ui"'),
+  boundary,
+  "import-x/no-cycle",
+);
+await check(
+  "src/features/spells/SpellList.vue",
+  vueScript('import {SpellList} from "@/features/spells/ui"'),
+  boundary,
+  "import-x/no-cycle",
+);
+await check(app, 'import {mapSpellList} from "@/features/spells"', boundary);
+
 for (const prefix of ["..", "@"]) {
   const entry = prefix + "/features/character-sheet";
   const spelling = prefix === ".." ? [role] : [];
