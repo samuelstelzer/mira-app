@@ -27,13 +27,17 @@ export function fields(
   return record;
 }
 
+export function isIdentifier(value: unknown): value is string {
+  return typeof value === "string" && /^[a-z][a-z0-9-]{0,63}$/.test(value);
+}
+
 export function identity(
   value: unknown,
   path: string,
   ids: Map<string, string>,
   findings: string[],
 ) {
-  if (typeof value !== "string" || !/^[a-z][a-z0-9-]{0,63}$/.test(value)) {
+  if (!isIdentifier(value)) {
     findings.push(path + ".id: expected a lowercase identifier");
     return "";
   }

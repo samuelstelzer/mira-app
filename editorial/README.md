@@ -1,6 +1,6 @@
-# Assess a source and its permitted uses
+# Assess a source and locate its parts
 
-Use [sources.yaml](sources.yaml) to locate and assess a rule passage (MIR-116). Keep this file separate from [package inputs](../compendium/sources/). It contains synthetic metadata and simulated references. Use no excerpts.
+Use [sources.yaml](sources.yaml) to assess a rule passage (MIR-116) and locate its parts in the publication inventory (MIR-121). Keep this file separate from [package inputs](../compendium/sources/). It contains synthetic metadata and simulated references. Use no excerpts.
 
 After `mise run dependencies`, run these commands from the repository root.
 
@@ -21,7 +21,7 @@ The first command prints a JSON report for each assessed scope. Find the matchin
 
 ## Record another assessment
 
-Use a YAML list with one record per scoped English original. Keep IDs stable. Start with a lowercase ASCII letter and use up to 64 lowercase letters, digits or hyphens. Source IDs are unique across the file. Within a record, use distinct IDs for the original, captures, evidence, terms, decisions, excerpt parts and approval. Use nonblank text for scalar fields. Quote numbers and dates. Omit aliases and extra fields. Write only safe editorial summaries in reasons, terms and questions.
+Use a YAML list with one record per scoped English original. Keep IDs stable. Start with a lowercase ASCII letter and use up to 64 lowercase letters, digits or hyphens. Source IDs are unique across the file. Within a record, use distinct IDs for the original, captures, evidence, terms, decisions, excerpt parts and approval. Use nonblank text for scalar fields except the inventory's numeric `order`. Quote page numbers and dates. Omit aliases and extra fields. Write only safe editorial summaries in reasons, terms and questions.
 
 - **B1 · Original** Assign an `id` to this specific copy and passage. Identify the publication, issuer, version, language (`en`) and location. Record the rules edition, publication date and revision separately. Include retrievable references to the copy and terms. A changed scope requires a new identity.
 - **B2 · Captures** Record at least one path. Set `from` to the original or another capture in the same record. Describe the method, changes, limits, currency, reliability and work saved. Explain every `useful` or `excluded` result.
@@ -48,3 +48,18 @@ mise run editorial:check excerpt guide-v1-en-lantern opening scaling table notes
 - **D2 · Decision** Omit `excerptApproval` until the editor explicitly approves a range. Record one ID and a traceable decision `ref`. Match `appliesTo`, publication, version, language and revision to the assessed copy. List each covered `part` and its `page` under `parts`. Follow the same decision for every listed part. An uncertain boundary still blocks that part. A changed scope requires its own assessment and approval.
 - **D3 · Result** The full report lists independent `blockers` under `excerpts`. The excerpt command prints only the scope and requested locators when all parts pass. Otherwise it reports the blocked parts and reasons and exits with status 1. Check any clear subset separately. Only the current storage decision counts. Recheck after changes and observe its obligations. Translation and redistribution remain separate.
 - **D4 · Simulation** `mise run editorial:test` uses temporary copies to resolve the notices, remove and restore the simulated approval, then dispute storage again. These checks require no inventory or source text. They grant no permission for real excerpts.
+
+## Locate inventoried parts
+
+Check the inventory terms first. The second command reads the [partial inventory](../specs/features/publication-inventory.md) in publication order. The example uses normalized locators for Lantern Press, Field Guide v1 EN, chapter 2, pages 8–9. The spell continues with a scaling paragraph and a table. Its footnote qualifies the second cell of the first data row. The next spell is outside the range.
+
+```sh
+mise run editorial:check inventory guide-v1-en-lantern
+mise run editorial:check parts guide-v1-en-lantern
+```
+
+- **E1 · Assessment** Set `inventoryScope` on the source to the assessed chapter ID, selected `item` ID and permitted `page` through `pageTo`. Use the chapter itself as the item only for an assessed chapter. Omit both pages for unpaginated material. Match `inventory.appliesTo` and the four copy fields to that source. Link `decision` to its current usable inventory decision. A missing, superseded or blocked decision withholds the entries and the parts command exits with status 1. Review the new terms and the saved facts before updating this link.
+- **E2 · Location** Give every entry its own editorial `locator`. For each part under the chapter, add a quoted `page` and optional `pageTo`, or a precise section `anchor` for unpaginated material. Record a spell's exclusive end in `endBefore`. Use only original editorial descriptions, including any optional `label`. The editor checks accuracy, acceptable wording and the match between the recorded scope and the notice.
+- **E3 · Order and identity** Give each `chapter`, `spell`, `rule` and `table` a stable inventory ID. Use `parent` within this inventory for every part except the chapter. Assign positive integer `order` values unique among siblings. File order and labels can change independently. Keep `paragraph`, `scaling`, `example` and `explanation` with their owners. Give dependent parts IDs only when independently consulted or cited. Locate a shared rule once and record each `mention` at its original location with the rule ID as `target`.
+- **E4 · Table** Keep each `row` under its table. Identify the inventoried value by its `cell` coordinate, such as `r1c2`. Give each `caption`, `unit`, `condition` and `footnote` the same table parent. Set `qualifies` to a recorded cell of that table or `all` for the whole table.
+- **E5 · Review** Fix reported entry paths and rerun. A successful structural check leaves `completeness` open pending comparison with the source. It grants no excerpt permission.

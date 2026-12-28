@@ -198,3 +198,70 @@
       - { part: scaling, page: "9" }
       - { part: table, page: "9" }
       - { part: notes, page: "9" }
+  inventoryScope: { chapter: ch-b, item: ward, page: "8", pageTo: "9" }
+  inventory:
+    appliesTo: guide-v1-en-lantern
+    decision: record-structure
+    publication: Field Guide
+    version: "1"
+    language: en
+    revision: First printing
+    entries:
+      - id: ch-b
+        kind: chapter
+        order: 2
+        locator: Chapter 2
+      - id: ward
+        kind: spell
+        parent: ch-b
+        order: 1
+        locator: First spell in left column
+        page: "8"
+        pageTo: "9"
+        endBefore: Next spell on page 9
+      - kind: paragraph
+        parent: ward
+        order: 1
+        page: "8"
+        locator: First paragraph under entry marker
+      - kind: scaling
+        parent: ward
+        order: 2
+        page: "9"
+        locator: Continuation above first table
+      - id: progression
+        kind: table
+        parent: ward
+        order: 3
+        page: "9"
+        locator: First table in left column
+      - kind: caption
+        parent: progression
+        order: 1
+        page: "9"
+        locator: Line above column labels
+        qualifies: all
+      - kind: unit
+        parent: progression
+        order: 2
+        page: "9"
+        locator: Right column header
+        qualifies: r1c2
+      - kind: condition
+        parent: progression
+        order: 3
+        page: "9"
+        locator: First cell of first data row
+        qualifies: r1c2
+      - kind: row
+        parent: progression
+        order: 4
+        page: "9"
+        locator: First data row
+        cell: r1c2
+      - kind: footnote
+        parent: progression
+        order: 5
+        page: "9"
+        locator: First marker below table
+        qualifies: r1c2

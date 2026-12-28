@@ -116,6 +116,7 @@ const opening = {
   page: "8",
   boundary: "clear",
 };
+
 const table = { id: "table", appliesTo: "guide", page: "9", boundary: "clear" };
 const approval = {
   id: "editor-approval",
@@ -538,3 +539,178 @@ test("keeps a question without a contradiction open for editorial review", () =>
   assert.deepEqual(result.findings, []);
   assert.deepEqual(result.reports[0].editorReview, [{ id: "fix" }]);
 });
+
+function chapterInventory() {
+  const chapter = {
+    kind: "chapter",
+    id: "ch-b",
+    order: 2,
+    locator: "Chapter 2",
+  };
+  const rule = {
+    kind: "rule",
+    id: "focus",
+    parent: "ch-b",
+    order: 1,
+    locator: "First sidebar",
+    anchor: "section-b",
+  };
+  const spell = {
+    kind: "spell",
+    parent: "ch-b",
+    id: "ward",
+    order: 2,
+    locator: "First spell",
+    anchor: "section-c",
+    endBefore: "Second spell",
+  };
+  const mention = {
+    kind: "mention",
+    parent: "ward",
+    order: 1,
+    locator: "Opening paragraph",
+    anchor: "section-c",
+    target: "focus",
+  };
+  return {
+    ...example(),
+    location: "Chapter 2, web edition",
+    terms: [{ ...terms, material: "Chapter structure and locators" }],
+    decisions: [facts],
+    inventoryScope: { chapter: "ch-b", item: "ch-b" },
+    inventory: {
+      appliesTo: "guide",
+      decision: "facts",
+      publication: "Field Guide",
+      version: "1",
+      language: "en",
+      revision: "A",
+      entries: [
+        chapter,
+        rule,
+        spell,
+        mention,
+        {
+          ...spell,
+          id: "light",
+          order: 3,
+          locator: "Second spell",
+          anchor: "section-d",
+          endBefore: "Appendix",
+        },
+        { ...mention, parent: "light", anchor: "section-d" },
+        {
+          kind: "explanation",
+          parent: "focus",
+          order: 1,
+          locator: "Sidebar paragraph 1",
+          anchor: "section-b",
+        },
+        {
+          kind: "example",
+          parent: "focus",
+          order: 2,
+          locator: "Sidebar paragraph 2",
+          anchor: "section-b",
+        },
+      ],
+    },
+  };
+}
+
+test("checks chapter and item identifiers before recording any parts", () => {
+  const result = assess([
+    { ...example(), inventoryScope: { chapter: "Chapter 2", item: "?" } },
+  ]);
+  assert.deepEqual(result.findings, [
+    "sources[0].inventoryScope.chapter: expected a lowercase identifier",
+    "sources[0].inventoryScope.item: expected a lowercase identifier",
+  ]);
+});
+
+test("keeps one rule and two contextual mentions after renaming and reordering the file", () => {
+  const source = chapterInventory();
+  source.inventory.entries.reverse();
+  const result = assess([source]);
+  assert.deepEqual(result.findings, []);
+  const entries = result.reports[0].inventory?.entries;
+  assert.ok(entries);
+  assert.deepEqual(
+    entries.map((e) => e.id ?? e.kind),
+    [
+      "ch-b",
+      "focus",
+      "explanation",
+      "example",
+      "ward",
+      "mention",
+      "light",
+      "mention",
+    ],
+  );
+  assert.deepEqual(
+    entries
+      .filter((e) => e.kind === "mention")
+      .map((e) => [e.parent, e.target, e.anchor]),
+    [
+      ["ward", "focus", "section-c"],
+      ["light", "focus", "section-d"],
+    ],
+  );
+  assert.equal(entries[1].locator, "First sidebar");
+  const rule = source.inventory.entries.find(
+    (e) => "id" in e && e.id === "focus",
+  );
+  assert.ok(rule);
+  Object.assign(rule, { label: "Renamed" });
+  const renamed = assess([source]);
+  assert.deepEqual(renamed.findings, []);
+  assert.deepEqual(
+    renamed.reports[0].inventory?.entries.map((e) => e.id),
+    entries.map((e) => e.id),
+  );
+});
+
+for (const [label, index, change, error] of [
+  ["missing example anchor", 7, { anchor: "" }, /anchor/],
+  ["missing explanation location", 6, { locator: " " }, /locator/],
+  ["foreign rule", 3, { target: "v2-focus" }, /target/],
+  ["spell as rule", 3, { target: "light" }, /target/],
+  [
+    "page outside unpaginated scope",
+    2,
+    { page: "8", anchor: undefined },
+    /page.*scope/,
+  ],
+  ["unsupported order", 7, { order: 1.5 }, /order/],
+  ["unrecognized part", 7, { kind: "wording" }, /kind/],
+] as const) {
+  test("rejects " + label, () => {
+    const source = chapterInventory();
+    Object.assign(source.inventory.entries[index], change);
+    const result = assess([source]);
+    assert.deepEqual(result.reports, []);
+    assert.ok(
+      result.findings.some(
+        (f) => f.includes("entries[" + index + "]") && error.test(f),
+      ),
+      result.findings.join("\n"),
+    );
+  });
+}
+
+for (const [key, value] of Object.entries({
+  language: "de",
+  version: "2",
+  publication: "Another Guide",
+  revision: "B",
+  appliesTo: "another",
+})) {
+  test("rejects an inventory from a different " + key, () => {
+    const source = chapterInventory();
+    Object.assign(source.inventory, { [key]: value });
+    assert.ok(
+      assess([source]).findings.some((f) => f.includes(".inventory." + key)),
+    );
+  });
+}

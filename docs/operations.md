@@ -16,6 +16,8 @@ Before real data, exercise encrypted off-site backup and restore to a separate d
 
 For a reproducible [source assessment](../editorial/README.md), run `mise run editorial:check`. The report traces the evidence and gives a separate decision for each use. Run `mise run editorial:check inventory <scope-id>` to check the permitted facts and obligations for one scope. Unassessed uses remain open.
 
+Run `mise run editorial:check parts <scope-id>` to retrieve [inventoried parts](../editorial/README.md#locate-inventoried-parts) under the matching inventory decision. The structural check leaves completeness open until an editor compares the range with the source.
+
 Use the [source assessment and excerpt approval rules](../specs/features/source-assessment.md#decide-each-use-separately) before recording source material. Run `mise run editorial:check excerpt <scope-id> <part-id> ...` to [check every requested part](../editorial/README.md#check-excerpt-approval) against the current storage decision and one explicit approval for the bounded range. Keep [editorial records](../specs/features/source-assessment.md#shared-editorial-checks) under version control in Mira and separate from the package inputs.
 
 Keep compendium JSON, optional localized Markdown, schema, builder and Mechanics inside Mira. The backend resolves installed definitions through a port. Mechanics evaluates their parameters. Installation and activation are separate. Existing characters retain their selections. Decide retention for referenced versions before production.

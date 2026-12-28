@@ -1,6 +1,7 @@
 import { fields, identity } from "./record.ts";
 import { permissionsFor } from "./permissions.ts";
 import { excerptsFor } from "./excerpts.ts";
+import { inventoryFor } from "./inventory.ts";
 
 const sourceFields = [
   "id",
@@ -174,6 +175,8 @@ export function assess(records: unknown) {
         "decisions",
         "excerptParts",
         "excerptApproval",
+        "inventory",
+        "inventoryScope",
       ],
       findings,
     );
@@ -213,6 +216,7 @@ export function assess(records: unknown) {
           conflictsWith ? { id, conflictsWith } : { id },
         ),
       permissions,
+      ...inventoryFor(source, path, permissions.inventory, findings),
       excerpts: excerptsFor(source, path, ids, findings, permissions.storage),
     };
   });
