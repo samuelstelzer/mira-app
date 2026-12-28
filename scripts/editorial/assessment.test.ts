@@ -53,7 +53,24 @@ test("one scan and two indexes yield one origin, retaining the exclusion", () =>
     { id: "new", from: "scan", result: "useful" },
     { id: "old", from: "scan", result: "excluded" },
   ]);
-  assert.equal(result.reports[0].permissions, "open");
+});
+
+test("keeps every unassessed use open even for an official, publicly accessible copy", () => {
+  const { permissions } = assess([
+    { ...example(), copyRef: "Public archive", evidence: [correction] },
+  ]).reports[0];
+  assert.deepEqual(Object.keys(permissions), [
+    "lookup",
+    "inventory",
+    "storage",
+    "translation",
+    "redistribution",
+  ]);
+  for (const decision of Object.values(permissions)) {
+    assert.equal(decision.result, "open");
+    assert.match(decision.reason, /unassessed/i);
+    assert.match(decision.next ?? "", /terms/);
+  }
 });
 
 const correction = {
@@ -63,6 +80,175 @@ const correction = {
   ref: "Correction 1",
   contribution: "Replaces the original limit",
 };
+
+const terms = {
+  id: "facts-only",
+  appliesTo: "guide",
+  version: "1",
+  language: "en",
+  revision: "A",
+  use: "inventory",
+  effect: "permits",
+  ref: "Notice B, section 1",
+  material: "Page numbers",
+  restrictions: "No headings",
+  credit: "Name the issuer",
+  changes: "Mark normalized ranges",
+};
+const facts = {
+  id: "facts",
+  use: "inventory",
+  result: "usable",
+  termsRef: "facts-only",
+  reason: "Notice B covers pagination",
+};
+const unresolved = {
+  id: "conflict",
+  use: "storage",
+  result: "open",
+  reason: "Two conflicting notices",
+  next: "Ask which notice applies",
+};
+
+test("returns only the applicable terms for a usable purpose alongside an unresolved one", () => {
+  const result = assess([
+    { ...example(), terms: [terms], decisions: [facts, unresolved] },
+  ]);
+  assert.deepEqual(result.findings, []);
+  const { permissions } = result.reports[0];
+  assert.deepEqual(permissions.inventory, { ...facts, terms });
+  assert.deepEqual(permissions.storage, unresolved);
+  assert.equal(permissions.lookup.result, "open");
+});
+
+for (const [label, change, path] of [
+  ["missing reference", { termsRef: undefined }, "termsRef"],
+  ["ordinary evidence instead of terms", { termsRef: "fix" }, "termsRef"],
+  ["a different purpose", { use: "translation" }, "termsRef"],
+  ["no reason", { reason: " " }, "reason"],
+  ["unknown purpose", { use: "copy" }, "use"],
+  ["unknown result", { result: "yes" }, "result"],
+  ["no clarification step", { result: "open" }, "next"],
+  ["unresolved issue on a positive claim", { next: "Ask first" }, "next"],
+] as const) {
+  test("rejects a decision with " + label, () => {
+    const result = assess([
+      {
+        ...example(),
+        evidence: [correction],
+        terms: [terms],
+        decisions: [{ ...facts, ...change }],
+      },
+    ]);
+    assert.deepEqual(result.reports, []);
+    assert.ok(
+      result.findings.some((f) => f.includes("decisions[0]." + path)),
+      result.findings.join("\n"),
+    );
+  });
+}
+
+for (const key of [
+  "ref",
+  "material",
+  "restrictions",
+  "credit",
+  "changes",
+  "appliesTo",
+  "language",
+  "version",
+  "revision",
+]) {
+  test("rejects incomplete or foreign terms at " + key, () => {
+    const value = ["appliesTo", "language", "version", "revision"].includes(key)
+      ? "other"
+      : " ";
+    const result = assess([
+      { ...example(), terms: [{ ...terms, [key]: value }], decisions: [facts] },
+    ]);
+    assert.deepEqual(result.reports, []);
+    assert.ok(
+      result.findings.some((f) => f.includes("terms[0]." + key)),
+      result.findings.join("\n"),
+    );
+  });
+}
+
+for (const effect of ["disputed", "prohibits"]) {
+  test("rejects a usable claim based on terms marked " + effect, () => {
+    const result = assess([
+      { ...example(), terms: [{ ...terms, effect }], decisions: [facts] },
+    ]);
+    assert.deepEqual(result.reports, []);
+    assert.match(result.findings.join("\n"), /decisions\[0\]\.termsRef/);
+  });
+}
+
+for (const effect of ["disputed", "prohibits"]) {
+  test("requires review of new inventory terms marked " + effect, () => {
+    const newTerms = { ...terms, id: "insert", ref: "Insert C", effect };
+    const result = assess([
+      { ...example(), terms: [terms, newTerms], decisions: [facts] },
+    ]);
+    assert.deepEqual(result.reports, []);
+    assert.match(result.findings.join("\n"), /terms\[1\].*inventory/);
+  });
+}
+
+test("accepts a new basis after reviewing a disputed inventory notice", () => {
+  const insert = {
+    ...terms,
+    id: "insert",
+    ref: "Insert C",
+    effect: "disputed",
+  };
+  const answer = { ...terms, id: "answer", ref: "Publisher clarification D" };
+  const dispute = {
+    ...unresolved,
+    use: "inventory",
+    supersedes: "facts",
+    termsRef: "insert",
+  };
+  const resolved = {
+    ...facts,
+    id: "confirmed",
+    supersedes: "conflict",
+    termsRef: "answer",
+    reason: "Publisher confirms page ranges",
+  };
+  const result = assess([
+    {
+      ...example(),
+      terms: [terms, insert, answer],
+      decisions: [facts, dispute, resolved],
+    },
+  ]);
+  assert.deepEqual(result.findings, []);
+  assert.deepEqual(result.reports[0].permissions.inventory, {
+    ...resolved,
+    terms: answer,
+  });
+});
+
+test("reopens only the disputed use and links back to its previous basis", () => {
+  const dispute = { ...unresolved, use: "inventory", supersedes: "facts" };
+  const result = assess([
+    { ...example(), terms: [terms], decisions: [facts, dispute] },
+  ]);
+  assert.deepEqual(result.findings, []);
+  assert.deepEqual(result.reports[0].permissions.inventory, dispute);
+});
+
+for (const supersedes of [undefined, "conflict", "other"]) {
+  test("rejects ambiguous reassessment after " + supersedes, () => {
+    const change = { ...facts, id: "replacement", supersedes };
+    const result = assess([
+      { ...example(), terms: [terms], decisions: [facts, unresolved, change] },
+    ]);
+    assert.deepEqual(result.reports, []);
+    assert.match(result.findings.join("\n"), /decisions\[2\]\.supersedes/);
+  });
+}
 
 test("only applicable official errata join the English original, regardless of agreement", () => {
   const evidence = [

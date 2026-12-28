@@ -1,0 +1,150 @@
+import { fields, identity, type Fields } from "./record.ts";
+
+const uses = [
+  "lookup",
+  "inventory",
+  "storage",
+  "translation",
+  "redistribution",
+];
+
+const termFields = [
+  "id",
+  "use",
+  "effect",
+  "appliesTo",
+  "version",
+  "language",
+  "revision",
+  "ref",
+  "material",
+  "restrictions",
+  "credit",
+  "changes",
+];
+
+type Decision = {
+  id?: string;
+  result: "open" | "usable" | "excluded";
+  reason: string;
+  next?: string;
+  terms?: Fields;
+};
+
+function list(value: unknown, path: string, findings: string[]): unknown[] {
+  if (value === undefined) return [];
+  if (Array.isArray(value)) return value;
+  findings.push(path + ": expected a list");
+  return [];
+}
+
+function termsFor(
+  source: Fields,
+  path: string,
+  ids: Map<string, string>,
+  findings: string[],
+) {
+  const terms = new Map<string, Fields>();
+  for (const [index, item] of list(source.terms, path, findings).entries()) {
+    const at = path + "[" + index + "]";
+    const record = fields(item, at, termFields, [], findings);
+    const id = identity(record.id, at, ids, findings);
+    if (typeof record.use !== "string" || !uses.includes(record.use))
+      findings.push(at + ".use: unknown use");
+    if (
+      record.effect !== "permits" &&
+      record.effect !== "prohibits" &&
+      record.effect !== "disputed"
+    )
+      findings.push(at + ".effect: expected permits, prohibits or disputed");
+    if (record.appliesTo !== source.id)
+      findings.push(at + ".appliesTo: expected this original and scope");
+    for (const key of ["version", "language", "revision"]) {
+      if (record[key] !== source[key])
+        findings.push(at + "." + key + ": does not match the assessed copy");
+    }
+    terms.set(id, record);
+  }
+  return terms;
+}
+
+export function permissionsFor(
+  source: Fields,
+  path: string,
+  ids: Map<string, string>,
+  findings: string[],
+) {
+  const terms = termsFor(source, path + ".terms", ids, findings);
+  const reviewed = new Set<string>();
+  const current: Record<string, Decision> = Object.fromEntries(
+    uses.map((use) => [
+      use,
+      {
+        result: "open",
+        reason: "Unassessed use",
+        next: "Check the terms for this use and scope",
+      },
+    ]),
+  );
+  const decisions = list(source.decisions, path + ".decisions", findings);
+  for (const [index, item] of decisions.entries()) {
+    const at = path + ".decisions[" + index + "]";
+    const record = fields(
+      item,
+      at,
+      ["id", "use", "result", "reason"],
+      ["termsRef", "next", "supersedes"],
+      findings,
+    );
+    const id = identity(record.id, at, ids, findings);
+    const { use, result, reason, next, termsRef } = record;
+    if (typeof use !== "string" || !uses.includes(use)) {
+      findings.push(at + ".use: unknown use");
+      continue;
+    }
+    if (record.supersedes !== current[use].id)
+      findings.push(
+        at + ".supersedes: expected the previous decision for " + use + " only",
+      );
+    if (result !== "usable" && result !== "open" && result !== "excluded") {
+      findings.push(at + ".result: expected usable, open or excluded");
+      continue;
+    }
+    if (result === "open") {
+      if (typeof next !== "string" || !next.trim())
+        findings.push(at + ".next: expected a clarification step");
+    } else if ("next" in record)
+      findings.push(at + ".next: only open uses have a clarification step");
+    const basis =
+      typeof termsRef === "string" ? terms.get(termsRef) : undefined;
+    if (typeof termsRef === "string" && basis?.use === use)
+      reviewed.add(termsRef);
+    if ((result === "usable" || "termsRef" in record) && basis?.use !== use)
+      findings.push(
+        at + ".termsRef: expected terms for " + use + " in this scope",
+      );
+    else if (result === "usable" && basis?.effect !== "permits")
+      findings.push(
+        at + ".termsRef: terms do not establish permission for " + use,
+      );
+    if (typeof reason === "string")
+      current[use] = {
+        ...record,
+        id,
+        result,
+        reason,
+        ...(basis && { terms: basis }),
+      };
+  }
+  // A new restriction must not leave an earlier positive claim standing.
+  for (const [id, { use, effect }] of terms) {
+    if (
+      typeof use === "string" &&
+      current[use]?.result === "usable" &&
+      (effect === "disputed" || effect === "prohibits") &&
+      !reviewed.has(id)
+    )
+      findings.push(ids.get(id) + ": unreviewed restriction on usable " + use);
+  }
+  return current;
+}

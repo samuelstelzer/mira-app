@@ -42,6 +42,23 @@ const { findings, reports } = readSources();
 if (findings.length) {
   for (const finding of findings) console.error(file + ":" + finding);
   process.exitCode = 1;
-} else {
+} else if (process.argv.length === 2) {
   console.log(JSON.stringify(reports, null, 2));
+} else {
+  const [use, scope] = process.argv.slice(2);
+  const report = reports.find((item) => item.origin === scope);
+  if (use !== "inventory" || process.argv.length !== 4 || !report) {
+    console.error(file + ": expected inventory and one known scope ID");
+    process.exitCode = 1;
+  } else {
+    const decision = report.permissions.inventory;
+    if (decision.result === "usable") {
+      console.log(JSON.stringify(decision, null, 2));
+    } else {
+      console.error(
+        file + ": " + report.origin + ".inventory: " + decision.result,
+      );
+      process.exitCode = 1;
+    }
+  }
 }
