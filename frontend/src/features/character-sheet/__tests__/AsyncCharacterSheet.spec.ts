@@ -78,12 +78,95 @@ describe("AsyncCharacterSheet", () => {
   });
   afterEach(() => sheet.unmount());
 
+  describe("given an initial outage", () => {
+    beforeEach(async () => {
+      vi.useFakeTimers();
+      first.reject(new CharacterReadError("network"));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it("waits longer after the second failure and cancels the delay on manual success", async () => {
+      expect(sheet.find("h1").exists()).toBe(false);
+      await vi.advanceTimersByTimeAsync(1999);
+      expect(attempts).toBe(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(attempts).toBe(2);
+      second.reject(new CharacterReadError("unavailable"));
+      await vi.advanceTimersByTimeAsync(3999);
+      expect(attempts).toBe(2);
+      second = pendingRead();
+      await retry().trigger("click");
+      expect(attempts).toBe(3);
+      second.resolve(mira);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(sheet.get("h1").text()).toBe("Mira Thalwind");
+      expect(attempts).toBe(3);
+    });
+    it("starts the third attempt after four seconds", async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(attempts).toBe(2);
+      second.reject(new CharacterReadError("unavailable"));
+      await vi.advanceTimersByTimeAsync(0);
+      second = pendingRead();
+      await vi.advanceTimersByTimeAsync(4000);
+      expect(attempts).toBe(3);
+    });
+    it("caps the delay at a minute and restarts it after recovery", async () => {
+      for (const delay of [2000, 4000, 8000, 16_000, 32_000, 60_000]) {
+        const before = attempts;
+        await vi.advanceTimersByTimeAsync(delay - 1);
+        expect(attempts).toBe(before);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(attempts).toBe(before + 1);
+        if (delay === 60_000) second.resolve(mira);
+        else second.reject(new CharacterReadError("network"));
+        await vi.advanceTimersByTimeAsync(0);
+        second = pendingRead();
+      }
+      expect(sheet.get("h1").text()).toBe("Mira Thalwind");
+      window.dispatchEvent(new Event("online"));
+      second.reject(new CharacterReadError("network"));
+      await vi.advanceTimersByTimeAsync(0);
+      second = pendingRead();
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(attempts).toBe(9);
+    });
+    it("stops scheduled attempts on leaving", async () => {
+      await sheet.setData({ visible: false });
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(attempts).toBe(1);
+    });
+    it("aborts an active retry on leaving", async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+      await sheet.setData({ visible: false });
+      expect(request.aborted).toBe(true);
+    });
+  });
+
+  describe.each(["decode", "contract", "integrity", "missing"] as const)(
+    "given a persistent %s failure",
+    (reason) => {
+      beforeEach(async () => {
+        vi.useFakeTimers();
+        first.reject(new CharacterReadError(reason));
+        await vi.advanceTimersByTimeAsync(60_000);
+      });
+      afterEach(() => vi.useRealTimers());
+      it("waits for an explicit trigger", () => {
+        expect(attempts).toBe(1);
+        expect(retry().element.disabled).toBe(false);
+      });
+    },
+  );
+
   describe("given an unrepresentable walking speed", () => {
     beforeEach(async () => {
       first.resolve(excessiveSpeed);
       await waitFor('[role="alert"]');
     });
     it("offers a retry without displaying a rounded result", () => {
+      expect(sheet.get('[role="alert"]').text()).toContain("berechnen");
       expect(sheet.find("h1").exists()).toBe(false);
       expect(retry().text()).toBe("Erneut versuchen");
     });
@@ -140,12 +223,98 @@ describe("AsyncCharacterSheet", () => {
     });
   });
   describe("given a loaded character", () => {
+    const loaded = new Date("2026-12-28T15:04:05Z");
     beforeEach(async () => {
       vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(loaded);
       first.resolve(mira);
-      await waitFor("h1");
+      await vi.advanceTimersByTimeAsync(0);
+      expect(sheet.get("h1").text()).toBe("Mira Thalwind");
+      vi.setSystemTime(loaded.getTime() + 60_000);
     });
     afterEach(() => vi.useRealTimers());
+
+    it("marks the last valid snapshot on interruption until reconnection succeeds", async () => {
+      window.dispatchEvent(new Event("offline"));
+      await waitFor("time");
+      expect(sheet.get("time").attributes("datetime")).toBe(
+        loaded.toISOString(),
+      );
+      expect(sheet.get('[role="alert"]').text()).toContain("Netzwerk");
+      expect(sheet.text()).toContain("35 Fuß");
+      window.dispatchEvent(new Event("online"));
+      await waitFor('[role="status"]');
+      expect(sheet.get("time").attributes("datetime")).toBe(
+        loaded.toISOString(),
+      );
+      second.resolve(mira);
+      await vi.waitFor(() =>
+        expect(sheet.find('[role="alert"]').exists()).toBe(false),
+      );
+      expect(sheet.find("time").exists()).toBe(false);
+    });
+
+    describe.each(["contract", "unavailable"] as const)(
+      "when losing connectivity after the read fails with %s",
+      (reason) => {
+        beforeEach(async () => {
+          vi.useFakeTimers();
+          window.dispatchEvent(new Event("online"));
+          second.reject(new CharacterReadError(reason));
+          await vi.advanceTimersByTimeAsync(0);
+          second = pendingRead();
+          window.dispatchEvent(new Event("offline"));
+          await vi.advanceTimersByTimeAsync(0);
+        });
+        it("shows the interruption until a successful read and respects the previous failure's retry policy", async () => {
+          expect(sheet.get('[role="alert"]').text()).toContain("Netzwerk");
+          if (reason === "contract") {
+            await vi.advanceTimersByTimeAsync(60_000);
+            expect(attempts).toBe(2);
+            window.dispatchEvent(new Event("online"));
+            await vi.advanceTimersByTimeAsync(0);
+          } else await vi.advanceTimersByTimeAsync(2000);
+          expect(attempts).toBe(3);
+          expect(sheet.get("time").attributes("datetime")).toBe(
+            loaded.toISOString(),
+          );
+          second.resolve(mira);
+          await vi.advanceTimersByTimeAsync(0);
+          expect(sheet.find('[role="alert"]').exists()).toBe(false);
+        });
+      },
+    );
+
+    it("discards a refresh interrupted before its response arrives", async () => {
+      window.dispatchEvent(new Event("online"));
+      window.dispatchEvent(new Event("offline"));
+      expect(request.aborted).toBe(true);
+      second.resolve({ ...mira, name: "Mira Westwind" });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(sheet.get("h1").text()).toBe("Mira Thalwind");
+      expect(sheet.get("time").attributes("datetime")).toBe(
+        loaded.toISOString(),
+      );
+    });
+
+    it("ignores a late success after confirmed removal, even when the next lookup fails", async () => {
+      window.dispatchEvent(new Event("online"));
+      const old = second;
+      second = pendingRead();
+      window.dispatchEvent(new Event("online"));
+      second.reject(new CharacterReadError("missing"));
+      await waitFor('[role="alert"]');
+      expect(sheet.find("h1").exists()).toBe(false);
+      old.resolve(mira);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(sheet.find("h1").exists()).toBe(false);
+      second = pendingRead();
+      window.dispatchEvent(new Event("online"));
+      second.reject(new CharacterReadError("network"));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(sheet.find("h1").exists()).toBe(false);
+      expect(sheet.find("time").exists()).toBe(false);
+    });
 
     describe("when the next mount fails", () => {
       beforeEach(async () => {
@@ -174,6 +343,12 @@ describe("AsyncCharacterSheet", () => {
           await retry().trigger("click");
         });
         it("starts a new request", () => expect(attempts).toBe(3));
+        it("keeps the problem and original time visible during retry", () => {
+          expect(sheet.get('[role="alert"]').text()).toContain("Netzwerk");
+          expect(sheet.get("time").attributes("datetime")).toBe(
+            loaded.toISOString(),
+          );
+        });
       });
     });
     it("refreshes on reopening even while the character is fresh", async () => {
@@ -248,14 +423,10 @@ describe("AsyncCharacterSheet", () => {
         expect(sheet.text()).toContain("42");
       });
       describe.each([
-        [
-          "unavailable",
-          "Aktualisierung fehlgeschlagen. Du siehst den zuletzt geladenen Stand.",
-          true,
-        ],
+        ["unavailable", "Der Server ist vorübergehend nicht verfügbar.", true],
         [
           "contract",
-          "Aktualisierung fehlgeschlagen. Du siehst den zuletzt geladenen Stand.",
+          "Die Antwort enthält fehlerhafte oder unvollständige Daten.",
           true,
         ],
         ["missing", "Figur nicht gefunden.", false],
@@ -265,7 +436,11 @@ describe("AsyncCharacterSheet", () => {
           await waitFor('[role="alert"]');
         });
         it("retains values only on technical failures", () => {
-          expect(sheet.get('[role="alert"]').text()).toBe(message);
+          expect(sheet.get('[role="alert"]').text()).toContain(message);
+          if (visible)
+            expect(sheet.get("time").attributes("datetime")).toBe(
+              loaded.toISOString(),
+            );
           expect(sheet.text().includes("42")).toBe(visible);
           expect(retry().text()).toBe("Erneut versuchen");
         });
@@ -276,9 +451,7 @@ describe("AsyncCharacterSheet", () => {
           await waitFor('[role="alert"]');
         });
         it("keeps the previous sheet with a warning", () => {
-          expect(sheet.get('[role="alert"]').text()).toContain(
-            "Aktualisierung fehlgeschlagen",
-          );
+          expect(sheet.get('[role="alert"]').text()).toContain("berechnen");
           expect(sheet.text()).toContain("35 Fuß");
         });
         describe("when retrying with valid data", () => {
@@ -301,13 +474,13 @@ describe("AsyncCharacterSheet", () => {
           await waitFor('[role="alert"]');
           second = pendingRead();
           await retry().trigger("click");
-          second.reject(new CharacterReadError("unavailable"));
-          await waitFor('[role="alert"]');
+          second.reject(new CharacterReadError("network"));
+          await vi.advanceTimersByTimeAsync(0);
         });
         it("does not restore the missing character", () => {
           expect(sheet.find("h1").exists()).toBe(false);
           expect(sheet.get('[role="alert"]').text()).toBe(
-            "Spielstand konnte nicht geladen werden.",
+            "Keine Verbindung zum Netzwerk.",
           );
         });
       });
@@ -364,6 +537,17 @@ describe("AsyncCharacterSheet", () => {
 
   describe.each([
     ["missing", "Figur nicht gefunden.", "Character not found."],
+    ["network", "Keine Verbindung zum Netzwerk.", "No network connection."],
+    [
+      "decode",
+      "Die Serverantwort ist nicht lesbar.",
+      "The server response cannot be read.",
+    ],
+    [
+      "contract",
+      "Die Antwort enthält fehlerhafte oder unvollständige Daten.",
+      "The response contains invalid or incomplete data.",
+    ],
     [
       "integrity",
       "Der Charakterbogen enthält ungültige Daten.",
@@ -371,8 +555,8 @@ describe("AsyncCharacterSheet", () => {
     ],
     [
       "unavailable",
-      "Spielstand konnte nicht geladen werden.",
-      "Could not load the character.",
+      "Der Server ist vorübergehend nicht verfügbar.",
+      "The server is temporarily unavailable.",
     ],
   ] as const)("given a %s error", (reason, german, english) => {
     beforeEach(async () => {

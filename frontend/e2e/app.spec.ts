@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { checkPresentation } from "./presentation";
 import { checkRefresh } from "./refresh";
+import { checkWarning, pauseClock } from "./recovery";
 
 const scenario = process.env.MIRA_TEST_CASE;
 if (!scenario) throw new Error("Run mise run test:e2e with an isolated seed");
@@ -219,6 +220,117 @@ if (scenario === "refresh") {
   });
 
 if (scenario === "T02") {
+  test("recovers from two initial outages before the next retry", async ({
+    page,
+  }) => {
+    await pauseClock(page);
+    const reads: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname === "/api/character")
+        reads.push(request.method());
+    });
+    await page.route(
+      "**/api/character",
+      (route) =>
+        route.fulfill({ status: 503, json: { code: "source_unavailable" } }),
+      { times: 1 },
+    );
+    await page.route("**/api/character", (route) => route.abort(), {
+      times: 1,
+    });
+    await page.goto("/");
+    const alert = page.getByRole("alert");
+    await expect(alert).toHaveText("Keine Verbindung zum Netzwerk.");
+    await page.clock.runFor(2000);
+    await expect(alert).toHaveText(
+      "Der Server ist vorübergehend nicht verfügbar.",
+    );
+    await page.clock.runFor(3500);
+    await expect(page.locator("h1")).toHaveCount(0);
+    expect(reads).toEqual(["GET", "GET"]);
+    await page.getByRole("button", { name: "Erneut versuchen" }).tap();
+    await checkOverview(page, "T02");
+    await page.clock.fastForward(60_000);
+    expect(reads).toEqual(["GET", "GET", "GET"]);
+    await page.reload();
+    await checkOverview(page, "T02");
+  });
+
+  test("keeps the timestamped sheet until the real refresh succeeds", async ({
+    page,
+  }) => {
+    const now = await pauseClock(page);
+    await page.goto("/");
+    await checkOverview(page, "T02");
+    await page.clock.fastForward(60_000);
+    await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+    await checkWarning(page, now);
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(
+      "**/api/character",
+      async (route) => {
+        const response = await route.fetch();
+        await pending;
+        await route.fulfill({ response });
+      },
+      { times: 1 },
+    );
+    try {
+      await page.evaluate(() => window.dispatchEvent(new Event("online")));
+      await expect(page.getByRole("status")).toHaveText(
+        "Spielstand wird aktualisiert …",
+      );
+      await expect(page.getByRole("alert")).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Erneut versuchen" }),
+      ).toBeDisabled();
+      await expect(page.getByText("35 Fuß")).toBeVisible();
+    } finally {
+      release();
+    }
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await checkOverview(page, "T02");
+  });
+
+  test("clears the sheet only on confirmed absence", async ({ page }) => {
+    const now = await pauseClock(page);
+    await page.goto("/");
+    await checkOverview(page, "T02");
+    for (const code of ["other", "character_missing"]) {
+      await page.route(
+        "**/api/character",
+        (route) => route.fulfill({ status: 404, json: { code } }),
+        { times: 1 },
+      );
+      await page.evaluate(() => window.dispatchEvent(new Event("online")));
+      if (code === "other") {
+        await expect(page.getByRole("alert")).toContainText(
+          "unvollständige Daten",
+        );
+        await expect(page.getByText("35 Fuß")).toBeVisible();
+        await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+        await expect(page.getByRole("alert")).toContainText("Netzwerk");
+        await page.clock.fastForward(60_000);
+        await expect(page.locator("time")).toHaveAttribute(
+          "datetime",
+          new Date(now).toISOString(),
+        );
+      } else await checkOverview(page, "missing");
+    }
+    await page.route("**/api/character", (route) => route.abort(), {
+      times: 1,
+    });
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect(page.getByRole("alert")).toHaveText(
+      "Keine Verbindung zum Netzwerk.",
+    );
+    await expect(page.locator("h1")).toHaveCount(0);
+    await expect(page.locator("time")).toHaveCount(0);
+  });
+
   for (const locale of ["en", "en-GB", "de-DE", "fr-FR"]) {
     test.describe(locale, () => {
       test.use({ locale });

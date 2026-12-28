@@ -1,9 +1,11 @@
 import { defineQueryOptions } from "@pinia/colada";
 import { CharacterReadError } from "@/features/character-sheet/ports/characterSource";
 
+export const characterKey = ["character"] as const;
+
 export function characterQuery<T>(read: (signal: AbortSignal) => Promise<T>) {
   return defineQueryOptions({
-    key: ["character"],
+    key: characterKey,
     query: ({ signal }) =>
       read(signal).catch((error: unknown) => {
         // A confirmed absence replaces any cached character, even if a later retry fails.

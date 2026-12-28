@@ -2,31 +2,32 @@
 import { useI18n } from "vue-i18n";
 import CharacterSheet from "./CharacterSheet.vue";
 import { useCharacterSheet } from "@/features/character-sheet/composables/useCharacterSheet";
-const { character, error, invalid, isLoading, retry } = useCharacterSheet();
-const { t } = useI18n();
+const { character, loadedAt, problem, isLoading, retry } = useCharacterSheet();
+const { t, locale } = useI18n();
 </script>
 
 <template>
   <component
-    v-if="isLoading || error || character === null"
+    v-if="isLoading || problem"
     :is="character ? 'aside' : 'main'"
     class="request-state"
   >
+    <p v-if="problem && (character || !isLoading)" role="alert">
+      {{ t(problem) }}
+      <span v-if="loadedAt">
+        {{ t("stale") }}
+        <time :datetime="loadedAt.toISOString()">{{
+          loadedAt.toLocaleString(locale, {
+            dateStyle: "medium",
+            timeStyle: "medium",
+          })
+        }}</time>
+      </span>
+    </p>
     <p v-if="isLoading" role="status">
       {{ t(character ? "refreshing" : "loading") }}
     </p>
-    <p v-else-if="character === null && !error" role="alert">
-      {{ t("missing") }}
-    </p>
-    <p v-else role="alert">
-      {{ t(character ? "stale" : invalid ? "invalid" : "unavailable") }}
-    </p>
-    <button
-      v-if="error || character === null"
-      type="button"
-      :disabled="isLoading"
-      @click="retry"
-    >
+    <button v-if="problem" type="button" :disabled="isLoading" @click="retry">
       {{ t("retry") }}
     </button>
   </component>
@@ -35,13 +36,31 @@ const { t } = useI18n();
 
 <style scoped lang="scss">
 .request-state {
-  padding: clamp(1.25rem, 6vw, 4rem);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-md);
+  padding: var(--space-lg) var(--page-gutter);
   text-align: center;
   font: var(--font-message);
 }
 
+p {
+  margin: 0;
+}
+
 [role="alert"] {
   color: var(--color-error);
+}
+
+span {
+  display: block;
+  margin-top: var(--space-xs);
+  color: var(--color-text);
+  font: var(--font-control);
+}
+
+time {
+  white-space: nowrap;
 }
 
 button {

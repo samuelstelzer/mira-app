@@ -7,6 +7,7 @@ import {
   InvalidResponse,
   InvalidCharacter,
   InvalidJson,
+  SourceUnavailable,
   type CharacterDto,
 } from "@/app/api/character";
 import portrait from "@mondwacht/mira.png";
@@ -149,7 +150,9 @@ export const characterAdapter: CharacterSource = {
       if (error instanceof InvalidResponse)
         throw new CharacterReadError("contract");
       if (error instanceof TypeError) throw new CharacterReadError("network");
-      throw new CharacterReadError("unavailable");
+      if (error instanceof SourceUnavailable)
+        throw new CharacterReadError("unavailable");
+      throw error;
     }
   },
 };

@@ -4,6 +4,7 @@ import { InvalidResponse, object } from "./validation";
 export { InvalidResponse };
 export class InvalidCharacter extends Error {}
 export class InvalidJson extends Error {}
+export class SourceUnavailable extends Error {}
 
 function characterDto(value: unknown) {
   const body = object(value, ["character", "items", "definitions"]);
@@ -19,12 +20,10 @@ export async function fetchCharacter(
   signal: AbortSignal,
 ): Promise<CharacterDto | null> {
   const response = await fetch("/api/character", { signal, cache: "no-store" });
-  if (
-    response.status !== 200 &&
-    response.status !== 404 &&
-    response.status !== 500
-  )
-    throw new Error("Abruf fehlgeschlagen");
+  if (response.status === 502 || response.status === 504)
+    throw new SourceUnavailable();
+  if (![200, 404, 500, 503].includes(response.status))
+    throw new InvalidResponse();
   const body: unknown = await response.json().catch((error: unknown) => {
     if (error instanceof SyntaxError) throw new InvalidJson();
     throw error;
@@ -40,6 +39,8 @@ export async function fetchCharacter(
       return null;
     if (response.status === 500 && body.code === "character_invalid")
       throw new InvalidCharacter();
+    if (response.status === 503 && body.code === "source_unavailable")
+      throw new SourceUnavailable();
   }
-  throw new Error("Unbekannte Fehlerantwort");
+  throw new InvalidResponse();
 }

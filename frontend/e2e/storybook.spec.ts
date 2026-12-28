@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { checkPresentation } from "./presentation";
+import { checkWarning, pauseClock } from "./recovery";
 test("Mira Story", async ({ page }) => {
   await page.goto("/iframe.html?id=spielansicht--mira&viewMode=story");
   await expect(page.getByText("Mira Thalwind", { exact: true })).toBeVisible({
@@ -14,10 +15,11 @@ for (const [id, text] of [
   ["laden", "Spielstand wird geladen …"],
   ["fehlende-figur", "Figur nicht gefunden."],
   ["ungueltiger-bogen", "Der Charakterbogen enthält ungültige Daten."],
-  ["technischer-fehler", "Spielstand konnte nicht geladen werden."],
-  ["neuer-versuch", "Spielstand konnte nicht geladen werden."],
+  ["technischer-fehler", "Der Server ist vorübergehend nicht verfügbar."],
+  ["neuer-versuch", "Der Server ist vorübergehend nicht verfügbar."],
 ] as const) {
   test(id, async ({ page }) => {
+    if (id === "neuer-versuch") await pauseClock(page);
     await page.goto(`/iframe.html?id=spielansicht-abruf--${id}&viewMode=story`);
     await expect(page.getByText(text, { exact: true })).toBeVisible({
       timeout: 15000,
@@ -32,8 +34,8 @@ for (const [id, text] of [
 test("retains the last snapshot on failure and refreshes on retry", async ({
   page,
 }) => {
-  const start = Date.UTC(2026, 11, 20);
-  await page.clock.setFixedTime(start);
+  const start = await pauseClock(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto(
     "/iframe.html?id=spielansicht-abruf--aktualisierung&viewMode=story",
@@ -42,14 +44,9 @@ test("retains the last snapshot on failure and refreshes on retry", async ({
   await expect(hp).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   const warning = page.getByRole("alert");
-  await expect(warning).toContainText("Aktualisierung fehlgeschlagen");
+  await checkWarning(page, start);
   await expect(hp).toBeVisible();
   const retry = page.getByRole("button", { name: "Erneut versuchen" });
-  await retry.focus();
-  await page.screenshot({
-    path: test.info().outputPath("aktualisierung.jpg"),
-    fullPage: true,
-  });
   await retry.press("Enter");
   await expect(warning).toHaveCount(0);
   await expect(page.getByText("43", { exact: true })).toBeVisible();

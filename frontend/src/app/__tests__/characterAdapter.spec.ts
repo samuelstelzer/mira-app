@@ -155,8 +155,14 @@ describe("characterAdapter", () => {
   });
   describe.each([
     [404, "character_missing", "missing"],
-    [404, "other", "unavailable"],
+    [404, "other", "contract"],
+    [503, "character_missing", "contract"],
+    [500, "source_unavailable", "contract"],
     [503, "source_unavailable", "unavailable"],
+    [502, "gateway_error", "unavailable"],
+    [504, "timeout", "unavailable"],
+    [200, "character_missing", "contract"],
+    [403, "character_missing", "contract"],
     [500, "character_invalid", "integrity"],
   ] as const)("given %i %s", (status, code, reason) => {
     beforeEach(async () => {
@@ -170,8 +176,8 @@ describe("characterAdapter", () => {
         (e: unknown) => e,
       );
     });
-    it("reports a technical failure", () =>
-      expect(error).toMatchObject({ reason: "unavailable" }));
+    it("rejects the unexpected response without confirming absence", () =>
+      expect(error).toMatchObject({ reason: "contract" }));
   });
   describe.each([
     ["character.levels.1.hitPointRoll", null],
