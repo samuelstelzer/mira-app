@@ -54,3 +54,39 @@ export async function postCredentials(
   }
   throw new InvalidResponse();
 }
+
+export async function postRegistrationLink(
+  email: string,
+  language: "de" | "en",
+  signal: AbortSignal,
+) {
+  const response = await fetch("/api/registration-links", {
+    method: "POST",
+    mode: "same-origin",
+    redirect: "error",
+    cache: "no-store",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Mira-Request": "registration-link",
+    },
+    body: JSON.stringify({ email, language }),
+    signal,
+  });
+  const payload: unknown = await response.json();
+  if (
+    response.status === 202 &&
+    object(payload, ["accepted"]).accepted === true
+  )
+    return "accepted" as const;
+  if (
+    response.status === 400 &&
+    object(payload, ["code"]).code === "invalid_request"
+  )
+    return "invalid" as const;
+  if (
+    response.status === 503 &&
+    object(payload, ["code"]).code === "unavailable"
+  )
+    return "unavailable" as const;
+  throw new InvalidResponse();
+}

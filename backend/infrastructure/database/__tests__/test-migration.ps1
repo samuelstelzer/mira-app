@@ -115,6 +115,14 @@ function Get-RowSnapshotSql([string[]]$Names) {
     ($Names | ForEach-Object { "SELECT '$_', t.xmin, to_jsonb(t) FROM $_ t" }) -join ' UNION ALL '
 }
 $snapshot = Get-RowSnapshotSql $tables
+$dropRegistration = 'DROP TABLE app.registration_sources, app.registration_links, app.registration_approvals;'
+$forgetRegistration = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[6].when);"
+Invoke-OwnerSql $forgetRegistration
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[6])',$($journal[6].when))"
+Invoke-OwnerSql 'DROP TABLE app.registration_links'
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "DROP TABLE app.registration_sources, app.registration_approvals; $forgetRegistration"
 $dropSignIn = 'DROP TABLE app.sign_in_sessions, app.sign_in_failures, app.accounts;'
 $forgetSignIn = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[5].when);"
 Invoke-OwnerSql $forgetSignIn
@@ -164,7 +172,7 @@ INSERT INTO app.items(id,character_id,homebrew_entry_id,quantity,equipped,attune
     SELECT gen_random_uuid(),c.id,e.id,1,true,false FROM app.characters c JOIN homebrew.entries e USING(rule_context_id);
 '@
 $characterTables = $contextTables + 'app.characters' + 'app.items'
-Invoke-OwnerSql "$dropSignIn $forgetSignIn"
+Invoke-OwnerSql "$dropRegistration $forgetRegistration $dropSignIn $forgetSignIn"
 $oldRows = "$(Get-RowSnapshotSql ($characterTables + $tables)) WHERE created_at < $($journal[5].when)"
 $previous = @(Invoke-OwnerSql $oldRows)
 if (!($previous -like 'app.items|*')) { throw '0004 ohne Inventar.' }
@@ -177,15 +185,27 @@ INSERT INTO app.sign_in_sessions SELECT 'browser','session',id,now(),now() FROM 
 INSERT INTO app.sign_in_failures VALUES ('source',ARRAY[1797714975881]);
 '@
 $signInTables = 'app.accounts','app.sign_in_sessions','app.sign_in_failures'
-$allRows = Get-RowSnapshotSql ($tables + $characterTables + $signInTables)
+Invoke-OwnerSql "$dropRegistration $forgetRegistration"
+$oldRows = "$(Get-RowSnapshotSql ($characterTables + $signInTables + $tables)) WHERE created_at < $($journal[6].when)"
+$previous = @(Invoke-OwnerSql $oldRows)
+Invoke-Migration
+Assert-Journal
+if (Compare-Object $previous @(Invoke-OwnerSql $oldRows) -CaseSensitive) { throw '0006 änderte Altbestand.' }
+Invoke-OwnerSql @'
+INSERT INTO app.registration_approvals(email) VALUES('Test@example.test');
+INSERT INTO app.registration_links SELECT 'probe',email,id,now(),now()+interval '24 hours' FROM app.registration_approvals;
+INSERT INTO app.registration_sources VALUES('peer',ARRAY[1797714975881]);
+'@
+$registrationTables = 'app.registration_links','app.registration_approvals','app.registration_sources'
+$allRows = Get-RowSnapshotSql ($tables + $characterTables + $signInTables + $registrationTables)
 $beforeRepeat = @(Invoke-OwnerSql $allRows)
-foreach ($table in $signInTables) {
-    if (!($beforeRepeat -like "$table|*")) { throw "0005 ohne Testbestand in $table." }
+foreach ($table in ($signInTables + $registrationTables)) {
+    if (!($beforeRepeat -like "$table|*")) { throw "0006 ohne Testbestand in $table." }
 }
 Invoke-Migration
-if (Compare-Object $beforeRepeat @(Invoke-OwnerSql $allRows) -CaseSensitive) { throw '0005 änderte Daten bei Wiederholung.' }
+if (Compare-Object $beforeRepeat @(Invoke-OwnerSql $allRows) -CaseSensitive) { throw '0006 änderte Daten bei Wiederholung.' }
 Write-Output 'Migration ab 0003 und 0004 sowie Wiederholung mit Figur, Inventar und Anmeldung bestanden'
-$removePersonalData = "$dropSignIn $forgetSignIn $dropCharacters $forgetCharacters"
+$removePersonalData = "$dropRegistration $forgetRegistration $dropSignIn $forgetSignIn $dropCharacters $forgetCharacters"
 Invoke-OwnerSql $removePersonalData
 $dropHomebrew = 'DROP TABLE homebrew.entry_references, homebrew.entries; REVOKE USAGE ON SCHEMA homebrew FROM mira_app;'
 $forgetHomebrew = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[3].when)"

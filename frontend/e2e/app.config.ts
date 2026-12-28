@@ -2,12 +2,15 @@ import { defineConfig } from "@playwright/test";
 
 const baseURL = "http://127.0.0.1:14173";
 const scenario = process.env.MIRA_TEST_CASE;
-const signIn = scenario === "sign-in";
-if (!scenario || !/^(T0[234]|T14|E[123]|STR9|missing|sign-in)$/.test(scenario))
+const signIn = scenario === "sign-in" || scenario === "registration";
+if (
+  !scenario ||
+  !/^(T0[234]|T14|E[123]|STR9|missing|sign-in|registration)$/.test(scenario)
+)
   throw new Error("Run mise run test:e2e with an isolated seed");
 export default defineConfig({
   testDir: ".",
-  testMatch: signIn ? "sign-in.spec.ts" : "app.spec.ts",
+  testMatch: signIn ? scenario + ".spec.ts" : "app.spec.ts",
   outputDir: "../test-results/app/" + scenario,
   workers: 1,
   timeout: 45000,

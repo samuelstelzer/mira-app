@@ -21,6 +21,36 @@ describe("sessionAdapter", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
+  describe("registration", () => {
+    it.each([
+      [202, { accepted: true }, "accepted"],
+      [400, { code: "invalid_request" }, "invalid"],
+      [503, { code: "unavailable" }, "unavailable"],
+      [202, { accepted: true, eligible: true }, "uncertain"],
+      [500, {}, "uncertain"],
+    ] as const)("maps %i and its body", async (status, body, result) => {
+      request.mockResolvedValueOnce(Response.json(body, { status }));
+      expect(await sessionAdapter.requestLink("Sam@example.test", "en")).toBe(
+        result,
+      );
+      expect(request).toHaveBeenCalledWith(
+        "/api/registration-links",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({ email: "Sam@example.test", language: "en" }),
+          cache: "no-store",
+          redirect: "error",
+          mode: "same-origin",
+        }),
+      );
+    });
+    it("keeps a lost result uncertain", async () => {
+      request.mockRejectedValueOnce(Error());
+      expect(await sessionAdapter.requestLink("Sam@example.test", "en")).toBe(
+        "uncertain",
+      );
+    });
+  });
   describe("given an active session in another tab", () => {
     beforeEach(() => {
       request.mockResolvedValueOnce(Response.json({ authenticated: true }));

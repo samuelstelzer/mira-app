@@ -5,6 +5,7 @@ import {
   check,
   foreignKey,
   integer,
+  index,
   jsonb,
   pgSchema,
   primaryKey,
@@ -25,6 +26,31 @@ export const accounts = app.table("accounts", {
   suspended: boolean().notNull().default(false),
 });
 
+export const registrationApprovals = app.table("registration_approvals", {
+  email: text().primaryKey(),
+  id: uuid().notNull().unique().defaultRandom(),
+});
+export const registrationSources = app.table("registration_sources", {
+  bucket: text().primaryKey(),
+  requests: bigint({ mode: "bigint" }).array().notNull(),
+});
+export const registrationLinks = app.table(
+  "registration_links",
+  {
+    tokenDigest: text("token_digest").primaryKey(),
+    email: text().notNull(),
+    approvalId: uuid("approval_id").notNull(),
+    issuedAt: timestamp("issued_at", { withTimezone: true }).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    index("registration_issues").on(t.email, t.issuedAt),
+    check(
+      "registration_lifetime",
+      sql`${t.expiresAt}=${t.issuedAt}+interval '24 hours'`,
+    ),
+  ],
+);
 export const signInFailures = app.table("sign_in_failures", {
   bucket: text().primaryKey(),
   failures: bigint({ mode: "bigint" }).array().notNull(),

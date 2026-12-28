@@ -4,7 +4,9 @@ import { sessionApi } from "../../../http/session.ts";
 import { sessionSecrets } from "../../session-secrets.ts";
 import { signInStore } from "../sign-in.ts";
 
-const store = signInStore();
+import { runtimePool } from "../runtime-pool.ts";
+const pool = runtimePool();
+const store = signInStore(pool);
 const origin = "https://mira.example.test";
 // Finish all simulated pauses well before the independent live browser cases.
 let now = Date.now() - 24 * 3600_000;
@@ -93,5 +95,5 @@ try {
   );
 } finally {
   await api.close();
-  await store.close();
+  await pool.end();
 }

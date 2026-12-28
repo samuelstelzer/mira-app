@@ -4,7 +4,7 @@ The [product vision](../docs/vision.md) describes how play, preparation and shar
 
 ## Available locally
 
-The [sign-in page](../specs/features/personal-access.md#implemented-session-api) confirms existing synthetic accounts. Personal character access remains open. The [read-only sheet](../specs/README.md) opens a synthetic character only in isolated tests. A reproducible compendium build, migration, transactional import, seed and resolution through the backend port precede the browser path. Test each real module boundary as it appears. Vue calculates the overview from inputs returned by Fastify and PostgreSQL. Independent seeds vary equipment, health and Dexterity. Storybook covers isolated states.
+The [sign-in page](../specs/features/personal-access.md#implemented-session-api) confirms existing synthetic accounts. The [registration request](../docs/development/start.md#registration-test-mail) delivers local test mail. Link verification, account creation and personal character access remain open. The [read-only sheet](../specs/README.md) opens a synthetic character only in isolated tests. A reproducible compendium build, migration, transactional import, seed and resolution through the backend port precede the browser path. Test each real module boundary as it appears. Vue calculates the overview from inputs returned by Fastify and PostgreSQL. Independent seeds vary equipment, health and Dexterity. Storybook covers isolated states.
 
 ## Next, in delivery order
 

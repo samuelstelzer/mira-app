@@ -2,7 +2,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { sql } from "drizzle-orm";
 import type { SignInStore, StoredSession } from "../../application/sign-in.ts";
 import { digest } from "../session-secrets.ts";
-import { runtimePool } from "./runtime-pool.ts";
+import type { runtimePool } from "./runtime-pool.ts";
 
 type Query = Pick<ReturnType<typeof drizzle>, "execute">;
 async function readSession(
@@ -36,11 +36,9 @@ async function recordFailures(db: Query, bucket: string, times: number[]) {
  ON CONFLICT (bucket) DO UPDATE SET failures=excluded.failures`);
 }
 
-export function signInStore(): SignInStore & { close: () => Promise<void> } {
-  const pool = runtimePool();
+export function signInStore(pool: ReturnType<typeof runtimePool>): SignInStore {
   const db = drizzle(pool);
   return {
-    close: () => pool.end(),
     session: (browser) => readSession(db, browser),
     attempt({ browserDigest, sessionDigest, email, source }, decide) {
       return db.transaction(async (tx) => {

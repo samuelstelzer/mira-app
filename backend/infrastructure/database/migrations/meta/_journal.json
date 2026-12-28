@@ -43,6 +43,13 @@
       "when": 1798467625313,
       "tag": "0005_sign_in",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798473111130,
+      "tag": "0006_colossal_agent_zero",
+      "breakpoints": true
     }
   ]
 }

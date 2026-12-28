@@ -103,6 +103,19 @@ async function assertMigrationTarget(client: Client) {
       "Zieldatenbank ist nicht leer und die Anmeldetabellen passen nicht zum Journal",
     );
 
+  const registration = await client.query(`
+    SELECT count(*) AS present, count(*) FILTER (WHERE relkind='r' AND relowner=current_user::regrole) AS owned
+    FROM pg_class WHERE relnamespace='app'::regnamespace
+    AND relname IN ('registration_approvals','registration_links','registration_sources')`);
+  if (
+    applied.length >= 7
+      ? registration.rows[0].owned !== "3"
+      : registration.rows[0].present !== "0"
+  )
+    throw new Error(
+      "Zieldatenbank ist nicht leer und die Registrierungstabellen passen nicht zum Journal",
+    );
+
   // Migration 0001 introduces the importer's only write operation.
   const installer = await client.query(`
     SELECT proowner = current_user::regrole AND prosecdef AS owned

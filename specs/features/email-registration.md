@@ -12,6 +12,12 @@ For every well-formed address show the same conditional result, including when d
 
 Each link expires exactly 24 hours after issue by the server clock. A later request leaves earlier links valid until their own deadlines or the first successful registration. Send a link to Mira over HTTPS with the expiry time and instructions for an unsolicited message. Use a single-use, unpredictable secret bound to that address and environment. Keep it out of logs, analytics, referrers and persistent browser history. The request creates no account and stores no user-selected password. Support German and English for the page, email and recovery messages under REQ-010.
 
+## Implemented request API
+
+Use the browser binding from [GET /api/session](personal-access.md#implemented-session-api). Send `POST /api/registration-links` with the exact browser origin, `X-Mira-Request: registration-link` and a JSON object containing only `email` and `language` (`de` or `en`). The local implementation accepts an ASCII dot-atom mailbox with a dotted domain. See the [OpenAPI document](../openapi.json).
+
+A valid submission returns 202 and `{"accepted":true}` including suppressed requests. Invalid input returns 400, an untrusted request 403 and an unavailable intake 503. Treat an unrecognized or missing reply as uncertain. See [confidential registration requests](../../docs/adr/0042-registration.md) for admission, delivery and limits.
+
 ## Complete registration
 
 **REQ-062** Opening the link on any device checks eligibility and shows a form with the bound address fixed. Opening, previewing and reloading cannot consume it. In a signed-in browser require deliberate [sign-out](personal-access.md#sign-out) before proceeding. Never attach the address to the active account. Treat an unknown, expired, used or withdrawn link alike. Offer another request and sign-in without revealing the address or account state.

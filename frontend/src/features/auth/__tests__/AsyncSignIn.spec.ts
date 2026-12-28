@@ -8,6 +8,7 @@ import { sessionSourceKey } from "@/features/auth/sessionSourceKey";
 import type { SessionSource } from "@/features/auth/ports/sessionSource";
 
 const read = vi.fn<SessionSource["read"]>();
+const requestLink = vi.fn<SessionSource["requestLink"]>();
 const signIn = vi.fn<SessionSource["signIn"]>();
 function open() {
   return mount(AsyncSignIn, {
@@ -17,7 +18,7 @@ function open() {
         PiniaColada,
         createI18n({ legacy: false, locale: "de" }),
       ],
-      provide: { [sessionSourceKey]: { read, signIn } },
+      provide: { [sessionSourceKey]: { read, signIn, requestLink } },
     },
   });
 }
@@ -34,6 +35,7 @@ describe("AsyncSignIn", () => {
   beforeEach(() => {
     read.mockReset().mockRejectedValueOnce(new Error());
     signIn.mockReset();
+    requestLink.mockReset();
     page = open();
   });
   afterEach(() => {
@@ -54,6 +56,55 @@ describe("AsyncSignIn", () => {
       read.mockResolvedValueOnce(false);
       await page.get("button").trigger("click");
       await waitFor("form");
+    });
+    describe("when requesting registration", () => {
+      beforeEach(async () => {
+        await page.get("button[type=button]").trigger("click");
+      });
+      it("explains an empty field and leaves out the password", async () => {
+        expect(page.find("input[type=password]").exists()).toBe(false);
+        await page.get("form").trigger("submit");
+        expect(page.get("[role=alert]").text()).toContain(
+          "Gib deine E-Mail-Adresse ein",
+        );
+        expect(requestLink).not.toHaveBeenCalled();
+      });
+      it.each([
+        ["invalid", "eine gültige"],
+        ["unavailable", "nicht verfügbar"],
+        ["uncertain", "unklar"],
+        ["accepted", "Spam"],
+      ] as const)("shows %s and allows correction", async (outcome, copy) => {
+        requestLink.mockResolvedValueOnce(outcome);
+        await field("email").setValue(" Sam@example.test ");
+        await page.get("form").trigger("submit");
+        await vi.waitFor(() => expect(page.text()).toContain(copy));
+        expect(requestLink).toHaveBeenCalledWith("Sam@example.test", "de");
+        await field("email").setValue("Jo@example.test");
+        expect(page.text()).not.toContain(copy);
+      });
+    });
+    async function returnFromRegistration() {
+      await page.get("button[type=button]").trigger("click");
+      await page.get("button[type=button]").trigger("click");
+    }
+    it("drops the previous rejection when returning to an empty sign-in form", async () => {
+      signIn.mockResolvedValueOnce("invalid");
+      await submit();
+      await waitFor('[role="alert"]');
+      await returnFromRegistration();
+      expect(field("email").element.value).toBe("");
+      expect(page.find('[role="alert"]').exists()).toBe(false);
+    });
+    it("preserves an active pause across a registration visit", async () => {
+      signIn.mockResolvedValueOnce({ retryAfterSeconds: 90 });
+      await submit();
+      await waitFor('[role="timer"]');
+      await returnFromRegistration();
+      expect(page.find('[role="timer"]').exists()).toBe(true);
+      expect(
+        page.get<HTMLButtonElement>("button[type=submit]").element.disabled,
+      ).toBe(true);
     });
     it("keeps the email but clears the password on rejection", async () => {
       signIn.mockResolvedValueOnce("invalid");

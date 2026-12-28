@@ -1,6 +1,8 @@
 import Fastify from "fastify";
 import type { sessions } from "../application/sign-in.ts";
 
+import type { registrationLinks } from "../application/registration.ts";
+const registrationPath = "/api/registration-links";
 const browserCookie = "__Host-mira-browser";
 const sessionCookie = "__Host-mira-session";
 function cookie(name: string, value: string) {
@@ -19,6 +21,7 @@ function readCookie(header: string | undefined, name: string) {
 export function sessionApi(
   access: ReturnType<typeof sessions>,
   origin: string,
+  registration?: Pick<ReturnType<typeof registrationLinks>, "request">,
 ) {
   if (
     new URL(origin).origin !== origin ||
@@ -29,7 +32,7 @@ export function sessionApi(
   api.addHook("onRequest", async (request, reply) => {
     reply.header("Cache-Control", "no-store");
     const site = request.headers["sec-fetch-site"];
-    if (request.url !== "/api/session")
+    if (request.url !== "/api/session" && request.url !== registrationPath)
       return reply.code(404).send({ code: "not_found" });
     if (
       (site && site !== "same-origin") ||
@@ -58,6 +61,34 @@ export function sessionApi(
     if (!state.authenticated && state.browser)
       reply.header("Set-Cookie", cookie(browserCookie, state.browser));
     return { authenticated: state.authenticated };
+  });
+  api.post(registrationPath, async (request, reply) => {
+    if (
+      !readCookie(request.headers.cookie, browserCookie) ||
+      request.headers.origin !== origin ||
+      request.headers["x-mira-request"] !== "registration-link"
+    )
+      return reply.code(403).send({ code: "forbidden" });
+    const input = request.body;
+    if (
+      !input ||
+      typeof input !== "object" ||
+      !("email" in input) ||
+      typeof input.email !== "string" ||
+      !("language" in input) ||
+      (input.language !== "de" && input.language !== "en") ||
+      Object.keys(input).length !== 2
+    )
+      return reply.code(400).send({ code: "invalid_request" });
+    if (!registration) return reply.code(503).send({ code: "unavailable" });
+    const result = await registration.request(
+      input.email,
+      input.language,
+      request.ip,
+    );
+    if (result === "invalid")
+      return reply.code(400).send({ code: "invalid_request" });
+    return reply.code(202).send({ accepted: true });
   });
   api.post("/api/session", async (request, reply) => {
     const browser = readCookie(request.headers.cookie, browserCookie);

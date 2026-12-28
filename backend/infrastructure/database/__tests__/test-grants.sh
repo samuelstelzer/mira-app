@@ -20,12 +20,12 @@ owners=$(query mira_migrator -c "SELECT DISTINCT pg_get_userbyid(owner) FROM (
     WHERE nspname IN ('app','homebrew','compendium','drizzle')) AS objects")
 [ "$owners" = mira_owner ] || { echo "Eigentümer: $owners" >&2; exit 1; }
 
-for relation in app.accounts app.characters app.items app.rule_contexts app.rule_context_packages app.rule_context_rule_sets homebrew.entries homebrew.entry_references; do
+for relation in app.registration_approvals app.accounts app.characters app.items app.rule_contexts app.rule_context_packages app.rule_context_rule_sets homebrew.entries homebrew.entry_references; do
     schema=${relation%.*}
     table=${relation#*.}
     key=rule_context_id
     case "$table" in
-        accounts|characters|items|rule_contexts|entries) key=id ;;
+        registration_approvals|accounts|characters|items|rule_contexts|entries) key=id ;;
         entry_references) key=source_id ;;
     esac
     query mira_migrator -c 'SET ROLE mira_owner' -c "ALTER TABLE $relation ADD COLUMN hidden text"
@@ -61,8 +61,9 @@ query mira_app -c 'SELECT id,rule_context_id,revision,type,source,data FROM home
     -c 'SELECT source_id,compendium_entry_id,homebrew_entry_id,relationship,expected_type FROM homebrew.entry_references' >/dev/null
 echo 'Kontext- und Homebrew-Rechte geprüft'
 
-for table in sign_in_failures sign_in_sessions; do
+for table in sign_in_failures sign_in_sessions registration_sources registration_links; do
     key=bucket
+    if [ "$table" = registration_links ]; then key=token_digest; fi
     if [ "$table" = sign_in_sessions ]; then key=browser_digest; fi
     query mira_migrator -c 'SET ROLE mira_owner' -c "ALTER TABLE app.$table ADD COLUMN hidden text"
     access=$(query mira_importer -c "SELECT has_any_column_privilege(c.oid, 'SELECT,INSERT,UPDATE')
@@ -82,6 +83,16 @@ for table in sign_in_failures sign_in_sessions; do
 done
 query mira_migrator -c 'SET ROLE mira_owner' -c "INSERT INTO app.accounts(id,email,password_hash)
     VALUES(gen_random_uuid(),'Sam@example.test','fixture')"
+query mira_migrator -c 'SET ROLE mira_owner' -c "INSERT INTO app.registration_approvals(email) VALUES('New@example.test')"
+query mira_app -c "INSERT INTO app.registration_links(token_digest,email,approval_id,issued_at,expires_at)
+    SELECT 'probe',email,id,now(),now()+interval '24 hours' FROM app.registration_approvals"
+query mira_app -c 'SELECT email,issued_at FROM app.registration_links' >/dev/null
+deny mira_app 'SELECT token_digest FROM app.registration_links'
+deny mira_app 'UPDATE app.registration_links SET expires_at=now()'
+deny mira_app "INSERT INTO app.registration_approvals(email) VALUES('Bad@example.test')"
+query mira_app -c "INSERT INTO app.registration_sources(bucket,requests) VALUES('peer',ARRAY[1])" \
+    -c "UPDATE app.registration_sources SET requests=ARRAY[2] WHERE bucket='peer'"
+[ "$(query mira_app -c "SELECT requests FROM app.registration_sources WHERE bucket='peer'")" = '{2}' ] || exit 1
 query mira_app -c 'SELECT id,email,password_hash,suspended FROM app.accounts' >/dev/null
 deny mira_app 'UPDATE app.accounts SET suspended=true'
 deny mira_app "UPDATE app.accounts SET password_hash='other'"

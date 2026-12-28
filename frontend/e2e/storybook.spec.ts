@@ -210,3 +210,36 @@ test("keeps a long retry label visible on a narrow screen", async ({
   await page.getByRole("button", { name: "English" }).click();
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
 });
+
+for (const [story, expected] of [
+  ["registrierung", "Spam"],
+  ["anfrage-unklar", "unklar"],
+  ["anfrage-ausfall", "nicht verfügbar"],
+] as const) {
+  test("registration " + story, async ({ page }, info) => {
+    await page.setViewportSize({ width: 320, height: 780 });
+    await page.goto(
+      "/iframe.html?id=konto-anmeldung--" + story + "&viewMode=story",
+    );
+    await page.getByRole("button", { name: "Registrieren" }).click();
+    const email = page.getByLabel("E-Mail-Adresse");
+    await expect(email).toBeFocused();
+    await email.fill("Sam.with.a.long.name+weekly-table@example.test");
+    await email.press("Enter");
+    await expect(page.getByText(expected, { exact: false })).toBeVisible();
+    await page.screenshot({
+      path: info.outputPath("mobile.png"),
+      fullPage: true,
+    });
+    await page.getByRole("button", { name: "English" }).click();
+    await page.getByRole("switch").click();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(
+      page.getByRole("button", { name: "Request again" }),
+    ).toBeVisible();
+    await page.screenshot({
+      path: info.outputPath("desktop.png"),
+      fullPage: true,
+    });
+  });
+}

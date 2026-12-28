@@ -3,13 +3,33 @@ import { sessionApi } from "../http/session.ts";
 import { sessionSecrets } from "../infrastructure/session-secrets.ts";
 import { signInStore } from "../infrastructure/database/sign-in.ts";
 
+import { registrationLinks } from "../application/registration.ts";
+import { registrationStore } from "../infrastructure/database/registration.ts";
+import { runtimePool } from "../infrastructure/database/runtime-pool.ts";
+import { testMailbox } from "../infrastructure/test-mailbox.ts";
+
 if (import.meta.main) {
-  const store = signInStore();
+  const pool = runtimePool();
+  const store = signInStore(pool);
+  const origin = process.env.MIRA_ORIGIN ?? "http://127.0.0.1:5173";
+  const registration = registrationLinks(
+    registrationStore(pool),
+    sessionSecrets,
+    Date.now,
+    origin.replace(/^http:\/\/127\.0\.0\.1(?=:|$)/, "https://127.0.0.1"),
+    testMailbox(process.env.MIRA_TEST_MAILBOX),
+    () =>
+      console.error("Registrierungsanfrage konnte nicht verarbeitet werden"),
+  );
   const api = sessionApi(
     sessions(store, sessionSecrets, Date.now),
-    process.env.MIRA_ORIGIN ?? "http://127.0.0.1:5173",
+    origin,
+    registration,
   );
-  api.addHook("onClose", async () => store.close());
+  api.addHook("onClose", async () => {
+    await registration.drain();
+    await pool.end();
+  });
   const stop = () => void api.close();
   process.once("SIGINT", stop);
   process.once("SIGTERM", stop);

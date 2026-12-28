@@ -20,7 +20,7 @@ const post = {
   headers,
   payload: { email: "Sam@example.test", password: "secret!" },
 } as const;
-function fixture() {
+function fixture(registration?: Parameters<typeof sessionApi>[2]) {
   let session: StoredSession | undefined;
   let now = 0;
   const store: SignInStore = {
@@ -57,6 +57,7 @@ function fixture() {
       () => now,
     ),
     origin,
+    registration,
   );
   return {
     api,
@@ -67,6 +68,54 @@ function fixture() {
   };
 }
 
+describe("registration request", () => {
+  const link = {
+    ...post,
+    url: "/api/registration-links",
+    headers: { ...headers, "x-mira-request": "registration-link" },
+    payload: { email: "Sam@example.test", language: "de" },
+  };
+  it.each([
+    { origin: "null" },
+    { origin: "" },
+    { cookie: "" },
+    { "sec-fetch-site": "cross-site" },
+    { "x-mira-request": "sign-in" },
+  ])("rejects untrusted submissions %o", async (changes) => {
+    const { api } = fixture();
+    expect(
+      (await api.inject({ ...link, headers: { ...link.headers, ...changes } }))
+        .statusCode,
+    ).toBe(403);
+    await api.close();
+  });
+  it.each([{ language: "fr" }, { password: "bad" }, { email: ["address"] }])(
+    "rejects a malformed payload %o",
+    async (changes) => {
+      const { api } = fixture();
+      expect(
+        (
+          await api.inject({
+            ...link,
+            payload: { ...link.payload, ...changes },
+          })
+        ).statusCode,
+      ).toBe(400);
+      await api.close();
+    },
+  );
+  it("reports an intake outage without reflecting input or errors", async () => {
+    const { api } = fixture({
+      async request() {
+        throw Error("private");
+      },
+    });
+    const response = await api.inject(link);
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toEqual({ code: "unavailable" });
+    await api.close();
+  });
+});
 describe("sessionApi", () => {
   it.each([
     { origin: "https://other.example.test" },

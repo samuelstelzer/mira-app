@@ -1,0 +1,136 @@
+import assert from "node:assert/strict";
+import { sessions } from "../../../application/sign-in.ts";
+import {
+  registrationLinks,
+  type RegistrationMail,
+} from "../../../application/registration.ts";
+import { sessionApi } from "../../../http/session.ts";
+import { sessionSecrets } from "../../session-secrets.ts";
+import { registrationStore } from "../registration.ts";
+import { signInStore } from "../sign-in.ts";
+import { runtimePool } from "../runtime-pool.ts";
+
+const pool = runtimePool();
+const base = Date.UTC(2025, 0, 1);
+let now = base;
+const mail: RegistrationMail[] = [];
+let broken = false;
+let failures = 0;
+const origin = "https://mira.example.test";
+const service = registrationLinks(
+  registrationStore(pool),
+  sessionSecrets,
+  () => now,
+  origin,
+  async (message) => {
+    if (broken) throw Error("Delivery unavailable");
+    mail.push(message);
+  },
+  () => {
+    failures++;
+  },
+);
+const api = sessionApi(
+  sessions(signInStore(pool), sessionSecrets, () => now),
+  origin,
+  service,
+);
+const request = async (
+  email: string,
+  remoteAddress = "192.0.2.1",
+  language = "de",
+) => {
+  const response = await api.inject({
+    url: "/api/registration-links",
+    method: "POST",
+    remoteAddress,
+    headers: {
+      origin,
+      "x-mira-request": "registration-link",
+      cookie: "__Host-mira-browser=" + sessionSecrets.create(),
+    },
+    payload: { email, language },
+  });
+  assert.equal(response.statusCode, 202);
+  assert.deepEqual(response.json(), { accepted: true });
+  assert.equal(response.headers["cache-control"], "no-store");
+  assert.equal(response.headers["set-cookie"], undefined);
+};
+const delivered = async (expected: number) => {
+  await service.drain();
+  assert.equal(mail.length, expected);
+};
+try {
+  for (const address of [
+    "Sam.a+Table@example.test",
+    "Jo@example.test",
+    "Suspended@example.test",
+    "sam@example.test",
+    "Sam+tag@example.test",
+    "S.am@example.test",
+  ])
+    await request(address);
+  await delivered(0);
+  await Promise.all(
+    Array.from({ length: 8 }, (_, i) =>
+      request("  Sam@EXAMPLE.test  ", "192.0.2." + (i + 1)),
+    ),
+  );
+  await delivered(1);
+  assert.equal(mail[0]?.to, "Sam@example.test");
+  assert.ok(mail[0]?.body.includes("2025-01-02T00:00:00.000Z (UTC)"));
+  assert.ok(mail[0]?.body.includes("Ignoriere"));
+  const sam = "Sam@example.test";
+  now += 59_999;
+  await request(sam);
+  await delivered(1);
+  for (let i = 1; i <= 5; i++) {
+    now = base + i * 60_000;
+    await request(sam);
+    await delivered(Math.min(5, i + 1));
+  }
+  now = base + 3600_000;
+  await request(sam);
+  await delivered(6);
+  assert.equal(
+    new Set(mail.map((m) => m.body.match(/#register=([a-f0-9]{64})/)?.[1]))
+      .size,
+    6,
+  );
+  assert.ok(
+    mail.every((m) => m.body.includes("https://mira.example.test/#register=")),
+  );
+  assert.equal(failures, 0);
+  broken = true;
+  const retry = "Retry@example.test";
+  await request(retry);
+  await delivered(6);
+  broken = false;
+  now += 59_000;
+  await request(retry);
+  await delivered(6);
+  now += 1000;
+  await request(retry, undefined, "en");
+  await delivered(7);
+  assert.ok(mail[6]?.body.includes("ignore this message"));
+  assert.ok(mail[6]?.body.includes("2025-01-02T01:01:00.000Z"));
+  const source = "192.0.2.50";
+  await Promise.all(
+    Array.from({ length: 30 }, (_, i) =>
+      request("Unknown" + i + "@example.test", source),
+    ),
+  );
+  await request("Source@example.test", source);
+  await delivered(7);
+  now += 60_000;
+  await request("Source@example.test", source);
+  await delivered(8);
+  assert.equal(failures, 1);
+  console.log(
+    "Eligibility, concurrency, failures, deadlines and source limits verified.",
+  );
+} finally {
+  await api.close();
+  await service.drain();
+  await pool.end();
+}

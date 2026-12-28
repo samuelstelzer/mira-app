@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import RegistrationForm from "./RegistrationForm.vue";
+import { useRegistration } from "@/features/auth/composables/useRegistration";
 import { useSignIn } from "@/features/auth/composables/useSignIn";
 const { t } = useI18n({
   useScope: "local",
   messages: {
     de: {
       welcome: "Willkommen zurück",
+      register: "Registrieren",
       authenticated: "Angemeldet",
       confirmed: "Du bist in diesem Browser angemeldet.",
       email: "E-Mail-Adresse",
@@ -25,6 +28,7 @@ const { t } = useI18n({
     },
     en: {
       welcome: "Welcome back",
+      register: "Register",
       authenticated: "Signed in",
       confirmed: "You’re signed in on this browser.",
       email: "Email address",
@@ -53,6 +57,25 @@ const {
   submit,
   retry,
 } = useSignIn();
+const registering = ref(false);
+const {
+  result: linkResult,
+  sending: requesting,
+  submit: requestLink,
+} = useRegistration();
+function openRegistration() {
+  message.value = undefined;
+  linkResult.value = undefined;
+  registering.value = true;
+}
+const username = ref<HTMLInputElement>();
+watch(
+  registering,
+  (show) => {
+    if (!show) username.value?.focus();
+  },
+  { flush: "post" },
+);
 const passwordField = ref<HTMLInputElement>();
 watch(
   message,
@@ -116,6 +139,14 @@ function signIn(e: SubmitEvent) {
           {{ t("retry") }}
         </button>
       </template>
+      <RegistrationForm
+        :sending="requesting"
+        :result="linkResult"
+        @edit="linkResult = undefined"
+        @request="requestLink"
+        v-else-if="authenticated === false && registering"
+        @back="registering = false"
+      />
       <template v-else-if="authenticated === false">
         <h1>{{ t("welcome") }}</h1>
         <form method="post" @submit.prevent="signIn">
@@ -125,6 +156,7 @@ function signIn(e: SubmitEvent) {
               type="email"
               name="email"
               autocomplete="username"
+              ref="username"
               required
               autocapitalize="off"
               spellcheck="false"
@@ -150,6 +182,14 @@ function signIn(e: SubmitEvent) {
             {{ t(sending ? "sending" : "submit") }}
           </button>
         </form>
+        <button
+          type="button"
+          class="register"
+          :disabled="busy"
+          @click="openRegistration"
+        >
+          {{ t("register") }}
+        </button>
       </template>
       <template v-else-if="authenticated && !busy">
         <h1>{{ t("authenticated") }}</h1>
@@ -221,6 +261,14 @@ button {
   color: var(--color-background);
   &:enabled:hover {
     background: color-mix(in srgb, var(--color-primary) 78%, var(--color-text));
+  }
+}
+button.register {
+  margin-top: var(--space-sm);
+  color: var(--color-primary);
+  background: transparent;
+  &:enabled:hover {
+    background: var(--color-hover);
   }
 }
 p {

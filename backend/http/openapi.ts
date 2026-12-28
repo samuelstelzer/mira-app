@@ -20,6 +20,47 @@ export const openapi = {
   openapi: "3.1.0",
   info: { title: "Mira", version: "1.0.0" },
   paths: {
+    "/api/registration-links": {
+      post: {
+        operationId: "requestRegistrationLink",
+        description:
+          "Same-origin JSON request using the browser cookie from GET /api/session. Acknowledges syntax only. Delivery is conditional and asynchronous.",
+        parameters: [
+          {
+            in: "header",
+            name: "X-Mira-Request",
+            required: true,
+            schema: { type: "string", const: "registration-link" },
+          },
+          {
+            in: "header",
+            name: "Origin",
+            required: true,
+            schema: { type: "string" },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: object({
+                email: { type: "string" },
+                language: { type: "string", enum: ["de", "en"] },
+              }),
+            },
+          },
+        },
+        responses: {
+          202: response(
+            "Accepted",
+            object({ accepted: { type: "boolean", const: true } }),
+          ),
+          400: error("invalid_request"),
+          403: forbidden,
+          503: unavailable,
+        },
+      },
+    },
     "/api/session": {
       get: {
         operationId: "checkSession",

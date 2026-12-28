@@ -26,6 +26,10 @@ const contract = backend("infrastructure/character-contract.ts");
 const characterReader = backend("infrastructure/database/character.ts");
 const characterSeed = backend("infrastructure/database/seed-character.ts");
 const route = backend("http/character.ts");
+const registration = backend("application/registration.ts");
+const registrationStore = backend("infrastructure/database/registration.ts");
+const testMailbox = backend("infrastructure/test-mailbox.ts");
+const approval = backend("infrastructure/database/registration-approval.ts");
 const signIn = backend("application/sign-in.ts");
 const sessionApi = backend("http/session.ts");
 const sessionSecrets = backend("infrastructure/session-secrets.ts");
@@ -84,7 +88,18 @@ export default [
       },
       {
         from: backend("app/server.ts"),
-        allow: { to: [signIn, sessionApi, sessionStore, sessionSecrets] },
+        allow: {
+          to: [
+            signIn,
+            sessionApi,
+            sessionStore,
+            sessionSecrets,
+            runtimePool,
+            registration,
+            registrationStore,
+            testMailbox,
+          ],
+        },
       },
       {
         from: backend("infrastructure/database/__tests__/serve-sheet.ts"),
@@ -92,7 +107,40 @@ export default [
       },
       {
         from: backend("infrastructure/database/__tests__/check-session.ts"),
-        allow: { to: [sessionApi, sessionSecrets, sessionStore, signIn] },
+        allow: {
+          to: [sessionApi, sessionSecrets, sessionStore, signIn, runtimePool],
+        },
+      },
+      {
+        from: backend(
+          "infrastructure/database/__tests__/check-registration.ts",
+        ),
+        allow: {
+          to: [
+            registration,
+            registrationStore,
+            sessionApi,
+            sessionSecrets,
+            sessionStore,
+            signIn,
+            runtimePool,
+          ],
+        },
+      },
+      { from: registration, allow: { to: signIn } },
+      {
+        from: backend("application/__tests__/registration.spec.ts"),
+        allow: { to: [registration, external("vitest")] },
+      },
+      {
+        from: registrationStore,
+        allow: { to: [database, runtimePool, registration, sessionSecrets] },
+      },
+      { from: testMailbox, allow: { to: registration } },
+      { from: approval, allow: { to: [owner, registration, sessionSecrets] } },
+      {
+        from: backend("app/registration-approval.ts"),
+        allow: { to: approval },
       },
       { from: backend("app/seed-sign-in.ts"), allow: { to: accountSeed } },
       { from: accountSeed, allow: { to: [owner, sessionSecrets] } },
@@ -102,7 +150,10 @@ export default [
         allow: { to: [runtimePool, database, signIn, sessionSecrets] },
       },
       { from: sessionSecrets, allow: { to: signIn } },
-      { from: sessionApi, allow: { to: [external("fastify"), signIn] } },
+      {
+        from: sessionApi,
+        allow: { to: [external("fastify"), signIn, registration] },
+      },
       {
         from: backend("application/__tests__/sign-in.spec.ts"),
         allow: { to: [signIn, external("vitest")] },

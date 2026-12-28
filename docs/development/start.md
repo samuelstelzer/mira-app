@@ -16,4 +16,12 @@ For Storybook and static checks alone run `mise run dependencies`.
 
 Use only an isolated local database. Setup does not create accounts. To prepare them once, supply the matching `MIRA_DB_PORT`, `MIRA_DB_MIGRATOR_PASSWORD` and an ephemeral `MIRA_SAMPLE_PASSWORD` (8–128 Unicode code points after NFC normalization) in the migrator shell. Run `mise run db:seed-sign-in` and clear the sample password from the environment. The command creates `Sam.a+Table@example.test`, `Jo@example.test` and a suspended account in one statement. It never replaces existing credentials. Use the chosen synthetic password for either active address. The isolated test `mise run test:e2e sign-in` needs no manual preparation.
 
-Use a new private browser context for another account. The current step ends at session confirmation. Sign-out, registration, deliberate activity reporting and personal sheet access follow separately. The existing sheet remains available through Storybook and the dedicated browser tests.
+Use a new private browser context for another account. The current step ends at session confirmation. Sign-out, registration completion, deliberate activity reporting and personal sheet access follow separately. The existing sheet remains available through Storybook and the dedicated browser tests.
+
+## Registration test mail
+
+Use a synthetic address and an isolated migrated database. In the migrator shell set `MIRA_DB_PORT`, `MIRA_DB_MIGRATOR_PASSWORD` and `MIRA_REGISTRATION_EMAIL` (for example `Sam@example.test`). Run `mise run db:registration approve`. Use the same variables with `mise run db:registration withdraw` to revoke approval. Repeated approval preserves the current grant. Withdrawal ends it without changing accounts. Clear the address variable afterwards.
+
+In a signed-out browser choose Register and request a link. The local adapter writes one private JSON message per delivery to `.mira/test-mail` under the server user's home directory. Keep it outside served directories and remove test messages after inspection. The automated test sets `MIRA_TEST_MAILBOX` to a private temporary directory and removes its messages. No external mail is sent.
+
+Messages use the configured origin with HTTPS even for loopback. The local development server uses HTTP, so inspect the message without navigating to it. Opening and completing registration are separate steps. Run `mise run test:e2e registration` for the isolated approval, expiry metadata, failed delivery, retry, limits and browser checks.

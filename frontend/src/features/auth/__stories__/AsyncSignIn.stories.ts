@@ -14,11 +14,14 @@ const meta = {
   component: AsyncSignIn,
 } satisfies Meta<typeof AsyncSignIn>;
 export default meta;
-function scene(source: () => SessionSource): StoryObj<typeof meta> {
+function scene(
+  source: () => Omit<SessionSource, "requestLink">,
+  requestLink: SessionSource["requestLink"] = async () => "accepted",
+): StoryObj<typeof meta> {
   return {
     render: () => ({
       setup() {
-        provide(sessionSourceKey, source());
+        provide(sessionSourceKey, { ...source(), requestLink });
         return () => h(AsyncSignIn);
       },
     }),
@@ -74,3 +77,11 @@ export const Angemeldet = scene(() => ({
     throw new Error();
   },
 }));
+
+const signedOut = () => ({
+  read: async () => false,
+  signIn: async () => "invalid" as const,
+});
+export const Registrierung = scene(signedOut);
+export const AnfrageUnklar = scene(signedOut, async () => "uncertain");
+export const AnfrageAusfall = scene(signedOut, async () => "unavailable");

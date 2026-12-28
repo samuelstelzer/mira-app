@@ -92,4 +92,7 @@ reject 23505 "INSERT INTO app.sign_in_sessions SELECT 'browser','fresh',account_
 reject 23505 "INSERT INTO app.sign_in_sessions SELECT 'other','session',account_id,now(),now() FROM app.sign_in_sessions"
 reject 23503 "UPDATE app.sign_in_sessions SET account_id=gen_random_uuid()"
 reject 23502 "INSERT INTO app.sign_in_failures(bucket,failures) VALUES ('source',NULL)"
+reject 23514 "INSERT INTO app.registration_links VALUES ('bad','Sam@example.test',gen_random_uuid(),now(),now())"
+reject 23505 "INSERT INTO app.registration_approvals(email) VALUES('Sam@example.test'),('Sam@example.test')"
+reject 23505 "INSERT INTO app.registration_links SELECT 'duplicate','Sam@example.test',gen_random_uuid(),now(),now()+interval '24 hours' FROM generate_series(1,2)"
 echo 'Eindeutige Postfächer und Sitzungen, Kontobindung und Fehlversuche geprüft'
