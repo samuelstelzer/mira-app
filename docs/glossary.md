@@ -10,6 +10,12 @@ On a character sheet, a **feature** can also mean an ability granted by the game
 
 A **gaming group** is the people who play together. A **campaign** is the ongoing game they organise in Mira, with its own participants, characters, rules and history. The **party** is the group of characters adventuring together in the game world. [Campaign management](epics.md#h--campaign-management) covers participation and party organisation.
 
+A [**personal session**](../specs/features/personal-session.md) is one player's record of play with at least one playable character. An **open session** is active or paused. Only an **active session** counts play time and accepts gameplay actions.
+
+A [**personal session series**](../specs/features/personal-session.md#personal-session-series-and-numbering) groups one player's sessions under a name with its own numbering. It can exist without a campaign or other Mira users.
+
+The [chosen operation](../specs/features/personal-session.md#gameplay-and-corrections) distinguishes four kinds of change. **Gameplay** records an event in the game world. **Character maintenance** organises or configures the sheet. A **correction** fixes the record of an existing state. **Advancement** records a genuine lasting gain.
+
 **Account** identifies a user and their preferences. A **character** belongs to an account and may later participate in a campaign. The read-only **character sheet** explains values. **Session mode** tracks the changing **game state**, including HP, supplies and uses. Unknown, empty and full are distinct.
 
 **Bloodied** is a visual hint when known current HP are below half maximum. It has no mechanical effect and is never persisted. **Initiative** on the sheet means the signed bonus. The rolled result belongs to the tracker. **Dark mode** is the active moon switch state. The sun indicates light mode. Mondwacht is the design for both.

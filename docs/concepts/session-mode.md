@@ -19,7 +19,7 @@ A player can start a personal session with a character at any time, as easily as
 
 Before play, a player can set a goal in a [private note (MIR-20)](../features/standalone.md#personal-notes), such as asking the smith about a sword. The play overview brings that goal back when the player resumes. A session needs no written goal.
 
-The session records the starting state. Changes take effect on the character immediately. Players can undo an individual action, pause and resume, finish, correct a finished session or record a past evening played on paper.
+The session records the starting state. A gameplay action requires an active session for that character. Players can [edit the character and correct current values](character-management.md#playing-and-keeping-a-record) at any time. Changes take effect on the character immediately. Players can undo an individual action, pause and resume, finish, correct a finished session or record a past evening played on paper.
 
 After 1.0.0, [abandoning a session (MIR-59)](../features/b-session-mode.md#following-an-evening) can undo its gameplay consequences. A player gets spent spell slots back and loses the sword found that evening. A corrected language, a biography edit and new favourites survive.
 
@@ -29,7 +29,7 @@ In combat, players need to see their remaining hit points (MIR-1) and understand
 
 Key values stay in sight and favourite actions stay within reach. Mira makes a useful selection for each character from the outset. Players can pick favourites, reorder content and show or hide it for each character without having to build a dashboard.
 
-Players choose when to shift focus. The scene can change at the table before anyone touches a phone.
+The scene can change at the table before anyone touches a phone. In 1.0.0, players choose their own [focus (MIR-66)](../features/b-session-mode.md#playing-from-a-phone) manually (K2b). Remembering the last focus across sessions (K2a) and suggesting a switch based on the situation (K2c) are medium-priority backlog items.
 
 | Focus              | What comes forward                                                                                                                |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -100,7 +100,7 @@ Ending a session has no effect of its own on the world or the character.
 
 In shared combat, the initiative tracker advances the round when the last turn ends. The DM need not advance the round separately. A full round represents about six seconds of game time, so ten rounds represent a minute. Effects can follow the relevant turns and rounds. A player without a shared encounter can advance rounds or elapsed time for personal effects. How to represent the passage of time outside combat remains open.
 
-If play stops mid-combat, the next evening can pick up with the same initiative, round, active participant and actions already spent. Health, resources, concentration, conditions and remaining durations carry over, as do the in-world date, time, location, weather and surroundings. Players can return to their previous focus, notes and intentions.
+If play stops mid-combat, the next evening can pick up with the same initiative, round, active participant and actions already spent. Health, resources, concentration, conditions and remaining durations carry over, as do the in-world date, time, location, weather and surroundings. Players can return to their notes and intentions and [choose their focus](#finding-what-matters-on-a-phone).
 
 Time can restore resources independently of a rest. If a wand regains charges at dawn, the player can recover those uses when dawn arrives, even after a night on watch. [Limited uses and rests](../features/b-session-mode.md#spending-resources-and-resting) cover these distinct occasions.
 

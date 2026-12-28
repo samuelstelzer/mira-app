@@ -32,7 +32,17 @@ These boundaries describe what players can do independently. The [release criter
 
 ### Following an evening
 
-[Starting and ending a session](../concepts/session-mode.md#starting-an-evening) with MIR-7 includes pausing and resuming the same character. A change takes effect immediately. MIR-8 undoes an individual mistake.
+[Starting and ending a session](../concepts/session-mode.md#starting-an-evening) with MIR-7 includes pausing and resuming the player's session. Each [playable character](../../specs/features/personal-session.md#playable-characters-and-parallel-sessions) can be in at most one open session. [Gameplay actions require an active session](../../specs/features/personal-session.md#gameplay-and-corrections). A change takes effect immediately. MIR-8 undoes an individual mistake.
+
+The [optional participant list](../../specs/features/personal-session.md#participants) in MIR-7 records who played and who ran that session, even when everyone else uses paper. It grants no access to another character.
+
+In 1.0.0, [personal session series](../../specs/features/personal-session.md#personal-session-series-and-numbering) let players group and number evenings independently of the characters played. No campaign setup is required.
+
+The [next start (MIR-7)](../../specs/features/personal-session.md#between-sessions) uses the current character and offers a comparison with that character's last finished session. Editing the sheet between evenings preserves the recorded end state.
+
+[Finishing a session (MIR-7)](../../specs/features/personal-session.md#finishing-a-session) preserves the character as played. Undoing an accidental finish resumes the same evening when safe. Correcting a past action (MIR-60) and resetting the evening's gameplay changes (MIR-59) are separate.
+
+[Session history and reset](../../specs/features/personal-session.md#gameplay-and-corrections) include advancement explicitly linked to the evening. Independent advancement, corrections and maintenance survive a reset.
 
 | Feature                                                    | Name           | Player outcome and boundary                                                                                                                                                        |
 | ---------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

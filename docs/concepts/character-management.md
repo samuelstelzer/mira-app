@@ -47,6 +47,8 @@ Nera can receive, equip, consume and give away items and track quantities and mo
 
 When the same spell comes from two sources, Nera can see which version is always available, which counts towards preparation and what each costs to cast. Known grants follow her character choices. For an ability missing from the rule collection, the player can link a named counter to the ability and choose when it recovers. Preparing the spell and setting up the counter happen on the sheet. Casting the spell, spending a use and resting happen in [session mode](../features/b-session-mode.md#spending-resources-and-resting).
 
+Character maintenance and [direct corrections (MIR-107)](../features/a-character-management.md#first-release--preparing-for-play-and-keeping-a-record) are available regardless of session status. When transferring a paper sheet in 1.0.0, Nera’s player can enter the remaining hit points and spell slots without replaying the evening.
+
 Personalising [session favourites](session-mode.md#finding-what-matters-on-a-phone) remains independent of customising the full sheet.
 
 ## After 1.0.0
