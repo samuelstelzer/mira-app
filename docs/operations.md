@@ -14,6 +14,8 @@ Before real data, exercise encrypted off-site backup and restore to a separate d
 
 ## Rules and sources
 
+For a reproducible [source assessment](../editorial/README.md), run `mise run editorial:check`. The report traces evidence for lookup and leaves permissions open.
+
 Use the [source assessment and excerpt approval rules](../specs/features/source-assessment.md#decide-each-use-separately) before recording source material. One explicit approval can cover a bounded excerpt across several passages. Keep [editorial records](../specs/features/source-assessment.md#shared-editorial-checks) under version control in Mira and separate from the package inputs.
 
 Keep compendium JSON, optional localized Markdown, schema, builder and Mechanics inside Mira. The backend resolves installed definitions through a port. Mechanics evaluates their parameters. Installation and activation are separate. Existing characters retain their selections. Decide retention for referenced versions before production.

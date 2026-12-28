@@ -92,7 +92,13 @@ depends = ["frontend:build"]
 run = "pwsh -NoProfile -File frontend/e2e/test-app.ps1"
 
 [tasks.check]
-depends = ["docs:check", "creature:test", "character:test", "mechanics:check", "backend:test", "builder:check", "builder:test", "schema:check", "schema:test", "frontend:check", "backend:check", "test:unit", "frontend:build", "storybook:build"]
+depends = ["docs:check", "editorial:check", "editorial:test", "creature:test", "character:test", "mechanics:check", "backend:test", "builder:check", "builder:test", "schema:check", "schema:test", "frontend:check", "backend:check", "test:unit", "frontend:build", "storybook:build"]
+
+[tasks."editorial:check"]
+run = "node scripts/editorial/check.ts"
+
+[tasks."editorial:test"]
+run = ["node --test scripts/editorial/assessment.test.ts scripts/editorial/check.test.ts", "pnpm exec prettier --check scripts/editorial"]
 
 [tasks."schema:test"]
 dir = "compendium/schema"
