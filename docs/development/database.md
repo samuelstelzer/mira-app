@@ -40,6 +40,12 @@ For context tests use a different project. Import `compendium/dist/core-A.json` 
 
 Use `@mira/compendium-schema` through its public exports. Check `isCollectionManifest`, `isEntry` and `extractReferences` as described in the [package contract](../../specs/domains/compendium.md#package-contract). For standalone data use `Value.Check(ItemDataSchema, data)` from `typebox/value`. Keep importer validation of bytes, schema, hashes and references separate from SQL authorization.
 
+### Independent catalogue
+
+Build the [synthetic sample](../../compendium/fixtures/lantern/sources/lantern/) with `mise run builder:build lantern`. Import `compendium/dist/lantern-B.json` with `mise run import-compendium compendium/dist/lantern-B.json` as importer. The [reading grants](../../backend/application/catalogue.ts) select sixteen spells across two publications by namespace, version, kind and exact ID. They exclude the sealed entry and all of Lantern A (`mise run builder:build lantern-old`). With Trail A installed, only its class joins the catalogue. This fixed sample has no account-specific grants.
+
+Open `/#/catalogue` without a character seed. The [HTTP contract](../../specs/openapi.json) exposes category counts at `GET /api/catalogue` and names at `GET /api/catalogue/spell` and `GET /api/catalogue/class`. Each request reads the current selection in one query. No parameters select a revision or a private context. A successful empty result is an empty array. A failed read returns 503. Each list item has an opaque ID and both language fields, with null for an unavailable name.
+
 ### Nera's spell list
 
 Use a separate fresh migrated project for Nera. Keep the default local volume intact. Build and import C as above, then build the [Trail supplement](../../compendium/fixtures/trail/sources/trail/) with `mise run builder:build trail`. Import `compendium/dist/trail-A.json` with `mise run import-compendium compendium/dist/trail-A.json`. Run `mise run db:seed-character Nera` as migrator in place of the default sheet seed. The two selected packages supply Standard 2024, the class and two spell variants.

@@ -1,5 +1,43 @@
 import { test, expect } from "@playwright/test";
 import { checkPresentation } from "./presentation";
+for (const [id, message] of [
+  ["laden", "Einträge werden geladen …"],
+  ["leer", "Noch keine Kategorien verfügbar."],
+] as const) {
+  test("catalogue " + id, async ({ page }) => {
+    await page.goto("/iframe.html?id=katalog--" + id + "&viewMode=story");
+    await expect(page.getByRole("status")).toHaveText(message, {
+      timeout: 15000,
+    });
+    await page.screenshot({ path: test.info().outputPath(id + ".png") });
+  });
+}
+test("returns to the same category after retry or an empty list", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 600 });
+  await page.goto("/iframe.html?id=katalog--wiederholen&viewMode=story");
+  const spells = page.getByRole("button", { name: "Zauber 3" });
+  await spells.press("Enter");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath("retry.png") });
+  await page.getByRole("button", { name: "Erneut versuchen" }).press("Enter");
+  await page.getByRole("button", { name: "Segnen" }).press("Space");
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(page.getByRole("button", { name: "Bless" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("button", { name: "All categories" }).click();
+  await expect(page.getByRole("button", { name: "Spells 3" })).toBeFocused();
+  await page.getByRole("button", { name: "Classes 0" }).click();
+  await expect(page.getByRole("status")).toHaveText(
+    "No entries available in this category.",
+  );
+  await page.screenshot({ path: test.info().outputPath("empty-category.png") });
+  await page.getByRole("button", { name: "All categories" }).click();
+  await expect(page.getByRole("button", { name: "Classes 0" })).toBeFocused();
+});
 test("Mira Story", async ({ page }) => {
   await page.goto("/iframe.html?id=spielansicht--mira&viewMode=story");
   await expect(page.getByText("Mira Thalwind", { exact: true })).toBeVisible({

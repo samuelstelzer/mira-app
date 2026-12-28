@@ -1,9 +1,11 @@
 import { characterApi } from "../http/character.ts";
-import { characterStore } from "../infrastructure/database/character.ts";
+import { readerStore } from "../infrastructure/database/reader.ts";
+import { registerCatalogue } from "../http/catalogue.ts";
 
 if (import.meta.main) {
-  const store = characterStore();
+  const store = readerStore();
   const api = characterApi(store.read);
+  registerCatalogue(api, store.catalogue);
   api.addHook("onClose", async () => store.close());
   const stop = () => void api.close();
   process.once("SIGINT", stop);

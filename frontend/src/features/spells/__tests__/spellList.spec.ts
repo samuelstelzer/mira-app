@@ -33,6 +33,19 @@ describe("mapSpellList", () => {
   );
 });
 describe("visibleSpells", () => {
+  it("ignores the fallback indicator when matching a spell name", () => {
+    const rows = mapSpellList([{ ...grant, name: { en: "Light" } }]);
+    expect(visibleSpells(rows, "de", "en", false)).toEqual([]);
+  });
+  it("marks an English-only spell in the German sheet", () => {
+    const [spell] = visibleSpells(
+      mapSpellList([{ ...grant, name: { en: "Light" } }]),
+      "de",
+      "light",
+      false,
+    );
+    expect(spell?.name).toBe("Light (EN)");
+  });
   const rows = mapSpellList([
     {
       ...grant,

@@ -135,24 +135,23 @@ const citation = closedObject({
   ),
 });
 
+const spellTranslation = closedObject({
+  name: Type.Optional(Type.String({ pattern: "\\S" })),
+  description: Type.Optional(Type.String()),
+});
 const SpellEntrySchema = closedObject({
   ...EntryMetadataSchema.properties,
   type: Type.Literal("spell"),
   data: closedObject({
     rank: Type.Optional(Type.Number({ minimum: 0, maximum: 9, multipleOf: 1 })),
     sources: Type.Optional(Type.Array(citation)),
-    translations: closedObject({
-      de: closedObject({
-        name: nonEmptyString,
-        description: Type.Optional(Type.String()),
+    translations: Type.Refine(
+      closedObject({
+        de: Type.Optional(spellTranslation),
+        en: Type.Optional(spellTranslation),
       }),
-      en: Type.Optional(
-        closedObject({
-          name: Type.Optional(nonEmptyString),
-          description: Type.Optional(Type.String()),
-        }),
-      ),
-    }),
+      ({ de, en }) => Boolean(de?.name || en?.name),
+    ),
   }),
 });
 

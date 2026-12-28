@@ -25,6 +25,11 @@ const character = backend("application/character.ts");
 const contract = backend("infrastructure/character-contract.ts");
 const characterReader = backend("infrastructure/database/character.ts");
 const characterSeed = backend("infrastructure/database/seed-character.ts");
+const catalogue = backend("application/catalogue.ts");
+const catalogueReader = backend("infrastructure/database/catalogue.ts");
+const catalogueContract = backend("infrastructure/catalogue-contract.ts");
+const catalogueRoute = backend("http/catalogue.ts");
+const readerStore = backend("infrastructure/database/reader.ts");
 const route = backend("http/character.ts");
 const openapi = backend("http/openapi.ts");
 const database = external("drizzle-orm", [null, "node-postgres"]);
@@ -43,6 +48,41 @@ export default [
     importX,
     checkAllOrigins: true,
     policies: [
+      { from: catalogueReader, allow: { to: [database, catalogue] } },
+      {
+        from: readerStore,
+        allow: {
+          to: [
+            characterReader,
+            catalogueReader,
+            database,
+            external("pg"),
+            character,
+          ],
+        },
+      },
+      {
+        from: catalogueRoute,
+        allow: {
+          to: [
+            external("fastify"),
+            catalogue,
+            catalogueContract,
+            external("typebox", "value"),
+          ],
+        },
+      },
+      { from: catalogueContract, allow: { to: external("typebox", [null]) } },
+      {
+        from: backend("application/__tests__/catalogue.spec.ts"),
+        allow: { to: [catalogue, external("vitest")] },
+      },
+      {
+        from: backend("http/__tests__/catalogue.spec.ts"),
+        allow: {
+          to: [catalogueRoute, external("fastify"), external("vitest")],
+        },
+      },
       { from: character, allow: { to: [homebrew, rules] } },
       {
         from: backend("application/__tests__/character.spec.ts"),
@@ -51,7 +91,7 @@ export default [
       { from: contract, allow: { to: external("typebox", [null, "value"]) } },
       {
         from: characterReader,
-        allow: { to: [character, reader, contract, external("pg"), database] },
+        allow: { to: [character, reader, contract, database] },
       },
       {
         from: characterSeed,
@@ -62,7 +102,7 @@ export default [
         from: route,
         allow: { to: [external("fastify"), character, contract] },
       },
-      { from: openapi, allow: { to: contract } },
+      { from: openapi, allow: { to: [contract, catalogueContract] } },
       {
         from: backend("http/__tests__/character.spec.ts"),
         allow: {
@@ -78,12 +118,12 @@ export default [
       },
       {
         from: backend("app/server.ts"),
-        allow: { to: [route, characterReader] },
+        allow: { to: [route, readerStore, catalogueRoute] },
       },
       {
         from: backend("infrastructure/database/__tests__/read-character.ts"),
         allow: {
-          to: [route, openapi, characterReader, external("typebox", "value")],
+          to: [route, openapi, readerStore, external("typebox", "value")],
         },
       },
       {

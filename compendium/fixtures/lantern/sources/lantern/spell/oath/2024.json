@@ -1,0 +1,16 @@
+{
+  "rank": 1,
+  "sources": [
+    {
+      "publicationId": "lantern:publication:hill"
+    }
+  ],
+  "translations": {
+    "de": {
+      "name": "Schwur der Wächterinnen des versunkenen Sternenobservatoriums"
+    },
+    "en": {
+      "name": "Oath of the Keepers of the Sunken Astronomical Observatory"
+    }
+  }
+}

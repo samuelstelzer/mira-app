@@ -17,6 +17,10 @@ describe("parseHomebrew", () => {
       source: { sourceDefinitionId: "missing", contentHash: "a".repeat(64) },
       data: { translations: { de: { name: "Licht" } } },
     };
+    it("accepts English-only names in the shared spell schema", () => {
+      const data = { translations: { en: { name: "Light" } } };
+      expect(parseHomebrew({ ...spell, data }).data).toEqual(data);
+    });
     it("requires the cited publication independently of the template", () => {
       const parsed = parseHomebrew({
         ...spell,

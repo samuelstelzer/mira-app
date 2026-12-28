@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { Value } from "typebox/value";
 import { characterApi } from "../../../http/character.ts";
 import { openapi } from "../../../http/openapi.ts";
-import { characterStore } from "../character.ts";
+import { readerStore } from "../reader.ts";
 
 const expected = process.argv[2];
-const store = characterStore();
+const store = readerStore();
 const api = characterApi(store.read);
 try {
   if (expected === "unavailable") await store.close();

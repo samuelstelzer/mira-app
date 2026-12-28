@@ -1,18 +1,33 @@
 <script setup lang="ts">
 import { SwitchRoot } from "reka-ui";
+import { RouterLink } from "vue-router";
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { LanguageSwitch } from "@/features/character-sheet/ui";
 
 const { t, locale } = useI18n();
-const props = defineProps<{ initialTheme?: "light" | "dark" }>();
+const props = defineProps<{
+  home?: boolean;
+  initialTheme?: "light" | "dark";
+}>();
 const dark = ref(props.initialTheme !== "light");
 </script>
 
 <template>
   <div class="frame" :lang="locale" :data-theme="dark ? 'dark' : 'light'">
     <div class="masthead">
-      <div class="brand">
+      <component
+        :is="home ? RouterLink : 'div'"
+        class="brand"
+        :to="home ? '/' : undefined"
+        :aria-label="
+          home
+            ? locale === 'de'
+              ? 'Mira – Startseite'
+              : 'Mira – Home'
+            : undefined
+        "
+      >
         <svg
           aria-hidden="true"
           viewBox="0 0 36 36"
@@ -26,7 +41,7 @@ const dark = ref(props.initialTheme !== "light");
           />
         </svg>
         Mira
-      </div>
+      </component>
       <LanguageSwitch />
       <SwitchRoot
         v-model="dark"
@@ -79,6 +94,7 @@ const dark = ref(props.initialTheme !== "light");
   flex-wrap: wrap;
 }
 .brand {
+  text-decoration: none;
   margin-right: auto;
   color: var(--color-primary);
   font-size: 1.65rem;

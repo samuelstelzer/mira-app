@@ -1,0 +1,53 @@
+import { PiniaColada } from "@pinia/colada";
+import { mount } from "@vue/test-utils";
+import { createPinia } from "pinia";
+import { createI18n } from "vue-i18n";
+import { describe, it, expect, vi } from "vitest";
+import AsyncCatalogue from "@/features/catalogue/AsyncCatalogue.vue";
+import { catalogueSourceKey } from "@/features/catalogue/catalogueSourceKey";
+import {
+  CatalogueReadError,
+  type CatalogueSource,
+} from "@/features/catalogue/ports/catalogueSource";
+
+describe("AsyncCatalogue", () => {
+  it("retries the same failed category and keeps the selected identity when names change", async () => {
+    const i18n = createI18n({ legacy: false, locale: "de" });
+    const read = vi
+      .fn<CatalogueSource["read"]>()
+      .mockRejectedValueOnce(new CatalogueReadError("network"))
+      .mockResolvedValue({
+        kind: "entries",
+        entries: [
+          { id: "b", de: "Segnen", en: "Bless" },
+          { id: "c", de: null, en: "Cloud" },
+        ],
+      });
+    const wrapper = mount(AsyncCatalogue, {
+      props: { category: "spell" },
+      global: {
+        plugins: [i18n, createPinia(), PiniaColada],
+        provide: { [catalogueSourceKey]: { read } },
+      },
+    });
+    try {
+      expect(wrapper.get('[role="status"]').text()).toContain("geladen");
+      await vi.waitFor(() => wrapper.get('[role="alert"]'));
+      await wrapper.get(".retry").trigger("click");
+      await vi.waitFor(() => wrapper.get("li"));
+      expect(read.mock.calls.map(([target]) => target)).toEqual([
+        "spell",
+        "spell",
+      ]);
+      expect(wrapper.get("li").text()).toContain("EN");
+      await wrapper.get("li:last-child button").trigger("click");
+      i18n.global.locale.value = "en";
+      await vi.waitFor(() =>
+        expect(wrapper.get("[aria-pressed=true]").text()).toContain("Bless"),
+      );
+      expect(wrapper.get("li").text()).toContain("Bless");
+    } finally {
+      wrapper.unmount();
+    }
+  });
+});

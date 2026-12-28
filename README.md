@@ -6,7 +6,9 @@ Mira is a mobile character manager for private D&D groups. The [product vision](
 
 ## Features
 
-The local app opens a read-only synthetic character. It calculates level, maximum hit points, armor class, initiative, walking speed and ability modifiers from character choices and equipment. Switch between German and English, change the theme or retry a failed request. The [roadmap](ROADMAP.md) covers the remaining sheet views, accounts, editing and offline play.
+Choose **Nachschlagewerk → Zauber** to browse the synthetic spell catalogue without loading a character. Select a name, change the language or return to the categories. The Mira wordmark returns to the start page.
+
+Choose **Charakterbogen** to open a read-only synthetic character. It calculates level, maximum hit points, armor class, initiative, walking speed and ability modifiers from character choices and equipment. Switch between German and English, change the theme or retry a failed request. The [roadmap](ROADMAP.md) covers the remaining sheet views, accounts, editing and offline play.
 
 The [Nera example](docs/development/database.md#neras-spell-list) adds a read-only list of class spells to the overview. Open **Spielansicht → Nera** in Storybook to search by name, show only prepared spells and select a row. The default local character has no spells.
 
@@ -27,7 +29,7 @@ mise run setup
 mise run dev
 ```
 
-Open [Mira](http://127.0.0.1:5173) when both servers are ready. Reload to verify the sheet. Stop the servers with Ctrl+C. Setup prints the command to stop PostgreSQL without losing data. See [local setup](docs/development/start.md) for restart and troubleshooting.
+Open [Mira](http://127.0.0.1:5173) when both servers are ready. Choose a view and reload to verify it. Stop the servers with Ctrl+C. Setup prints the command to stop PostgreSQL without losing data. See [local setup](docs/development/start.md) for restart and troubleshooting.
 
 ## Development
 

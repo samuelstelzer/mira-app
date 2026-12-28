@@ -166,7 +166,7 @@ const definition = Type.Union([
     type: Type.Literal("spell"),
     data: closed({
       rank: Type.Integer({ minimum: 0, maximum: 9 }),
-      translations: names,
+      translations: Type.Union([names, closed({ en: closed({ name: text }) })]),
     }),
   }),
   closed({ ...variant, type: Type.Literal("background"), data: increase }),

@@ -183,6 +183,27 @@ describe("validateOverview", () => {
     },
   );
 
+  it.each([
+    [{ en: { name: "Light" } }, true],
+    [{}, false],
+  ] as const)("checks the available spell names %j", (translations, valid) => {
+    const check = () =>
+      validateOverview({
+        character: data,
+        items: [],
+        definitions: [
+          {
+            id: "opaque",
+            type: "spell",
+            origin: "compendium",
+            edition: "2024",
+            data: { rank: 1, translations },
+          },
+        ],
+      });
+    if (valid) expect(check).not.toThrow();
+    else expect(check).toThrow();
+  });
   describe("given character item definitions", () => {
     const own = { type: "item", id: level.id, origin: "homebrew" };
     const published = {
