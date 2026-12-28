@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-83"
 title: "Guided resolution"
-status: "backlog"
+status: "concept"
 epic: "MIR-B"
 ---
 

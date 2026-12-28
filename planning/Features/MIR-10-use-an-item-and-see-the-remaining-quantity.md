@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-10"
 title: "Use an item and see the remaining quantity."
-status: "backlog"
+status: "concept"
 epic: "MIR-B"
 ---
 

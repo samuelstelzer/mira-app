@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-64"
 title: "Play overview"
-status: "backlog"
+status: "concept"
 epic: "MIR-B"
 ---
 

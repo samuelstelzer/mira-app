@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-88"
 title: "Temporary creatures"
-status: "backlog"
+status: "concept"
 epic: "MIR-B"
 ---
 

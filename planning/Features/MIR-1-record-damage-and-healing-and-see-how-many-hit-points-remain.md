@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-1"
 title: "Record damage and healing and see how many hit points remain."
-status: "backlog"
+status: "concept"
 epic: "MIR-B"
 ---
 

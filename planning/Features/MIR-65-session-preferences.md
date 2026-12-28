@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-65"
 title: "Session preferences"
-status: "backlog"
+status: "concept"
 epic: "MIR-B"
 ---
 

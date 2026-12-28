@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-82"
 title: "Action economy"
-status: "backlog"
+status: "concept"
 epic: "MIR-B"
 ---
 

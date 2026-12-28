@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-70"
 title: "Ongoing effects"
-status: "backlog"
+status: "concept"
 epic: "MIR-B"
 ---
 

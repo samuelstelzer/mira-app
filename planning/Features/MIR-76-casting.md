@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-76"
 title: "Casting"
-status: "backlog"
+status: "concept"
 epic: "MIR-B"
 ---
 

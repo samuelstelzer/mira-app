@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-72"
 title: "One-off rulings"
-status: "backlog"
+status: "concept"
 epic: "MIR-B"
 ---
 
