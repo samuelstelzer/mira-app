@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-59"
 title: "Session reset"
-status: "backlog"
+status: "concept"
 epic: "MIR-B"
 ---
 

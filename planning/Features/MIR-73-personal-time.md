@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-73"
 title: "Personal time"
-status: "backlog"
+status: "concept"
 epic: "MIR-B"
 ---
 

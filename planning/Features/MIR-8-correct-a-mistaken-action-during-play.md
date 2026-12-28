@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-8"
 title: "Correct a mistaken action during play."
-status: "backlog"
+status: "concept"
 epic: "MIR-B"
 ---
 

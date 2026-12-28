@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-84"
 title: "Optional digital rolls"
-status: "backlog"
+status: "concept"
 epic: "MIR-B"
 ---
 

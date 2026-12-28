@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-11"
 title: "Offline play"
-status: "backlog"
+status: "concept"
 epic: "MIR-B"
 ---
 

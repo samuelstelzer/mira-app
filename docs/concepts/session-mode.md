@@ -1,6 +1,6 @@
 ---
 owner: MIR-B
-stage: documented
+stage: agreed
 ---
 
 # Session mode
@@ -23,7 +23,7 @@ After 1.0.0, [abandoning a session (MIR-59)](../features/b-session-mode.md#follo
 
 ## Finding what matters on a phone
 
-In combat, players need to see their remaining hit points (MIR-1) and understand active conditions (MIR-2). Spending and recovering resources (MIR-9) matters across encounters.
+In combat, players need to see their remaining hit points (MIR-1) and understand active conditions (MIR-2). Between encounters, players can check remaining spell slots (MIR-9) and other limited uses (MIR-57), then preview recovery on a rest (MIR-58).
 
 Key values stay in sight and favourite actions stay within reach. Mira makes a useful selection for each character from the outset. Players can pick favourites, reorder content and show or hide it for each character without having to build a dashboard.
 
@@ -44,6 +44,14 @@ An active effect leads directly to its source, duration and consequences. A cond
 
 In 1.0.0, using an item (MIR-10) requires a connection. If the response is lost, the player can see that the outcome is uncertain and retry without spending a second potion.
 
+**During a turn.** A player can attack, use an ability, take a standard action such as Dodge or improvise. Mira applies clear consequences and leaves rulings to the table. Checks and saving throws share the same way to find modifiers and use physical dice. Death saves have their own record.
+
+A player with nine metres of movement walks three metres, attacks and continues through difficult terrain. Mira shows the movement available in each mode. Players who want a running total can record distance and account for terrain, climbing, swimming or standing up. A physical map is enough.
+
+A player can ready a bow attack for when a guard opens a door. The player chooses the action, describes the trigger and decides whether it happens. The opportunity can expire unused. As automation expands, Mira can track costs already paid, concentration and the reaction used to follow through without charging twice.
+
+Players can opt into automatic tracking of actions, bonus actions and reactions. If a reaction appears spent, Mira can flag that and let the player correct it or continue. Players can leave tracking off and play a whole turn away from the phone.
+
 **At the table.** A player can announce a spell, roll physical dice, add bonuses and tell the DM the result. Afterwards, recording the cast is enough for Mira to spend the appropriate slot and track concentration where applicable. Recording individual rolls, bonuses or damage for statistics is optional.
 
 **With guidance.** For an attack, the player can enter the physical die results, including extra dice from active effects. Mira combines them with known modifiers and shows the total. The DM can call the hit or Mira could recognise it when enough information is available. The player can then enter damage dice and see the breakdown. The steps depend on the action. Digital rolling remains an optional idea, with its scope open. Consuming a potion never automatically rolls healing (AC-001).
@@ -59,6 +67,8 @@ Mira draws attention to concentration checks, expiring effects, critical changes
 ### Making room for surprises
 
 A player can put an unidentified warm crystal in a pack with only a short description. Weight, value and properties can stay unknown. When the party identifies it weeks later, the player can fill in the details without losing the story of where it came from. An improvised item might eventually become reusable homebrew.
+
+Any item can be used in play, even if it is unidentified, unequipped or has no recorded effect. A player might wedge a door with the crystal or secure it with a rope. The table decides what happens. Mira applies only known consequences. Using a wand can spend a charge and cast a spell while the player keeps the wand. A creative use does not unlock powers that require attunement. Drinking a potion reduces the quantity.
 
 The same freedom applies to improvised equipment, temporary bonuses, new resources with limited uses, people and places encountered without preparation.
 
@@ -86,7 +96,7 @@ Players can follow initiative, the round, the active participant and public cond
 
 Ending a session has no effect of its own on the world or the character.
 
-In shared combat, the initiative tracker advances the round when the last turn ends. The DM need not advance the round separately. A full round represents about six seconds of game time, so ten rounds represent a minute. Effects can follow the relevant turns and rounds. Timekeeping outside combat and in personal play remains open.
+In shared combat, the initiative tracker advances the round when the last turn ends. The DM need not advance the round separately. A full round represents about six seconds of game time, so ten rounds represent a minute. Effects can follow the relevant turns and rounds. A player without a shared encounter can advance rounds or elapsed time for personal effects. How to represent the passage of time outside combat remains open.
 
 If play stops mid-combat, the next evening can pick up with the same initiative, round, active participant and actions already spent. Health, resources, concentration, conditions and remaining durations carry over, as do the in-world date, time, location, weather and surroundings. Players can return to their previous focus, notes and intentions.
 
@@ -96,7 +106,7 @@ A group might always finish combat before stopping and usually take a long rest 
 
 The [action history (MIR-61)](../features/b-session-mode.md#following-an-evening) can tell a player when they acquired a sword. The same event can appear in the [character’s change history (MIR-25)](../features/a-character-management.md#after-100--editing-and-progression). A player can finish the evening without writing a report. After 1.0.0, a quick note can record why they promised to return the sword. It stays private and belongs to both the character and that evening.
 
-The wider goal is a personal account of changes and discoveries, a shared recap, open questions and plans for next time, and a chronicle connecting events to people, places and items. Statistics are optional and can only reflect what players recorded.
+A [personal recap (MIR-63)](../features/b-session-mode.md#following-an-evening) brings the evening's recorded changes, notes and open questions together. The [campaign chronicle](../epics.md#i--campaign-wiki-and-chronicle) connects shared discoveries, people, places and plans for next time. Private notes stay private unless explicitly shared. Statistics are optional and can only reflect what players recorded.
 
 Longer-term ideas include marking key moments, linking notes as they are written, recording voice memos, contributing to a group journal, answering recap prompts and assembling a draft from known events. Optional AI assistance could turn explicitly shared material into a narrative for review. Recording and transcribing an entire evening is a separate possibility that requires everyone's consent.
 

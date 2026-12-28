@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-71"
 title: "Concentration"
-status: "backlog"
+status: "concept"
 epic: "MIR-B"
 ---
 

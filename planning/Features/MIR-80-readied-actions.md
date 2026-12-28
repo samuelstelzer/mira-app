@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-80"
 title: "Readied actions"
-status: "backlog"
+status: "concept"
 epic: "MIR-B"
 ---
 

@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-78"
 title: "Checks and saves"
-status: "backlog"
+status: "concept"
 epic: "MIR-B"
 ---
 

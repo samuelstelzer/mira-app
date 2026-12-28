@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-2"
 title: "Track active conditions and look up what they mean."
-status: "backlog"
+status: "concept"
 epic: "MIR-B"
 ---
 
