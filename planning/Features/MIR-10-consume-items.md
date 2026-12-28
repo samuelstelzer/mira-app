@@ -1,11 +1,11 @@
 ---
 kind: "feature"
 id: "MIR-10"
-title: "Use an item and see the remaining quantity."
+title: "Consume items"
 status: "concept"
 epic: "MIR-B"
 ---
 
-# Use an item and see the remaining quantity.
+# Consume items
 
 [Player outcome and scope](../../docs/features/b-session-mode.md#online-play).

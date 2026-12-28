@@ -8,7 +8,7 @@ MIR-20 and MIR-52 are outside 1.0.0. Personal annotations (MIR-51) and bookmarks
 
 ### Personal notes
 
-[MIR-20](../../planning/Features/MIR-20-personal-notes.md) · Keep and organise private notes across Mira. A note can stand alone or relate to a character, session or campaign. A [quick note from play (MIR-62)](b-session-mode.md#following-an-evening) appears with the character and the evening it came from.
+[MIR-20](../../planning/Features/MIR-20-personal-notes.md) · Keep and organise private notes across Mira. A note can stand alone or relate to a character, session or campaign. I can set a private goal for a character before a session (REQ-007), revisit it [during play (MIR-64)](b-session-mode.md#playing-from-a-phone) and pick up unfinished goals in my [personal recap (MIR-63)](b-session-mode.md#following-an-evening). A [quick note from play (MIR-62)](b-session-mode.md#following-an-evening) appears with the character and the evening it came from.
 
 ### Personal annotations
 

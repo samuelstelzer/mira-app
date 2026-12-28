@@ -15,7 +15,7 @@ If the connection drops, [MIR-6](a-character-management.md#read-only-sheet) keep
 | [MIR-7](../../planning/Features/MIR-7-start-a-personal-session-and-resume-it-after-a-break.md)         | Start a personal session and resume it after a break.         | [Starting an evening](../concepts/session-mode.md#starting-an-evening)               |
 | [MIR-8](../../planning/Features/MIR-8-correct-a-mistaken-action-during-play.md)                        | Correct a mistaken action during play.                        | [Player control](../concepts/session-mode.md#keeping-the-player-in-control)          |
 | [MIR-9](../../planning/Features/MIR-9-spell-slots.md)                                                  | Spend a spell slot and see how many remain at each level.     | REQ-006, [resources](../../specs/domains/resources.md)                               |
-| [MIR-10](../../planning/Features/MIR-10-use-an-item-and-see-the-remaining-quantity.md)                 | Consume an item and see the remaining quantity.               | REQ-005, AC-001                                                                      |
+| [MIR-10](../../planning/Features/MIR-10-consume-items.md)                                              | Consume an item and see the remaining quantity.               | REQ-005, AC-001                                                                      |
 
 ## Feature boundaries
 
@@ -25,34 +25,34 @@ These boundaries describe what players can do independently. The [release criter
 
 [Character preparation](a-character-management.md#first-release--preparing-for-play-and-keeping-a-record) covers selecting spells (MIR-23) and configuring counters (MIR-24). During play I can spend a spell slot (MIR-9) or a limited use (MIR-57) without recording a whole turn. Taking a rest (MIR-58) brings the affected resources together.
 
-| Feature                                                  | Name         | Player outcome and boundary                                                                                        |
-| -------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------ |
-| [MIR-57](../../planning/Features/MIR-57-limited-uses.md) | Limited uses | Spend hit dice, class resources and limited ability uses and see what remains, even after playing a turn on paper. |
-| [MIR-58](../../planning/Features/MIR-58-rest.md)         | Rest         | Preview and take a short or long rest across MIR-1, MIR-9 and MIR-57. Ending a session never counts as a rest.     |
+| Feature                                                  | Name         | Player outcome and boundary                                                                                                                                                                                 |
+| -------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [MIR-57](../../planning/Features/MIR-57-limited-uses.md) | Limited uses | Spend hit dice, class resources and limited uses and see what remains, even after playing a turn on paper. Recover uses outside a rest when their trigger occurs, such as a wand regaining charges at dawn. |
+| [MIR-58](../../planning/Features/MIR-58-rest.md)         | Rest         | Preview and take a short or long rest across MIR-1, MIR-9 and MIR-57. Ending a session never counts as a rest.                                                                                              |
 
 ### Following an evening
 
 [Starting and ending a session](../concepts/session-mode.md#starting-an-evening) with MIR-7 includes pausing and resuming the same character. A change takes effect immediately. MIR-8 undoes an individual mistake.
 
-| Feature                                                    | Name           | Player outcome and boundary                                                                                                                                                |
-| ---------------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [MIR-59](../../planning/Features/MIR-59-session-reset.md)  | Session reset  | After 1.0.0, undo the evening’s gameplay changes while keeping unrelated corrections, profile edits and preferences.                                                       |
-| [MIR-60](../../planning/Features/MIR-60-past-sessions.md)  | Past sessions  | Record an evening played on paper or correct a finished session.                                                                                                           |
-| [MIR-61](../../planning/Features/MIR-61-action-history.md) | Action history | Review actions and their consequences during one evening. [MIR-25](a-character-management.md#after-100--editing-and-progression) follows the same changes across evenings. |
-| [MIR-62](../../planning/Features/MIR-62-quick-notes.md)    | Quick notes    | After 1.0.0, capture a clue without losing my place in play. Find it as a [private note (MIR-20)](standalone.md#personal-notes) with this character and session.           |
-| [MIR-63](../../planning/Features/MIR-63-personal-recap.md) | Personal recap | Revisit changes and notes from one evening together before the next game. Gaps in the record can remain.                                                                   |
+| Feature                                                    | Name           | Player outcome and boundary                                                                                                                                                        |
+| ---------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [MIR-59](../../planning/Features/MIR-59-session-reset.md)  | Session reset  | After 1.0.0, undo the evening’s gameplay changes while keeping unrelated corrections, profile edits and preferences.                                                               |
+| [MIR-60](../../planning/Features/MIR-60-past-sessions.md)  | Past sessions  | Record an evening played on paper or correct a finished session.                                                                                                                   |
+| [MIR-61](../../planning/Features/MIR-61-action-history.md) | Action history | Review actions and their consequences during one evening. [MIR-25](a-character-management.md#after-100--editing-and-progression) follows the same changes across evenings.         |
+| [MIR-62](../../planning/Features/MIR-62-quick-notes.md)    | Quick notes    | After 1.0.0, capture a clue without losing my place in play. Find it as a [private note (MIR-20)](standalone.md#personal-notes) with this character and session.                   |
+| [MIR-63](../../planning/Features/MIR-63-personal-recap.md) | Personal recap | Review changes, notes and unfinished personal goals before the next game. Gaps can remain. Optional personal statistics are a longer-term extension based only on recorded events. |
 
 ### Playing from a phone
 
 The [mobile experience](../concepts/session-mode.md#finding-what-matters-on-a-phone) should work without personal setup.
 
-| Feature                                                         | Name                | Player outcome and boundary                                                                                                                                    |
-| --------------------------------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [MIR-64](../../planning/Features/MIR-64-play-overview.md)       | Play overview       | See key values, resources, conditions and save status and reach frequent actions for this character.                                                           |
-| [MIR-65](../../planning/Features/MIR-65-session-preferences.md) | Session preferences | Choose favourites and reorder or hide content per character independently of [full sheet preferences (MIR-50)](a-character-management.md#optional-extensions). |
-| [MIR-66](../../planning/Features/MIR-66-situations.md)          | Situations          | Switch focus myself between general play, combat, exploration including travel, and social interaction. Keep key values and favourites available.              |
-| [MIR-67](../../planning/Features/MIR-67-act-from-details.md)    | Act from details    | Follow an effect to its source, use an available spell or item there and return to the same point in play.                                                     |
-| [MIR-68](../../planning/Features/MIR-68-reminders.md)           | Reminders           | Notice critical changes, expiring effects and required decisions. Opt into prompts for reactions and unused opportunities.                                     |
+| Feature                                                         | Name                | Player outcome and boundary                                                                                                                                              |
+| --------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [MIR-64](../../planning/Features/MIR-64-play-overview.md)       | Play overview       | See key values, resources, conditions and save status and reach frequent actions. When I resume, find my [private session goals (MIR-20)](standalone.md#personal-notes). |
+| [MIR-65](../../planning/Features/MIR-65-session-preferences.md) | Session preferences | Choose favourites and reorder or hide content per character independently of [full sheet preferences (MIR-50)](a-character-management.md#optional-extensions).           |
+| [MIR-66](../../planning/Features/MIR-66-situations.md)          | Situations          | Switch focus myself between general play, combat, exploration including travel, and social interaction. Keep key values and favourites available.                        |
+| [MIR-67](../../planning/Features/MIR-67-act-from-details.md)    | Act from details    | Follow an effect to its source, use an available spell or item there and return to the same point in play.                                                               |
+| [MIR-68](../../planning/Features/MIR-68-reminders.md)           | Reminders           | Notice critical changes, expiring effects and required decisions. Opt into prompts for reactions and unused opportunities.                                               |
 
 ### Managing consequences
 
@@ -64,7 +64,7 @@ MIR-1 includes temporary hit points and the Bloodied indicator. [Player control]
 | [MIR-70](../../planning/Features/MIR-70-ongoing-effects.md) | Ongoing effects | Track the source, remaining duration and impact of an effect and use actions it makes available. MIR-2 covers conditions.                                                                     |
 | [MIR-71](../../planning/Features/MIR-71-concentration.md)   | Concentration   | Know what I am concentrating on, recognise when a check is due and end concentration.                                                                                                         |
 | [MIR-72](../../planning/Features/MIR-72-one-off-rulings.md) | One-off rulings | Waive a cost or apply a temporary bonus for this situation. Lasting [personal rule settings (MIR-102)](a-character-management.md#after-100--editing-and-progression) stay with the character. |
-| [MIR-73](../../planning/Features/MIR-73-personal-time.md)   | Personal time   | Advance rounds or elapsed game time for my own effects without a shared encounter. How time advances outside combat remains open.                                                             |
+| [MIR-73](../../planning/Features/MIR-73-personal-time.md)   | Personal time   | Advance rounds or elapsed game time for effects and time-based recovery (MIR-57) without a shared encounter. How time advances outside combat remains open.                                   |
 
 ### Playing a turn
 

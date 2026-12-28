@@ -17,6 +17,8 @@ MIR-7 covers starting and resuming a session. MIR-8 covers correcting a mistake.
 
 A player can start a personal session with a character at any time, as easily as switching views. No campaign, connected Dungeon Master (DM) or other Mira user is required. Joining a shared game adds ways to play together, even if some people at the table use paper.
 
+Before play, a player can set a goal in a [private note (MIR-20)](../features/standalone.md#personal-notes), such as asking the smith about a sword. The play overview brings that goal back when the player resumes. A session needs no written goal.
+
 The session records the starting state. Changes take effect on the character immediately. Players can undo an individual action, pause and resume, finish, correct a finished session or record a past evening played on paper.
 
 After 1.0.0, [abandoning a session (MIR-59)](../features/b-session-mode.md#following-an-evening) can undo its gameplay consequences. A player gets spent spell slots back and loses the sword found that evening. A corrected language, a biography edit and new favourites survive.
@@ -42,7 +44,7 @@ An active effect leads directly to its source, duration and consequences. A cond
 
 ## Playing a turn
 
-In 1.0.0, using an item (MIR-10) requires a connection. If the response is lost, the player can see that the outcome is uncertain and retry without spending a second potion.
+In 1.0.0, consuming an item such as a potion (MIR-10) requires a connection. If the response is lost, the player can see that the outcome is uncertain and retry without spending a second potion.
 
 **During a turn.** A player can attack, use an ability, take a standard action such as Dodge or improvise. Mira applies clear consequences and leaves rulings to the table. Checks and saving throws share the same way to find modifiers and use physical dice. Death saves have their own record.
 
@@ -68,7 +70,7 @@ Mira draws attention to concentration checks, expiring effects, critical changes
 
 A player can put an unidentified warm crystal in a pack with only a short description. Weight, value and properties can stay unknown. When the party identifies it weeks later, the player can fill in the details without losing the story of where it came from. An improvised item might eventually become reusable homebrew.
 
-Any item can be used in play, even if it is unidentified, unequipped or has no recorded effect. A player might wedge a door with the crystal or secure it with a rope. The table decides what happens. Mira applies only known consequences. Using a wand can spend a charge and cast a spell while the player keeps the wand. A creative use does not unlock powers that require attunement. Drinking a potion reduces the quantity.
+With free item use (MIR-79), any item can be used in play, even if it is unidentified, unequipped or has no recorded effect. A player might wedge a door with the crystal or secure it with a rope. The table decides what happens. Mira applies only known consequences. Using a wand can spend a charge and cast a spell while the player keeps the wand. A creative use does not unlock powers that require attunement. Drinking a potion reduces the quantity.
 
 The same freedom applies to improvised equipment, temporary bonuses, new resources with limited uses, people and places encountered without preparation.
 
@@ -100,13 +102,15 @@ In shared combat, the initiative tracker advances the round when the last turn e
 
 If play stops mid-combat, the next evening can pick up with the same initiative, round, active participant and actions already spent. Health, resources, concentration, conditions and remaining durations carry over, as do the in-world date, time, location, weather and surroundings. Players can return to their previous focus, notes and intentions.
 
+Time can restore resources independently of a rest. If a wand regains charges at dawn, the player can recover those uses when dawn arrives, even after a night on watch. [Limited uses and rests](../features/b-session-mode.md#spending-resources-and-resting) cover these distinct occasions.
+
 A group might always finish combat before stopping and usually take a long rest without consuming supplies before the next session. That is a table convention with room for exceptions. A campaign could offer that rest when play resumes.
 
 ## Remembering the evening
 
 The [action history (MIR-61)](../features/b-session-mode.md#following-an-evening) can tell a player when they acquired a sword. The same event can appear in the [character’s change history (MIR-25)](../features/a-character-management.md#after-100--editing-and-progression). A player can finish the evening without writing a report. After 1.0.0, a quick note can record why they promised to return the sword. It stays private and belongs to both the character and that evening.
 
-A [personal recap (MIR-63)](../features/b-session-mode.md#following-an-evening) brings the evening's recorded changes, notes and open questions together. The [campaign chronicle](../epics.md#i--campaign-wiki-and-chronicle) connects shared discoveries, people, places and plans for next time. Private notes stay private unless explicitly shared. Statistics are optional and can only reflect what players recorded.
+A [personal recap (MIR-63)](../features/b-session-mode.md#following-an-evening) brings the evening's recorded changes, notes, unfinished personal goals and open questions together. The [campaign chronicle](../epics.md#i--campaign-wiki-and-chronicle) connects shared discoveries, people, places and plans for next time. Private notes stay private unless explicitly shared. As a longer-term option, the personal recap could include statistics drawn only from recorded events.
 
 Longer-term ideas include marking key moments, linking notes as they are written, recording voice memos, contributing to a group journal, answering recap prompts and assembling a draft from known events. Optional AI assistance could turn explicitly shared material into a narrative for review. Recording and transcribing an entire evening is a separate possibility that requires everyone's consent.
 
