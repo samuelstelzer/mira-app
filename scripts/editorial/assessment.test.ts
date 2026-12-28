@@ -618,6 +618,171 @@ function chapterInventory() {
   };
 }
 
+function reviewedSpell() {
+  const source = example();
+  const chapter = {
+    id: "ch-b",
+    kind: "chapter",
+    locator: "Chapter 2",
+    order: 2,
+  };
+  const spell = {
+    id: "ward",
+    kind: "spell",
+    parent: "ch-b",
+    order: 1,
+    page: "8",
+    pageTo: "9",
+    locator: "First column",
+    endBefore: "Second spell",
+  };
+  const paragraph = {
+    kind: "paragraph",
+    parent: "ward",
+    order: 1,
+    page: "8",
+    locator: "Opening",
+  };
+  const scaling = {
+    kind: "scaling",
+    parent: "ward",
+    order: 2,
+    page: "9",
+    locator: "First line",
+  };
+  const examined = [chapter, spell, paragraph, scaling];
+  return {
+    ...source,
+    terms: [{ ...terms, material: "Structural facts and locators" }],
+    decisions: [facts],
+    inventoryScope: { chapter: "ch-b", item: "ward", page: "8", pageTo: "9" },
+    inventory: {
+      appliesTo: "guide",
+      decision: "facts",
+      publication: "Field Guide",
+      version: "1",
+      language: "en",
+      revision: "A",
+      entries: structuredClone(examined),
+      comparison: {
+        ref: "Simulated review 1",
+        appliesTo: "guide",
+        copyRef: "Shelf A",
+        publication: "Field Guide",
+        version: "1",
+        language: "en",
+        revision: "A",
+        item: "ward",
+        result: "complete",
+        examined,
+        gaps: [] as Record<string, string>[],
+      },
+    },
+  };
+}
+
+for (const [label, change, reason] of [
+  ["wrong original", { copyRef: "Shelf B" }, /copyRef/],
+  ["wrong scope", { appliesTo: "other" }, /appliesTo/],
+  ["neighbor", { item: "neighbor" }, /item/],
+  ["empty comparison reference", { ref: " " }, /ref/],
+  ["no examined parts", { examined: [] }, /unchecked/],
+  ["absent gap list", { gaps: undefined }, /gaps/],
+  ["unsupported result", { result: "assumed" }, /result/],
+  ["open without a reason", { result: "open" }, /gaps/],
+  [
+    "wrong gap status",
+    {
+      result: "open",
+      gaps: [
+        { part: "end", status: "absent", reason: "Unknown", locator: "Page 9" },
+      ],
+    },
+    /gaps\[0\].status/,
+  ],
+  [
+    "unlocated gap",
+    {
+      result: "open",
+      gaps: [{ part: "end", status: "missing", reason: "Unknown" }],
+    },
+    /gaps\[0\].locator/,
+  ],
+  [
+    "unexplained gap",
+    {
+      result: "open",
+      gaps: [{ part: "end", status: "missing", locator: "Page 9" }],
+    },
+    /gaps\[0\].reason/,
+  ],
+] as const) {
+  test("rejects an unsupported comparison: " + label, () => {
+    const source = reviewedSpell();
+    Object.assign(source.inventory.comparison, change);
+    const check = assess([source]);
+    assert.deepEqual(check.reports, []);
+    assert.ok(
+      check.findings.some((f) => f.includes(".comparison") && reason.test(f)),
+      check.findings.join("\n"),
+    );
+  });
+}
+
+test("cannot reuse a comparison when the assessed printing changes", () => {
+  const source = reviewedSpell();
+  source.revision = source.inventory.revision = source.terms[0].revision = "B";
+  const check = assess([source]);
+  assert.deepEqual(check.reports, []);
+  assert.match(check.findings.join("\n"), /comparison.revision/);
+});
+
+test("separates examined and unexamined parts in publication order", () => {
+  const source = reviewedSpell();
+  const comparison = source.inventory.comparison;
+  comparison.result = "open";
+  comparison.examined.splice(2, 1);
+  comparison.gaps.push({
+    part: "paragraph",
+    status: "unexamined",
+    locator: "Page 8",
+    reason: "Needs checking",
+  });
+  const check = assess([source]);
+  assert.deepEqual(check.findings, []);
+  const inventory = check.reports[0].inventory;
+  assert.deepEqual(inventory?.comparison?.examined, [0, 1, 3]);
+  assert.deepEqual(inventory?.comparison?.unexamined, [2]);
+  assert.equal(inventory?.completeness, "open");
+});
+
+test("requires rechecking a changed boundary without exposing it in diagnostics", () => {
+  const source = reviewedSpell();
+  Object.assign(source.inventory.entries[1], { endBefore: "PRIVATE SENTINEL" });
+  const check = assess([source]);
+  assert.deepEqual(check.reports, []);
+  assert.match(check.findings.join("\n"), /comparison.examined\[1\]/);
+  assert.doesNotMatch(check.findings.join("\n"), /PRIVATE SENTINEL/);
+});
+
+test("rejects completion when a page of the assessed range is outside the spell", () => {
+  const source = reviewedSpell();
+  source.inventoryScope.pageTo = "10";
+  assert.match(
+    assess([source]).findings.join("\n"),
+    /comparison.item.*page range/,
+  );
+});
+
+test("retains a comparison across label changes and file reordering", () => {
+  const source = reviewedSpell();
+  Object.assign(source.inventory.entries[1], { label: "New label" });
+  source.inventory.entries.reverse();
+  const check = assess([source]);
+  assert.deepEqual(check.findings, []);
+  assert.equal(check.reports[0].inventory?.completeness, "complete");
+});
+
 test("checks chapter and item identifiers before recording any parts", () => {
   const result = assess([
     { ...example(), inventoryScope: { chapter: "Chapter 2", item: "?" } },

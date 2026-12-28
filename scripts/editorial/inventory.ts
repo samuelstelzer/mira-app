@@ -1,5 +1,6 @@
 import { fields, identity, isIdentifier, type Fields } from "./record.ts";
 import type { Decision } from "./permissions.ts";
+import { compareInventory } from "./inventory-comparison.ts";
 
 const copyFields = ["publication", "version", "language", "revision"];
 
@@ -84,7 +85,7 @@ function readEntry(
   if (!Number.isSafeInteger(order) || order < 1)
     findings.push(path + ".order: expected a positive integer");
   for (const key of ["label", "anchor", "endBefore"]) {
-    if (key in record || (kind === "spell" && key === "endBefore")) {
+    if (key in record) {
       const text = record[key];
       if (typeof text !== "string" || !text.trim())
         findings.push(path + "." + key + ": expected non-empty text");
@@ -205,6 +206,7 @@ function orderedEntries(
   bounds: ReturnType<typeof pageRange>,
   findings: string[],
 ) {
+  const previousFindings = findings.length;
   const ids = new Map<string, string>();
   const entries = values.map((value, i) =>
     readEntry(value, path + "[" + i + "]", ids, findings),
@@ -234,7 +236,7 @@ function orderedEntries(
   }
   for (const entry of entries) checkLinks(entry, named, cells, findings);
   for (const siblings of children.values()) orderSiblings(siblings, findings);
-  if (findings.length) return [];
+  if (findings.length !== previousFindings) return;
   const result: Fields[] = [];
   function append(parent: string) {
     for (const entry of children.get(parent) ?? []) {
@@ -275,7 +277,7 @@ export function inventoryFor(
     source.inventory,
     at,
     ["appliesTo", "decision", ...copyFields],
-    ["entries"],
+    ["entries", "comparison"],
     findings,
   );
   if (inventory.appliesTo !== source.id)
@@ -295,6 +297,32 @@ export function inventoryFor(
     bounds,
     findings,
   );
+  if (!entries) return {};
+  const { comparison, ...facts } = inventory;
+  const review = compareInventory(
+    comparison,
+    at + ".comparison",
+    source,
+    scope,
+    entries,
+    findings,
+  );
+  const endOpen =
+    review.completeness === "open" &&
+    review.comparison?.gaps.some((gap) => gap.part === "end");
+  for (const [index, entry] of inventory.entries.entries()) {
+    if (
+      entry?.kind === "spell" &&
+      entry.endBefore === undefined &&
+      !(endOpen && entry.id === scope.item)
+    )
+      findings.push(
+        at +
+          ".entries[" +
+          index +
+          "].endBefore: expected a boundary or an explicit end gap",
+      );
+  }
   if (decision.result !== "usable")
     return { inventoryBlocker: "inventory decision " + decision.result };
   if (inventory.decision !== decision.id)
@@ -302,5 +330,5 @@ export function inventoryFor(
       inventoryBlocker:
         "inventory decision does not match the current assessment",
     };
-  return { inventory: { ...inventory, completeness: "open", entries } };
+  return { inventory: { ...facts, ...review, entries } };
 }
