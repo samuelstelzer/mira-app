@@ -110,6 +110,163 @@ const unresolved = {
   next: "Ask which notice applies",
 };
 
+const opening = {
+  id: "opening",
+  appliesTo: "guide",
+  page: "8",
+  boundary: "clear",
+};
+const table = { id: "table", appliesTo: "guide", page: "9", boundary: "clear" };
+const approval = {
+  id: "editor-approval",
+  ref: "Simulated editor log 1",
+  appliesTo: "guide",
+  publication: "Field Guide",
+  version: "1",
+  language: "en",
+  revision: "A",
+  parts: [
+    { part: "opening", page: "8" },
+    { part: "table", page: "9" },
+  ],
+};
+function excerptSource() {
+  return {
+    ...example(),
+    excerptParts: [opening, table],
+    terms: [
+      {
+        ...terms,
+        id: "wording",
+        use: "storage",
+        material: "Spell wording and table",
+      },
+    ],
+    decisions: [
+      {
+        id: "store",
+        use: "storage",
+        result: "usable",
+        reason: "Repository copies allowed",
+        termsRef: "wording",
+      },
+    ],
+  };
+}
+
+for (const [result, approved, blockers] of [
+  ["usable", true, []],
+  ["usable", false, ["approval missing"]],
+  ["open", true, ["storage open"]],
+  ["open", false, ["storage open", "approval missing"]],
+  ["excluded", true, ["storage excluded"]],
+  ["excluded", false, ["storage excluded", "approval missing"]],
+] as const) {
+  test(
+    "checks " + result + " storage independently of approval " + approved,
+    () => {
+      const source = excerptSource();
+      const decisions =
+        result === "usable"
+          ? source.decisions
+          : result === "open"
+            ? [unresolved]
+            : [
+                {
+                  id: "deny",
+                  use: "storage",
+                  result: "excluded",
+                  reason: "Unsuitable",
+                },
+              ];
+      const check = assess([
+        {
+          ...source,
+          decisions,
+          ...(approved && { excerptApproval: approval }),
+        },
+      ]);
+      assert.deepEqual(check.findings, []);
+      assert.deepEqual(check.reports[0].excerpts, [
+        { part: "opening", page: "8", blockers },
+        { part: "table", page: "9", blockers },
+      ]);
+    },
+  );
+}
+
+for (const [label, change, path] of [
+  ["another scope", { appliesTo: "beacon" }, "appliesTo"],
+  ["another publication", { publication: "Other Guide" }, "publication"],
+  ["German", { language: "de" }, "language"],
+  ["version two", { version: "2" }, "version"],
+  ["another revision", { revision: "B" }, "revision"],
+  ["an empty decision reference", { ref: " " }, "ref"],
+  ["a repeated identity", { id: "table" }, "id"],
+  ["an unbounded approval", { parts: [] }, "parts"],
+  [
+    "a neighbor on the same page",
+    { parts: [{ part: "beacon", page: "9" }] },
+    "parts[0].part",
+  ],
+  [
+    "a different page",
+    { parts: [{ part: "table", page: "8" }] },
+    "parts[0].page",
+  ],
+  [
+    "a repeated part",
+    { parts: [approval.parts[0], approval.parts[0]] },
+    "parts[1].part",
+  ],
+] as const) {
+  test("rejects excerpt approval for " + label, () => {
+    const result = assess([
+      { ...excerptSource(), excerptApproval: { ...approval, ...change } },
+    ]);
+    assert.deepEqual(result.reports, []);
+    assert.ok(
+      result.findings.some((f) => f.includes("excerptApproval." + path)),
+      result.findings.join("\n"),
+    );
+  });
+}
+
+for (const [label, change, key] of [
+  ["foreign part", { appliesTo: "beacon" }, "appliesTo"],
+  ["duplicate identity", { id: "opening" }, "id"],
+  ["unknown boundary", { boundary: "maybe" }, "boundary"],
+  ["non-page locator", { page: "PRIVATE SENTINEL" }, "page"],
+] as const) {
+  test("rejects an excerpt with " + label, () => {
+    const result = assess([
+      { ...excerptSource(), excerptParts: [opening, { ...table, ...change }] },
+    ]);
+    assert.deepEqual(result.reports, []);
+    assert.ok(
+      result.findings.some((f) => f.includes("excerptParts[1]." + key)),
+    );
+    assert.doesNotMatch(result.findings.join("\n"), /PRIVATE SENTINEL/);
+  });
+}
+
+test("keeps clear parts usable without extending approval to uncertain or omitted neighbors", () => {
+  const excerptParts = [
+    opening,
+    { ...table, boundary: "uncertain" },
+    { ...table, id: "notes" },
+  ];
+  const result = assess([
+    { ...excerptSource(), excerptParts, excerptApproval: approval },
+  ]);
+  assert.deepEqual(result.findings, []);
+  assert.deepEqual(result.reports[0].excerpts, [
+    { part: "opening", page: "8", blockers: [] },
+    { part: "table", page: "9", blockers: ["uncertain boundary"] },
+    { part: "notes", page: "9", blockers: ["outside approval"] },
+  ]);
+});
+
 test("returns only the applicable terms for a usable purpose alongside an unresolved one", () => {
   const result = assess([
     { ...example(), terms: [terms], decisions: [facts, unresolved] },

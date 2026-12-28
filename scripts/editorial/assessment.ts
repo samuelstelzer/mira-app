@@ -1,5 +1,6 @@
 import { fields, identity } from "./record.ts";
 import { permissionsFor } from "./permissions.ts";
+import { excerptsFor } from "./excerpts.ts";
 
 const sourceFields = [
   "id",
@@ -146,7 +147,14 @@ export function assess(records: unknown) {
       item,
       path,
       sourceFields,
-      ["captures", "evidence", "terms", "decisions"],
+      [
+        "captures",
+        "evidence",
+        "terms",
+        "decisions",
+        "excerptParts",
+        "excerptApproval",
+      ],
       findings,
     );
     const origin = identity(source.id, path, sources, findings);
@@ -167,6 +175,7 @@ export function assess(records: unknown) {
       ids,
       findings,
     );
+    const permissions = permissionsFor(source, path, ids, findings);
     return {
       purpose: "locate-and-assess",
       origin,
@@ -183,7 +192,8 @@ export function assess(records: unknown) {
         .map(({ id, conflictsWith }) =>
           conflictsWith ? { id, conflictsWith } : { id },
         ),
-      permissions: permissionsFor(source, path, ids, findings),
+      permissions,
+      excerpts: excerptsFor(source, path, ids, findings, permissions.storage),
     };
   });
   return { findings, reports: findings.length ? [] : reports };

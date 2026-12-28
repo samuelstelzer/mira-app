@@ -188,6 +188,162 @@ test("returns only applicable inventory facts for the requested scope", (t) => {
   assert.match(decision.terms.restrictions, /headings/);
 });
 
+const scope = "guide-v1-en-lantern";
+const spell = ["opening", "scaling", "table", "notes"];
+
+function resolvedSource() {
+  const source = parse(fixture).find((s: { id: string }) => s.id === scope);
+  const notice = source.terms.find(
+    (term: { id: string }) => term.id === "storage-notice",
+  );
+  source.terms.push({
+    ...notice,
+    id: "answer",
+    ref: "Publisher clarification C for notice B",
+  });
+  source.decisions.push({
+    id: "resolved",
+    use: "storage",
+    result: "usable",
+    supersedes: "disputed-storage",
+    termsRef: "answer",
+    reason: "Publisher confirms private storage",
+  });
+  return source;
+}
+
+test("keeps all four approved parts blocked by the saved storage conflict", (t) => {
+  const check = workspace(t)(fixture, "excerpt", scope, ...spell);
+  assert.equal(check.status, 1);
+  assert.equal(check.stdout, "");
+  assert.deepEqual(
+    check.stderr.trimEnd().split("\n"),
+    spell.map(
+      (part, index) =>
+        file +
+        ": " +
+        scope +
+        "." +
+        part +
+        " (p. " +
+        (index === 0 ? 8 : 9) +
+        "): storage open (disputed terms)",
+    ),
+  );
+});
+
+test("checks one saved excerpt approval for both pages after storage is resolved", (t) => {
+  const run = workspace(t);
+  const source = resolvedSource();
+  const { excerptApproval, ...pending } = source;
+  const missing = run(stringify([pending]), "excerpt", scope, "opening");
+  assert.deepEqual(missing, {
+    status: 1,
+    stdout: "",
+    stderr: file + ": " + scope + ".opening (p. 8): approval missing\n",
+  });
+  assert.equal(excerptApproval.ref, "Simulated editor log, decision D1");
+  const input = stringify([source]);
+  const first = run(input, "excerpt", scope, ...spell);
+  assert.equal(first.status, 0, first.stderr);
+  assert.deepEqual(JSON.parse(first.stdout), {
+    scope,
+    parts: [
+      { part: "opening", page: "8" },
+      { part: "scaling", page: "9" },
+      { part: "table", page: "9" },
+      { part: "notes", page: "9" },
+    ],
+  });
+  assert.deepEqual(run(input, "excerpt", scope, ...spell), first);
+  assert.equal(run(input, "excerpt", scope, "notes").status, 0);
+});
+
+test("withholds the approved excerpt when storage is disputed again without leaking notes", (t) => {
+  const run = workspace(t);
+  const source = resolvedSource();
+  const before = JSON.parse(run(stringify([source])).stdout)[0].permissions;
+  source.decisions.push({
+    id: "reopened",
+    use: "storage",
+    result: "open",
+    termsRef: "storage-conflict",
+    supersedes: "resolved",
+    reason: "PRIVATE SENTINEL",
+    next: "PRIVATE SENTINEL",
+  });
+  source.excerptApproval.ref = "PRIVATE SENTINEL";
+  const input = stringify([source]);
+  const check = run(input, "excerpt", scope, "table");
+  assert.deepEqual(check, {
+    status: 1,
+    stdout: "",
+    stderr:
+      file + ": " + scope + ".table (p. 9): storage open (disputed terms)\n",
+  });
+  assert.deepEqual(run(input, "excerpt", scope, "table"), check);
+  const after = JSON.parse(run(input).stdout)[0].permissions;
+  assert.deepEqual(after.inventory, before.inventory);
+  for (const decisions of [before, after]) {
+    assert.equal(decisions.translation.result, "open");
+    assert.equal(decisions.redistribution.result, "excluded");
+  }
+});
+
+test("blocks both missing prerequisites separately for a saved excerpt", (t) => {
+  const source = parse(fixture).find((s: { id: string }) => s.id === scope);
+  delete source.excerptApproval;
+  const check = workspace(t)(stringify([source]), "excerpt", scope, "notes");
+  assert.equal(check.status, 1);
+  assert.equal(check.stdout, "");
+  assert.match(check.stderr, /storage open .*approval missing/);
+});
+
+test("rejects a saved excerpt approval without its decision reference", (t) => {
+  const source = resolvedSource();
+  delete source.excerptApproval.ref;
+  const check = workspace(t)(stringify([source]), "excerpt", scope, "table");
+  assert.equal(check.status, 1);
+  assert.equal(check.stdout, "");
+  assert.match(check.stderr, /sources\[0\]\.excerptApproval\.ref/);
+});
+
+test("blocks an ambiguous excerpt without blocking the clear part on the same page", (t) => {
+  const run = workspace(t);
+  const source = resolvedSource();
+  source.excerptParts.find((p: { id: string }) => p.id === "notes").boundary =
+    "uncertain";
+  const input = stringify([source]);
+  const both = run(input, "excerpt", scope, "table", "notes");
+  assert.deepEqual(both, {
+    status: 1,
+    stdout: "",
+    stderr: file + ": " + scope + ".notes (p. 9): uncertain boundary\n",
+  });
+  assert.equal(run(input, "excerpt", scope, "table").status, 0);
+});
+
+for (const args of [
+  [scope],
+  [scope, "table", "beacon"],
+  ["guide-v1-en-beacon", "opening"],
+  ["guide-v1-de-lantern", "table"],
+  ["guide-v2-en-lantern", "notes"],
+  [scope, "PRIVATE SENTINEL"],
+]) {
+  test("rejects an unmatched excerpt request for " + args.join(" "), (t) => {
+    const check = workspace(t)(
+      stringify([resolvedSource()]),
+      "excerpt",
+      ...args,
+    );
+    assert.equal(check.status, 1);
+    assert.equal(check.stdout, "");
+    assert.match(check.stderr, /excerpt/);
+    assert.doesNotMatch(check.stderr, /PRIVATE SENTINEL/);
+  });
+}
+
 const duplicate =
   "editorial/sources.yaml:sources[0].evidence[6].id: duplicate of sources[0].evidence[5].id";
 const missing =

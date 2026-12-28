@@ -23,7 +23,7 @@ const termFields = [
   "changes",
 ];
 
-type Decision = {
+export type Decision = {
   id?: string;
   result: "open" | "usable" | "excluded";
   reason: string;
