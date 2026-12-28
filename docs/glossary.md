@@ -28,7 +28,7 @@ A [source assessment](../specs/features/source-assessment.md) records what a sou
 
 A **capture path** traces a scan, index or other derivative back to the original. Multiple paths to the same original count as one line of evidence. The [editorial check](../editorial/README.md) distinguishes their value for lookup from authority over a rule.
 
-A [publication inventory](../specs/features/publication-inventory.md) identifies expected material, its order and locations. A [source text](../specs/features/source-texts.md) preserves the permitted wording and context of an inventoried passage.
+A [publication inventory](../specs/features/publication-inventory.md) identifies expected material, its order and locations. A [source text](../specs/features/source-texts.md) preserves the permitted wording and context of an inventoried passage. A [source text draft](../editorial/README.md#capture-an-independent-paragraph) links a permitted passage to its evidence while comparison of the wording remains open.
 
 A **publication** is a source with its own version and language editions. A **rule concept** groups related **variants**, such as the 2014 and 2024 versions of `Bless`. Translations of the same variant describe the same rule. A correction can change a revision without creating a different variant.
 

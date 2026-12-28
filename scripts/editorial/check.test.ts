@@ -4,6 +4,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -447,6 +448,15 @@ for (const result of ["open", "excluded", "unassessed", "replaced"]) {
     const report = JSON.parse(full.stdout)[0];
     assert.equal(report.inventory, undefined);
     assert.match(report.inventoryBlocker, /inventory decision/);
+    assert.doesNotMatch(
+      full.stdout,
+      /First paragraph under entry marker|Self-contained opening|First marker below table/,
+    );
+    for (const part of report.excerpts) {
+      assert.equal(part.entry, undefined);
+      assert.equal(part.context, undefined);
+      assert.equal(part.correction, undefined);
+    }
     const check = run(input, "parts", scope);
     assert.equal(check.status, 1);
     assert.equal(check.stdout, "");
@@ -733,4 +743,150 @@ test("locates unsupported aliases without exposing their names or values", (t) =
     stdout: "",
     stderr: "editorial/sources.yaml:2: unsupported YAML alias\n",
   });
+});
+
+function draftWorkspace(t: TestContext, source = resolvedSource()) {
+  const cwd = mkdtempSync(join(tmpdir(), "mira-drafts-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const directory = join(cwd, "editorial");
+  mkdirSync(directory);
+  const save = () => writeFileSync(join(cwd, file), stringify([source]));
+  save();
+  const run = (script: string, args: string[], input?: string) => {
+    const original = readFileSync(join(cwd, file), "utf8");
+    const { status, stdout, stderr } = spawnSync(
+      process.execPath,
+      [join(import.meta.dirname, script), ...args],
+      { cwd, input, encoding: "utf8" },
+    );
+    assert.equal(readFileSync(join(cwd, file), "utf8"), original);
+    return { status, stdout, stderr };
+  };
+  return {
+    source,
+    save,
+    files: () => readdirSync(directory, { recursive: true }),
+    path: join(directory, "drafts", scope + ".opening.json"),
+    capture: (
+      part = "opening",
+      item = "ward",
+      id = scope,
+      input = JSON.stringify({
+        wording: "PRIVATE SENTINEL",
+        changes: "No changes",
+      }),
+    ) => run("capture.ts", [id, item, part], input),
+    read: () => run("check.ts", ["draft", scope, "ward"]),
+    check: () => run("check.ts", []),
+  };
+}
+
+for (const [label, change, reason] of [
+  ["open inventory", (s) => delete s.inventory.comparison, /inventory.*open/],
+  ["storage conflict", (s) => s.decisions.pop(), /storage open/],
+  [
+    "excluded purpose",
+    (s) => {
+      s.decisions.at(-1).result = "excluded";
+    },
+    /storage excluded/,
+  ],
+  ["missing approval", (s) => delete s.excerptApproval, /approval missing/],
+] as const satisfies readonly [
+  string,
+  (s: ReturnType<typeof resolvedSource>) => unknown,
+  RegExp,
+][]) {
+  test("creates no draft for " + label, (t) => {
+    const source = resolvedSource();
+    change(source);
+    const workspace = draftWorkspace(t, source);
+    const result = workspace.capture();
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, reason);
+    assert.doesNotMatch(result.stderr, /PRIVATE SENTINEL/);
+    assert.deepEqual(workspace.files(), ["sources.yaml"]);
+  });
+}
+
+test("reopens a partial draft in reading order and withholds the restricted note", (t) => {
+  const source = resolvedSource();
+  source.excerptApproval.parts.pop();
+  const workspace = draftWorkspace(t, source);
+  const result = workspace.capture(
+    "opening",
+    "ward",
+    scope,
+    JSON.stringify({ wording: "The lantern shines.", changes: "No changes" }),
+  );
+  assert.equal(result.status, 0, result.stderr);
+  const original = readFileSync(workspace.path, "utf8");
+  const first = workspace.read();
+  assert.equal(first.status, 0, first.stderr);
+  assert.deepEqual(workspace.read(), first);
+  const { entries, completeness } = JSON.parse(first.stdout);
+  assert.equal(completeness, "open");
+  assert.equal(entries.length, 10);
+  assert.equal(entries[0].locator, "Chapter 2");
+  assert.equal(entries[1].status, "open");
+  assert.equal(entries[2].status, "draft");
+  assert.equal(entries[2].draft.wording, "The lantern shines.");
+  assert.equal(entries[2].draft.copy.publication, "Field Guide");
+  assert.equal(entries[2].draft.copy.version, "1");
+  assert.equal(entries[2].draft.entry.page, "8");
+  assert.equal(entries[4].status, "open");
+  assert.equal(entries[9].part, "notes");
+  assert.ok(entries[9].blockers.includes("outside approval"));
+  for (const [part, item, id, reason] of [
+    ["notes", "ward", scope, /notes.*p. 9.*outside approval/],
+    ["table", "ward", scope, /context/],
+    ["opening", "beacon", scope, /outside assessed item/],
+    ["beacon", "ward", scope, /outside assessed scope/],
+    ["opening", "ward", "guide-v2-en-lantern", /unknown scope/],
+    ["opening", "ward", scope, /duplicate/],
+  ] as const) {
+    const failure = workspace.capture(part, item, id);
+    assert.equal(failure.status, 1);
+    assert.equal(failure.stdout, "");
+    assert.match(failure.stderr, reason);
+    assert.doesNotMatch(failure.stderr, /PRIVATE SENTINEL/);
+    assert.equal(readFileSync(workspace.path, "utf8"), original);
+    assert.equal(workspace.files().length, 3);
+  }
+  assert.deepEqual(workspace.read(), first);
+  const full = workspace.check();
+  assert.equal(full.status, 0, full.stderr);
+  assert.doesNotMatch(full.stdout, /The lantern shines/);
+});
+
+test("rechecks saved draft evidence and current permission before disclosing wording", (t) => {
+  const workspace = draftWorkspace(t);
+  const result = workspace.capture();
+  assert.equal(result.status, 0, result.stderr);
+  const original = readFileSync(workspace.path, "utf8");
+  const draft = JSON.parse(original);
+  for (const [key, change] of [
+    ["credit", { credit: "" }],
+    ["changes", { changes: null }],
+    ["copy", { copy: { ...draft.copy, language: "de" } }],
+    ["entry", { entry: { ...draft.entry, page: "9" } }],
+  ] as const) {
+    writeFileSync(workspace.path, JSON.stringify({ ...draft, ...change }));
+    const failure = workspace.check();
+    assert.equal(failure.status, 1);
+    assert.equal(failure.stdout, "");
+    assert.match(failure.stderr, new RegExp("opening.*" + key));
+    assert.doesNotMatch(failure.stderr, /PRIVATE SENTINEL/);
+    writeFileSync(workspace.path, original);
+    assert.equal(workspace.check().status, 0);
+  }
+  workspace.source.decisions.pop();
+  workspace.save();
+  const blocked = workspace.read();
+  assert.equal(blocked.status, 1);
+  assert.equal(blocked.stdout, "");
+  assert.match(blocked.stderr, /opening.*storage open/);
+  assert.doesNotMatch(blocked.stderr, /PRIVATE SENTINEL/);
+  assert.equal(readFileSync(workspace.path, "utf8"), original);
 });
