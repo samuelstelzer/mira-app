@@ -150,6 +150,22 @@ test("renders numeric feature order, only actual spec links and all areas, inclu
   assert.equal(catalog.features.get("MIR-2")!.status, "backlog");
 });
 
+test("only the combined board repeats the area on each card", () => {
+  const views = renderViews(catalog, "/example");
+  const board = parse(views.get("Features.base")!);
+  const [all, ...areas] = board.views.filter(
+    (view: { type: string }) => view.type === "kanban",
+  );
+  assert.deepEqual(all.order, ["title", "formula.identity", "formula.detail"]);
+  assert.equal(areas.length, catalog.epics.size + 1);
+  for (const area of areas) {
+    assert.deepEqual(area.order, ["title", "formula.compact"], area.name);
+    assert.equal(area.groupBy.property, "formula.phase");
+  }
+  assert.match(board.formulas.compact, /^id \+ /);
+  assert.doesNotMatch(board.formulas.compact, /epic|identity|Eigenständig/);
+});
+
 test("acceptance is recorded on reports, never tasks", () => {
   const invalid = body.replace(
     "status: backlog",

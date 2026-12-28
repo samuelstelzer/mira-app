@@ -8,6 +8,8 @@ Open this folder as the Mira vault. [Roadmap](Roadmap.md) owns delivery order an
 
 See the [ID conventions](../docs/conventions.md#product-ids) and [release procedure](../docs/development/releases.md).
 
+**PV12 · Feature cards** The combined board shows each feature's area. Within an area, cards show the feature ID, release target and a short “Spec” label when a specification is linked. The standalone board uses the same compact layout.
+
 ## Maintaining product progress
 
 Each writer records the result of the current assignment at its source, including corrections. Keep the last evidenced state when a decision is missing. No board action or command starts a chat or a development phase.

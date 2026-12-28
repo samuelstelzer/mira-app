@@ -128,6 +128,7 @@ export function renderViews(catalog: Catalog, root: string) {
       throw Error("Invalid or duplicate board name: " + name);
     const view = structuredClone(board.views[0]);
     view.name = name;
+    view.order = ["title", "formula.compact"];
     view.filters.and.push(
       id ? 'epic == "' + id + '"' : '!file.properties.keys().contains("epic")',
     );
