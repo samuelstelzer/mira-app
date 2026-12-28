@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-116"
 title: "Source assessment"
-status: "backlog"
+status: "concept"
 epic: "MIR-C"
 ---
 

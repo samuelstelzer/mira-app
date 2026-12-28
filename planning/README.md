@@ -8,7 +8,7 @@ Open this folder as the Mira vault. [Roadmap](Roadmap.md) owns delivery order an
 
 See the [ID conventions](../docs/conventions.md#product-ids) and [release procedure](../docs/development/releases.md).
 
-**PV12 · Feature cards** The combined board shows each feature's area. Within an area, cards show the feature ID, release target and a short “Spec” label when a specification is linked. The standalone board uses the same compact layout.
+**PV12 · Feature cards** The overview and dropdown use the epic letters and local names, such as “C · Kompendium schreiben”. The combined board shows each feature's area. Within an area, cards show the feature ID, release target and a short “Spec” label when a specification is linked. The standalone board uses the same compact layout.
 
 ## Maintaining product progress
 
@@ -19,6 +19,8 @@ Each writer records the result of the current assignment at its source, includin
 - **PV6 · Feature status** Start with `backlog`. Record `concept` when the selected outcome is defined in its own or its area's concept. Link specifications directly from the feature to Markdown in `specs/`. A draft link alone leaves the status unchanged. Record `specified` when the agreed scope, behavior and acceptance criteria are complete and required decisions have been received. Skip unnecessary intermediate stages. Preserve later states during routine edits. Record `discarded` only on an explicit decision.
 - **PV7 · Work** Keep `feature` and an internal Markdown or wiki link to the same feature in each feature task. A standalone task uses `Local/Tasks/Standalone/` and omits `feature`. Update actual task status and evidence, including review corrections. The board derives implementation from started work. Completing every task leaves the feature open until the responsible writer verifies the whole requested outcome, review and required personal approvals and records `done` within an authorized closeout.
 - **PV8 · Decisions** For an outstanding personal decision, set `waiting_on_me: true`, a descriptive `title` and a nonempty `blocked_reason` on the task or a `kind: report` note in `Local/Reports/`. Use `decision: acceptance` only for actual feature acceptance, with the feature ID in `feature` and an internal link to the feature. Remove the flag when resolved and record the outcome. Keep unrelated blockers visible. A decision alone never authorizes the next phase.
+
+- **PV13 · Specification in progress** When specification work has begun, record the decisions in a local report with `kind: report`, `stage: specification`, `feature` and an internal link to the same feature. This shows “In Spezifikation” until the marker is removed or a later phase takes precedence. Remove the marker when work ends. Use PV8 for outstanding personal decisions. Keep the confirmed feature status under PV6.
 
 ## Local checks
 

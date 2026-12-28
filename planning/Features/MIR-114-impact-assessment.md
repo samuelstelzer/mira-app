@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-114"
 title: "Impact assessment"
-status: "backlog"
+status: "concept"
 epic: "MIR-C"
 ---
 

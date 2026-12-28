@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-130"
 title: "Package selection"
-status: "backlog"
+status: "concept"
 epic: "MIR-C"
 ---
 

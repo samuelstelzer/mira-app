@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-90"
 title: "Lookup from the sheet"
-status: "backlog"
+status: "concept"
 epic: "MIR-D"
 ---
 

@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-117"
 title: "Limited catalogue entries"
-status: "backlog"
+status: "concept"
 epic: "MIR-C"
 ---
 

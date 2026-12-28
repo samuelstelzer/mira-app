@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-94"
 title: "Full-text search"
-status: "backlog"
+status: "concept"
 epic: "MIR-D"
 ---
 

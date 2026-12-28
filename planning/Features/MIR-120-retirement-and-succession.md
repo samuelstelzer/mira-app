@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-120"
 title: "Retirement and succession"
-status: "backlog"
+status: "concept"
 epic: "MIR-C"
 ---
 

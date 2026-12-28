@@ -21,7 +21,7 @@ const labels = new Map([
 ]);
 const stages = new Map([
   ["agreed", "Abgestimmt"],
-  ["documented", "Vorhanden"],
+  ["documented", "Dokumentiert"],
   ["proposed", "Vorschlag"],
 ]);
 function template(name: string) {
@@ -61,7 +61,7 @@ export function renderViews(catalog: Catalog, root: string) {
     .sort((a, b) => a.id.length - b.id.length || a.id.localeCompare(b.id))
     .map(({ id, title }) => ({
       id,
-      name: labels.get(id) ?? title,
+      name: id.slice(4) + " · " + (labels.get(id) ?? title),
       concept: catalog.concepts.get(id),
     }));
   areas.push({ id: "", name: "Eigenständige Features", concept: undefined });
@@ -110,7 +110,7 @@ export function renderViews(catalog: Catalog, root: string) {
   );
   board.formulas.area = formula(
     "epic",
-    areas.filter((a) => a.id).map((a) => [a.id, a.id + " · " + a.name]),
+    areas.filter((a) => a.id).map((a) => [a.id, a.name]),
     'if(file.properties.keys().contains("epic"), epic, "Eigenständige Features")',
   );
   const lanes = [
@@ -144,7 +144,6 @@ export function renderViews(catalog: Catalog, root: string) {
         " [[" +
         ref +
         "|" +
-        (id ? id + " · " : "") +
         name +
         "]]\n> " +
         source +

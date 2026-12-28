@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-135"
 title: "Corrections and follow-up"
-status: "backlog"
+status: "concept"
 epic: "MIR-C"
 ---
 

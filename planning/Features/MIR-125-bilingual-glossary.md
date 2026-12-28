@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-125"
 title: "Bilingual glossary"
-status: "backlog"
+status: "concept"
 epic: "MIR-C"
 ---
 

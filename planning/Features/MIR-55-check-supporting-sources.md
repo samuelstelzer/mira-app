@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-55"
 title: "Check supporting sources"
-status: "backlog"
+status: "concept"
 epic: "MIR-D"
 ---
 

@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-134"
 title: "Quality review"
-status: "backlog"
+status: "concept"
 epic: "MIR-C"
 ---
 

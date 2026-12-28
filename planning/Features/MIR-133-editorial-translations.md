@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-133"
 title: "Editorial translations"
-status: "backlog"
+status: "concept"
 epic: "MIR-C"
 ---
 

@@ -1,6 +1,6 @@
 formulas:
   key: if(kind == "epic", id, "")
-  board: link("Local/Features.base#" + formula.area, if(formula.key, formula.key + " · ", "") + formula.area)
+  board: link("Local/Features.base#" + formula.area, formula.area)
   order: if(formula.key, formula.key, "ZZ")
   records: file("Local/Produktindex.md").links.map(value.asFile()).filter(value && value.properties.kind == "feature" && if(formula.key, value.properties.epic == formula.key, !value.properties.keys().contains("epic"))).unique()
   total: formula.records.length
@@ -39,7 +39,7 @@ views:
         direction: ASC
     columnSize:
       formula.board: 245
-      formula.concept: 105
+      formula.concept: 120
       formula.total: 80
       formula.specs: 85
       formula.specified: 98
@@ -51,7 +51,7 @@ views:
         - file.ext == "md"
         - or:
             - file.inFolder("Local/Tasks") && kind == "task" && !file.inFolder("Local/Tasks/Standalone")
-            - file.inFolder("Local/Reports") && kind == "report" && decision == "acceptance" && waiting_on_me == true
+            - file.inFolder("Local/Reports") && kind == "report" && (stage == "specification" || (decision == "acceptance" && waiting_on_me == true))
         - '!feature || file.links.map(value.asFile()).filter(value && value.inFolder("Features") && value.properties.kind == "feature" && value.properties.id == feature).length == 0'
     order:
       - file.name

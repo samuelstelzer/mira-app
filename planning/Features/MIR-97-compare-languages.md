@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-97"
 title: "Compare languages"
-status: "backlog"
+status: "concept"
 epic: "MIR-D"
 ---
 

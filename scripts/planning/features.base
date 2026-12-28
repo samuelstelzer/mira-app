@@ -14,11 +14,12 @@ formulas:
   compact: id + " · " + formula.target + if(formula.hasSpec, " · Spec", "") + if(formula.tasksFinished, " · Aufgaben abgeschlossen", "")
   related: file.backlinks.map(value.asFile()).filter(value && value.properties.feature == id)
   tasks: formula.related.filter(value.inFolder("Local/Tasks") && value.properties.kind == "task").map(value.properties.status)
+  specifying: formula.related.filter(value.inFolder("Local/Reports") && value.properties.kind == "report" && value.properties.stage == "specification").length > 0
   acceptance: formula.related.filter(value.inFolder("Local/Reports") && value.properties.kind == "report" && value.properties.waiting_on_me == true && value.properties.decision == "acceptance").length > 0
   counted: formula.tasks.filter(!["inbox", "cancelled"].contains(value))
   completed: formula.counted.length > 0 && formula.counted.filter(value != "done").length == 0
   started: formula.tasks.filter(["in-progress", "review", "blocked", "paused", "done"].contains(value)).length > 0
-  phase: if(status == "done", "Fertig", if(status == "discarded", "Verworfen", if(formula.acceptance, "Abnahme", if(formula.started, "Umsetzung", if(status == "specified", "Spezifiziert", if(status == "concept", "Konzept", "Backlog"))))))
+  phase: if(status == "done", "Fertig", if(status == "discarded", "Verworfen", if(formula.acceptance, "Abnahme", if(formula.started, "Umsetzung", if(status == "specified", "Spezifiziert", if(formula.specifying, "In Spezifikation", if(status == "concept", "Konzept", "Backlog")))))))
 properties:
   formula.feature:
     displayName: Feature
@@ -46,6 +47,7 @@ views:
     groupOrder:
       - Backlog
       - Konzept
+      - In Spezifikation
       - Spezifiziert
       - Umsetzung
       - Abnahme

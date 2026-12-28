@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-131"
 title: "Rule interactions"
-status: "backlog"
+status: "concept"
 epic: "MIR-C"
 ---
 

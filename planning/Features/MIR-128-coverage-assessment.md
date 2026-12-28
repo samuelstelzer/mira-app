@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-128"
 title: "Coverage assessment"
-status: "backlog"
+status: "concept"
 epic: "MIR-C"
 ---
 

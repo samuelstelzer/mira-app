@@ -1,6 +1,6 @@
 ---
 owner: MIR-D
-stage: proposed
+stage: documented
 ---
 
 # Compendium usage

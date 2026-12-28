@@ -54,6 +54,7 @@ export function inspectWork(catalog: Catalog, work: Map<string, string>) {
         id,
         title,
         feature,
+        stage,
         status,
         waiting_on_me,
         blocked_reason,
@@ -74,6 +75,8 @@ export function inspectWork(catalog: Catalog, work: Map<string, string>) {
       )
         fail("missing decision or blocker");
       if (task) {
+        if (stage === "specification")
+          fail("record specification progress on a report");
         if (decision === "acceptance")
           fail("record feature acceptance on a report");
         if (
@@ -101,14 +104,15 @@ export function inspectWork(catalog: Catalog, work: Map<string, string>) {
         if (standalone) continue;
       }
       const acceptance = !task && decision === "acceptance" && waiting_on_me;
-      if (!task && !acceptance && feature === undefined) continue;
+      const needsLink = task || acceptance || stage === "specification";
+      if (!needsLink && feature === undefined) continue;
       const owner = catalog.features.get(feature);
       if (!owner) {
         fail("missing or unknown feature");
         continue;
       }
       if (
-        (task || acceptance) &&
+        needsLink &&
         !linksTo(source.slice(header[0].length), file, owner.file)
       )
         fail("missing internal feature link to " + owner.id);

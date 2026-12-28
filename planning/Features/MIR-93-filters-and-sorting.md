@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-93"
 title: "Filters and sorting"
-status: "backlog"
+status: "concept"
 epic: "MIR-D"
 ---
 

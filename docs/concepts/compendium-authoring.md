@@ -1,6 +1,6 @@
 ---
 owner: MIR-C
-stage: proposed
+stage: documented
 ---
 
 # Compendium authoring

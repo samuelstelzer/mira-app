@@ -138,7 +138,7 @@ test("renders numeric feature order, only actual spec links and all areas, inclu
     parse(views.get("Features.base")!);
   assert.ok(
     board.views.some(
-      (v) => v.name === "Maps" && v.filters.and.includes('epic == "MIR-Z"'),
+      (v) => v.name === "Z · Maps" && v.filters.and.includes('epic == "MIR-Z"'),
     ),
   );
   assert.ok(board.views.some((v) => v.name === "Eigenständige Features"));
@@ -148,6 +148,46 @@ test("renders numeric feature order, only actual spec links and all areas, inclu
     /Abgestimmt/,
   );
   assert.equal(catalog.features.get("MIR-2")!.status, "backlog");
+});
+
+test("the overview, links and embeds open the same short epic names as the dropdown", () => {
+  const views = renderViews(catalog, "/example");
+  const board = parse(views.get("Features.base")!);
+  const overview = parse(views.get("Bereiche.base")!);
+  const lanes = views.get("Feature-Board.md")!;
+  for (const name of [
+    "A · Charakterverwaltung",
+    "Z · Maps",
+    "Eigenständige Features",
+  ]) {
+    assert.ok(board.views.some((v: { name: string }) => v.name === name));
+    assert.ok(overview.formulas.area.includes(JSON.stringify(name)));
+    assert.ok(
+      lanes.includes("[[Local/Features.base#" + name + "|" + name + "]]"),
+    );
+    assert.ok(lanes.includes("![[Local/Features.base#" + name + "]]"));
+  }
+  assert.equal(
+    overview.formulas.board,
+    'link("Local/Features.base#" + formula.area, formula.area)',
+  );
+});
+
+test("a specification in progress needs a linked feature report", () => {
+  const source = report.replace("decision: acceptance", "stage: specification");
+  const check = (note: string) =>
+    inspectWork(catalog, new Map([["Reports/spec.md", note]]));
+  assert.deepEqual(check(source), []);
+  assert.ok(check(source.replace("feature: MIR-2", "")).length);
+  assert.ok(check(source.split("[[")[0]).length);
+  const task = body.replace("kind: task", "kind: task\nstage: specification");
+  assert.ok(inspectWork(catalog, new Map([[card, task]])).length);
+  const board = parse(renderViews(catalog, "/example").get("Features.base")!);
+  assert.deepEqual(board.views[0].groupOrder.slice(1, 4), [
+    "Konzept",
+    "In Spezifikation",
+    "Spezifiziert",
+  ]);
 });
 
 test("only the combined board repeats the area on each card", () => {

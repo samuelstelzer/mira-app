@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-118"
 title: "Supported mechanics"
-status: "backlog"
+status: "concept"
 epic: "MIR-C"
 ---
 

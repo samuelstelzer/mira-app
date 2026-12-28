@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-123"
 title: "Language alignment"
-status: "backlog"
+status: "concept"
 epic: "MIR-C"
 ---
 

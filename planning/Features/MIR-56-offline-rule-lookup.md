@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-56"
 title: "Offline rule lookup"
-status: "backlog"
+status: "concept"
 epic: "MIR-D"
 ---
 
