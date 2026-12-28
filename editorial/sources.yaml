@@ -168,3 +168,33 @@
       result: excluded
       termsRef: distribution-notice
       reason: Notice A prohibits sharing copies with others
+  excerptParts:
+    - id: opening
+      appliesTo: guide-v1-en-lantern
+      page: "8"
+      boundary: clear
+    - id: scaling
+      appliesTo: guide-v1-en-lantern
+      page: "9"
+      boundary: clear
+    - id: table
+      appliesTo: guide-v1-en-lantern
+      page: "9"
+      boundary: clear
+    - id: notes
+      appliesTo: guide-v1-en-lantern
+      page: "9"
+      boundary: clear
+  excerptApproval:
+    id: lantern-approval
+    ref: Simulated editor log, decision D1
+    appliesTo: guide-v1-en-lantern
+    publication: Field Guide
+    version: "1"
+    language: en
+    revision: First printing
+    parts:
+      - { part: opening, page: "8" }
+      - { part: scaling, page: "9" }
+      - { part: table, page: "9" }
+      - { part: notes, page: "9" }

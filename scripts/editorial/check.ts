@@ -38,27 +38,56 @@ function readSources() {
   return assess(sources);
 }
 
-const { findings, reports } = readSources();
-if (findings.length) {
-  for (const finding of findings) console.error(file + ":" + finding);
+function reject(reason: string) {
+  console.error(file + ": " + reason);
   process.exitCode = 1;
-} else if (process.argv.length === 2) {
-  console.log(JSON.stringify(reports, null, 2));
-} else {
-  const [use, scope] = process.argv.slice(2);
-  const report = reports.find((item) => item.origin === scope);
-  if (use !== "inventory" || process.argv.length !== 4 || !report) {
-    console.error(file + ": expected inventory and one known scope ID");
-    process.exitCode = 1;
-  } else {
-    const decision = report.permissions.inventory;
-    if (decision.result === "usable") {
-      console.log(JSON.stringify(decision, null, 2));
-    } else {
-      console.error(
-        file + ": " + report.origin + ".inventory: " + decision.result,
-      );
-      process.exitCode = 1;
-    }
-  }
 }
+
+function check([use, scope, ...requested]: string[]) {
+  const { findings, reports } = readSources();
+  if (findings.length) {
+    for (const finding of findings) console.error(file + ":" + finding);
+    process.exitCode = 1;
+    return;
+  }
+  if (use === undefined) {
+    console.log(JSON.stringify(reports, null, 2));
+    return;
+  }
+  const report = reports.find((item) => item.origin === scope);
+  if (use === "inventory" && report && !requested.length) {
+    const decision = report.permissions.inventory;
+    if (decision.result !== "usable")
+      return reject(report.origin + ".inventory: " + decision.result);
+    console.log(JSON.stringify(decision, null, 2));
+    return;
+  }
+  if (use !== "excerpt")
+    return reject(
+      "expected inventory <scope> or excerpt <scope> <part> ... with a known scope",
+    );
+  if (!report) return reject("excerpt: missing or unknown scope");
+  if (!requested.length)
+    return reject(scope + ": expected at least one excerpt part");
+
+  const parts = [];
+  for (const [index, id] of requested.entries()) {
+    const entry = report.excerpts.find((item) => item.part === id);
+    if (!entry) {
+      reject(
+        scope + ": excerpt part at index " + index + " outside this scope",
+      );
+      continue;
+    }
+    const { part, page, blockers } = entry;
+    if (blockers.length) {
+      reject(scope + "." + part + " (p. " + page + "): " + blockers.join(", "));
+      continue;
+    }
+    parts.push({ part, page });
+  }
+  if (parts.length === requested.length)
+    console.log(JSON.stringify({ scope, parts }, null, 2));
+}
+
+check(process.argv.slice(2));
