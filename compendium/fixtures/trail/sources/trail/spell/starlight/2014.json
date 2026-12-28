@@ -1,5 +1,15 @@
 {
   "rank": 1,
+  "school": { "de": "Hervorrufung", "en": "Evocation" },
+  "sources": [
+    {
+      "publicationId": "trail:publication:night",
+      "translations": {
+        "de": { "page": 17, "section": "Himmelslichter" },
+        "en": { "page": 23, "section": "Celestial Lights" }
+      }
+    }
+  ],
   "translations": {
     "de": { "name": "Sternenlicht" },
     "en": { "name": "Starlight" }

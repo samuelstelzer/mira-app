@@ -1,0 +1,15 @@
+{
+  "translations": {
+    "de": { "name": "Nebelruf" },
+    "en": { "name": "Mist Call" }
+  },
+  "sources": [
+    {
+      "publicationId": "trail:publication:night",
+      "translations": {
+        "de": { "page": 34, "section": "Am See" },
+        "en": { "page": 48, "section": "By the Lake" }
+      }
+    }
+  ]
+}

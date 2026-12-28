@@ -8,6 +8,14 @@ The sheet owns overview, skills, combat, features, profile and composition. Inve
 
 The [spells feature](../../frontend/src/features/spells/) owns the list mapper, filtering and row selection. The sheet passes selected class spells separately from the mechanics input. Keep the list mounted across overview switches to preserve search, the prepared filter and selection. Identify each row by the opaque spell ID, class ID and grant key. Returning to the overview restores focus to the list button.
 
+### Opening a spell
+
+The [app router](../../frontend/src/app/main.ts) uses `#/spells` for the list and `#/spells/:spellId/:classId/:grantKey` for the selected grant. All three routes render the same sheet instance. Vue Router encodes the opaque IDs and restores the previous scroll position. The visible back button retraces an in-app step or replaces a fresh detail link with the list. A link that no longer matches a grant cannot select another spell.
+
+Returning restores the filters from the moment the player opened the grant, including after edits in the adjacent desktop list. A query keeps matching names in the language in which it was entered until the player edits it. Displayed names follow the interface language. Unranked spells follow known ranks.
+
+The detail shares the row's data. Prefer the location in the interface language. If only the other edition has a location, label its language and use the matching title when available. The [read contract](../../specs/features/read.md) supplies the publication once even if two spells cite it. Storybook uses the same component with local page state. Verify URLs and browser history in the built app.
+
 ## Verification
 
 - **Inputs** Run each child mapper with its minimum public input and again with unrelated extra fields changed. Results must agree. Avoid copying solely to remove extras. Test signed presentation with a supplied modifier and distinct availability reasons for two spell sources.

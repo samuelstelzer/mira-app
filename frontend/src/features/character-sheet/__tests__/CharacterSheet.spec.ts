@@ -8,6 +8,122 @@ import { createSheetI18n } from "@/features/character-sheet/i18n";
 import { createSheetBuilder } from "@/features/character-sheet/application/buildCharacterSheet";
 
 describe("CharacterSheet", () => {
+  describe("given a spell detail link", () => {
+    it("restores the original search and prepared filter after editing beside the detail", async () => {
+      const i18n = createSheetI18n("de");
+      const sheet = mount(CharacterSheet, {
+        props: { character: createSheetBuilder()(nera) },
+        global: { plugins: [i18n] },
+      });
+      try {
+        await sheet.get("main button").trigger("click");
+        const search = sheet.get<HTMLInputElement>('input[type="search"]');
+        const prepared = sheet.get<HTMLInputElement>('input[type="checkbox"]');
+        await search.setValue("STERN");
+        await prepared.setValue(true);
+        await sheet.get("li button").trigger("click");
+        await prepared.setValue(false);
+        await search.setValue("Nebel");
+        i18n.global.locale.value = "en";
+        await sheet.get("article button").trigger("click");
+        expect(search.element.value).toBe("STERN");
+        expect(prepared.element.checked).toBe(true);
+        expect(sheet.get('li button[aria-pressed="true"]').text()).toContain(
+          "Starlight",
+        );
+        await search.setValue("Star");
+        expect(sheet.get("li button").text()).toContain("Starlight");
+      } finally {
+        sheet.unmount();
+      }
+    });
+    it.each([{}, { de: {} }])(
+      "keeps the English page with its own book title when the German location is missing %j",
+      (missing) => {
+        const grant = nera.spells?.find((row) => row.grantKey === "mistCall");
+        const publication = grant?.sources[0]?.publication;
+        if (!grant || !publication) throw Error();
+        const spells = [
+          {
+            ...grant,
+            sources: [
+              { publication, locations: { ...missing, en: { page: 48 } } },
+            ],
+          },
+        ];
+        const sheet = mount(CharacterSheet, {
+          props: {
+            character: createSheetBuilder()({ ...nera, spells }),
+            page: { spellId: "mist", classId: "ranger", grantKey: "mistCall" },
+          },
+          global: { plugins: [createSheetI18n("de")] },
+        });
+        try {
+          const detail = sheet.get("article").text();
+          expect(detail).toContain("Trails at Night");
+          expect(detail).not.toContain("Wege durch die Nacht");
+          expect(detail).toContain("48");
+          expect(detail).toContain("EN");
+        } finally {
+          sheet.unmount();
+        }
+      },
+    );
+    const target = {
+      spellId: "light",
+      classId: "ranger",
+      grantKey: "guidingLight",
+    };
+    it.each([
+      { spellId: "mist" },
+      { classId: "other" },
+      { grantKey: "hiddenPath" },
+    ])("does not substitute a different grant for %j", (change) => {
+      const sheet = mount(CharacterSheet, {
+        props: {
+          character: createSheetBuilder()(nera),
+          page: { ...target, ...change },
+        },
+        global: { plugins: [createSheetI18n("de")] },
+      });
+      try {
+        expect(sheet.get("article").text()).toContain(
+          "Dieser Zauber ist auf dem Bogen nicht verfügbar.",
+        );
+        expect(sheet.get("article").text()).not.toContain("Sternenlicht");
+      } finally {
+        sheet.unmount();
+      }
+    });
+    it("keeps a known rank zero and a link-only location readable", () => {
+      const grant = nera.spells?.find(
+        (row) => row.grantKey === target.grantKey,
+      );
+      const publication = grant?.sources[0]?.publication;
+      if (!grant || !publication) throw Error();
+      const url = "https://example.org/starlight";
+      const spells = [
+        {
+          ...grant,
+          rank: 0,
+          sources: [{ publication, locations: { en: { url } } }],
+        },
+      ];
+      const sheet = mount(CharacterSheet, {
+        props: {
+          character: createSheetBuilder()({ ...nera, spells }),
+          page: target,
+        },
+        global: { plugins: [createSheetI18n("en")] },
+      });
+      try {
+        expect(sheet.get("article").text()).toContain("Rank 0");
+        expect(sheet.get("article a").attributes("href")).toBe(url);
+      } finally {
+        sheet.unmount();
+      }
+    });
+  });
   describe("given two sources of the same spell", () => {
     it("keeps the selected grant when rows change order", async () => {
       const grant = nera.spells?.[0];
@@ -27,6 +143,7 @@ describe("CharacterSheet", () => {
         expect(sheet.get('li button[aria-pressed="true"]').text()).toContain(
           "Nicht vorbereitet",
         );
+        expect(sheet.get("article").text()).toContain("Nicht vorbereitet");
       } finally {
         sheet.unmount();
       }

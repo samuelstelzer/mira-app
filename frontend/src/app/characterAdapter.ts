@@ -84,6 +84,12 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
           className: source.data.name,
           name: spell.data.name,
           rank: spell.data.rank,
+          school: spell.data.school,
+          sources: spell.data.sources.map(({ publicationId, locations }) => {
+            const book = index.get(publicationId);
+            if (book?.type !== "publication") throw new InvalidResponse();
+            return { publication: book.data, locations };
+          }),
           edition: spell.edition,
         };
       }),

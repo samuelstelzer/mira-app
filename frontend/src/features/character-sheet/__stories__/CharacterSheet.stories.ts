@@ -18,6 +18,21 @@ export const Mira: StoryObj<typeof meta> = { args: { character: overview } };
 export const Nera: StoryObj<typeof meta> = {
   args: { character: buildCharacterSheet(nera) },
 };
+export const EnglischeFundstelle: StoryObj<typeof meta> = {
+  args: {
+    page: { spellId: "mist", classId: "ranger", grantKey: "mistCall" },
+    character: buildCharacterSheet({
+      ...nera,
+      spells: nera.spells?.map((spell) => ({
+        ...spell,
+        sources: spell.sources.map((source) => ({
+          ...source,
+          locations: { en: source.locations.en },
+        })),
+      })),
+    }),
+  },
+};
 export const LangeZaubernamen: StoryObj<typeof meta> = {
   args: {
     character: buildCharacterSheet({

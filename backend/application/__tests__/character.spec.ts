@@ -152,6 +152,44 @@ describe("readCharacter with class spells", () => {
       [{ ...choice, grantKey: "dusk", prepared: false }],
     ]);
   });
+  it("keeps a rankless spell and the cited publication once across grants", async () => {
+    const source = withSpells();
+    const citation = {
+      publicationId: "atlas",
+      translations: { de: { page: 17 } },
+    };
+    const book = {
+      year: 2017,
+      translations: { de: { name: "Nordsee", abbreviation: "NS" } },
+    };
+    const result = await readCharacter({
+      ...source,
+      async find(context, id) {
+        if (id === "atlas")
+          return {
+            identity: { id, type: "publication", edition: null },
+            version: { namespace: "trail", version: "B" },
+            data: book,
+          };
+        const entry = await source.find(context, id);
+        if (entry && id === "light")
+          entry.data = {
+            translations: { de: { name: "Licht" } },
+            sources: [citation],
+          };
+        return entry;
+      },
+    });
+    expect(result?.definitions.filter((d) => d.type === "publication")).toEqual(
+      [{ id: "atlas", type: "publication", origin: "compendium", data: book }],
+    );
+    expect(
+      result?.definitions.find((d) => d.id === "light")?.data,
+    ).toStrictEqual({
+      translations: { de: { name: "Licht" } },
+      sources: [citation],
+    });
+  });
   it.each([
     ["dawn", "light", "Doppelte Zauberquelle"],
     ["dusk", "absent", "Pflichtdefinition fehlt"],

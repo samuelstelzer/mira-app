@@ -58,7 +58,7 @@ function unique(entries: { id: string }[]) {
     throw new Error("Doppelte ID");
 }
 
-// The list needs localized names only. Full descriptions stay in the compendium.
+// Full descriptions stay in the compendium.
 function spellNames(value: unknown) {
   if (!value || typeof value !== "object") throw new Error("Zaubername fehlt");
   function name(translation: unknown) {
@@ -105,9 +105,18 @@ export async function readCharacter(reader: CharacterReader) {
       return;
     }
     if (type === "spell") {
-      const { spell } = await readSpell(reader, contextId, id);
-      const { rank, translations } = spell.data;
-      add({ ...spell, data: { rank, translations: spellNames(translations) } });
+      const { spell, publications } = await readSpell(reader, contextId, id);
+      const { rank, school, translations, sources } = spell.data;
+      add({
+        ...spell,
+        data: {
+          translations: spellNames(translations),
+          ...(rank === undefined ? {} : { rank }),
+          ...(school === undefined ? {} : { school }),
+          ...(sources === undefined ? {} : { sources }),
+        },
+      });
+      for (const publication of publications) add(publication);
       return;
     }
     add(await requireDefinition(reader, contextId, id, type));

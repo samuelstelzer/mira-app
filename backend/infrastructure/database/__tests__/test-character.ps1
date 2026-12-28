@@ -24,12 +24,12 @@ function Assert-CharacterStable([string[]]$Expected) {
 Invoke-CharacterRead missing
 Invoke-CharacterRead unavailable
 Invoke-TestCommand @('run','builder:build','trail')
-$trail = 'compendium/dist/trail-A.json'
+$trail = 'compendium/dist/trail-B.json'
 $trailHash = (Get-FileHash $trail).Hash
 Invoke-TestCommand @('run','builder:build','trail')
 if ((Get-FileHash $trail).Hash -cne $trailHash) { throw 'Trail nicht reproduzierbar.' }
 Invoke-PackageImport $trail
-if ((Invoke-OwnerSql "SELECT entry_id FROM compendium.package_entries WHERE namespace='trail' AND version='A' AND entry_id IN ('trail:spell:star-path:2014','trail:spell:star-path:2024')") -cne 'trail:spell:star-path:2024') {
+if ((Invoke-OwnerSql "SELECT entry_id FROM compendium.package_entries WHERE namespace='trail' AND version='B' AND entry_id IN ('trail:spell:star-path:2014','trail:spell:star-path:2024')") -cne 'trail:spell:star-path:2024') {
     throw 'Gegenprobe benötigt ausschließlich Sternenpfad 2024.'
 }
 $invalidSpell = "import {seedCharacter} from './backend/infrastructure/database/seed-character.ts'; await seedCharacter('invalidSpell')"

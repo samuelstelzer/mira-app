@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
-import { nextTick, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
+import type { SheetPageViewModel } from "./sheetPageViewModel";
 import { SpellList } from "@/features/spells/ui";
 import type { SpellRowViewModel } from "@/features/spells";
 import CharacterHeader from "./CharacterHeader.vue";
@@ -13,24 +14,26 @@ const props = defineProps<{
   character: CharacterSheetViewModel & { spells: SpellRowViewModel[] };
 }>();
 const { t } = useI18n();
-const showSpells = ref(false);
+const page = defineModel<SheetPageViewModel>("page", { default: "overview" });
+const showSpells = computed(
+  () => page.value !== "overview" && props.character.spells.length > 0,
+);
+const detail = computed(() =>
+  typeof page.value === "object" ? page.value : undefined,
+);
 const entry = ref<HTMLButtonElement>();
 const back = ref<HTMLButtonElement>();
-async function switchView(open: boolean) {
-  showSpells.value = open;
-  await nextTick();
-  (open ? back : entry).value?.focus();
-}
 watch(
-  () => props.character.spells.length,
-  (count) => {
-    if (!count) showSpells.value = false;
+  showSpells,
+  (open) => {
+    (open ? back : entry).value?.focus();
   },
+  { flush: "post" },
 );
 </script>
 
 <template>
-  <main :class="{ 'spell-page': showSpells }">
+  <main :class="{ 'spell-page': showSpells, reading: detail }">
     <div v-if="!showSpells" class="sheet">
       <CharacterHeader
         class="identity"
@@ -51,7 +54,7 @@ watch(
         ref="entry"
         type="button"
         class="spell-entry"
-        @click="switchView(true)"
+        @click="page = 'spells'"
       >
         <svg
           width="26"
@@ -89,7 +92,12 @@ watch(
       :alt="t('journey', { name: character.name })"
     />
     <nav v-if="showSpells">
-      <button type="button" ref="back" @click="switchView(false)">
+      <button
+        v-if="!detail"
+        type="button"
+        ref="back"
+        @click="page = 'overview'"
+      >
         <svg
           width="18"
           height="18"
@@ -113,6 +121,9 @@ watch(
       v-if="character.spells.length"
       v-show="showSpells"
       :spells="character.spells"
+      :detail="detail"
+      @open="page = $event"
+      @close="page = 'spells'"
     />
   </main>
 </template>
@@ -163,6 +174,19 @@ nav {
   flex-wrap: wrap;
   button {
     padding: 0 var(--space-sm);
+  }
+}
+.reading nav {
+  justify-content: flex-end;
+}
+@media (max-width: 54.999rem) {
+  .reading nav {
+    display: none;
+  }
+}
+@media (min-width: 55rem) {
+  .spell-page.reading {
+    max-width: var(--page-width);
   }
 }
 

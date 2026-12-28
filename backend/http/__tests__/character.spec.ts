@@ -163,6 +163,37 @@ describe("parseCharacter", () => {
   });
 });
 describe("validateOverview", () => {
+  const citedSpell = {
+    id: "light",
+    type: "spell",
+    origin: "compendium",
+    edition: "2014",
+    data: {
+      translations: { de: { name: "Licht" } },
+      sources: [{ publicationId: "atlas", translations: { de: { page: 17 } } }],
+    },
+  };
+  it("accepts a citation without a spell rank", () => {
+    expect(() =>
+      validateOverview({
+        character: data,
+        items: [],
+        definitions: [citedSpell],
+      }),
+    ).not.toThrow();
+  });
+  it.each([null, -1, 10, 0.1])(
+    "rejects an invalid supplied rank %s",
+    (rank) => {
+      expect(() =>
+        validateOverview({
+          character: data,
+          items: [],
+          definitions: [{ ...citedSpell, data: { ...citedSpell.data, rank } }],
+        }),
+      ).toThrow();
+    },
+  );
   describe.each([{}, { ability: 42 }, { ability: "unknown" }])(
     "given invalid initiative parameters %j",
     (params) => {

@@ -1,18 +1,83 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import type { SpellRowViewModel } from "./spellRowViewModel";
 import { visibleSpells } from "./visibleSpells";
+import SpellDetail from "./SpellDetail.vue";
 
-const props = defineProps<{ spells: SpellRowViewModel[] }>();
+type Target = Pick<SpellRowViewModel, "spellId" | "classId" | "grantKey">;
+const props = defineProps<{ spells: SpellRowViewModel[]; detail?: Target }>();
+const emit = defineEmits<{ open: [target: Target]; close: [] }>();
 const { t, locale } = useI18n();
 const search = ref("");
+const searchLanguage = ref(locale.value);
 const preparedOnly = ref(false);
 const selected = ref<string>();
-const rows = computed(() =>
-  visibleSpells(props.spells, locale.value, search.value, preparedOnly.value),
-);
+const active = computed(() => {
+  const target = props.detail;
+  return (
+    target &&
+    props.spells.find(
+      (row) =>
+        row.spellId === target.spellId &&
+        row.classId === target.classId &&
+        row.grantKey === target.grantKey,
+    )
+  );
+});
+const list = ref<HTMLElement>();
 const field = ref<HTMLInputElement>();
+// The desktop list remains interactive while the detail is open.
+let triggerFilters:
+  { search: string; language: string; preparedOnly: boolean } | undefined;
+watch(
+  () => props.detail,
+  (detail) => {
+    if (detail) {
+      triggerFilters = {
+        search: search.value,
+        language: searchLanguage.value,
+        preparedOnly: preparedOnly.value,
+      };
+    } else if (triggerFilters) {
+      search.value = triggerFilters.search;
+      searchLanguage.value = triggerFilters.language;
+      preparedOnly.value = triggerFilters.preparedOnly;
+      triggerFilters = undefined;
+    }
+  },
+  { immediate: true },
+);
+watch(
+  active,
+  (row) => {
+    if (row) selected.value = row.key;
+  },
+  { immediate: true },
+);
+watch(
+  () => props.detail,
+  (detail) => {
+    if (detail) return;
+    const trigger = list.value?.querySelector<HTMLButtonElement>(
+      'button[aria-pressed="true"]',
+    );
+    (trigger ?? field.value)?.focus({ preventScroll: true });
+  },
+  { flush: "post" },
+);
+function open({ spellId, classId, grantKey }: Target) {
+  emit("open", { spellId, classId, grantKey });
+}
+const rows = computed(() =>
+  visibleSpells(
+    props.spells,
+    locale.value,
+    search.value,
+    preparedOnly.value,
+    searchLanguage.value,
+  ),
+);
 function reset() {
   search.value = "";
   preparedOnly.value = false;
@@ -20,73 +85,106 @@ function reset() {
 }
 </script>
 <template>
-  <section>
-    <h1>{{ t("spells") }}</h1>
-    <div class="filters">
-      <label class="search">
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          aria-hidden="true"
-        >
-          <circle cx="10" cy="10" r="7" />
-          <path d="m15 15 6 6" />
-        </svg>
-        <input
-          ref="field"
-          v-model="search"
-          type="search"
-          :aria-label="t('spellSearch')"
-          :placeholder="t('spellSearch')"
-        />
-      </label>
-      <label class="prepared">
-        <input v-model="preparedOnly" type="checkbox" />
-        {{ t("preparedOnly") }}
-      </label>
-      <button type="button" :disabled="!search && !preparedOnly" @click="reset">
-        {{ t("reset") }}
-      </button>
-    </div>
-    <ul v-if="rows.length">
-      <li v-for="row in rows" :key="row.key">
+  <div :class="{ reading: detail }">
+    <section ref="list">
+      <h1>{{ t("spells") }}</h1>
+      <div class="filters">
+        <label class="search">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <circle cx="10" cy="10" r="7" />
+            <path d="m15 15 6 6" />
+          </svg>
+          <input
+            ref="field"
+            v-model="search"
+            @input="searchLanguage = locale"
+            type="search"
+            :aria-label="t('spellSearch')"
+            :placeholder="t('spellSearch')"
+          />
+        </label>
+        <label class="prepared">
+          <input v-model="preparedOnly" type="checkbox" />
+          {{ t("preparedOnly") }}
+        </label>
         <button
           type="button"
-          :aria-pressed="selected === row.key"
-          @click="selected = selected === row.key ? undefined : row.key"
+          :disabled="!search && !preparedOnly"
+          @click="reset"
         >
-          <span class="rank">{{ t("rank", { rank: row.rank }) }}</span>
-          <span class="spell"
-            >{{ row.name
-            }}<small>{{ row.className }} · {{ row.edition }}</small></span
-          >
-          <span class="state" :class="{ ready: row.prepared }">
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 20 20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.6"
-              aria-hidden="true"
-            >
-              <circle cx="10" cy="10" r="8" />
-              <path v-if="row.prepared" d="m6 10 3 3 5-6" />
-            </svg>
-            {{ t(row.prepared ? "prepared" : "notPrepared") }}
-          </span>
+          {{ t("reset") }}
         </button>
-      </li>
-    </ul>
-    <p v-else role="status">{{ t("noSpells") }}</p>
-  </section>
+      </div>
+      <ul v-if="rows.length">
+        <li v-for="row in rows" :key="row.key">
+          <button
+            type="button"
+            :aria-pressed="selected === row.key"
+            @click="open(row)"
+          >
+            <span class="rank">{{
+              row.rank === undefined
+                ? t("unknownRank")
+                : t("rank", { rank: row.rank })
+            }}</span>
+            <span class="spell"
+              >{{ row.name
+              }}<small>{{ row.className }} · {{ row.edition }}</small></span
+            >
+            <span class="state" :class="{ ready: row.prepared }">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                aria-hidden="true"
+              >
+                <circle cx="10" cy="10" r="8" />
+                <path v-if="row.prepared" d="m6 10 3 3 5-6" />
+              </svg>
+              {{ t(row.prepared ? "prepared" : "notPrepared") }}
+            </span>
+          </button>
+        </li>
+      </ul>
+      <p v-else role="status">{{ t("noSpells") }}</p>
+    </section>
+    <SpellDetail
+      v-if="detail"
+      :key="active?.key"
+      :spell="active"
+      @close="emit('close')"
+    />
+  </div>
 </template>
 <style scoped lang="scss">
+.reading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: start;
+  section {
+    display: none;
+  }
+  @media (min-width: 55rem) {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    section {
+      display: block;
+    }
+  }
+}
 section {
+  container-type: inline-size;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -173,7 +271,7 @@ li + li {
 }
 li button {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: 6.5rem minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-lg);
   width: 100%;
@@ -185,7 +283,8 @@ li button {
     box-shadow: inset 4px 0 var(--color-accent);
     background: var(--color-shade);
   }
-  &:focus-visible {
+  &:focus {
+    outline: var(--focus-ring);
     outline-offset: -2px;
   }
 }
@@ -207,7 +306,7 @@ small {
 .ready {
   color: var(--color-accent);
 }
-@media (max-width: 38rem) {
+@container (max-width: 34rem) {
   .search {
     flex-basis: 100%;
   }

@@ -86,13 +86,39 @@ test("keeps Nera's list readable and selectable in both languages and themes", a
           "aria-checked",
           String(theme === "dark"),
         );
-        await expect(page.getByRole("listitem")).toHaveCount(2);
+        await expect(page.getByRole("listitem")).toHaveCount(3);
         const prepared = page.getByRole("button", {
           name: en
             ? /Rank 1 Starlight Pathfinder · 2014 Prepared/
             : /Rang 1 Sternenlicht Pfadfinderin · 2014 Vorbereitet/,
         });
         await prepared.press("Space");
+        const detail = page.getByRole("article", {
+          name: en ? "Starlight" : "Sternenlicht",
+        });
+        await expect(detail).toContainText(
+          en ? "Rank 1 · Evocation" : "Rang 1 · Hervorrufung",
+        );
+        await expect(detail).toContainText(
+          en ? "Celestial Lights · p. 23" : "Himmelslichter · S. 17",
+        );
+        const back = detail.getByRole("button", {
+          name: en ? "Back to spells" : "Zurück zu den Zaubern",
+        });
+        await expect(back).toBeFocused();
+        await expect(back).not.toHaveCSS("outline-style", "none");
+        await expect(heading).toBeVisible({ visible: width === 1280 });
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBe(width);
+        await page.screenshot({
+          path: test
+            .info()
+            .outputPath(`detail-${width}-${theme}-${language}.jpg`),
+          fullPage: true,
+        });
+        await back.press("Enter");
+        await expect(prepared).toBeFocused();
         await expect(prepared).toHaveAttribute("aria-pressed", "true");
         await expect(prepared).not.toHaveCSS("outline-style", "none");
         expect(
@@ -104,7 +130,25 @@ test("keeps Nera's list readable and selectable in both languages and themes", a
             .outputPath(`spells-${width}-${theme}-${language}.jpg`),
           fullPage: true,
         });
-        await prepared.press("Space");
+        const minimal = page.getByRole("button", {
+          name: en ? /Mist Call/ : /Nebelruf/,
+        });
+        await minimal.click();
+        const article = page.getByRole("article");
+        await expect(article).toContainText(
+          en ? "Rank unknown" : "Rang unbekannt",
+        );
+        await expect(article).toContainText(
+          en ? "By the Lake · p. 48" : "Am See · S. 34",
+        );
+        await page.screenshot({
+          path: test
+            .info()
+            .outputPath(`minimal-${width}-${theme}-${language}.jpg`),
+          fullPage: true,
+        });
+        await article.getByRole("button").click();
+        await expect(minimal).toBeFocused();
         await page
           .getByRole("button", { name: en ? "Deutsch" : "English" })
           .click();
@@ -116,11 +160,27 @@ test("keeps Nera's list readable and selectable in both languages and themes", a
   await page.getByRole("checkbox").check();
   await expect(page.getByRole("status")).toHaveText("Keine passenden Zauber.");
   await page.getByRole("button", { name: "Zurücksetzen" }).click();
-  await expect(page.getByRole("listitem")).toHaveCount(2);
+  await expect(page.getByRole("listitem")).toHaveCount(3);
   await page.getByRole("button", { name: "Übersicht" }).click();
   await expect(entry).toBeFocused();
 });
 
+test("labels the English source on a German sheet without a German location", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(
+    "/iframe.html?id=spielansicht--englische-fundstelle&viewMode=story",
+  );
+  const detail = page.getByRole("article", { name: "Nebelruf" });
+  await expect(detail).toContainText("EN · Trails at Night (2017)");
+  await expect(detail).toContainText("By the Lake · S. 48");
+  await expect(detail).not.toContainText("Wege durch die Nacht");
+  await page.screenshot({
+    path: test.info().outputPath("citation.jpg"),
+    fullPage: true,
+  });
+});
 test("wraps long spell and class names at 320px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto(
@@ -129,12 +189,26 @@ test("wraps long spell and class names at 320px", async ({ page }) => {
   await page.getByRole("button", { name: /Zauber/ }).click();
   await expect(
     page.getByRole("button", { name: /Wintersturmlichtungspfadfinderin/ }),
-  ).toHaveCount(2);
+  ).toHaveCount(3);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );
   await page.screenshot({
     path: test.info().outputPath("long-spells.jpg"),
+    fullPage: true,
+  });
+  await page
+    .getByRole("button", { name: /Wintersturmlichtungspfadfinderin/ })
+    .first()
+    .click();
+  await expect(page.getByRole("article")).toContainText(
+    "Wintersturmlichtungspfadfinderin",
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page.screenshot({
+    path: test.info().outputPath("long-detail.jpg"),
     fullPage: true,
   });
 });

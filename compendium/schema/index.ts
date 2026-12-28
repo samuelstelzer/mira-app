@@ -140,6 +140,9 @@ const SpellEntrySchema = closedObject({
   type: Type.Literal("spell"),
   data: closedObject({
     rank: Type.Optional(Type.Number({ minimum: 0, maximum: 9, multipleOf: 1 })),
+    school: Type.Optional(
+      closedObject({ de: nonEmptyString, en: Type.Optional(nonEmptyString) }),
+    ),
     sources: Type.Optional(Type.Array(citation)),
     translations: closedObject({
       de: closedObject({

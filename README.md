@@ -8,7 +8,7 @@ Mira is a mobile character manager for private D&D groups. The [product vision](
 
 The local app opens a read-only synthetic character. It calculates level, maximum hit points, armor class, initiative, walking speed and ability modifiers from character choices and equipment. Switch between German and English, change the theme or retry a failed request. The [roadmap](ROADMAP.md) covers the remaining sheet views, accounts, editing and offline play.
 
-The [Nera example](docs/development/database.md#neras-spell-list) adds a read-only list of class spells to the overview. Open **Spielansicht → Nera** in Storybook to search by name, show only prepared spells and select a row. The default local character has no spells.
+The [Nera example](docs/development/database.md#neras-spell-list) adds a read-only list of class spells to the overview. Open **Spielansicht → Nera** in Storybook to search by name, show only prepared spells and open Starlight. Check its 2014 variant and source, then return to the selected row. Clear the filters to see Mist Call with a citation and no known rank. The default local character has no spells.
 
 ## Tech Stack
 

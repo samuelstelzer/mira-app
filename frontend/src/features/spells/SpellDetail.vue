@@ -1,0 +1,112 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
+import type { SpellRowViewModel } from "./spellRowViewModel";
+import SpellCitation from "./SpellCitation.vue";
+
+defineProps<{ spell?: SpellRowViewModel }>();
+defineEmits<{ close: [] }>();
+const { t, locale } = useI18n();
+const language = computed(() => (locale.value === "en" ? "en" : "de"));
+const back = ref<HTMLButtonElement>();
+onMounted(() => back.value?.focus());
+</script>
+<template>
+  <article aria-labelledby="spell-title">
+    <button ref="back" type="button" @click="$emit('close')">
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 20 20"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        aria-hidden="true"
+      >
+        <path d="M18 10H2m7-7-7 7 7 7" />
+      </svg>
+      {{ t("spellBack") }}
+    </button>
+    <template v-if="spell">
+      <header>
+        <small>{{ t("spellChoice", { edition: spell.edition }) }}</small>
+        <h2 id="spell-title">{{ spell.name[language] ?? spell.name.de }}</h2>
+        <p>
+          {{
+            spell.rank === undefined
+              ? t("unknownRank")
+              : t("rank", { rank: spell.rank })
+          }}<template v-if="spell.school">
+            · {{ spell.school[language] ?? spell.school.de }}</template
+          >
+        </p>
+      </header>
+      <section>
+        <small>{{ t("spellSource") }}</small>
+        <p>{{ spell.className[language] ?? spell.className.de }}</p>
+        <span :class="{ ready: spell.prepared }">{{
+          t(spell.prepared ? "prepared" : "notPrepared")
+        }}</span>
+      </section>
+      <section v-if="spell.sources.length">
+        <small>{{ t("citation") }}</small>
+        <SpellCitation
+          v-for="(source, index) in spell.sources"
+          :key="index"
+          :source="source"
+          :language="language"
+        />
+      </section>
+    </template>
+    <h2 v-else id="spell-title" role="status">{{ t("spellNotFound") }}</h2>
+  </article>
+</template>
+<style scoped lang="scss">
+article {
+  min-width: 0;
+  background: var(--panel-background);
+  border: var(--panel-border);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+  overflow-wrap: anywhere;
+  padding: var(--space-sm) clamp(1rem, 3vw, 2rem) var(--space-lg);
+  font: var(--font-message);
+}
+button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 0;
+}
+header,
+section {
+  border-top: var(--panel-border);
+  margin-top: var(--space-md);
+  padding-top: var(--space-md);
+}
+header {
+  margin-top: var(--space-sm);
+}
+small {
+  display: block;
+  color: var(--color-primary);
+  text-transform: uppercase;
+  font: var(--font-label);
+  letter-spacing: var(--tracking-label);
+  margin-bottom: var(--space-xs);
+}
+h2 {
+  font: var(--font-value);
+  margin: 0 0 var(--space-xs);
+  letter-spacing: var(--tracking-title);
+}
+p {
+  margin: 0;
+}
+span {
+  font: var(--font-control);
+}
+.ready {
+  color: var(--color-accent);
+}
+</style>

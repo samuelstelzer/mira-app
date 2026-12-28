@@ -5,17 +5,26 @@ export function visibleSpells(
   locale: string,
   search: string,
   preparedOnly: boolean,
+  searchLanguage = locale,
 ) {
-  const query = search.trim().toLocaleLowerCase(locale);
-  const label = ({ de, en }: { de: string; en?: string }) =>
-    locale === "en" && en ? en : de;
+  const query = search.trim().toLocaleLowerCase(searchLanguage);
+  const label = ({ de, en }: { de: string; en?: string }, language = locale) =>
+    language === "en" && en ? en : de;
   return rows
     .filter((row) => !preparedOnly || row.prepared)
+    .filter((row) =>
+      label(row.name, searchLanguage)
+        .toLocaleLowerCase(searchLanguage)
+        .includes(query),
+    )
     .map((row) => ({
       ...row,
       name: label(row.name),
       className: label(row.className),
     }))
-    .filter((row) => row.name.toLocaleLowerCase(locale).includes(query))
-    .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, locale));
+    .sort(
+      (a, b) =>
+        (a.rank ?? Infinity) - (b.rank ?? Infinity) ||
+        a.name.localeCompare(b.name, locale),
+    );
 }

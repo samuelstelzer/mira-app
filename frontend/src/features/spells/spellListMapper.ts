@@ -1,15 +1,6 @@
 import type { SpellRowViewModel } from "./spellRowViewModel";
 
-interface ClassSpell {
-  spellId: string;
-  classId: string;
-  grantKey: string;
-  name: { de: string; en?: string };
-  className: { de: string; en?: string };
-  edition: string;
-  rank: number;
-  prepared: boolean;
-}
+type ClassSpell = Omit<SpellRowViewModel, "key">;
 export function mapSpellList(
   spells: readonly ClassSpell[],
 ): SpellRowViewModel[] {
@@ -22,9 +13,16 @@ export function mapSpellList(
       className,
       edition,
       rank,
+      school,
+      sources,
       prepared,
     }) => ({
       key: JSON.stringify([spellId, classId, grantKey]),
+      spellId,
+      classId,
+      grantKey,
+      school,
+      sources,
       name,
       className,
       edition,

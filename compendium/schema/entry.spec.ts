@@ -97,6 +97,15 @@ describe("ItemDataSchema", () => {
 
 describe("isEntry", () => {
   it.each([
+    [{ de: "Illusion", en: "Illusion" }, true],
+    [{ de: "" }, false],
+    [{ de: "Illusion", en: 2 }, false],
+  ] as const)("checks localized school %j", (school, expected) => {
+    expect(isEntry({ ...spell, data: { ...spell.data, school } })).toBe(
+      expected,
+    );
+  });
+  it.each([
     [0, true],
     [1, true],
     [9, true],

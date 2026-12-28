@@ -84,6 +84,46 @@ function names(value: unknown) {
   };
 }
 
+function localized<T>(value: unknown, parse: (entry: unknown) => T) {
+  const entries = object(value, ["de", "en"]);
+  return {
+    ...("de" in entries ? { de: parse(entries.de) } : {}),
+    ...("en" in entries ? { en: parse(entries.en) } : {}),
+  };
+}
+function publication(value: unknown) {
+  const data = object(value, ["year", "translations"]);
+  const translations = localized(data.translations, (row) => {
+    const title = object(row, ["name", "abbreviation"]);
+    return { name: text(title.name), abbreviation: text(title.abbreviation) };
+  });
+  if (!translations.de && !translations.en) throw new InvalidResponse();
+  return { year: integer(data.year, 1), translations };
+}
+function citation(value: unknown) {
+  const source = object(value, ["publicationId", "translations"]);
+  const locations =
+    "translations" in source
+      ? localized(source.translations, (row) => {
+          const location = object(row, ["page", "section", "url"]);
+          return {
+            ...("page" in location ? { page: integer(location.page, 1) } : {}),
+            ...("section" in location
+              ? { section: text(location.section) }
+              : {}),
+            ...("url" in location ? { url: text(location.url) } : {}),
+          };
+        })
+      : {};
+  return { publicationId: text(source.publicationId), locations };
+}
+function school(value: unknown) {
+  const labels = object(value, ["de", "en"]);
+  return {
+    de: text(labels.de),
+    ...("en" in labels ? { en: text(labels.en) } : {}),
+  };
+}
 function definition(value: unknown) {
   const entry = object(value, ["id", "type", "origin", "edition", "data"]);
   const id = text(entry.id);
@@ -96,6 +136,10 @@ function definition(value: unknown) {
   if (type === "rule") {
     if ("edition" in entry) throw new InvalidResponse();
     return { id, origin, type, data: rule(entry.data) } as const;
+  }
+  if (type === "publication") {
+    if ("edition" in entry) text(entry.edition);
+    return { id, origin, type, data: publication(entry.data) } as const;
   }
   const edition = text(entry.edition);
   switch (type) {
@@ -133,15 +177,25 @@ function definition(value: unknown) {
         },
       } as const;
     case "spell": {
-      const data = object(entry.data, ["rank", "translations"]);
-      const rank = integer(data.rank, 0);
-      if (rank > 9) throw new InvalidResponse();
+      const data = object(entry.data, [
+        "rank",
+        "translations",
+        "school",
+        "sources",
+      ]);
+      const rank = "rank" in data ? integer(data.rank, 0) : undefined;
+      if (rank !== undefined && rank > 9) throw new InvalidResponse();
       return {
         id,
         origin,
         type,
         edition,
-        data: { rank, name: names(data.translations) },
+        data: {
+          rank,
+          name: names(data.translations),
+          school: "school" in data ? school(data.school) : undefined,
+          sources: "sources" in data ? array(data.sources).map(citation) : [],
+        },
       } as const;
     }
     case "class": {

@@ -120,6 +120,18 @@ const names = closed({
   de: closed({ name: text }),
   en: Type.Optional(closed({ name: text })),
 });
+const location = closed({
+  page: Type.Optional(positive),
+  section: Type.Optional(text),
+  url: Type.Optional(text),
+});
+const citation = closed({
+  publicationId: text,
+  translations: Type.Optional(
+    closed({ de: Type.Optional(location), en: Type.Optional(location) }),
+  ),
+});
+const title = closed({ name: text, abbreviation: text });
 const definition = Type.Union([
   closed({
     ...variant,
@@ -165,8 +177,22 @@ const definition = Type.Union([
     ...variant,
     type: Type.Literal("spell"),
     data: closed({
-      rank: Type.Integer({ minimum: 0, maximum: 9 }),
+      rank: Type.Optional(Type.Integer({ minimum: 0, maximum: 9 })),
+      school: Type.Optional(closed({ de: text, en: Type.Optional(text) })),
+      sources: Type.Optional(Type.Array(citation)),
       translations: names,
+    }),
+  }),
+  closed({
+    ...published,
+    edition: Type.Optional(text),
+    type: Type.Literal("publication"),
+    data: closed({
+      year: positive,
+      translations: Type.Object(
+        { de: Type.Optional(title), en: Type.Optional(title) },
+        { minProperties: 1, additionalProperties: false },
+      ),
     }),
   }),
   closed({ ...variant, type: Type.Literal("background"), data: increase }),

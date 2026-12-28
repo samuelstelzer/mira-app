@@ -9,6 +9,7 @@ const grant = {
   name: { de: "Licht", en: "Light" },
   className: { de: "Pfadfinderin" },
   rank: 1,
+  sources: [],
   edition: "2014",
   prepared: true,
 };
@@ -33,6 +34,18 @@ describe("mapSpellList", () => {
   );
 });
 describe("visibleSpells", () => {
+  it("sorts unranked entries after known ranks, including zero", () => {
+    const spells = mapSpellList([
+      { ...grant, rank: undefined, name: { de: "A" } },
+      grant,
+      { ...grant, rank: 0, name: { de: "B" } },
+    ]);
+    expect(visibleSpells(spells, "de", "", false).map((s) => s.name)).toEqual([
+      "B",
+      "Licht",
+      "A",
+    ]);
+  });
   const rows = mapSpellList([
     {
       ...grant,

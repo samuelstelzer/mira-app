@@ -99,7 +99,9 @@ if (scenario === "invalidSpell") {
     page,
   }) => {
     const response = page.waitForResponse("**/api/character");
-    await page.goto("/");
+    await page.goto(
+      "/#/spells/trail:spell:star-path:2014/trail:class:pathfinder:2024/guidingLight",
+    );
     const invalid = await response;
     expect(invalid.status()).toBe(500);
     expect(await invalid.json()).toEqual({ code: "character_invalid" });
@@ -107,6 +109,7 @@ if (scenario === "invalidSpell") {
       "Der Charakterbogen enthält ungültige Daten.",
     );
     await expect(page.getByText("Sternenpfad")).toHaveCount(0);
+    await expect(page.getByRole("article")).toHaveCount(0);
   });
 } else if (scenario === "Nera") {
   test("finds Nera's prepared variant on one snapshot", async ({ page }) => {
@@ -121,7 +124,10 @@ if (scenario === "invalidSpell") {
     const { definitions, character } = await (await response).json();
     expect(
       definitions.filter((d: { type: string }) => d.type === "spell"),
-    ).toHaveLength(2);
+    ).toHaveLength(3);
+    expect(
+      definitions.filter((d: { type: string }) => d.type === "publication"),
+    ).toHaveLength(1);
     expect(definitions).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ type: "rule-set", edition: "2024" }),
@@ -145,7 +151,7 @@ if (scenario === "invalidSpell") {
     await page.keyboard.press("Tab");
     const search = page.getByRole("searchbox");
     await expect(search).toBeFocused();
-    await expect(page.getByRole("listitem")).toHaveCount(2);
+    await expect(page.getByRole("listitem")).toHaveCount(3);
     await expect(page.getByRole("listitem").last()).toContainText(
       "Nicht vorbereitet",
     );
@@ -160,10 +166,44 @@ if (scenario === "invalidSpell") {
       name: /Rang 1 Sternenlicht Pfadfinderin · 2014 Vorbereitet/,
     });
     await expect(page.getByRole("listitem")).toHaveCount(1);
+    await page.setViewportSize({ width: 320, height: 350 });
+    await spell.focus();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const top = await page.evaluate(() => window.scrollY);
+    expect(top).toBeGreaterThan(0);
     await spell.press("Enter");
+    const detail = page.getByRole("article", { name: "Sternenlicht" });
+    await expect(detail).toBeVisible();
+    await expect(search).toBeHidden();
+    await expect(detail).toContainText("Gewählte Variante · 2014");
+    await expect(detail).toContainText("Rang 1 · Hervorrufung");
+    await expect(detail).toContainText("Pfadfinderin");
+    await expect(detail).toContainText("Vorbereitet");
+    await expect(detail).toContainText("Wege durch die Nacht (2017)");
+    await expect(detail).toContainText("Himmelslichter · S. 17");
+    await page.screenshot({
+      path: test.info().outputPath("starlight.jpg"),
+      fullPage: true,
+    });
+    await expect(page).toHaveURL(
+      /#\/spells\/trail:spell:starlight:2014\/trail:class:pathfinder:2024\/guidingLight$/,
+    );
+    await page.goBack();
     await expect(spell).toBeFocused();
     await expect(spell).not.toHaveCSS("outline-style", "none");
     await expect(spell).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(top);
+    await expect(search).toHaveValue(" STERN ");
+    await expect(page.getByRole("checkbox")).toBeChecked();
+    await spell.tap();
+    await detail.getByRole("button", { name: "Zurück zu den Zaubern" }).tap();
+    await expect(spell).toBeFocused();
+    await expect(spell).not.toHaveCSS("outline-style", "none");
+    await expect(spell).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(top);
+    await expect(search).toHaveValue(" STERN ");
+    await expect(page.getByRole("checkbox")).toBeChecked();
+    await page.setViewportSize({ width: 320, height: 800 });
     await back.press("Enter");
     await expect(entry).toBeFocused();
     await entry.press("Enter");
@@ -172,12 +212,66 @@ if (scenario === "invalidSpell") {
     await page.getByRole("button", { name: "Zurücksetzen" }).tap();
     await expect(search).toHaveValue("");
     await expect(page.getByRole("checkbox")).not.toBeChecked();
-    await expect(page.getByRole("listitem")).toHaveCount(2);
+    await expect(page.getByRole("listitem")).toHaveCount(3);
     await page.getByRole("button", { name: /Sternenpfad/ }).tap();
+    await page.getByRole("button", { name: "Zurück zu den Zaubern" }).tap();
     await expect(spell).toHaveAttribute("aria-pressed", "false");
     await back.tap();
     await expect(page.getByRole("heading", { name: "Nera" })).toBeVisible();
     expect(requests).toEqual(["GET /api/character"]);
+  });
+  test("restores the filtered trigger after editing the desktop list and changing language", async ({
+    page,
+  }) => {
+    await page.goto("/#/spells");
+    const search = page.getByRole("searchbox");
+    const filter = page.getByRole("checkbox");
+    await search.fill("STERN");
+    await filter.check();
+    await page.getByRole("button", { name: /Sternenlicht/ }).click();
+    await expect(page.getByRole("article")).toBeVisible();
+    await filter.uncheck();
+    await search.fill("Nebel");
+    await page.getByRole("button", { name: "English" }).click();
+    await page.goBack();
+    await expect(search).toHaveValue("STERN");
+    await expect(filter).toBeChecked();
+    await expect(
+      page.getByRole("button", { name: /Starlight/, pressed: true }),
+    ).toBeFocused();
+  });
+  test("opens a fresh minimal spell link beside the sheet and returns to the list", async ({
+    page,
+  }) => {
+    const requests: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().endsWith("/api/character")) requests.push(r.method());
+    });
+    await page.goto(
+      "/#/spells/trail:spell:mist:2014/trail:class:pathfinder:2024/mistCall",
+    );
+    const detail = page.getByRole("article", { name: "Nebelruf" });
+    await expect(detail).toContainText("Rang unbekannt");
+    await expect(detail).toContainText("Am See · S. 34");
+    const list = page.getByRole("list");
+    await expect(list).toBeVisible();
+    const box = await list.boundingBox();
+    expect((await detail.boundingBox())?.x).toBeGreaterThan(
+      (box?.x ?? 0) + (box?.width ?? 0),
+    );
+    await page.getByRole("button", { name: "English" }).click();
+    const english = page.getByRole("article", { name: "Mist Call" });
+    await expect(english).toContainText("Trails at Night (2017)");
+    await expect(english).toContainText("By the Lake · p. 48");
+    await page.screenshot({
+      path: test.info().outputPath("mist.jpg"),
+      fullPage: true,
+    });
+    await english.getByRole("button", { name: "Back to spells" }).click();
+    await expect(page).toHaveURL(/#\/spells$/);
+    await expect(page.getByRole("button", { name: /Mist Call/ })).toBeFocused();
+    await expect(page.getByRole("article")).toHaveCount(0);
+    expect(requests).toEqual(["GET"]);
   });
 } else
   test("opens and reloads the overview for " + scenario, async ({ page }) => {

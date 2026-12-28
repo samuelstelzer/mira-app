@@ -118,6 +118,11 @@ describe("AsyncCharacterSheet", () => {
       expect(sheet.findAll("li button")).toHaveLength(1);
       expect(selected.text()).toContain("Sternenlicht");
       await selected.trigger("click");
+      await waitFor("article");
+      expect(sheet.get("article").text()).toContain("Sternenlicht");
+      expect(sheet.get("article").text()).toContain("Hervorrufung");
+      expect(sheet.get("article").text()).toContain("Wege durch die Nacht");
+      await sheet.get("article button").trigger("click");
       expect(selected.attributes("aria-pressed")).toBe("true");
       await sheet.get("main nav button").trigger("click");
       expect(sheet.get("h1").text()).toBe("Nera");

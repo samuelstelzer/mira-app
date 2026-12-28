@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 import CharacterSheet from "./CharacterSheet.vue";
+import type { SheetPageViewModel } from "./sheetPageViewModel";
+const page = defineModel<SheetPageViewModel>("page", { default: "overview" });
 import { useCharacterSheet } from "@/features/character-sheet/composables/useCharacterSheet";
 const { character, error, invalid, isLoading, retry } = useCharacterSheet();
 const { t } = useI18n();
@@ -30,7 +32,7 @@ const { t } = useI18n();
       {{ t("retry") }}
     </button>
   </component>
-  <CharacterSheet v-if="character" :character="character" />
+  <CharacterSheet v-if="character" v-model:page="page" :character="character" />
 </template>
 
 <style scoped lang="scss">

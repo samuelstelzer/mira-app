@@ -51,6 +51,56 @@ describe("characterAdapter", () => {
         ],
       };
     }
+    const publication = {
+      id: "atlas",
+      type: "publication",
+      origin: "compendium",
+      data: {
+        year: 2017,
+        translations: { en: { name: "North", abbreviation: "N" } },
+      },
+    };
+    function minimal(target: string, page: number) {
+      const response = withSpell([grant]);
+      return {
+        ...response,
+        definitions: [
+          ...response.definitions.map((d) =>
+            d.type === "spell"
+              ? {
+                  ...d,
+                  data: {
+                    translations,
+                    sources: [
+                      { publicationId: target, translations: { en: { page } } },
+                    ],
+                  },
+                }
+              : d,
+          ),
+          publication,
+        ],
+      };
+    }
+    it("resolves the location and book without inventing a rank", async () => {
+      const sheet = await read(minimal("atlas", 42));
+      expect(sheet.spells?.[0]?.rank).toBeUndefined();
+      expect(sheet.spells?.[0]?.sources).toEqual([
+        { publication: publication.data, locations: { en: { page: 42 } } },
+      ]);
+    });
+    it.each([
+      ["absent", 1],
+      ["ranger", 1],
+      ["atlas", 0],
+    ] as const)(
+      "rejects a broken citation %s at page %i",
+      async (target, page) => {
+        await expect(read(minimal(target, page))).rejects.toMatchObject({
+          reason: "contract",
+        });
+      },
+    );
     it("resolves the selected grant separately from calculation inputs", async () => {
       const sheet = await read(withSpell([grant]));
       expect(sheet.spells).toEqual([
@@ -61,6 +111,7 @@ describe("characterAdapter", () => {
           name: { de: "Sternenlicht", en: "Starlight" },
           edition: "2014",
           rank: 1,
+          sources: [],
         },
       ]);
       expect(sheet.input.levels[1]).not.toHaveProperty("spells");
