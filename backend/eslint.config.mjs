@@ -25,6 +25,10 @@ const character = backend("application/character.ts");
 const contract = backend("infrastructure/character-contract.ts");
 const characterReader = backend("infrastructure/database/character.ts");
 const characterSeed = backend("infrastructure/database/seed-character.ts");
+const catalogue = backend("application/catalogue.ts");
+const catalogueReader = backend("infrastructure/database/catalogue.ts");
+const catalogueContract = backend("infrastructure/catalogue-contract.ts");
+const catalogueRoute = backend("http/catalogue.ts");
 const route = backend("http/character.ts");
 const registrationInput = backend("application/registration-input.ts");
 const registration = backend("application/registration.ts");
@@ -61,6 +65,32 @@ export default [
             backend("app/server.ts"),
             { module: { origin: "core", source: "node:fs" } },
           ],
+        },
+      },
+      {
+        from: catalogueReader,
+        allow: { to: [database, catalogue, runtimePool] },
+      },
+      {
+        from: catalogueRoute,
+        allow: {
+          to: [
+            external("fastify"),
+            catalogue,
+            catalogueContract,
+            external("typebox", "value"),
+          ],
+        },
+      },
+      { from: catalogueContract, allow: { to: external("typebox", [null]) } },
+      {
+        from: backend("application/__tests__/catalogue.spec.ts"),
+        allow: { to: [catalogue, external("vitest")] },
+      },
+      {
+        from: backend("http/__tests__/catalogue.spec.ts"),
+        allow: {
+          to: [catalogueRoute, external("fastify"), external("vitest")],
         },
       },
       { from: character, allow: { to: [homebrew, rules] } },
@@ -100,7 +130,7 @@ export default [
         from: route,
         allow: { to: [external("fastify"), character, contract, sessionApi] },
       },
-      { from: openapi, allow: { to: contract } },
+      { from: openapi, allow: { to: [contract, catalogueContract] } },
       {
         from: backend("http/__tests__/character.spec.ts"),
         allow: {
@@ -121,6 +151,8 @@ export default [
             signIn,
             route,
             characterReader,
+            catalogueReader,
+            catalogueRoute,
             sessionApi,
             sessionStore,
             sessionSecrets,

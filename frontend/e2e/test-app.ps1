@@ -1,4 +1,4 @@
-param([ValidateSet('T02','T03','T04','T14','E1','E2','E3','STR9','missing','Nera','invalidSpell','invalidRoll','health','damage','refresh','own','return','sign-in','registration')][string]$Case)
+param([ValidateSet('T02','T03','T04','T14','E1','E2','E3','STR9','missing','Nera','invalidSpell','Catalogue','Spells','invalidRoll','health','damage','refresh','own','return','sign-in','registration')][string]$Case)
 $ErrorActionPreference = 'Stop'
 $secrets = 'MIRA_DB_ADMIN_PASSWORD','MIRA_DB_IMPORTER_PASSWORD','MIRA_DB_MIGRATOR_PASSWORD','MIRA_DB_PASSWORD'
 
@@ -27,14 +27,18 @@ function Get-SeedSnapshot {
     if ($LASTEXITCODE) { throw 'Seed-Prüfung fehlgeschlagen' }
 }
 
-$cases = if ($Case) { $Case } else { 'registration','sign-in','own','return','T02','E1','E2','E3','STR9','T03','T04','missing','T14','Nera','invalidSpell','invalidRoll','health','damage','refresh' }
+$cases = if ($Case) { $Case } else { 'registration','sign-in','own','return','Catalogue','Spells','T02','E1','E2','E3','STR9','T03','T04','missing','T14','Nera','invalidSpell','invalidRoll','health','damage','refresh' }
 foreach ($name in $secrets) { [Environment]::SetEnvironmentVariable($name, [guid]::NewGuid().ToString()) }
 $env:MIRA_DB_PORT = '0'
 $port = '0'
 if ($Case -notin 'sign-in','registration') {
     Invoke-IsolatedTask '' @('run','builder:build','C')
 }
-if ('Nera' -in $cases -or 'invalidSpell' -in $cases) { Invoke-IsolatedTask '' @('run','builder:build','trail') }
+if ('Nera' -in $cases -or 'Catalogue' -in $cases -or 'Spells' -in $cases) {
+    Invoke-IsolatedTask '' @('run','builder:build','lantern')
+    Invoke-IsolatedTask '' @('run','builder:build','lantern-old')
+}
+if ('Catalogue' -in $cases -or 'Nera' -in $cases -or 'invalidSpell' -in $cases) { Invoke-IsolatedTask '' @('run','builder:build','trail') }
 foreach ($scenario in $cases) {
     $project = "mira-app-test-$([guid]::NewGuid().ToString('N'))"
     $compose = @('compose','--env-file','.env.example','-f','compose.yaml','-p',$project)
@@ -73,8 +77,18 @@ SELECT count(*)>0 FROM app.sign_in_failures WHERE cardinality(failures)=5;
             . "$PSScriptRoot/test-own-sheet.ps1"
             continue
         }
-        if ($scenario -in 'Nera','invalidSpell') {
+        if ($scenario -in 'Catalogue','Spells') {
+            Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/lantern-A.json')
+            Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/lantern-B.json')
+            if ($scenario -eq 'Catalogue') {
+                Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/trail-A.json')
+            }
+            if (@(Get-SeedSnapshot).Count) { throw 'Expected no character or private context' }
+        } elseif ($scenario -in 'Nera','invalidSpell') {
             Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/trail-A.json')
+            if ($scenario -eq 'Nera') {
+                Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/lantern-B.json')
+            }
             Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character','Nera')
             $seeded = @(Get-SeedSnapshot)
             Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character','Nera')

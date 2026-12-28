@@ -187,3 +187,14 @@ WHERE namespace='grants' AND version='A' AND entry_id='grants:item:lantern'
 
 & "$PSScriptRoot/test-character.ps1"
 & "$PSScriptRoot/test-citations.ps1"
+foreach ($stand in 'lantern-old','lantern') {
+    $version = if ($stand -eq 'lantern-old') { 'A' } else { 'B' }
+    $artifact = "compendium/dist/lantern-$version.json"
+    Invoke-TestCommand @('run','builder:build',$stand)
+    $hash = (Get-FileHash $artifact).Hash
+    Invoke-TestCommand @('run','builder:build',$stand)
+    if ((Get-FileHash $artifact).Hash -cne $hash) { throw "Lantern $version nicht reproduzierbar." }
+    Invoke-PackageImport $artifact
+}
+$publications = Invoke-OwnerSql "SELECT count(DISTINCT target_id) FROM compendium.entry_references WHERE namespace='lantern' AND version='B' AND relationship='citation' AND source_id <> 'lantern:spell:sealed:2024'"
+if ($publications -ne 2) { throw 'Zwei Publikationen erwartet' }

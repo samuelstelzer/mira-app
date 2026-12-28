@@ -80,6 +80,11 @@ function itemData(value: unknown) {
   };
 }
 
+function spellNames(value: unknown) {
+  const translations = object(value, ["de", "en"]);
+  if ("de" in translations) return names(translations);
+  return { en: text(object(translations.en, ["name"]).name) };
+}
 function names(value: unknown) {
   const translations = object(value, ["de", "en"]);
   const name = (row: unknown) => text(object(row, ["name"]).name);
@@ -146,7 +151,7 @@ function definition(value: unknown) {
         origin,
         type,
         edition,
-        data: { rank, name: names(data.translations) },
+        data: { rank, name: spellNames(data.translations) },
       } as const;
     }
     case "class": {

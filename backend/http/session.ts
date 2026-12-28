@@ -51,7 +51,11 @@ export function sessionApi(
       request.url !== "/api/character" &&
       request.url !== registrationPath &&
       request.url !== completionPath &&
-      request.url !== previewPath
+      request.url !== previewPath &&
+      !(
+        request.method === "GET" &&
+        /^\/api\/catalogue(?:\/(?:spell|class))?(?:\?|$)/.test(request.url)
+      )
     )
       return reply.code(404).send({ code: "not_found" });
     if (

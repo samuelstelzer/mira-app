@@ -1118,6 +1118,255 @@
         }
       }
     },
+    "/api/catalogue": {
+      "get": {
+        "operationId": "listCategories",
+        "responses": {
+          "200": {
+            "description": "Available catalogue material for independent reading",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "count"
+                    ],
+                    "properties": {
+                      "id": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "const": "spell"
+                          },
+                          {
+                            "type": "string",
+                            "const": "class"
+                          }
+                        ]
+                      },
+                      "count": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Catalogue unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "catalogue_unavailable"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalogue/spell": {
+      "get": {
+        "operationId": "listSpells",
+        "responses": {
+          "200": {
+            "description": "Available catalogue material for independent reading",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "de",
+                          "en"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "de": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "en": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "de",
+                          "en"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "de": {
+                            "type": "null"
+                          },
+                          "en": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Catalogue unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "catalogue_unavailable"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalogue/class": {
+      "get": {
+        "operationId": "listClasses",
+        "responses": {
+          "200": {
+            "description": "Available catalogue material for independent reading",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "de",
+                          "en"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "de": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "en": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "de",
+                          "en"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "de": {
+                            "type": "null"
+                          },
+                          "en": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Catalogue unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "catalogue_unavailable"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/character": {
       "get": {
         "operationId": "readCharacter",
@@ -2121,39 +2370,65 @@
                                     "maximum": 9
                                   },
                                   "translations": {
-                                    "type": "object",
-                                    "required": [
-                                      "de"
-                                    ],
-                                    "properties": {
-                                      "de": {
+                                    "anyOf": [
+                                      {
                                         "type": "object",
                                         "required": [
-                                          "name"
+                                          "de"
                                         ],
                                         "properties": {
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1
+                                          "de": {
+                                            "type": "object",
+                                            "required": [
+                                              "name"
+                                            ],
+                                            "properties": {
+                                              "name": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          },
+                                          "en": {
+                                            "type": "object",
+                                            "required": [
+                                              "name"
+                                            ],
+                                            "properties": {
+                                              "name": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              }
+                                            },
+                                            "additionalProperties": false
                                           }
                                         },
                                         "additionalProperties": false
                                       },
-                                      "en": {
+                                      {
                                         "type": "object",
                                         "required": [
-                                          "name"
+                                          "en"
                                         ],
                                         "properties": {
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1
+                                          "en": {
+                                            "type": "object",
+                                            "required": [
+                                              "name"
+                                            ],
+                                            "properties": {
+                                              "name": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              }
+                                            },
+                                            "additionalProperties": false
                                           }
                                         },
                                         "additionalProperties": false
                                       }
-                                    },
-                                    "additionalProperties": false
+                                    ]
                                   }
                                 },
                                 "additionalProperties": false

@@ -1,3 +1,5 @@
+import { registerCatalogue } from "../http/catalogue.ts";
+import { catalogueReader } from "../infrastructure/database/catalogue.ts";
 import { characterApi } from "../http/character.ts";
 import { characterStore } from "../infrastructure/database/character.ts";
 import { sessions } from "../application/sign-in.ts";
@@ -34,6 +36,7 @@ export async function startServer(clock: () => number) {
     origin,
     registration,
   );
+  registerCatalogue(api, catalogueReader(pool));
   characterApi(characterStore(pool, clock), api);
   api.addHook("onClose", async () => {
     await registration.drain();

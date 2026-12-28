@@ -132,7 +132,7 @@ describe("readCharacter with historical hit point rolls", () => {
 });
 describe("readCharacter with class spells", () => {
   const choice = { grantKey: "dawn", spellId: "light", prepared: true };
-  function withSpells(second = "dusk", spellId = "light") {
+  function withSpells(second = "dusk", spellId = "light", englishOnly = false) {
     const base = reader();
     return reader({
       async character() {
@@ -160,7 +160,9 @@ describe("readCharacter with class spells", () => {
             data: {
               rank: 1,
               translations: {
-                de: { name: "Licht", description: "Full text" },
+                de: englishOnly
+                  ? { description: "Text" }
+                  : { name: "Licht", description: "Full text" },
                 en: { name: "Light" },
               },
             },
@@ -169,6 +171,12 @@ describe("readCharacter with class spells", () => {
       },
     });
   }
+  it("preserves an English name without synthesizing a German one", async () => {
+    const result = await readCharacter(withSpells("dusk", "light", true));
+    expect(
+      result?.definitions.find((d) => d.type === "spell")?.data.translations,
+    ).toEqual({ en: { name: "Light" } });
+  });
   it("shares one selected variant across separately prepared grants", async () => {
     const result = await readCharacter(withSpells());
     expect(result?.definitions.filter((d) => d.type === "spell")).toEqual([

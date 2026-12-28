@@ -1,4 +1,26 @@
 import { responses } from "../infrastructure/character-contract.ts";
+import {
+  categories,
+  entries,
+  unavailable,
+} from "../infrastructure/catalogue-contract.ts";
+function catalogue(
+  operationId: string,
+  schema: typeof categories | typeof entries,
+) {
+  return {
+    get: {
+      operationId,
+      responses: {
+        200: response(
+          "Available catalogue material for independent reading",
+          schema,
+        ),
+        503: response("Catalogue unavailable", unavailable),
+      },
+    },
+  };
+}
 function response<T>(description: string, schema: T) {
   return { description, content: { "application/json": { schema } } };
 }
@@ -15,7 +37,7 @@ function error(code: string) {
   return response(code, object({ code: { type: "string", const: code } }));
 }
 const forbidden = error("forbidden");
-const unavailable = error("unavailable");
+const sessionUnavailable = error("unavailable");
 const signOutId = { type: "string", pattern: "^[a-f0-9]{64}$" };
 const deadline = {
   "X-Mira-Remaining-Ms": {
@@ -88,7 +110,7 @@ export const openapi = {
           400: error("invalid_request"),
           403: forbidden,
           409: error("session_changed"),
-          503: unavailable,
+          503: sessionUnavailable,
         },
       },
     },
@@ -137,7 +159,7 @@ export const openapi = {
           400: error("invalid_request"),
           403: forbidden,
           409: error("session_changed"),
-          503: unavailable,
+          503: sessionUnavailable,
         },
       },
     },
@@ -178,7 +200,7 @@ export const openapi = {
           ),
           400: error("invalid_request"),
           403: forbidden,
-          503: unavailable,
+          503: sessionUnavailable,
         },
       },
     },
@@ -213,7 +235,7 @@ export const openapi = {
           401: error("session_changed"),
           403: forbidden,
           404: error("character_missing"),
-          503: unavailable,
+          503: sessionUnavailable,
         },
       },
     },
@@ -244,7 +266,7 @@ export const openapi = {
             }),
           },
           403: forbidden,
-          503: unavailable,
+          503: sessionUnavailable,
         },
       },
       delete: {
@@ -274,7 +296,7 @@ export const openapi = {
         responses: {
           204: { description: "Original session ended or already absent" },
           403: forbidden,
-          503: unavailable,
+          503: sessionUnavailable,
         },
       },
       post: {
@@ -322,10 +344,13 @@ export const openapi = {
               retryAfterSeconds: { type: "integer", minimum: 1 },
             }),
           ),
-          503: unavailable,
+          503: sessionUnavailable,
         },
       },
     },
+    "/api/catalogue": catalogue("listCategories", categories),
+    "/api/catalogue/spell": catalogue("listSpells", entries),
+    "/api/catalogue/class": catalogue("listClasses", entries),
     "/api/character": {
       get: {
         operationId: "readCharacter",

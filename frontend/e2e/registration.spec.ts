@@ -184,7 +184,7 @@ async function corrections(page: Page, info: TestInfo) {
 }
 async function pendingSignOut(page: Page, fragment: string, info: TestInfo) {
   const peer = await page.context().newPage();
-  await peer.goto("/");
+  await peer.goto("/sheet");
   await peer.getByLabel("E-Mail-Adresse").fill("Jo@example.test");
   await peer.locator("input[name=password]").fill("Café at the table ");
   await peer.getByRole("button", { name: "Anmelden", exact: true }).click();
@@ -192,7 +192,7 @@ async function pendingSignOut(page: Page, fragment: string, info: TestInfo) {
     peer.getByText("Noch keine Figur", { exact: true }),
   ).toBeVisible();
   const active = await page.context().newPage();
-  await active.goto("/");
+  await active.goto("/sheet");
   await active.evaluate((hash) => {
     location.hash = hash;
   }, fragment);
@@ -271,7 +271,7 @@ async function openForm(page: Page, email: string, fragment?: string) {
   if (!fragment) {
     const directory = process.env.MIRA_TEST_MAILBOX;
     if (!directory) throw Error("Missing isolated mailbox");
-    await page.goto("/");
+    await page.goto("/sheet");
     await page.getByRole("button", { name: "Registrieren" }).click();
     await page.getByLabel("E-Mail-Adresse").fill(email);
     await page.getByLabel("E-Mail-Adresse").press("Enter");
@@ -318,7 +318,7 @@ test("keeps a peer session until explicit sign-out and resubmission", async ({
   const email = "Peer@example.test";
   await openForm(page, email);
   const peer = await context.newPage();
-  await peer.goto("/");
+  await peer.goto("/sheet");
   await login(peer, "Jo@example.test", "Café at the table ");
   await submit(page);
   await expect(page.getByText(/um mit der Registrierung/)).toBeVisible();
@@ -504,7 +504,7 @@ test("rejects tampering and rechecks before offering recovery without a cookie",
   });
   try {
     const sender = await detached.newPage();
-    await sender.goto("/");
+    await sender.goto("/sheet");
     await expect(sender.locator("input[name=email]")).toBeVisible();
     let committed = false;
     let checked = false;
@@ -578,7 +578,7 @@ test("offers the same help for revoked, consumed, expired, foreign, registered a
 test("distinguishes outage from a lost response and permits a retry", async ({
   page,
 }, info) => {
-  await page.goto("/");
+  await page.goto("/sheet");
   await page.getByRole("button", { name: "Registrieren" }).click();
   const email = page.getByLabel("E-Mail-Adresse");
   await email.fill("Other@example.test");
@@ -610,7 +610,7 @@ test("distinguishes outage from a lost response and permits a retry", async ({
 test("returns to a clean sign-in form after a rejected attempt", async ({
   page,
 }, info) => {
-  await page.goto("/");
+  await page.goto("/sheet");
   const email = page.getByLabel("E-Mail-Adresse");
   await email.fill("Jo@example.test");
   await page.getByLabel("Passwort").fill("invalid sample");

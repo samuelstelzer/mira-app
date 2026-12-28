@@ -42,6 +42,38 @@ await check(
 
 const role = "mira/frontend-roles";
 const boundary = "boundaries/dependencies";
+await check(app, 'import {AsyncCatalogue} from "@/features/catalogue/ui"');
+await check(
+  "src/app/catalogueAdapter.ts",
+  'import type {CatalogueSource} from "@/features/catalogue"',
+);
+await check(
+  "src/app/catalogueAdapter.ts",
+  'import {fetchCatalogue} from "@/app/api/catalogue"',
+);
+await check(
+  app,
+  'import {catalogueSourceKey} from "@/features/catalogue/catalogueSourceKey"',
+  boundary,
+  role,
+);
+await check(
+  "src/features/catalogue/catalogueQuery.ts",
+  'import "@/app/api/catalogue"',
+  boundary,
+  role,
+);
+await check(
+  "src/features/catalogue/ports/catalogueSource.ts",
+  'import "@/features/character-sheet/ports/characterSource"',
+  boundary,
+);
+await check(
+  "src/features/catalogue/ports/catalogueSource.ts",
+  'import "@/features/character-sheet"',
+  boundary,
+  role,
+);
 const root = "src/features/character-sheet/";
 const component = root + "CharacterHeader.vue";
 const asyncView = root + "AsyncCharacterSheet.vue";

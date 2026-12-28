@@ -45,7 +45,7 @@ export async function checkHealth(phone: Page, desktop: Page) {
   const start = fixture(snapshot);
   for (const page of [phone, desktop]) {
     const read = page.waitForResponse("**/api/character");
-    await page.goto("/");
+    await page.goto("/sheet");
     const dto = await (await read).json();
     expect(dto.character.health).toEqual({
       current: 35,

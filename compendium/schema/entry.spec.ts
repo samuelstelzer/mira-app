@@ -387,6 +387,9 @@ describe("isEntry with localized spell descriptions", () => {
       },
       true,
     ],
+    [{ en: { name: "Light" } }, true],
+    [{ de: { description: "Text" }, en: { name: "Light" } }, true],
+    [{ en: { description: "Text" } }, false],
     [{ de: { name: "Licht", description: 42 } }, false],
     [{ de: { description: "Licht" } }, false],
     [{ de: { name: "Licht" }, en: { name: 42 } }, false],
@@ -395,7 +398,7 @@ describe("isEntry with localized spell descriptions", () => {
     beforeEach(() => {
       valid = isEntry({ ...spell, data: { translations } });
     });
-    it("checks the language fields and still requires a German name", () => {
+    it("checks the language fields and requires at least one name", () => {
       expect(valid).toBe(expected);
     });
   });

@@ -19,21 +19,21 @@ import {
   createSheetI18n,
 } from "@/features/character-sheet/ui";
 import { AsyncSignIn, sessionSourceKey } from "@/features/auth/ui";
-import { createSessionAdapter, recordActivity } from "./sessionAdapter";
+import {
+  createSessionAdapter,
+  recordActivity,
+  sessionAdapter,
+} from "./sessionAdapter";
 import ConnectionNotice from "./ConnectionNotice.vue";
+import { createRouter, createWebHashHistory, RouterView } from "vue-router";
+import Home from "./Home.vue";
+import { AsyncCatalogue, catalogueSourceKey } from "@/features/catalogue/ui";
+import type { Category } from "@/features/catalogue";
+import { catalogueAdapter } from "./catalogueAdapter";
 import "./theme.scss";
 
 const i18n = createSheetI18n(navigator.language);
 const viewing = shallowRef(false);
-watchEffect(() => {
-  document.documentElement.lang = i18n.global.locale.value;
-  document.title = viewing.value
-    ? i18n.global.t("title")
-    : i18n.global.locale.value === "de"
-      ? "Mira · Anmeldung"
-      : "Mira · Sign in";
-});
-
 declare function takeRegistrationToken(): string | undefined;
 function initialRegistration() {
   const token = takeRegistrationToken();
@@ -48,7 +48,7 @@ function remember(reference: string) {
   history.replaceState({ registration: reference }, "", "/");
 }
 function dismiss() {
-  history.replaceState(null, "", "/");
+  history.replaceState(null, "", "/sheet");
   startView.value = undefined;
 }
 let app: ReturnType<typeof createApp> | undefined;
@@ -61,12 +61,13 @@ function stop() {
 function reset() {
   if (!app) return;
   stop();
-  history.replaceState(null, "", "/");
-  start();
+  history.replaceState(null, "", "/sheet");
+  startPersonal();
 }
-function start() {
+function startPersonal() {
   const match = location.hash.match(/^#character=(.*)$/);
-  if (match) history.replaceState(null, "", "/");
+  if (match || location.hash === "#/sheet")
+    history.replaceState(null, "", "/sheet");
   const access = personalAccess(
     match
       ? /^[a-f0-9]{64}$/.test(match[1] ?? "")
@@ -187,8 +188,17 @@ function start() {
   app = createApp({
     setup() {
       onUnmounted(access.dispose);
+      watchEffect(() => {
+        document.documentElement.lang = i18n.global.locale.value;
+        document.title = viewing.value
+          ? i18n.global.t("title")
+          : i18n.global.locale.value === "de"
+            ? "Mira · Anmeldung"
+            : "Mira · Sign in";
+      });
+
       return () =>
-        h(PlayFrame, null, () =>
+        h(PlayFrame, { home: true }, () =>
           h(
             AsyncSignIn,
             {
@@ -226,27 +236,127 @@ function start() {
     .provide(sessionSourceKey, sessions);
   app.mount("#app");
 }
-addEventListener("hashchange", () => {
-  if (location.hash.startsWith("#character=")) {
-    stop();
-    startView.value = undefined;
-    start();
-    return;
+
+function startPublic() {
+  function openCategory(category: Category) {
+    // The overview can restore its position only after the new counts arrive.
+    history.replaceState(
+      { ...history.state, restore: { category, top: scrollY } },
+      "",
+    );
+    void router.push({
+      path: "/catalogue/" + category,
+      state: { fromCatalogue: true },
+    });
   }
-  if (!location.hash.startsWith("#register=")) return;
-  const token = location.hash.slice("#register=".length);
-  history.replaceState(null, "", "/");
-  startView.value = { token };
-  reset();
-});
+  function backToCategories() {
+    if (history.state?.fromCatalogue) router.back();
+    else void router.replace("/catalogue");
+  }
+  const router = createRouter({
+    history: createWebHashHistory(),
+    routes: [
+      { path: "/", component: Home },
+      {
+        path: "/catalogue",
+        component: AsyncCatalogue,
+        props: () => ({
+          restore: history.state?.restore,
+          onOpen: openCategory,
+        }),
+      },
+      ...(["spell", "class"] as const).map((category) => ({
+        path: "/catalogue/" + category,
+        component: AsyncCatalogue,
+        props: { category, onBack: backToCategories },
+      })),
+      { path: "/:pathMatch(.*)*", redirect: "/" },
+    ],
+    scrollBehavior: () => ({ top: 0 }),
+  });
+  const current = router.currentRoute;
+  app = createApp({
+    setup() {
+      // A peer may start sign-out while this tab is reading public material.
+      const stopObserving = sessionAdapter.exit.observe(navigate, () => {});
+      onUnmounted(() => {
+        stopObserving();
+        router.options.history.destroy();
+      });
+      watchEffect(() => {
+        document.documentElement.lang = i18n.global.locale.value;
+        const path = current.value.path;
+        document.title = path.startsWith("/catalogue")
+          ? i18n.global.locale.value === "de"
+            ? "Mira · Nachschlagewerk"
+            : "Mira · Compendium"
+          : "Mira";
+      });
+
+      return () =>
+        h(PlayFrame, { home: current.value.path !== "/" }, () =>
+          h(RouterView, { key: current.value.path }),
+        );
+    },
+  })
+    .use(router)
+    .use(i18n)
+    .use(createPinia())
+    .use(PiniaColada)
+    .provide(catalogueSourceKey, catalogueAdapter);
+  app.mount("#app");
+}
+function signOutPending() {
+  try {
+    return !!sessionAdapter.exit.pending();
+  } catch {
+    // Public material needs no browser storage. Personal entry checks it again.
+    return false;
+  }
+}
+let personal = false;
+function navigate() {
+  const hash = location.hash;
+  const registration = hash.startsWith("#register=");
+  const character = hash.startsWith("#character=");
+  const requested =
+    registration ||
+    character ||
+    hash === "#/sheet" ||
+    (!hash &&
+      (location.pathname === "/sheet" ||
+        !!history.state?.registration ||
+        !!startView.value));
+  // Keep the lock, manual retry and reconnect handler until sign-out is confirmed.
+  const next = requested || signOutPending();
+  if (next && !requested) history.replaceState(null, "", "/sheet");
+  if (app && personal === next && !registration && !character) return;
+  stop();
+  personal = next;
+  if (registration) {
+    history.replaceState(null, "", "/");
+    startView.value = { token: hash.slice("#register=".length) };
+  } else if (hash) startView.value = undefined;
+  if (personal) startPersonal();
+  else {
+    if (location.pathname === "/sheet")
+      history.replaceState(null, "", "/" + hash);
+    startPublic();
+  }
+}
+// Intercept private fragments before the public router can record them.
+addEventListener("popstate", navigate, true);
+addEventListener("hashchange", navigate);
 addEventListener("pagehide", () => {
-  // A page in the back-forward cache cannot observe a peer finishing sign-out.
-  if (!startView.value) history.replaceState(null, "", "/");
+  if (personal && !startView.value) history.replaceState(null, "", "/sheet");
   stop();
   tab.release();
   startView.value = undefined;
 });
 addEventListener("pageshow", () => {
-  if (!app) start();
+  if (!app) {
+    startView.value = initialRegistration();
+    navigate();
+  }
 });
-start();
+navigate();

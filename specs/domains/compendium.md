@@ -8,6 +8,8 @@ Keep 2014 and 2024 variants individually addressable. No mandatory shared varian
 
 ## Editorial content
 
+A spell requires at least one nonblank name across its German and English translations. Either translation can supply a description independently of its name.
+
 One optional sibling Markdown document per language and entry, e.g. `2024.de.md`, supplies the entire `data.translations.de.description`. Keep names, short descriptions, structured properties and citations alongside localized content. Headings, paragraphs, lists, tables, emphasis, links and exceptions are editorial. Reorganizing a heading changes content without granting an effect. Future articles, media and chapter navigation remain separate. Follow [source permissions](../../docs/operations.md#rules-and-sources).
 
 **RULE-111** A publication entry owns year and localized title and abbreviation. A citation has one `sources[].publicationId` and optional translated `page`, `section` and `url` for each edition of the publication. Different localized pages emit one reference. Keep target rules edition separate from publication year.

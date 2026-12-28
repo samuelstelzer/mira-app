@@ -14,7 +14,7 @@ export interface CharacterData {
     spellId: string;
     prepared: boolean;
     className: { de: string; en?: string };
-    name: { de: string; en?: string };
+    name: { de: string; en?: string } | { de?: never; en: string };
     rank: number;
     edition: string;
   }[];

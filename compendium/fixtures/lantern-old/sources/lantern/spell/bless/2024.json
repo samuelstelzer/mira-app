@@ -1,0 +1,16 @@
+{
+  "rank": 1,
+  "sources": [
+    {
+      "publicationId": "lantern:publication:sea"
+    }
+  ],
+  "translations": {
+    "de": {
+      "name": "Alte Fassung"
+    },
+    "en": {
+      "name": "Old text"
+    }
+  }
+}

@@ -66,7 +66,7 @@ async function openWithBlockedInventory(
       "BEGIN; SET LOCAL idle_in_transaction_session_timeout='20s'; LOCK app.items IN ACCESS EXCLUSIVE MODE;\n",
     );
     await waiting("mode='AccessExclusiveLock' AND granted");
-    await peer.goto("/");
+    await peer.goto("/sheet");
     await waiting("mode='AccessShareLock' AND NOT granted");
     await whileBlocked();
   } finally {
@@ -103,7 +103,7 @@ async function navigate(page: Page) {
   return (await done).status();
 }
 async function open(page: Page, account = sam, name = "Nera", ref?: string) {
-  await page.goto(ref ? "/#character=" + ref : "/");
+  await page.goto(ref ? "/#character=" + ref : "/sheet");
   await enter(page, account);
   await expect(heading(page, name)).toBeVisible();
 }
@@ -116,7 +116,7 @@ test("shares received navigation but never extends through visibility, retries o
   await page.clock.install({ time: new Date(start) });
   await open(page);
   const peer = await context.newPage();
-  await peer.goto("/");
+  await peer.goto("/sheet");
   await expect(heading(peer, "Nera")).toBeVisible();
   const id = (await status(page)).signOutId;
   at(1.5);
@@ -246,7 +246,7 @@ test("shares a passive confirmation after an activity acknowledgement was lost",
   await page.clock.install();
   await open(page);
   const peer = await context.newPage();
-  await peer.goto("/");
+  await peer.goto("/sheet");
   await expect(heading(peer, "Nera")).toBeVisible();
   at(2);
   await page.clock.fastForward(2 * hour);
@@ -438,7 +438,7 @@ test("discards a delayed snapshot without cancelling a later confirmed deadline"
     },
     { times: 1 },
   );
-  await peer.goto("/");
+  await peer.goto("/sheet");
   await ready;
   at(2);
   await page.clock.fastForward(2 * hour);
@@ -465,7 +465,7 @@ for (const account of [sam, jo])
       await open(page);
       const previous = await status(page);
       const peer = await context.newPage();
-      await peer.goto("/");
+      await peer.goto("/sheet");
       await expect(heading(peer, "Nera")).toBeVisible();
       await begin(page);
       await begin(peer, "4");
@@ -495,7 +495,7 @@ for (const account of [sam, jo])
         },
         { times: 1 },
       );
-      await late.goto("/");
+      await late.goto("/sheet");
       await ready;
       await page.evaluate(async (id) => {
         const prefix = "mira:personal:" + id + ":";
@@ -702,7 +702,7 @@ test("hides a revoked session in both tabs even when cache enumeration fails", a
 }) => {
   await open(page);
   const peer = await context.newPage();
-  await peer.goto("/");
+  await peer.goto("/sheet");
   await expect(heading(peer, "Nera")).toBeVisible();
   const id = (await status(page)).signOutId;
   await page.evaluate(async (id) => {

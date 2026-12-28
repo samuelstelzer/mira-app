@@ -71,12 +71,14 @@ $compose = 'compose','--env-file','.env.example','-f','compose.yaml','-p',$proje
 if ($Mode -eq 'setup') {
     Start-MiraTask dependencies
     Start-MiraTask builder:build '' C
+    Start-MiraTask builder:build '' lantern
     docker @compose up -d --wait --wait-timeout 60 db
     if ($LASTEXITCODE) { throw 'Check Docker and the database port.' }
     $endpoint = docker @compose port db 5432
     if ($endpoint -ne "127.0.0.1:$port") { throw 'Unexpected database endpoint.' }
     Start-MiraTask db:migrate $owner
     Start-MiraTask import-compendium $roles[1] 'compendium/dist/core-C.json'
+    Start-MiraTask import-compendium $roles[1] 'compendium/dist/lantern-B.json'
     $container = docker @compose ps -q db
     Write-Output "Ready. Stop the database with docker stop $container"
     exit

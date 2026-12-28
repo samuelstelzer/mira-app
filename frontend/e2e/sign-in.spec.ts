@@ -30,10 +30,10 @@ test("keyboard and touch sign in with exact credentials across tabs and devices"
   });
   const mobile = await phone.newPage();
   const peer = await page.context().newPage();
-  await page.goto("/");
+  await page.goto("/sheet");
   await denySheet(page);
-  await peer.goto("/");
-  await mobile.goto("/");
+  await peer.goto("/sheet");
+  await mobile.goto("/sheet");
   await expect(peer.getByLabel("E-Mail-Adresse")).toBeVisible();
   const input = page.locator("input[name=password]");
   await expect(input).toHaveAttribute("autocomplete", "current-password");
@@ -119,7 +119,7 @@ test("rechecks a lost success and retries an unavailable session check", async (
       return route.fulfill({ status: 503, json: { code: "unavailable" } });
     return route.continue();
   });
-  await page.goto("/");
+  await page.goto("/sheet");
   await enter(page, sam);
   await page.getByRole("button", { name: "Anmelden" }).click();
   await expect(
@@ -137,7 +137,7 @@ test("matches public failures and blocks a sixth attempt on another device", asy
   page,
   browser,
 }, testInfo) => {
-  await page.goto("/");
+  await page.goto("/sheet");
   const addresses = [
     "Suspended@example.test",
     "nobody@example.test",
@@ -167,7 +167,7 @@ test("matches public failures and blocks a sixth attempt on another device", asy
   await expect(page.getByText(/Anmeldung pausiert/)).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("paused.png") });
   const phone = await browser.newPage({ locale: "de-DE" });
-  await phone.goto("/");
+  await phone.goto("/sheet");
   await enter(phone, "Jo@example.test");
   await phone.getByRole("button", { name: "Anmelden" }).click();
   await expect(phone.getByText(/Anmeldung pausiert/)).toBeVisible();

@@ -42,7 +42,7 @@ async function signIn(
   await page.getByRole("button", { name: "Anmelden", exact: true }).click();
 }
 async function open(page: Page) {
-  await page.goto("/");
+  await page.goto("/sheet");
   await signIn(page);
   await expect(page.getByRole("heading", { name: "Nera" })).toBeVisible();
 }
@@ -59,6 +59,40 @@ function balances() {
 test.beforeEach(() => {
   at(0);
   health(35, 5);
+});
+
+test("keeps a draft private during a catalogue visit and rechecks access on return", async ({
+  page,
+}) => {
+  await open(page);
+  await begin(page);
+  await expect.poll(async () => (await drafts(page)).length).toBe(1);
+  const sealed = await drafts(page);
+  const personal: string[] = [];
+  page.on("request", (r) => {
+    const url = new URL(r.url());
+    if (
+      url.pathname.startsWith("/api/") &&
+      !url.pathname.startsWith("/api/catalogue")
+    )
+      personal.push(url.pathname);
+  });
+  await page.getByRole("link", { name: /Mira/ }).click();
+  await page.getByRole("link", { name: /Nachschlagewerk/ }).click();
+  await expect(page.getByRole("status")).toHaveText(
+    "Noch keine Kategorien verfügbar.",
+  );
+  await expect(page.locator("body")).not.toContainText("Nera");
+  await expect(panel(page)).toHaveCount(0);
+  expect(await drafts(page)).toEqual(sealed);
+  expect(personal).toEqual([]);
+  await page.goBack();
+  await expect(
+    page.getByRole("link", { name: /Charakterbogen/ }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(field(page)).toHaveValue("8");
+  expect(personal).toEqual(["/api/session", "/api/character"]);
 });
 test("changes and discards damage without any server writes", async ({
   page,
@@ -139,7 +173,7 @@ for (const keep of [true, false])
       health(35, 0);
       await open(page);
       const peer = await context.newPage();
-      await peer.goto("/");
+      await peer.goto("/sheet");
       await expect(panel(peer)).toBeVisible();
       const original = stored();
       const saved = balances();
@@ -245,7 +279,7 @@ test("warns across tabs, cancels and then locks until server sign-out", async ({
   await open(phone);
   await begin(phone, "12");
   const peer = await context.newPage();
-  await peer.goto("/");
+  await peer.goto("/sheet");
   await expect(panel(peer)).toBeVisible();
   const initial = stored();
   await begin(page, "unfinished");
@@ -276,12 +310,15 @@ test("warns across tabs, cancels and then locks until server sign-out", async ({
 });
 async function offlineShell(profile: BrowserContext) {
   // Only serve the public production build. The browser and its API remain offline.
-  await profile.route(/\/(?:assets\/[\w.-]+)?$/, (route) => {
-    const path = new URL(route.request().url()).pathname;
-    return route.fulfill({
-      path: path === "/" ? "dist/index.html" : "dist" + path,
-    });
-  });
+  await profile.route(
+    /^https?:\/\/[^/]+\/(?:assets\/[\w.-]+|sheet)$/,
+    (route) => {
+      const path = new URL(route.request().url()).pathname;
+      return route.fulfill({
+        path: path === "/sheet" ? "dist/index.html" : "dist" + path,
+      });
+    },
+  );
   await profile.setOffline(true);
 }
 async function expectLocked(page: Page, sealed: (string | null)[]) {
@@ -308,7 +345,7 @@ test("keeps encrypted input locked through offline reload, restart and expiry un
     const editor = await profile.newPage();
     await open(editor);
     const peer = await profile.newPage();
-    await peer.goto("/");
+    await peer.goto("/sheet");
     await expect(panel(peer)).toBeVisible();
     const saved = balances();
     const original = await browser.newContext({
@@ -350,7 +387,7 @@ test("keeps encrypted input locked through offline reload, restart and expiry un
         attempts.push(request.method() + " " + path);
     });
     for (const tab of [reopened, second]) {
-      await tab.goto("/");
+      await tab.goto("/sheet");
       await expectLocked(tab, sealed);
     }
     at(4);
@@ -402,7 +439,7 @@ test("keeps a copied tab independent and checks the original target on reload", 
   await begin(page);
   const popup = page.waitForEvent("popup");
   await page.evaluate(() => {
-    window.open("/", "_blank");
+    window.open("/sheet", "_blank");
   });
   const copy = await popup;
   await expect(panel(copy)).toBeVisible();
@@ -518,7 +555,7 @@ for (const other of [false, true])
         move(jo);
         if (other) move(sam, "Sora");
         const peer = await context.newPage();
-        await peer.goto("/");
+        await peer.goto("/sheet");
         await expect(
           peer.getByRole("heading", {
             name: other ? "Sora" : "Noch keine Figur",
@@ -574,7 +611,7 @@ for (const other of [false, true])
       try {
         move(jo);
         if (other) move(sam, "Sora");
-        await peer.goto("/");
+        await peer.goto("/sheet");
         await expect(
           peer.getByRole("heading", {
             name: other ? "Sora" : "Noch keine Figur",
@@ -609,7 +646,7 @@ for (const restored of [true, false])
     async ({ page, context }) => {
       await open(page);
       const prior = await context.newPage();
-      await prior.goto("/");
+      await prior.goto("/sheet");
       await begin(prior, "4");
       const peer = await context.newPage();
       let release!: () => void;
@@ -634,7 +671,7 @@ for (const restored of [true, false])
       );
       try {
         move(jo);
-        await peer.goto("/");
+        await peer.goto("/sheet");
         await captured;
         await begin(page);
         for (const tab of [prior, page])
@@ -692,7 +729,7 @@ test("ignores an older empty account response after a new authorised edit", asyn
   );
   try {
     move(jo);
-    await peer.goto("/");
+    await peer.goto("/sheet");
     await received;
   } finally {
     move(sam);
@@ -758,7 +795,7 @@ test("clears a revoked draft when a second sign-in form detects suspension befor
   context,
 }) => {
   const peer = await context.newPage();
-  await peer.goto("/");
+  await peer.goto("/sheet");
   await expect(peer.getByLabel("E-Mail-Adresse")).toBeVisible();
   await open(page);
   const saved = balances();
@@ -809,7 +846,7 @@ test("clears lost ownership in both tabs", async ({ page, context }) => {
   await open(page);
   await begin(page);
   const peer = await context.newPage();
-  await peer.goto("/");
+  await peer.goto("/sheet");
   await begin(peer, "4");
 
   try {
@@ -834,7 +871,7 @@ test("never restores the first account after a switch, wake, Back or late respon
   const saved = balances();
   await begin(page);
   const peer = await context.newPage();
-  await peer.goto("/");
+  await peer.goto("/sheet");
   await begin(peer, "4");
   await visibility(peer, true);
   let release!: () => void, ready!: () => void;

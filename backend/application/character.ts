@@ -78,7 +78,7 @@ function spellNames(value: unknown) {
   const de = name(Reflect.get(value, "de"));
   const en = name(Reflect.get(value, "en"));
   return {
-    de: { name: de },
+    ...(de === undefined ? {} : { de: { name: de } }),
     ...(en === undefined ? {} : { en: { name: en } }),
   };
 }

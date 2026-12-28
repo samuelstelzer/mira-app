@@ -45,7 +45,7 @@ export async function checkRefresh(page: Page) {
       reads++;
     }
   });
-  await page.goto("/");
+  await page.goto("/sheet");
   await expect(page.getByText("17", { exact: true })).toBeVisible();
   await expect(page.locator("mark")).toHaveCount(0);
   expect(fixture(snapshot)).toBe(before);

@@ -509,3 +509,23 @@ describe("sessionApi", () => {
     await api.close();
   });
 });
+
+describe("public reading on the session server", () => {
+  it("permits registered catalogue reads without a session and blocks cross-site access", async () => {
+    const { api } = fixture();
+    api.get("/api/catalogue", async () => []);
+    try {
+      const url = "/api/catalogue";
+      expect((await api.inject({ url })).statusCode).toBe(200);
+      expect(
+        (await api.inject({ url, headers: { "sec-fetch-site": "cross-site" } }))
+          .statusCode,
+      ).toBe(403);
+      expect(
+        (await api.inject({ url: "/api/character?target=other" })).statusCode,
+      ).toBe(404);
+    } finally {
+      await api.close();
+    }
+  });
+});

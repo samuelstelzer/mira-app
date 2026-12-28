@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
   if (!clock) throw Error("Missing test clock");
   writeFileSync(clock, String(Date.UTC(2026, 11, 30, 17)));
   health(35);
-  await page.goto("/");
+  await page.goto("/sheet");
   await page.getByLabel("E-Mail-Adresse").fill("Sam.a+Table@example.test");
   await page.locator("input[name=password]").fill("Café at the table ");
   await page.getByRole("button", { name: "Anmelden", exact: true }).click();

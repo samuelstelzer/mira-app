@@ -53,17 +53,20 @@ test("cancels across tabs, then locks offline and signs out this browser alone",
 }, info) => {
   const context = page.context();
   const phone = await browser.newPage({ locale: "de-DE" });
-  await phone.goto("/");
+  await phone.goto("/sheet");
   await login(phone);
-  await page.goto("/");
+  await page.goto("/sheet");
   await login(page);
   const old = await browser.newContext({
     storageState: await context.storageState(),
   });
   const peer = await context.newPage();
-  await peer.goto("/");
+  await peer.goto("/sheet");
   await expect(leave(peer)).toBeVisible();
   const id = (await state(context)).signOutId;
+  const reader = await context.newPage();
+  await reader.goto("/#/catalogue");
+  await expect(reader.getByRole("link", { name: /Mira/ })).toBeVisible();
   await seedWork(peer, id);
   await peer.evaluate(() =>
     history.replaceState({ draft: "fixture" }, "", "/#draft"),
@@ -79,7 +82,7 @@ test("cancels across tabs, then locks offline and signs out this browser alone",
   await leave(page).click();
   await context.setOffline(true);
   await page.getByRole("button", { name: "Trotzdem abmelden" }).click();
-  for (const tab of [page, peer]) {
+  for (const tab of [page, peer, reader]) {
     await expect(locked(tab)).toBeVisible();
     await expect(tab.getByRole("alert")).toContainText("weiterhin gültig");
     await expect(entry(tab)).toHaveCount(0);
@@ -95,6 +98,7 @@ test("cancels across tabs, then locks offline and signs out this browser alone",
   await context.setOffline(false);
   await cleared(page);
   await cleared(peer);
+  await cleared(reader);
   expect((await state(old)).authenticated).toBe(false);
   await phone.reload();
   await expect(leave(phone)).toBeVisible();
@@ -102,13 +106,38 @@ test("cancels across tabs, then locks offline and signs out this browser alone",
   await old.close();
 });
 
+test("keeps the sign-out lock and retries after following the home link offline", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/sheet");
+  await login(page);
+  const original = await state(context);
+  await context.setOffline(true);
+  await leave(page).click();
+  await expect(
+    page.getByRole("button", { name: "Abmeldung erneut versuchen" }),
+  ).toBeEnabled();
+  await page.getByRole("link", { name: /Mira/ }).click();
+  await expect(locked(page)).toBeVisible();
+  const ended = page.waitForResponse(
+    (r) => r.request().method() === "DELETE" && r.status() === 204,
+  );
+  await context.setOffline(false);
+  expect((await ended).request().headers()["x-mira-sign-out"]).toBe(
+    original.signOutId,
+  );
+  await cleared(page);
+  expect((await state(context)).authenticated).toBe(false);
+});
+
 test("discards a late session read and rechecks on back navigation", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/sheet");
   await login(page);
   const peer = await page.context().newPage();
-  await peer.goto("/");
+  await peer.goto("/sheet");
   await expect(leave(peer)).toBeVisible();
   let release!: () => void;
   let received!: () => void;
@@ -155,10 +184,10 @@ test("discards a late session read and rechecks on back navigation", async ({
 test("locks every tab even when the remaining local storage is full", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/sheet");
   await login(page);
   const peer = await page.context().newPage();
-  await peer.goto("/");
+  await peer.goto("/sheet");
   await expect(leave(peer)).toBeVisible();
   await peer.evaluate(() => {
     let size = 1024 * 1024;
@@ -182,12 +211,12 @@ test("locks every tab even when the remaining local storage is full", async ({
 test("blocks registration in an existing tab and on reload until sign-out is confirmed", async ({
   page,
 }, info) => {
-  await page.goto("/");
+  await page.goto("/sheet");
   const register = page.getByRole("button", { name: "Registrieren" });
   await register.click();
   await entry(page).fill("Pending@example.test");
   const peer = await page.context().newPage();
-  await peer.goto("/");
+  await peer.goto("/sheet");
   await login(peer);
   await peer.route("**/api/session", (route) =>
     route.request().method() === "DELETE" ? route.abort() : route.continue(),
@@ -230,14 +259,14 @@ test("retries a lost acknowledgement and leaves a new session intact", async ({
   baseURL,
 }) => {
   const context = page.context();
-  await page.goto("/");
+  await page.goto("/sheet");
   await login(page);
   const old = await browser.newContext({
     storageState: await context.storageState(),
   });
   const id = (await state(context)).signOutId;
   const peer = await context.newPage();
-  await peer.goto("/");
+  await peer.goto("/sheet");
   await expect(leave(peer)).toBeVisible();
   await peer.close();
   await page.reload();
@@ -296,7 +325,7 @@ test("keeps the lock across persistent restarts until online startup", async ({
   let profile = await open();
   try {
     let page = await profile.newPage();
-    await page.goto("/");
+    await page.goto("/sheet");
     await login(page);
     const old = await browser.newContext({
       storageState: await profile.storageState(),

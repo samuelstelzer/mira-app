@@ -1,0 +1,29 @@
+import { sql } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/node-postgres";
+import type {
+  CatalogueReader,
+  CatalogueRow,
+} from "../../application/catalogue.ts";
+
+import type { runtimePool } from "./runtime-pool.ts";
+export function catalogueReader(
+  pool: ReturnType<typeof runtimePool>,
+): CatalogueReader {
+  const db = drizzle(pool);
+  return async (selection) => {
+    const filters = selection.map(
+      ({ namespace, version, ids, type }) =>
+        sql`(e.namespace=${namespace} AND e.version=${version} AND i.type=${type} AND e.entry_id IN (${sql.join(
+          ids.map((id) => sql`${id}`),
+          sql`, `,
+        )}))`,
+    );
+    const result = await db.execute<CatalogueRow & Record<string, unknown>>(sql`
+ SELECT e.namespace,e.version,i.type,i.id,
+ e.data #>> '{translations,de,name}' AS de, e.data #>> '{translations,en,name}' AS en
+ FROM compendium.package_entries e
+ JOIN compendium.entry_identities i ON i.id=e.entry_id
+ WHERE ${sql.join(filters, sql` OR `)}`);
+    return result.rows;
+  };
+}

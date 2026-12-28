@@ -24,7 +24,7 @@ test("opens only Nera on the phone and signs out from the sheet", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 320, height: 780 });
-  await page.goto("/");
+  await page.goto("/sheet");
   await signIn(page);
   await expect(heading(page, "Nera")).toBeVisible();
   await expect(page.getByRole("img")).toHaveCount(0);
@@ -36,7 +36,7 @@ test("opens only Nera on the phone and signs out from the sheet", async ({
 test("distinguishes ambiguous entry from a specific owned destination", async ({
   page,
 }, info) => {
-  await page.goto("/");
+  await page.goto("/sheet");
   await signIn(page, many);
   await expect(heading(page, "Mehrere Figuren")).toBeVisible();
   await expect(page.locator("main")).not.toContainText(/Ash|Elm|Noch keine/);
@@ -83,8 +83,8 @@ test("validates the actual inventory parent and ignores forged roles, owners and
   baseURL,
 }) => {
   const other = await browser.newPage({ locale: "de-DE" });
-  await page.goto("/");
-  await other.goto("/");
+  await page.goto("/sheet");
+  await other.goto("/sheet");
   await signIn(page);
   await signIn(other, jo);
   await expect(heading(page, "Nera")).toBeVisible();
@@ -140,7 +140,7 @@ test("keeps the open sheet during failed session verification and refreshes imme
   page,
 }, info) => {
   await page.clock.install();
-  await page.goto("/");
+  await page.goto("/sheet");
   await signIn(page);
   await expect(heading(page, "Nera")).toBeVisible();
   await page.clock.pauseAt(new Date(Date.now() + 10000));
@@ -188,11 +188,11 @@ test("locks both open tabs at the known deadline without a connection", async ({
   page,
 }, info) => {
   await page.clock.install();
-  await page.goto("/");
+  await page.goto("/sheet");
   await signIn(page);
   await expect(heading(page, "Nera")).toBeVisible();
   const peer = await page.context().newPage();
-  await peer.goto("/");
+  await peer.goto("/sheet");
   await expect(heading(peer, "Nera")).toBeVisible();
   await page.context().setOffline(true);
   await page.clock.fastForward(3 * 3600000);
@@ -208,11 +208,11 @@ test("rechecks a sleeping tab and removes a revoked session in both tabs", async
   page,
   baseURL,
 }) => {
-  await page.goto("/");
+  await page.goto("/sheet");
   await signIn(page);
   await expect(heading(page, "Nera")).toBeVisible();
   const peer = await page.context().newPage();
-  await peer.goto("/");
+  await peer.goto("/sheet");
   await expect(heading(peer, "Nera")).toBeVisible();
   await visibility(page, true);
   await expect(heading(page, "Nera")).toHaveCount(0);
@@ -236,7 +236,7 @@ test("locks an older tab when a new tab discovers revocation before a different 
   page,
   baseURL,
 }) => {
-  await page.goto("/");
+  await page.goto("/sheet");
   await signIn(page);
   await expect(heading(page, "Nera")).toBeVisible();
   const revoke = await page.request.delete("/api/session", {
@@ -248,7 +248,7 @@ test("locks an older tab when a new tab discovers revocation before a different 
   });
   expect(revoke.status()).toBe(204);
   const newTab = await page.context().newPage();
-  await newTab.goto("/");
+  await newTab.goto("/sheet");
   await expect(newTab.getByLabel("E-Mail-Adresse")).toBeVisible();
   await expect(heading(page, "Sitzung beendet")).toBeVisible();
   await signIn(newTab, jo);
@@ -258,7 +258,7 @@ test("locks an older tab when a new tab discovers revocation before a different 
 test("drops an outstanding sheet after sign-out and a different login", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/sheet");
   await signIn(page);
   await expect(heading(page, "Nera")).toBeVisible();
   const late = await page.context().newPage();
@@ -285,7 +285,7 @@ test("drops an outstanding sheet after sign-out and a different login", async ({
     },
     { times: 1 },
   );
-  await late.goto("/");
+  await late.goto("/sheet");
   await ready;
   await leave(page).click();
   await expect(late.getByLabel("E-Mail-Adresse")).toBeVisible();

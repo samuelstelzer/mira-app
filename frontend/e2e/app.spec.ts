@@ -9,7 +9,8 @@ const scenario = process.env.MIRA_TEST_CASE;
 if (!scenario) throw new Error("Run mise run test:e2e with an isolated seed");
 
 test.beforeEach(async ({ page, baseURL }) => {
-  await signIn(page, baseURL);
+  if (scenario !== "Catalogue" && scenario !== "Spells")
+    await signIn(page, baseURL);
 });
 async function signIn(page: Page, baseURL?: string) {
   const binding = await page.request.get("/api/session");
@@ -109,7 +110,160 @@ async function checkImages(page: Page, prefix: string) {
   }
 }
 
-if (scenario === "health") {
+if (scenario === "Catalogue" || scenario === "Spells") {
+  test("browses only released entries without character reads", async ({
+    page,
+  }) => {
+    const reads: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path.startsWith("/api/")) reads.push(path);
+    });
+    await page.setViewportSize({ width: 320, height: 260 });
+    await page.goto("/");
+    await expect(
+      page.getByRole("link", { name: /Nachschlagewerk/ }),
+    ).toBeVisible();
+    await page.screenshot({
+      path: test.info().outputPath("home.jpg"),
+      fullPage: true,
+    });
+    await page.getByRole("link", { name: /Nachschlagewerk/ }).press("Enter");
+    const spells = page.getByRole("button", { name: "Zauber 16" });
+    await expect(spells).toBeVisible();
+    await expect(page.getByRole("listitem")).toHaveCount(
+      scenario === "Catalogue" ? 2 : 1,
+    );
+    await page.screenshot({
+      path: test.info().outputPath("categories.jpg"),
+      fullPage: true,
+    });
+    await spells.focus();
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight),
+    );
+    const top = await page.evaluate(() => scrollY);
+    expect(top).toBeGreaterThan(0);
+    const response = page.waitForResponse("**/api/catalogue/spell");
+    await page.keyboard.press("Enter");
+    const payload = await (await response).json();
+    expect(payload).toHaveLength(16);
+    expect(JSON.stringify(payload)).not.toMatch(
+      /sealed|Alte Fassung|Pfadfinderin|Old text|Gesperrt/,
+    );
+    const items = page.getByRole("listitem");
+    await expect(items).toHaveCount(16);
+    await expect(items.first()).toHaveText(/Beacon\s*EN/);
+    await expect(items.last()).toHaveText("Zephyr");
+    await expect(page.getByRole("searchbox")).toHaveCount(0);
+    for (let i = 0; i < 16; i++) await page.keyboard.press("Tab");
+    const last = page.getByRole("button", { name: "Zephyr" });
+    await expect(last).toBeFocused();
+    await expect(last).toBeInViewport();
+    await expect(last).not.toHaveCSS("outline-style", "none");
+    await page.keyboard.press("Space");
+    await expect(last).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Segnen" }).tap();
+    await expect(last).toHaveAttribute("aria-pressed", "false");
+    await page.getByRole("button", { name: "English" }).tap();
+    await expect(page.getByRole("button", { name: "Bless" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(items.nth(1)).toHaveText(/Bless/);
+    await page.getByRole("button", { name: "Deutsch" }).tap();
+    await page.getByRole("button", { name: "Alle Kategorien" }).tap();
+    await expect(spells).toBeFocused();
+    expect(await page.evaluate(() => scrollY)).toBe(top);
+    if (scenario === "Catalogue") {
+      await page.getByRole("button", { name: "Klassen 1" }).tap();
+      await expect(items).toHaveText(["Pfadfinderin"]);
+      await expect(page.getByRole("button", { pressed: true })).toHaveCount(0);
+      await page.goBack();
+      await expect(
+        page.getByRole("button", { name: "Klassen 1" }),
+      ).toBeFocused();
+    }
+    expect(reads.every((path) => path.startsWith("/api/catalogue"))).toBe(true);
+  });
+
+  if (scenario === "Catalogue") {
+    test("retries the same category after a failed request", async ({
+      page,
+    }) => {
+      await page.route("**/api/catalogue/spell", (route) => route.abort(), {
+        times: 1,
+      });
+      await page.goto("/#/catalogue");
+      await page.getByRole("button", { name: "Zauber 16" }).tap();
+      await expect(page.getByRole("alert")).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Alle Kategorien" }),
+      ).toBeVisible();
+      await page
+        .getByRole("button", { name: "Erneut versuchen" })
+        .press("Enter");
+      await expect(page.getByRole("button", { name: "Segnen" })).toBeVisible();
+    });
+    test("keeps the selection visible in both themes and languages", async ({
+      page,
+    }) => {
+      await page.goto("/#/catalogue");
+      for (const width of [320, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        for (const theme of ["dark", "light"]) {
+          for (const language of ["de", "en"]) {
+            const en = language === "en";
+            const category = page.getByRole("button", {
+              name: en ? "Spells 16" : "Zauber 16",
+            });
+            await category.press("Enter");
+            const chosen = page.getByRole("button", {
+              name: en ? "Bless" : "Segnen",
+            });
+            await expect(chosen).toHaveAttribute("aria-pressed", "false");
+            await chosen.press("Space");
+            await expect(chosen).not.toHaveCSS("outline-style", "none");
+            await expect(chosen).toHaveAttribute("aria-pressed", "true");
+            await expect(page.getByRole("switch")).toHaveAttribute(
+              "aria-checked",
+              String(theme === "dark"),
+            );
+            expect(
+              await page.evaluate(() => document.documentElement.scrollWidth),
+            ).toBe(width);
+            await page.mouse.move(0, 0);
+            const selectedBackground = await chosen.evaluate(
+              (button) => getComputedStyle(button).backgroundColor,
+            );
+            await chosen.hover();
+            await expect(chosen).toHaveCSS(
+              "background-color",
+              selectedBackground,
+            );
+            await chosen.focus();
+            await page.screenshot({
+              path: test
+                .info()
+                .outputPath([width, theme, language].join("-") + ".png"),
+              fullPage: true,
+            });
+            await page
+              .getByRole("button", {
+                name: en ? "All categories" : "Alle Kategorien",
+              })
+              .tap();
+            await expect(category).toBeFocused();
+            await page
+              .getByRole("button", { name: en ? "Deutsch" : "English" })
+              .tap();
+          }
+          await page.getByRole("switch").tap();
+        }
+      }
+    });
+  }
+} else if (scenario === "health") {
   test("reads one saved health snapshot on two independent devices", async ({
     page,
     browser,
@@ -138,7 +292,7 @@ if (scenario === "health") {
     : "rejects a stored roll of 11 on a d10 level";
   test(title, async ({ page }) => {
     const response = page.waitForResponse("**/api/character");
-    await page.goto("/");
+    await page.goto("/sheet");
     const invalid = await response;
     expect(invalid.status()).toBe(500);
     expect(await invalid.json()).toEqual({ code: "character_invalid" });
@@ -150,6 +304,22 @@ if (scenario === "health") {
     ).toHaveCount(0);
   });
 } else if (scenario === "Nera") {
+  test("excludes the previously open sheet and its spells", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.getByRole("link", { name: /Charakterbogen/ }).tap();
+    await expect(page.getByRole("heading", { name: "Nera" })).toBeVisible();
+    await page.getByRole("link", { name: /Mira/ }).tap();
+    await page.getByRole("link", { name: /Nachschlagewerk/ }).tap();
+    const response = page.waitForResponse("**/api/catalogue/spell");
+    await page.getByRole("button", { name: "Zauber 16" }).tap();
+    const body = await (await response).text();
+    expect(body).not.toMatch(
+      /Nera|trail|Sternenlicht|Sternenpfad|prepared|grantKey|Sealed/,
+    );
+    await expect(page.getByRole("listitem")).toHaveCount(16);
+  });
   test("keeps Nera's prepared variant through a protected tab return", async ({
     page,
   }) => {
@@ -160,7 +330,7 @@ if (scenario === "health") {
         requests.push(r.method() + " " + new URL(r.url()).pathname);
     });
     const response = page.waitForResponse("**/api/character");
-    await page.goto("/");
+    await page.goto("/sheet");
     const { definitions, character } = await (await response).json();
     expect(
       definitions.filter((d: { type: string }) => d.type === "spell"),
@@ -269,9 +439,10 @@ if (scenario === "health") {
       if (new URL(request.url()).pathname === "/api/character")
         requests.push(request.method() + " " + new URL(request.url()).pathname);
     });
-    await page.goto("/");
+    await page.goto("/sheet");
     await checkOverview(page, scenario);
     if (scenario === "T02") {
+      await page.getByRole("link", { name: /Mira/ }).focus();
       await page.keyboard.press("Tab");
       const english = page.getByRole("button", { name: "English" });
       await expect(english).toBeFocused();
@@ -296,6 +467,20 @@ if (scenario === "health") {
     expect(requests).toEqual(["GET /api/character", "GET /api/character"]);
   });
 
+if (scenario === "missing") {
+  test("distinguishes an empty catalogue from an empty list", async ({
+    page,
+  }) => {
+    await page.goto("/#/catalogue/spell");
+    await expect(page.getByRole("status")).toHaveText(
+      "In dieser Kategorie sind keine Einträge verfügbar.",
+    );
+    await page.getByRole("button", { name: "Alle Kategorien" }).tap();
+    await expect(page.getByRole("status")).toHaveText(
+      "Noch keine Kategorien verfügbar.",
+    );
+  });
+}
 if (scenario === "T02") {
   test("recovers from two initial outages before the next retry", async ({
     page,
@@ -315,7 +500,7 @@ if (scenario === "T02") {
     await page.route("**/api/character", (route) => route.abort(), {
       times: 1,
     });
-    await page.goto("/");
+    await page.goto("/sheet");
     const alert = page.getByRole("alert");
     await expect(alert).toHaveText("Keine Verbindung zum Netzwerk.");
     await page.clock.runFor(2000);
@@ -337,7 +522,7 @@ if (scenario === "T02") {
     page,
   }) => {
     const now = await pauseClock(page);
-    await page.goto("/");
+    await page.goto("/sheet");
     await checkOverview(page, "T02");
     await page.clock.fastForward(60_000);
     await page.evaluate(() => window.dispatchEvent(new Event("offline")));
@@ -374,7 +559,7 @@ if (scenario === "T02") {
 
   test("clears the sheet only on confirmed absence", async ({ page }) => {
     const now = await pauseClock(page);
-    await page.goto("/");
+    await page.goto("/sheet");
     await checkOverview(page, "T02");
     for (const code of ["other", "character_missing"]) {
       await page.route(
@@ -417,7 +602,7 @@ if (scenario === "T02") {
     test.describe(locale, () => {
       test.use({ locale });
       test("uses the primary browser language", async ({ page }) => {
-        await page.goto("/");
+        await page.goto("/sheet");
         const english = locale.startsWith("en");
         await expect(
           page.getByText(english ? "Level 5" : "Stufe 5", { exact: true }),
@@ -441,7 +626,7 @@ if (scenario === "T02") {
       await route.fulfill({ response, json });
     });
     await page.route("**/*.png", (route) => route.abort());
-    await page.goto("/");
+    await page.goto("/sheet");
     for (const width of [320, 1280]) {
       await page.setViewportSize({ width, height: 800 });
       const heading = page.getByRole("heading", { name });
@@ -474,7 +659,7 @@ if (scenario === "T02") {
           route.fulfill({ status: 503, json: { code: "source_unavailable" } }),
         { times: 1 },
       );
-      await page.goto("/");
+      await page.goto("/sheet");
       await expect(page.getByRole("alert")).toHaveText(
         "Der Server ist vorübergehend nicht verfügbar.",
       );

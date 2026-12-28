@@ -236,7 +236,11 @@ describe("characterAdapter", () => {
       de: { name: "Sternenlicht" },
       en: { name: "Starlight" },
     };
-    function withSpell(grants: unknown[], rank: unknown = 1) {
+    function withSpell(
+      grants: unknown[],
+      rank: unknown = 1,
+      labels: unknown = translations,
+    ) {
       const { character, items, definitions } = characterResponse();
       const levels = character.levels.map((row, i) =>
         i === 1 ? { ...row, selections: { spells: grants } } : row,
@@ -261,11 +265,15 @@ describe("characterAdapter", () => {
             origin: "compendium",
             type: "spell",
             edition: "2014",
-            data: { rank, translations },
+            data: { rank, translations: labels },
           },
         ],
       };
     }
+    it("keeps English-only spell names without inventing a translation", async () => {
+      const sheet = await read(withSpell([grant], 1, { en: translations.en }));
+      expect(sheet.spells?.[0]?.name).toEqual({ en: "Starlight" });
+    });
     it("resolves the selected grant separately from calculation inputs", async () => {
       const sheet = await read(withSpell([grant]));
       expect(sheet.spells).toEqual([
