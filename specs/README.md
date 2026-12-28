@@ -15,6 +15,8 @@ These [MIR-A](../docs/epics.md#a--character-management) specifications describe 
 
 For [Compendium usage (MIR-D)](../docs/epics.md#d--compendium-usage), [lookup from the sheet (MIR-90)](features/lookup-from-the-sheet.md) covers reading the applicable rule and returning to the character.
 
+[Browsing by category (MIR-53)](features/browse-by-category.md) and [name search (MIR-92)](features/name-search.md) each let readers choose a published variant and return to the same list without a character or session.
+
 ## Domains
 
 | Question                         | Owner                                                                                                       |

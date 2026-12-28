@@ -22,6 +22,8 @@ An **item definition** describes a type. An **inventory entry** records ownershi
 
 A **publication** is a source with its own version and language editions. A **rule concept** groups related **variants**, such as the 2014 and 2024 versions of `Bless`. Translations of the same variant describe the same rule. A correction can change a revision without creating a different variant.
 
+A variant can have an **alternative name** in current use or a **historical name** used in the past. [Name search](../specs/features/name-search.md#match-and-group-results) respects which variants each name describes.
+
 An **editorial work package** is a bounded piece of [compendium authoring](concepts/compendium-authoring.md), such as reviewing the material requirements of one group of spells. It can close with documented gaps.
 
 The **compendium** contains edited sources, localized texts, schemas and builder. A **collection** shares a namespace. A **rule package** is an immutable JSON version of a collection and can span editions. An **entry** is addressable by variant ID. Its **content hash** uses `SHA-256` over schema version and full domain data. Its ID and hash identify a revision. The **package checksum** covers all delivered JSON bytes including manifest and hashes with `SHA-256`.
