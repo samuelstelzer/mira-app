@@ -1,5 +1,5 @@
 import { drizzle } from "drizzle-orm/node-postgres";
-import { sql } from "drizzle-orm";
+import { sql, type SQL } from "drizzle-orm";
 import type { SignInStore, StoredSession } from "../../application/sign-in.ts";
 import { digest } from "../session-secrets.ts";
 import type { runtimePool } from "./runtime-pool.ts";
@@ -7,22 +7,24 @@ import type { runtimePool } from "./runtime-pool.ts";
 type Query = Pick<ReturnType<typeof drizzle>, "execute">;
 async function readSession(
   db: Query,
-  browser: string,
-): Promise<StoredSession | undefined> {
+  condition: SQL,
+): Promise<(StoredSession & { browserDigest: string }) | undefined> {
   const row = (
     await db.execute<{
+      browser_digest: string;
       session_digest: string;
       signed_in_at: number;
       last_active_at: number;
       suspended: boolean;
     }>(sql`
- SELECT s.session_digest, floor(extract(epoch from s.signed_in_at)*1000)::float8 AS signed_in_at,
+ SELECT s.browser_digest,s.session_digest, floor(extract(epoch from s.signed_in_at)*1000)::float8 AS signed_in_at,
         floor(extract(epoch from s.last_active_at)*1000)::float8 AS last_active_at,a.suspended
  FROM app.sign_in_sessions s JOIN app.accounts a ON a.id=s.account_id
- WHERE s.browser_digest=${browser}`)
+ WHERE s.last_active_at <> '-infinity' AND ${condition}`)
   ).rows[0];
   if (!row) return;
   return {
+    browserDigest: row.browser_digest,
     signedInAt: row.signed_in_at,
     lastActiveAt: row.last_active_at,
     sessionDigest: row.session_digest,
@@ -39,7 +41,17 @@ async function recordFailures(db: Query, bucket: string, times: number[]) {
 export function signInStore(pool: ReturnType<typeof runtimePool>): SignInStore {
   const db = drizzle(pool);
   return {
-    session: (browser) => readSession(db, browser),
+    session: (browser) => readSession(db, sql`s.browser_digest=${browser}`),
+    signOutTarget: (id) =>
+      readSession(
+        db,
+        sql`encode(sha256(convert_to('sign-out:' || s.session_digest,'UTF8')),'hex')=${id}`,
+      ),
+    async expire(browser, session) {
+      // Replacement between lookup and update means the original session already ended.
+      await db.execute(sql`UPDATE app.sign_in_sessions SET last_active_at='-infinity'
+        WHERE browser_digest=${browser} AND session_digest=${session} AND last_active_at <> '-infinity'`);
+    },
     attempt({ browserDigest, sessionDigest, email, source }, decide) {
       return db.transaction(async (tx) => {
         const addressKey = digest("address:" + email);
@@ -50,7 +62,10 @@ export function signInStore(pool: ReturnType<typeof runtimePool>): SignInStore {
             sql`SELECT pg_advisory_xact_lock(hashtextextended(${key},0))`,
           );
         }
-        const current = await readSession(tx, browserDigest);
+        const current = await readSession(
+          tx,
+          sql`s.browser_digest=${browserDigest}`,
+        );
         const rows = await tx.execute<{
           bucket: string;
           failures: string[];

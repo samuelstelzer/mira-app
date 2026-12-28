@@ -6,6 +6,7 @@ describe("sessionAdapter", () => {
   const submit = () =>
     sessionAdapter.signIn("Sam+tag@EXAMPLE.test", " Straße e\u0301 ");
   beforeEach(() => {
+    localStorage.clear();
     request.mockReset();
     vi.stubGlobal("fetch", request);
     vi.stubGlobal("navigator", {
@@ -19,6 +20,7 @@ describe("sessionAdapter", () => {
     });
   });
   afterEach(() => {
+    localStorage.clear();
     vi.unstubAllGlobals();
   });
   describe("registration", () => {
@@ -53,7 +55,9 @@ describe("sessionAdapter", () => {
   });
   describe("given an active session in another tab", () => {
     beforeEach(() => {
-      request.mockResolvedValueOnce(Response.json({ authenticated: true }));
+      request.mockResolvedValueOnce(
+        Response.json({ authenticated: true, signOutId: "a".repeat(64) }),
+      );
     });
     it("rechecks without submitting any credentials", async () => {
       await expect(submit()).resolves.toEqual("verify");
@@ -63,6 +67,96 @@ describe("sessionAdapter", () => {
         expect.objectContaining({ cache: "no-store" }),
       );
       expect(request.mock.calls[0]?.[1]?.body).toBeUndefined();
+    });
+  });
+  describe("given a peer signing out during a session check", () => {
+    const id = "a".repeat(64);
+    let resolve: (r: Response) => void;
+    beforeEach(async () => {
+      request.mockResolvedValueOnce(
+        Response.json({ authenticated: true, signOutId: id }),
+      );
+      await sessionAdapter.read(new AbortController().signal);
+      request.mockReturnValueOnce(
+        new Promise<Response>((done) => {
+          resolve = done;
+        }),
+      );
+    });
+    async function signOut() {
+      sessionAdapter.exit.lock(id);
+      request.mockResolvedValueOnce(new Response(null, { status: 204 }));
+      await sessionAdapter.exit.finish(id);
+    }
+    it("does not restore even the reserved slot on a late authenticated read", async () => {
+      const stale = sessionAdapter.read(new AbortController().signal);
+      await signOut();
+      resolve(Response.json({ authenticated: true, signOutId: id }));
+      await expect(stale).rejects.toThrow();
+      expect(localStorage.length).toBe(0);
+    });
+    it("discards a delayed sign-in preflight even after a peer has cleared its lock", async () => {
+      const stale = submit();
+      await signOut();
+      resolve(Response.json({ authenticated: false }));
+      await expect(stale).rejects.toThrow();
+      expect(
+        request.mock.calls.some(([, init]) => init?.method === "POST"),
+      ).toBe(false);
+    });
+  });
+  describe("given an unconfirmed sign-out", () => {
+    const id = "a".repeat(64);
+    beforeEach(() => {
+      localStorage.setItem("mira:personal:" + id + ":draft:peer", "protected");
+      sessionAdapter.exit.lock(id);
+    });
+    it("ignores an old reply after a different sign-out took over", async () => {
+      let reply!: (response: Response) => void;
+      request.mockReturnValueOnce(
+        new Promise<Response>((resolve) => {
+          reply = resolve;
+        }),
+      );
+      const old = sessionAdapter.exit.finish(id);
+      request.mockResolvedValueOnce(new Response(null, { status: 204 }));
+      await sessionAdapter.exit.finish(id);
+      sessionAdapter.exit.lock("b".repeat(64));
+      reply(new Response(null, { status: 204 }));
+      await expect(old).resolves.toBe(false);
+      expect(sessionAdapter.exit.pending()).toBe("b".repeat(64));
+    });
+    it("does not send a registration request from a stale tab while locked", async () => {
+      await expect(
+        sessionAdapter.requestLink("Sam@example.test", "de"),
+      ).resolves.toBe("unavailable");
+      expect(request).not.toHaveBeenCalled();
+    });
+    it("blocks both session restoration and credential submission", async () => {
+      await expect(
+        sessionAdapter.read(new AbortController().signal),
+      ).rejects.toThrow();
+      await expect(submit()).rejects.toThrow();
+      expect(request).not.toHaveBeenCalled();
+    });
+    it("keeps inputs locked on an unexpected response and clears only this session on confirmation", async () => {
+      localStorage.setItem("mira:preference", "dark");
+      request.mockResolvedValueOnce(Response.json({ authenticated: false }));
+      await expect(sessionAdapter.exit.finish(id)).rejects.toThrow();
+      expect(sessionAdapter.exit.pending()).toBe(id);
+      expect(sessionAdapter.exit.hasWork(id)).toBe(true);
+      request.mockResolvedValueOnce(new Response(null, { status: 204 }));
+      await sessionAdapter.exit.finish(id);
+      expect(sessionAdapter.exit.pending()).toBeNull();
+      expect(sessionAdapter.exit.hasWork(id)).toBe(false);
+      expect(localStorage.getItem("mira:preference")).toBe("dark");
+      expect(request).toHaveBeenLastCalledWith(
+        "/api/session",
+        expect.objectContaining({
+          method: "DELETE",
+          headers: { "X-Mira-Request": "sign-out", "X-Mira-Sign-Out": id },
+        }),
+      );
     });
   });
   describe("given a signed-out browser", () => {
@@ -121,6 +215,8 @@ describe("sessionAdapter", () => {
   it.each([
     [503, { authenticated: true }],
     [200, { authenticated: "yes" }],
+    [200, { authenticated: true }],
+    [200, { authenticated: true, signOutId: "bad" }],
     [200, {}],
   ] as const)(
     "rejects an unconfirmed session with HTTP %i",

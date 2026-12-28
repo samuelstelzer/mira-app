@@ -8,6 +8,18 @@ const { t } = useI18n({
   useScope: "local",
   messages: {
     de: {
+      leave: "Diesen Browser abmelden",
+      confirm: "Trotzdem abmelden?",
+      loss: "Offene Eingaben in allen Tabs gehen verloren. Mira stoppt automatische Wiederholungen. Manche Änderungen sind möglicherweise bereits gespeichert.",
+      cancel: "Abbrechen",
+      proceed: "Trotzdem abmelden",
+      locked: "Browser gesperrt",
+      pending:
+        "Die Abmeldung ist noch nicht bestätigt. Deine Sitzung auf dem Server kann weiterhin gültig sein. Deine Eingaben bleiben bis zur Bestätigung verborgen.",
+      retryExit: "Abmeldung erneut versuchen",
+      ending: "Abmeldung läuft …",
+      storage:
+        "Mira kann die Sperre nicht prüfen. Erlaube den Zugriff auf den Browserspeicher und lade die Seite neu.",
       welcome: "Willkommen zurück",
       register: "Registrieren",
       authenticated: "Angemeldet",
@@ -27,6 +39,18 @@ const { t } = useI18n({
       retry: "Erneut versuchen",
     },
     en: {
+      leave: "Sign out on this browser",
+      confirm: "Sign out anyway?",
+      loss: "You’ll lose unfinished input in all tabs. Mira will stop automatic retries. Some changes may already have been saved.",
+      cancel: "Cancel",
+      proceed: "Sign out anyway",
+      locked: "Browser locked",
+      pending:
+        "Sign-out hasn’t been confirmed. Your session may still be active on the server. Your input will stay hidden until sign-out is confirmed.",
+      retryExit: "Retry sign-out",
+      ending: "Signing out…",
+      storage:
+        "Mira can’t check the lock. Allow browser storage and reload this page.",
       welcome: "Welcome back",
       register: "Register",
       authenticated: "Signed in",
@@ -46,7 +70,14 @@ const { t } = useI18n({
     },
   },
 });
+const emit = defineEmits<{ signedOut: [] }>();
 const {
+  pending,
+  ending,
+  warning,
+  signOut,
+  retryExit,
+  storageError,
   authenticated,
   error,
   busy,
@@ -56,7 +87,7 @@ const {
   editAddress,
   submit,
   retry,
-} = useSignIn();
+} = useSignIn(() => emit("signedOut"));
 const registering = ref(false);
 const {
   result: linkResult,
@@ -73,6 +104,19 @@ watch(
   registering,
   (show) => {
     if (!show) username.value?.focus();
+  },
+  { flush: "post" },
+);
+const cancel = ref<HTMLButtonElement>();
+const leave = ref<HTMLButtonElement>();
+const retryButton = ref<HTMLButtonElement>();
+watch(warning, (value) => (value ? cancel : leave).value?.focus(), {
+  flush: "post",
+});
+watch(
+  ending,
+  (value) => {
+    if (!value) retryButton.value?.focus();
   },
   { flush: "post" },
 );
@@ -132,7 +176,38 @@ function signIn(e: SubmitEvent) {
         />
         <path d="M153 73l7-7 7 7-7 7Z" fill="var(--color-surface)" />
       </svg>
-      <template v-if="error">
+      <template v-if="storageError">
+        <h1>{{ t("locked") }}</h1>
+        <p role="alert">{{ t("storage") }}</p>
+      </template>
+      <template v-else-if="pending">
+        <h1>{{ t("locked") }}</h1>
+        <p role="alert">{{ t("pending") }}</p>
+        <button
+          type="button"
+          ref="retryButton"
+          :disabled="ending"
+          @click="retryExit"
+        >
+          {{ t(ending ? "ending" : "retryExit") }}
+        </button>
+      </template>
+      <template v-else-if="warning">
+        <h1>{{ t("confirm") }}</h1>
+        <p id="loss" role="alert">{{ t("loss") }}</p>
+        <button
+          type="button"
+          ref="cancel"
+          aria-describedby="loss"
+          @click="warning = undefined"
+        >
+          {{ t("cancel") }}
+        </button>
+        <button type="button" class="proceed" @click="signOut(warning)">
+          {{ t("proceed") }}
+        </button>
+      </template>
+      <template v-else-if="error && !authenticated">
         <h1>{{ t("failure") }}</h1>
         <p role="alert">{{ t("unavailable") }}</p>
         <button type="button" :disabled="busy" @click="retry">
@@ -193,7 +268,11 @@ function signIn(e: SubmitEvent) {
       </template>
       <template v-else-if="authenticated && !busy">
         <h1>{{ t("authenticated") }}</h1>
-        <p role="status">{{ t("confirmed") }}</p>
+        <p v-if="error" role="alert">{{ t("unavailable") }}</p>
+        <p v-else role="status">{{ t("confirmed") }}</p>
+        <button type="button" ref="leave" @click="signOut(authenticated)">
+          {{ t("leave") }}
+        </button>
       </template>
       <p v-else role="status">{{ t("checking") }}</p>
     </section>
@@ -277,6 +356,15 @@ p {
 }
 p + button {
   margin-top: var(--space-lg);
+}
+.proceed {
+  margin-top: var(--space-md);
+  background: transparent;
+  color: var(--color-primary);
+  border: 1px solid currentColor;
+  &:enabled:hover {
+    background: var(--color-shade);
+  }
 }
 form p,
 form button {

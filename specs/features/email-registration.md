@@ -14,7 +14,7 @@ Each link expires exactly 24 hours after issue by the server clock. A later requ
 
 ## Implemented request API
 
-Use the browser binding from [GET /api/session](personal-access.md#implemented-session-api). Send `POST /api/registration-links` with the exact browser origin, `X-Mira-Request: registration-link` and a JSON object containing only `email` and `language` (`de` or `en`). The local implementation accepts an ASCII dot-atom mailbox with a dotted domain. See the [OpenAPI document](../openapi.json).
+Block link requests while [sign-out is pending](personal-access.md#sign-out), including in tabs with an open registration form. Use the browser binding from [GET /api/session](personal-access.md#implemented-session-api). Send `POST /api/registration-links` with the exact browser origin, `X-Mira-Request: registration-link` and a JSON object containing only `email` and `language` (`de` or `en`). The local implementation accepts an ASCII dot-atom mailbox with a dotted domain. See the [OpenAPI document](../openapi.json).
 
 A valid submission returns 202 and `{"accepted":true}` including suppressed requests. Invalid input returns 400, an untrusted request 403 and an unavailable intake 503. Treat an unrecognized or missing reply as uncertain. See [confidential registration requests](../../docs/adr/0042-registration.md) for admission, delivery and limits.
 

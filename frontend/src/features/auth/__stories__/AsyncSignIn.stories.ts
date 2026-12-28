@@ -14,14 +14,28 @@ const meta = {
   component: AsyncSignIn,
 } satisfies Meta<typeof AsyncSignIn>;
 export default meta;
+const exit: SessionSource["exit"] = {
+  pending: () => null,
+  hasWork: () => true,
+  lock: () => {},
+  finish: async () => {
+    throw Error();
+  },
+  observe: () => () => {},
+};
 function scene(
-  source: () => Omit<SessionSource, "requestLink">,
+  source: () => Omit<SessionSource, "requestLink" | "exit">,
   requestLink: SessionSource["requestLink"] = async () => "accepted",
+  pending = false,
 ): StoryObj<typeof meta> {
   return {
     render: () => ({
       setup() {
-        provide(sessionSourceKey, { ...source(), requestLink });
+        provide(sessionSourceKey, {
+          ...source(),
+          requestLink,
+          exit: pending ? { ...exit, pending: () => "original" } : exit,
+        });
         return () => h(AsyncSignIn);
       },
     }),
@@ -31,7 +45,7 @@ export const Formular = scene(() => {
   let authenticated = false;
   return {
     async read() {
-      return authenticated;
+      return authenticated ? "original" : false;
     },
     async signIn() {
       authenticated = true;
@@ -69,9 +83,21 @@ export const Pruefung = scene(() => ({
     throw new Error();
   },
 }));
+export const Gesperrt = scene(
+  () => ({
+    async read() {
+      throw Error();
+    },
+    async signIn() {
+      throw Error();
+    },
+  }),
+  undefined,
+  true,
+);
 export const Angemeldet = scene(() => ({
   async read() {
-    return true;
+    return "original";
   },
   async signIn() {
     throw new Error();
@@ -79,7 +105,7 @@ export const Angemeldet = scene(() => ({
 }));
 
 const signedOut = () => ({
-  read: async () => false,
+  read: async () => false as const,
   signIn: async () => "invalid" as const,
 });
 export const Registrierung = scene(signedOut);

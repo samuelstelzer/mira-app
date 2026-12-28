@@ -1,5 +1,34 @@
 import { test, expect } from "@playwright/test";
 import { checkPresentation } from "./presentation";
+test("warns before signing out and offers retry on a narrow touch screen", async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto("/iframe.html?id=konto-anmeldung--angemeldet&viewMode=story");
+  await page.getByRole("button", { name: "Diesen Browser abmelden" }).click();
+  await expect(page.getByRole("button", { name: "Abbrechen" })).toBeFocused();
+  await expect(page.getByRole("alert")).toContainText("bereits gespeichert");
+  await page.screenshot({
+    path: info.outputPath("warning.png"),
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Trotzdem abmelden" }).click();
+  await expect(
+    page.getByRole("button", { name: "Abmeldung erneut versuchen" }),
+  ).toBeFocused();
+  await page.getByRole("switch").click();
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(
+    page.getByRole("button", { name: "Retry sign-out" }),
+  ).toBeEnabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.screenshot({ path: info.outputPath("locked.png") });
+});
+
 test("Mira Story", async ({ page }) => {
   await page.goto("/iframe.html?id=spielansicht--mira&viewMode=story");
   await expect(page.getByText("Mira Thalwind", { exact: true })).toBeVisible({

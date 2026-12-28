@@ -10,6 +10,13 @@ import type { SessionSource } from "@/features/auth/ports/sessionSource";
 const read = vi.fn<SessionSource["read"]>();
 const requestLink = vi.fn<SessionSource["requestLink"]>();
 const signIn = vi.fn<SessionSource["signIn"]>();
+const exit = {
+  pending: vi.fn<SessionSource["exit"]["pending"]>(),
+  hasWork: vi.fn<SessionSource["exit"]["hasWork"]>(),
+  lock: vi.fn(),
+  finish: vi.fn<SessionSource["exit"]["finish"]>(),
+  observe: () => () => {},
+};
 function open() {
   return mount(AsyncSignIn, {
     global: {
@@ -18,7 +25,7 @@ function open() {
         PiniaColada,
         createI18n({ legacy: false, locale: "de" }),
       ],
-      provide: { [sessionSourceKey]: { read, signIn, requestLink } },
+      provide: { [sessionSourceKey]: { read, signIn, requestLink, exit } },
     },
   });
 }
@@ -36,6 +43,10 @@ describe("AsyncSignIn", () => {
     read.mockReset().mockRejectedValueOnce(new Error());
     signIn.mockReset();
     requestLink.mockReset();
+    exit.pending.mockReset().mockReturnValue(null);
+    exit.hasWork.mockReset().mockReturnValue(true);
+    exit.lock.mockReset();
+    exit.finish.mockReset();
     page = open();
   });
   afterEach(() => {
@@ -45,10 +56,58 @@ describe("AsyncSignIn", () => {
   it("offers a session check instead of interpreting a failed request as signed out", async () => {
     await waitFor('[role="alert"]');
     expect(page.find("input").exists()).toBe(false);
-    read.mockResolvedValueOnce(true);
+    read.mockResolvedValueOnce("original");
     await page.get("button").trigger("click");
     await vi.waitFor(() => expect(page.get("h1").text()).toBe("Angemeldet"));
     expect(signIn).not.toHaveBeenCalled();
+  });
+  describe("given a confirmed browser", () => {
+    beforeEach(async () => {
+      await waitFor('[role="alert"]');
+      read.mockResolvedValueOnce("original");
+      await page.get("button").trigger("click");
+      await vi.waitFor(() => expect(page.get("h1").text()).toBe("Angemeldet"));
+    });
+    it("cancels without locking or submitting when work is uncertain", async () => {
+      exit.hasWork.mockImplementation(() => {
+        throw Error();
+      });
+      await page.get("button").trigger("click");
+      expect(page.text()).toContain("bereits gespeichert");
+      await page.get("button").trigger("click");
+      expect(page.get("h1").text()).toBe("Angemeldet");
+      expect(exit.lock).not.toHaveBeenCalled();
+      expect(exit.finish).not.toHaveBeenCalled();
+    });
+    it("remembers a reconnect during an outstanding request only once", async () => {
+      let fail!: () => void;
+      exit.finish
+        .mockReturnValueOnce(
+          new Promise<boolean>((_, reject) => {
+            fail = reject;
+          }),
+        )
+        .mockResolvedValueOnce(true);
+      await page.get("button").trigger("click");
+      await page.get("button:last-child").trigger("click");
+      window.dispatchEvent(new Event("online"));
+      window.dispatchEvent(new Event("online"));
+      expect(exit.finish).toHaveBeenCalledTimes(1);
+      fail();
+      await vi.waitFor(() => expect(page.emitted("signedOut")).toHaveLength(1));
+      expect(exit.finish.mock.calls).toEqual([["original"], ["original"]]);
+    });
+    it("locks before contacting the server and retries only the original session", async () => {
+      exit.finish.mockRejectedValueOnce(Error()).mockResolvedValueOnce(true);
+      await page.get("button").trigger("click");
+      await page.get("button:last-child").trigger("click");
+      await waitFor('[role="alert"]');
+      expect(exit.lock).toHaveBeenCalledWith("original");
+      expect(page.find("form").exists()).toBe(false);
+      await page.get("button").trigger("click");
+      await vi.waitFor(() => expect(page.emitted("signedOut")).toHaveLength(1));
+      expect(exit.finish.mock.calls).toEqual([["original"], ["original"]]);
+    });
   });
   describe("given a signed-out browser", () => {
     beforeEach(async () => {
@@ -121,7 +180,7 @@ describe("AsyncSignIn", () => {
     });
     it("uses the verified session after losing the response without resubmitting", async () => {
       signIn.mockRejectedValueOnce(new Error());
-      read.mockResolvedValueOnce(true);
+      read.mockResolvedValueOnce("original");
       await submit();
       await vi.waitFor(() => expect(page.get("h1").text()).toBe("Angemeldet"));
       expect(page.find("input").exists()).toBe(false);
@@ -167,7 +226,7 @@ describe("AsyncSignIn", () => {
       );
     });
     it("checks a resumed tab before confirming its earlier session", async () => {
-      read.mockResolvedValueOnce(true);
+      read.mockResolvedValueOnce("original");
       document.dispatchEvent(new Event("visibilitychange"));
       await vi.waitFor(() => expect(page.get("h1").text()).toBe("Angemeldet"));
       expect(page.find("input").exists()).toBe(false);

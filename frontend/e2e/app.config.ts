@@ -10,7 +10,12 @@ if (
   throw new Error("Run mise run test:e2e with an isolated seed");
 export default defineConfig({
   testDir: ".",
-  testMatch: signIn ? scenario + ".spec.ts" : "app.spec.ts",
+  testMatch:
+    scenario === "registration"
+      ? "registration.spec.ts"
+      : signIn
+        ? ["sign-in.spec.ts", "sign-out.spec.ts"]
+        : "app.spec.ts",
   outputDir: "../test-results/app/" + scenario,
   workers: 1,
   timeout: 45000,

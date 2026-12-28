@@ -16,7 +16,7 @@ For Storybook and static checks alone run `mise run dependencies`.
 
 Use only an isolated local database. Setup does not create accounts. To prepare them once, supply the matching `MIRA_DB_PORT`, `MIRA_DB_MIGRATOR_PASSWORD` and an ephemeral `MIRA_SAMPLE_PASSWORD` (8–128 Unicode code points after NFC normalization) in the migrator shell. Run `mise run db:seed-sign-in` and clear the sample password from the environment. The command creates `Sam.a+Table@example.test`, `Jo@example.test` and a suspended account in one statement. It never replaces existing credentials. Use the chosen synthetic password for either active address. The isolated test `mise run test:e2e sign-in` needs no manual preparation.
 
-Use a new private browser context for another account. The current step ends at session confirmation. Sign-out, registration completion, deliberate activity reporting and personal sheet access follow separately. The existing sheet remains available through Storybook and the dedicated browser tests.
+Use **Sign out on this browser** to leave the account in all tabs. If the connection fails, reconnect or retry from the lock screen. A separate browser context stays signed in. Registration completion, deliberate activity reporting and personal sheet access follow separately. The existing sheet remains available through Storybook and the dedicated browser tests.
 
 ## Registration test mail
 

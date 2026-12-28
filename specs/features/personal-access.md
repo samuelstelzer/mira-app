@@ -14,7 +14,9 @@ Tabs sharing the browser session share one active account. Require sign-out to l
 
 ## Implemented session API
 
-The [OpenAPI contract](../openapi.json) describes the initial sign-in step. `GET /api/session` returns only `authenticated` and establishes a browser binding when needed. It never renews activity. `POST /api/session` receives JSON `email` and `password`, that binding, the configured `Origin` and `X-Mira-Request: sign-in`. Both cookies are host-only, Secure, HttpOnly and SameSite=Strict. A binding alone does not grant access. See [sign-in storage](../../docs/adr/0041-sign-in.md).
+The [OpenAPI contract](../openapi.json) describes session checks, sign-in and sign-out. `GET /api/session` returns `authenticated`, includes a non-authorizing `signOutId` only for confirmed access and establishes a browser binding when needed. It never renews activity. `POST /api/session` receives JSON `email` and `password`, that binding, the configured `Origin` and `X-Mira-Request: sign-in`. Both cookies are host-only, Secure, HttpOnly and SameSite=Strict. A binding alone does not grant access. See [sign-in storage](../../docs/adr/0041-sign-in.md).
+
+For `DELETE /api/session`, send the configured `Origin`, `X-Mira-Request: sign-out` and the original `signOutId` in `X-Mira-Sign-Out`. A live session also requires its browser binding. Only 204 confirms completion, including an already ended session. A denied request returns 403. Keep the lock on denial, errors and missing responses. See [browser sign-out](../../docs/adr/0043-sign-out.md).
 
 Use 401 for a credential failure and 429 with `retryAfterSeconds` and `Retry-After` during a pause, including the attempt that triggers it. In addition to the address limit, pause a direct peer for 15 minutes after 30 failures across addresses within 15 minutes. A success resets only the address. Recheck the session on 409 or an uncertain result. An unavailable check offers retry. The current application ends at confirmation and does not expose a character endpoint.
 

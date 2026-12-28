@@ -3,10 +3,15 @@ import { useQuery } from "@pinia/colada";
 import { sessionQuery } from "@/features/auth/sessionQuery";
 import { sessionSourceKey } from "@/features/auth/sessionSourceKey";
 
-export function useSignIn() {
+import { useSignOut } from "./useSignOut";
+
+export function useSignIn(reset: () => void) {
   const source = inject(sessionSourceKey);
   if (!source) throw new Error("SessionSource wurde nicht bereitgestellt.");
-  const { data, error, isLoading, refetch } = useQuery(sessionQuery(source));
+  const exit = useSignOut(source.exit, reset);
+  const { data, error, isLoading, refetch } = useQuery(() =>
+    sessionQuery(source, !exit.pending.value && !exit.storageError.value),
+  );
   const sending = ref(false);
   const message = ref<"invalid" | "unconfirmed">();
   const busy = computed(() => isLoading.value || sending.value);
@@ -50,6 +55,7 @@ export function useSignIn() {
     }
   };
   return {
+    ...exit,
     authenticated: data,
     error,
     busy,

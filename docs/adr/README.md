@@ -37,3 +37,4 @@ Use [the template](template.md) for one independently changeable decision. Choos
 | [ADR-0040](0040-first-release.md) | First stable release                   | accepted   | 2026-12-20 |
 | [ADR-0041](0041-sign-in.md)       | Narrow runtime writes for sign-in      | accepted   | 2026-12-28 |
 | [ADR-0042](0042-registration.md)  | Confidential registration requests     | accepted   | 2026-12-28 |
+| [ADR-0043](0043-sign-out.md)      | Browser sign-out across restarts       | accepted   | 2026-12-28 |

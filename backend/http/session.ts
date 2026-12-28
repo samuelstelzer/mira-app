@@ -60,7 +60,23 @@ export function sessionApi(
     );
     if (!state.authenticated && state.browser)
       reply.header("Set-Cookie", cookie(browserCookie, state.browser));
-    return { authenticated: state.authenticated };
+    return state.authenticated ? state : { authenticated: false };
+  });
+  api.delete("/api/session", async (request, reply) => {
+    const id = request.headers["x-mira-sign-out"];
+    if (
+      request.headers.origin !== origin ||
+      request.headers["x-mira-request"] !== "sign-out" ||
+      typeof id !== "string" ||
+      !/^[a-f0-9]{64}$/.test(id) ||
+      !(await access.signOut(
+        id,
+        readCookie(request.headers.cookie, browserCookie),
+      ))
+    )
+      return reply.code(403).send({ code: "forbidden" });
+    // A delayed response must never clear a newer cookie.
+    return reply.code(204).send();
   });
   api.post(registrationPath, async (request, reply) => {
     if (
@@ -133,7 +149,10 @@ export function sessionApi(
           });
       case "signed-in":
         return reply
-          .header("Set-Cookie", cookie(sessionCookie, result.token))
+          .header("Set-Cookie", [
+            cookie(sessionCookie, result.token),
+            cookie(browserCookie, browser) + "; Max-Age=172800",
+          ])
           .send({ authenticated: true });
     }
   });

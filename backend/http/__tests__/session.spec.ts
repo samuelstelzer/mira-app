@@ -5,6 +5,9 @@ import {
   type StoredSession,
 } from "../../application/sign-in.ts";
 import { sessionApi } from "../session.ts";
+function digest(value: string) {
+  return value.startsWith("sign-out:") ? "d".repeat(64) : "digest:" + value;
+}
 
 const origin = "https://mira.example.test";
 const browser = "a".repeat(64);
@@ -24,6 +27,14 @@ function fixture(registration?: Parameters<typeof sessionApi>[2]) {
   let session: StoredSession | undefined;
   let now = 0;
   const store: SignInStore = {
+    async signOutTarget(id) {
+      if (session && digest("sign-out:" + session.sessionDigest) === id)
+        return { ...session, browserDigest: digest(browser) };
+    },
+    async expire(binding, secret) {
+      if (binding === digest(browser) && secret === session?.sessionDigest)
+        session = undefined;
+    },
     async session() {
       return session;
     },
@@ -51,7 +62,7 @@ function fixture(registration?: Parameters<typeof sessionApi>[2]) {
       store,
       {
         create: () => token,
-        digest: (value) => "digest:" + value,
+        digest,
         verify: async (password) => password === "secret!",
       },
       () => now,
@@ -117,6 +128,73 @@ describe("registration request", () => {
   });
 });
 describe("sessionApi", () => {
+  it.each([
+    { origin: "https://other.example.test" },
+    { origin: "" },
+    { "sec-fetch-site": "cross-site" },
+    { "x-mira-request": "sign-in" },
+    { "x-mira-sign-out": "bad" },
+    { cookie: "" },
+    { cookie: "__Host-mira-browser=" + "c".repeat(64) },
+  ])("rejects untrusted sign-out %o", async (changes) => {
+    const { api, store } = fixture();
+    await api.inject(post);
+    const response = await api.inject({
+      method: "DELETE",
+      url: post.url,
+      headers: {
+        ...headers,
+        "x-mira-request": "sign-out",
+        "x-mira-sign-out": digest("sign-out:" + digest(token)),
+        ...changes,
+      },
+    });
+    expect(response.statusCode).toBe(403);
+    expect(await store.session(browser)).toBeDefined();
+    await api.close();
+  });
+  it("only confirms expiry without the binding at the server deadline", async () => {
+    const { api, setTime } = fixture();
+    await api.inject(post);
+    setTime(14_400_000);
+    const result = await api.inject({
+      method: "DELETE",
+      url: post.url,
+      headers: {
+        origin,
+        "x-mira-request": "sign-out",
+        "x-mira-sign-out": digest("sign-out:" + digest(token)),
+      },
+    });
+    expect(result.statusCode).toBe(204);
+    expect(result.headers["set-cookie"]).toBeUndefined();
+    await api.close();
+  });
+  it("ends only the confirmed session even after losing its access cookie", async () => {
+    const { api } = fixture();
+    await api.inject(post);
+    const check = () =>
+      api.inject({
+        url: post.url,
+        headers: { cookie: headers.cookie + "; __Host-mira-session=" + token },
+      });
+    const { signOutId } = (await check()).json();
+    expect(signOutId).toMatch(/^[a-f0-9]{64}$/);
+    const end = () =>
+      api.inject({
+        method: "DELETE",
+        url: post.url,
+        headers: {
+          ...headers,
+          "x-mira-request": "sign-out",
+          "x-mira-sign-out": signOutId,
+        },
+      });
+    expect((await end()).statusCode).toBe(204);
+    expect((await check()).json()).toEqual({ authenticated: false });
+    expect((await end()).statusCode).toBe(204);
+    await api.close();
+  });
   it.each([
     { origin: "https://other.example.test" },
     { origin: "null" },
@@ -192,7 +270,7 @@ describe("sessionApi", () => {
         headers: { cookie: headers.cookie + "; __Host-mira-session=" + token },
       });
     setTime(14_399_999);
-    expect((await check()).json()).toEqual({ authenticated: true });
+    expect((await check()).json()).toMatchObject({ authenticated: true });
     setTime(14_400_000);
     expect((await check()).json()).toEqual({ authenticated: false });
     await api.close();

@@ -84,6 +84,10 @@ export interface StoredSession extends Session {
 }
 export interface SignInStore {
   session(browserDigest: string): Promise<StoredSession | undefined>;
+  signOutTarget(
+    id: string,
+  ): Promise<(StoredSession & { browserDigest: string }) | undefined>;
+  expire(browserDigest: string, sessionDigest: string): Promise<void>;
   // Serialize competing attempts for the browser, mailbox and source through commit.
   attempt(
     keys: {
@@ -113,12 +117,23 @@ export function sessions(
         : undefined;
       const active = session && sessionActive(session, clock());
       if (active && token && session.sessionDigest === secrets.digest(token))
-        return { authenticated: true } as const;
+        return {
+          authenticated: true,
+          signOutId: secrets.digest("sign-out:" + session.sessionDigest),
+        } as const;
       // If a committed sign-in lost its cookie, start over without disclosing the orphan session.
       return {
         authenticated: false,
         browser: !browser || active ? secrets.create() : undefined,
       } as const;
+    },
+    async signOut(id: string, browser?: string) {
+      const target = await store.signOutTarget(id);
+      if (!target) return true;
+      if (!browser || secrets.digest(browser) !== target.browserDigest)
+        return !sessionActive({ ...target, suspended: false }, clock());
+      await store.expire(target.browserDigest, target.sessionDigest);
+      return true;
     },
     async signIn(
       browser: string,

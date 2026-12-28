@@ -16,6 +16,7 @@ function error(code: string) {
 }
 const forbidden = error("forbidden");
 const unavailable = error("unavailable");
+const signOutId = { type: "string", pattern: "^[a-f0-9]{64}$" };
 export const openapi = {
   openapi: "3.1.0",
   info: { title: "Mira", version: "1.0.0" },
@@ -67,10 +68,45 @@ export const openapi = {
         description:
           "Check this browser without renewing the session. A signed-out response can set an HttpOnly browser binding.",
         responses: {
-          200: response(
-            "Session state",
-            object({ authenticated: { type: "boolean" } }),
-          ),
+          200: response("Session state", {
+            oneOf: [
+              object({ authenticated: { type: "boolean", const: false } }),
+              object({
+                authenticated: { type: "boolean", const: true },
+                signOutId,
+              }),
+            ],
+          }),
+          403: forbidden,
+          503: unavailable,
+        },
+      },
+      delete: {
+        operationId: "signOut",
+        description:
+          "End the original session only. A live target requires its HttpOnly browser binding.",
+        parameters: [
+          {
+            in: "header",
+            name: "Origin",
+            required: true,
+            schema: { type: "string" },
+          },
+          {
+            in: "header",
+            name: "X-Mira-Request",
+            required: true,
+            schema: { type: "string", const: "sign-out" },
+          },
+          {
+            in: "header",
+            name: "X-Mira-Sign-Out",
+            required: true,
+            schema: signOutId,
+          },
+        ],
+        responses: {
+          204: { description: "Original session ended or already absent" },
           403: forbidden,
           503: unavailable,
         },

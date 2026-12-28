@@ -12,9 +12,27 @@ async function sessionRequest(init: RequestInit) {
 export async function fetchSession(signal: AbortSignal) {
   const response = await sessionRequest({ signal });
   if (response.status !== 200) throw new InvalidResponse();
-  const { authenticated } = object(await response.json(), ["authenticated"]);
-  if (typeof authenticated !== "boolean") throw new InvalidResponse();
-  return authenticated;
+  const { authenticated, signOutId } = object(await response.json(), [
+    "authenticated",
+    "signOutId",
+  ]);
+  if (authenticated === false && signOutId === undefined) return false;
+  if (
+    authenticated !== true ||
+    typeof signOutId !== "string" ||
+    !/^[a-f0-9]{64}$/.test(signOutId)
+  )
+    throw new InvalidResponse();
+  return signOutId;
+}
+
+export async function endSession(id: string, signal: AbortSignal) {
+  const response = await sessionRequest({
+    method: "DELETE",
+    headers: { "X-Mira-Request": "sign-out", "X-Mira-Sign-Out": id },
+    signal,
+  });
+  if (response.status !== 204) throw new InvalidResponse();
 }
 
 export async function postCredentials(

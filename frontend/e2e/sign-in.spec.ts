@@ -77,11 +77,14 @@ test("keyboard and touch sign in with exact credentials across tabs and devices"
   expect(
     await page.evaluate(() => [
       document.cookie,
-      JSON.stringify(localStorage),
+      Object.keys(localStorage),
+      /^ready:[a-f0-9-]{36}\.+$/.test(
+        localStorage.getItem("mira:sign-out") ?? "",
+      ),
       JSON.stringify(sessionStorage),
       location.search,
     ]),
-  ).toEqual(["", "{}", "{}", ""]);
+  ).toEqual(["", ["mira:sign-out"], true, "{}", ""]);
   await phone.close();
 });
 

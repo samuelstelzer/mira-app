@@ -59,7 +59,7 @@ foreach ($scenario in $cases) {
             $sql = @'
 SELECT count(*) >= 3 AND count(DISTINCT session_digest)=count(*) AND
        bool_and(browser_digest ~ '^[0-9a-f]{64}$' AND session_digest ~ '^[0-9a-f]{64}$'
-         AND signed_in_at=last_active_at AND NOT suspended)
+         AND (signed_in_at=last_active_at OR last_active_at='-infinity') AND NOT suspended)
 FROM app.sign_in_sessions JOIN app.accounts ON account_id=id;
 SELECT count(DISTINCT password_hash)=3 AND bool_and(password_hash LIKE 'scrypt-%') FROM app.accounts;
 SELECT count(*)>0 FROM app.sign_in_failures WHERE cardinality(failures)=5;

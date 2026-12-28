@@ -14,9 +14,33 @@ watchEffect(() => {
     i18n.global.locale.value === "de" ? "Mira · Anmeldung" : "Mira · Sign in";
 });
 
-createApp(() => h(PlayFrame, null, () => h(AsyncSignIn)))
-  .use(i18n)
-  .use(createPinia())
-  .use(PiniaColada)
-  .provide(sessionSourceKey, sessionAdapter)
-  .mount("#app");
+let app: ReturnType<typeof createApp> | undefined;
+function stop() {
+  app?.unmount();
+  app = undefined;
+}
+function reset() {
+  if (!app) return;
+  stop();
+  history.replaceState(null, "", "/");
+  start();
+}
+function start() {
+  app = createApp(() =>
+    h(PlayFrame, null, () => h(AsyncSignIn, { onSignedOut: reset })),
+  )
+    .use(i18n)
+    .use(createPinia())
+    .use(PiniaColada)
+    .provide(sessionSourceKey, sessionAdapter);
+  app.mount("#app");
+}
+addEventListener("pagehide", () => {
+  // A page in the back-forward cache cannot observe a peer finishing sign-out.
+  history.replaceState(null, "", "/");
+  stop();
+});
+addEventListener("pageshow", () => {
+  if (!app) start();
+});
+start();
