@@ -1,0 +1,12 @@
+{
+  "translations": { "de": { "name": "Signalfeuer" } },
+  "sources": [
+    {
+      "publicationId": "atlas:publication:north",
+      "translations": {
+        "de": { "page": 19, "section": "Küste", "url": "https://example.org/de/kueste" },
+        "en": { "page": 32, "section": "Coast", "url": "https://example.org/en/coast" }
+      }
+    }
+  ]
+}

@@ -7,7 +7,8 @@ type ReferenceField =
       relationship:
         "abilityScoreMaximum" | "hitPoints" | "armorClass" | "initiative";
     }
-  | { expectedType: "spell"; relationship: "grantSpell" };
+  | { expectedType: "spell"; relationship: "grantSpell" }
+  | { expectedType: "publication"; relationship: "citation" };
 
 export type EntryReference = ReferenceField & { targetId: string };
 

@@ -77,6 +77,20 @@ describe("parseArtifact", () => {
     });
   });
   describe("given a package bypassing the builder", () => {
+    it.each(["absent", ruleId])(
+      "rejects invalid publication %s before verifying hashes",
+      (publicationId) => {
+        const modified = bytes
+          .toString()
+          .replace(
+            '"translations":',
+            `"sources":[{"publicationId":"${publicationId}"}],"translations":`,
+          );
+        expect(() => parseArtifact(Buffer.from(modified))).toThrow(
+          /Verweisziel/,
+        );
+      },
+    );
     it.each([
       [
         "missing target",

@@ -1,5 +1,81 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { readStandardRules, type RuleContextReader } from "../rule-context.ts";
+import {
+  readStandardRules,
+  readSpell,
+  type RuleContextReader,
+} from "../rule-context.ts";
+
+describe("readSpell", () => {
+  const version = { namespace: "demo", version: "Z" };
+  const spell = {
+    identity: { id: "hint:2024", type: "spell", edition: "2014" },
+    version,
+    data: {
+      translations: { de: { name: "Licht" } },
+      adaptation: { sourceId: "lost" },
+      sources: [{ publicationId: "first" }, { publicationId: "second" }],
+    },
+  };
+  function reader(secondType?: string) {
+    return {
+      own: async () => undefined,
+      async find(context: string, id: string) {
+        if (context !== "active") return;
+        if (id === spell.identity.id) return spell;
+        const type =
+          id === "first"
+            ? "publication"
+            : id === "second"
+              ? secondType
+              : undefined;
+        if (type)
+          return {
+            identity: { id, type, edition: null },
+            version,
+            data: { year: 2017 },
+          };
+      },
+    };
+  }
+  describe("given an opaque ID and unavailable optional provenance", () => {
+    it("keeps the explicit edition and resolves all publications in citation order", async () => {
+      const result = await readSpell(
+        reader("publication"),
+        "active",
+        "hint:2024",
+      );
+      expect(result.spell).toEqual(spell);
+      expect(result.publications.map((p) => p.identity.id)).toEqual([
+        "first",
+        "second",
+      ]);
+    });
+  });
+  describe.each([
+    [null, "Ungültige Fundstellen"],
+    [[{}], "Publikationsverweis fehlt"],
+  ] as const)("given malformed sources %j", (sources, error) => {
+    it("rejects malformed links instead of returning an uncited spell", async () => {
+      const invalid = {
+        ...reader(),
+        find: async () => ({ ...spell, data: { sources } }),
+      };
+      await expect(readSpell(invalid, "active", "hint:2024")).rejects.toThrow(
+        error,
+      );
+    });
+  });
+  describe.each([
+    [undefined, "Pflichtdefinition fehlt"],
+    ["spell", "Falscher Definitionstyp"],
+  ] as const)("given an invalid second publication (%s)", (type, error) => {
+    it("rejects the whole lookup", async () => {
+      await expect(
+        readSpell(reader(type), "active", "hint:2024"),
+      ).rejects.toThrow(error);
+    });
+  });
+});
 
 function fixture({
   parameter = 23,

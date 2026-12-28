@@ -2,6 +2,7 @@ import { readHomebrew } from "../../../application/homebrew.ts";
 import assert from "node:assert/strict";
 import { withRuleContext } from "../rule-context.ts";
 import {
+  readSpell,
   readStandardRules,
   requireDefinition,
 } from "../../../application/rule-context.ts";
@@ -49,6 +50,71 @@ const other = "477ea8a2-8732-49e4-a6a2-e33dc9cf21dc";
 const a = "116dd77d-4c0f-44de-ba89-24c1b3993501";
 const b = "116dd77d-4c0f-44de-ba89-24c1b3993502";
 const moon = "core:spell:moonbeam:2024";
+const atlasA = "477ea8a2-8732-49e4-a6a2-e33dc9cf2101";
+const atlasB = "477ea8a2-8732-49e4-a6a2-e33dc9cf2102";
+const atlasC = "477ea8a2-8732-49e4-a6a2-e33dc9cf2103";
+const customSpell = "116dd77d-4c0f-44de-ba89-24c1b3993510";
+const beacon = "atlas:spell:beacon:2014";
+const readCustomSpell = (context: string) =>
+  withRuleContext((reader) =>
+    readHomebrew(reader, context, customSpell, "spell"),
+  );
+
+async function checkCitation(
+  context: string,
+  version: string,
+  name: string,
+  title: string,
+  page: number,
+) {
+  await withRuleContext(async (reader) => {
+    const rules = await readStandardRules(reader, context);
+    assert.equal(rules.ruleSet.identity.edition, "2024");
+    const selected = { namespace: "atlas", version };
+    const result = await readSpell(reader, context, beacon);
+    assert.deepEqual(result.spell, {
+      identity: { id: beacon, type: "spell", edition: "2014" },
+      version: selected,
+      data: {
+        translations: { de: { name } },
+        sources: [
+          {
+            publicationId: "atlas:publication:north",
+            translations: {
+              de: {
+                page,
+                section: "Küste",
+                url: "https://example.org/de/kueste",
+              },
+              en: {
+                page: 32,
+                section: "Coast",
+                url: "https://example.org/en/coast",
+              },
+            },
+          },
+        ],
+      },
+    });
+    assert.deepEqual(result.publications, [
+      {
+        identity: {
+          id: "atlas:publication:north",
+          type: "publication",
+          edition: null,
+        },
+        version: selected,
+        data: {
+          year: 2017,
+          translations: {
+            de: { name: title, abbreviation: "NM" },
+            en: { name: "Northern Sea", abbreviation: "NS" },
+          },
+        },
+      },
+    ]);
+  });
+}
 const load = (context: string, shield: string) =>
   withRuleContext((reader) => readHomebrew(reader, context, shield, "item"));
 async function checkShield(
@@ -93,6 +159,52 @@ async function checkShield(
   );
 }
 switch (process.argv[2]) {
+  case "citations":
+    await checkCitation(atlasA, "A", "Leuchtfeuer", "Nordsee", 17);
+    await checkCitation(atlasB, "B", "Signalfeuer", "Nordmeer", 19);
+    await withRuleContext(async (reader) => {
+      await assert.rejects(
+        readSpell(reader, atlasC, beacon),
+        /Pflichtdefinition fehlt/,
+      );
+      const current = await readSpell(
+        reader,
+        atlasC,
+        "atlas:spell:beacon:2024",
+      );
+      assert.deepEqual(current, {
+        spell: {
+          identity: {
+            id: "atlas:spell:beacon:2024",
+            type: "spell",
+            edition: "2024",
+          },
+          version: { namespace: "atlas", version: "C" },
+          data: { translations: { de: { name: "Leuchtfeuer" } } },
+        },
+        publications: [],
+      });
+    });
+    break;
+  case "missingCitationEdge":
+    await assert.rejects(
+      readCustomSpell(atlasA),
+      /Unvollständige Pflichtbeziehungen/,
+    );
+    break;
+  case "customCitation": {
+    const { entry, targets } = await readCustomSpell(atlasA);
+    assert.equal(entry.source?.sourceDefinitionId, "lost");
+    const [publication] = targets;
+    assert.equal(targets.length, 1);
+    assert.ok(publication && "identity" in publication);
+    assert.equal(publication.identity.id, "atlas:publication:north");
+    assert.deepEqual(publication.version, { namespace: "atlas", version: "A" });
+    break;
+  }
+  case "missingPublication":
+    await assert.rejects(readCustomSpell(atlasC), /Pflichtdefinition fehlt/);
+    break;
   case "missing":
     break;
   case "A":

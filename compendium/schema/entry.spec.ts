@@ -52,6 +52,27 @@ const shield = {
   type: "item",
   data: { spells: [{ key: "moonbeam", spellId: spell.id }] },
 };
+const publication = {
+  id: "volume",
+  type: "publication",
+  data: {
+    year: 2017,
+    translations: {
+      de: { name: "Atlas", abbreviation: "AT" },
+      en: { name: "Maps", abbreviation: "MP" },
+    },
+  },
+};
+const citation = {
+  publicationId: publication.id,
+  translations: {
+    de: { page: 17, section: "Insel", url: "https://example.org/de" },
+    en: { page: 32, section: "Island", url: "https://example.org/en" },
+  },
+};
+function citedSpell(source: unknown) {
+  return { ...spell, data: { ...spell.data, sources: [source] } };
+}
 
 describe("ItemDataSchema", () => {
   describe.each([
@@ -75,7 +96,25 @@ describe("ItemDataSchema", () => {
 });
 
 describe("isEntry", () => {
-  describe.each([rule, standard, spell, shield])("given $type", (entry) => {
+  describe.each([
+    rule,
+    standard,
+    spell,
+    shield,
+    publication,
+    {
+      ...publication,
+      data: {
+        year: 2017,
+        translations: { en: publication.data.translations.en },
+      },
+    },
+    citedSpell({ publicationId: "volume" }),
+    citedSpell({
+      publicationId: "volume",
+      translations: { en: { section: "Island" } },
+    }),
+  ])("given $type", (entry) => {
     let valid: boolean;
     beforeEach(() => {
       valid = isEntry(entry);
@@ -103,6 +142,44 @@ describe("isEntry", () => {
     ],
     ["nested data", { ...shield, data: { data: shield.data } }],
     ["missing translation", { ...spell, data: {} }],
+    [
+      "fractional year",
+      { ...publication, data: { ...publication.data, year: 2017.5 } },
+    ],
+    [
+      "no localized title",
+      { ...publication, data: { year: 2017, translations: {} } },
+    ],
+    [
+      "missing publication title",
+      {
+        ...publication,
+        data: { year: 2017, translations: { de: { abbreviation: "AT" } } },
+      },
+    ],
+    [
+      "missing publication ID",
+      citedSpell({ translations: citation.translations }),
+    ],
+    ["empty publication ID", citedSpell({ publicationId: "" })],
+    [
+      "invalid page",
+      citedSpell({
+        publicationId: "volume",
+        translations: { de: { page: 0 } },
+      }),
+    ],
+    [
+      "misplaced section",
+      citedSpell({ publicationId: "volume", section: "Island" }),
+    ],
+    [
+      "non-text link",
+      citedSpell({
+        publicationId: "volume",
+        translations: { en: { url: 42 } },
+      }),
+    ],
   ])("given %s", (_, entry) => {
     let valid: boolean;
     beforeEach(() => {
@@ -215,6 +292,17 @@ describe("extractReferences", () => {
       ],
     },
     { entry: shield, expected: [moonbeam] },
+    { entry: publication, expected: [] },
+    {
+      entry: citedSpell(citation),
+      expected: [
+        {
+          targetId: "volume",
+          expectedType: "publication",
+          relationship: "citation",
+        },
+      ],
+    },
     { entry: spell, expected: [] },
     { entry: rule, expected: [] },
   ])("given $entry.type", ({ entry, expected }) => {

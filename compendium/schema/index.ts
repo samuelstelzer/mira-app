@@ -99,10 +99,47 @@ const RuleSetEntrySchema = closedObject({
   }),
 });
 
+const publicationTitle = closedObject({
+  name: nonEmptyString,
+  abbreviation: nonEmptyString,
+});
+const PublicationEntrySchema = closedObject({
+  ...EntryMetadataSchema.properties,
+  type: Type.Literal("publication"),
+  data: closedObject({
+    year: positive,
+    translations: Type.Refine(
+      closedObject({
+        de: Type.Optional(publicationTitle),
+        en: Type.Optional(publicationTitle),
+      }),
+      ({ de, en }) => Boolean(de || en),
+    ),
+  }),
+});
+const location = closedObject({
+  page: Type.Optional(positive),
+  section: Type.Optional(nonEmptyString),
+  url: Type.Optional(nonEmptyString),
+});
+const citation = closedObject({
+  publicationId: reference({
+    expectedType: "publication",
+    relationship: "citation",
+  }),
+  translations: Type.Optional(
+    closedObject({
+      de: Type.Optional(location),
+      en: Type.Optional(location),
+    }),
+  ),
+});
+
 const SpellEntrySchema = closedObject({
   ...EntryMetadataSchema.properties,
   type: Type.Literal("spell"),
   data: closedObject({
+    sources: Type.Optional(Type.Array(citation)),
     translations: closedObject({
       de: closedObject({
         name: nonEmptyString,
@@ -162,6 +199,7 @@ const EntrySchema = Type.Union([
   characterEntry("feat", { abilityScoreIncrease }),
   RuleEntrySchema,
   RuleSetEntrySchema,
+  PublicationEntrySchema,
   SpellEntrySchema,
   ItemEntrySchema,
 ]);
@@ -187,7 +225,11 @@ type ReferenceSource = (Entry | ItemData) & {
   schemaVersion?: never;
 };
 
-/** Pass an entry checked by isEntry or standalone data checked against ItemDataSchema. */
+/**
+ * Pass an entry checked by isEntry, standalone data checked against ItemDataSchema,
+ * or a validated Homebrew item or spell using the corresponding shared data schema.
+ * Homebrew template provenance is outside the entry's required references.
+ */
 export function extractReferences(value: ReferenceSource): EntryReference[] {
   const collect = "type" in value ? collectors.get(value.type) : collectItem;
   if (!collect) throw new TypeError("Unknown entry type");

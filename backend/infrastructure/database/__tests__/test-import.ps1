@@ -186,3 +186,4 @@ WHERE namespace='grants' AND version='A' AND entry_id='grants:item:lantern'
 }
 
 & "$PSScriptRoot/test-character.ps1"
+& "$PSScriptRoot/test-citations.ps1"

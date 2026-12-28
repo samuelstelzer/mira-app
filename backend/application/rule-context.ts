@@ -49,6 +49,31 @@ export async function requireDefinition(
   return entry;
 }
 
+/** Resolve one publication per citation, in source order, on the caller's reader. */
+export async function readSpell(
+  reader: DefinitionReader,
+  contextId: string,
+  id: string,
+) {
+  const spell = await requireDefinition(reader, contextId, id, "spell");
+  const { sources = [] } = spell.data;
+  if (!Array.isArray(sources)) throw new Error("Ungültige Fundstellen");
+  const publications: Definition[] = [];
+  for (const source of sources) {
+    if (typeof source?.publicationId !== "string" || !source.publicationId)
+      throw new Error("Publikationsverweis fehlt");
+    publications.push(
+      await requireDefinition(
+        reader,
+        contextId,
+        source.publicationId,
+        "publication",
+      ),
+    );
+  }
+  return { spell, publications };
+}
+
 export async function readStandardRules(
   reader: RuleContextReader,
   contextId: string,

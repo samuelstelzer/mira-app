@@ -45,13 +45,14 @@ const HomebrewSpellSchema = Type.Object(
 );
 
 export function parseHomebrew(value: unknown) {
-  if (Value.Check(HomebrewSpellSchema, value))
-    return { ...value, references: [] };
-  if (!Value.Check(HomebrewItemSchema, value))
+  if (
+    !Value.Check(HomebrewSpellSchema, value) &&
+    !Value.Check(HomebrewItemSchema, value)
+  )
     throw new Error("Ungültige eigene Definition");
-  // Mehrere Gewährungen desselben Zaubers teilen sich eine Pflichtbeziehung.
+  // Each supported type has one relationship per target, even for repeated grants or citations.
   const references = new Map(
-    extractReferences(value.data).map((ref) => [ref.targetId, ref]),
+    extractReferences(value).map((ref) => [ref.targetId, ref]),
   );
   return { ...value, references: [...references.values()] };
 }

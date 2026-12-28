@@ -41,6 +41,24 @@ const en = "Test\n\n| Colour |\n| --- |\n| Silver |\n";
 
 describe("buildPackage sources", () => {
   describe.each([
+    ["core:rule:ability-score-maximum", /Expected publication.*found rule/],
+    ["absent", /Missing target: absent/],
+  ] as const)("given an invalid publication %s", (publicationId, error) => {
+    it("rejects the citation before emitting the package", () => {
+      const data = {
+        translations: { de: { name: "Licht" } },
+        sources: [{ publicationId }],
+      };
+      expect(() =>
+        buildPackage("core", [
+          collection,
+          rule,
+          { ...spell, text: JSON.stringify(data) },
+        ]),
+      ).toThrow(error);
+    });
+  });
+  describe.each([
     ["core:spell:moonbeam:2024", /Expected rule/],
     ["missing", /Missing target/],
   ] as const)(

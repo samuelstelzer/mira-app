@@ -10,6 +10,38 @@ const item = {
   data: { spells: [grant] },
 };
 describe("parseHomebrew", () => {
+  describe("given a spell copied from a missing template", () => {
+    const spell = {
+      ...item,
+      type: "spell",
+      source: { sourceDefinitionId: "missing", contentHash: "a".repeat(64) },
+      data: { translations: { de: { name: "Licht" } } },
+    };
+    it("requires the cited publication independently of the template", () => {
+      const parsed = parseHomebrew({
+        ...spell,
+        data: { ...spell.data, sources: [{ publicationId: "volume" }] },
+      });
+      expect(parsed.references).toEqual([
+        {
+          targetId: "volume",
+          relationship: "citation",
+          expectedType: "publication",
+        },
+      ]);
+    });
+    it("rejects citations without a publication ID", () => {
+      expect(() =>
+        parseHomebrew({
+          ...spell,
+          data: {
+            ...spell.data,
+            sources: [{ translations: { de: { page: 1 } } }],
+          },
+        }),
+      ).toThrow("Ungültige eigene Definition");
+    });
+  });
   describe.each([
     ["nested data", { data: { data: item.data } }],
     ["duplicate keys", { data: { spells: [grant, grant] } }],
