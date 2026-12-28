@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
+import RefreshValue from "@/shared/RefreshValue.vue";
 defineProps<{
   portraitUrl?: string;
   name: string;
@@ -17,12 +18,14 @@ const { t } = useI18n();
       :alt="t('portrait', { name })"
     />
     <div>
-      <p>{{ t("level", { level }) }}</p>
-      <h1>{{ name }}</h1>
+      <p>
+        <RefreshValue :value="level">{{ t("level", { level }) }}</RefreshValue>
+      </p>
+      <h1><RefreshValue :value="name" /></h1>
     </div>
     <div class="maximum">
       <span>{{ t("maxHP") }}</span>
-      <strong>{{ maxHitPoints }}</strong>
+      <strong><RefreshValue :value="maxHitPoints" /></strong>
     </div>
   </header>
 </template>

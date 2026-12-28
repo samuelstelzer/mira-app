@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { checkPresentation } from "./presentation";
 import { checkWarning, pauseClock } from "./recovery";
+import { checkConnection } from "./connection";
 test("Mira Story", async ({ page }) => {
   await page.goto("/iframe.html?id=spielansicht--mira&viewMode=story");
   await expect(page.getByText("Mira Thalwind", { exact: true })).toBeVisible({
@@ -31,6 +32,24 @@ for (const [id, text] of [
   });
 }
 
+test("refreshes from the connection details by keyboard", async ({ page }) => {
+  const start = await pauseClock(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(
+    "/iframe.html?id=spielansicht-abruf--verbindung&viewMode=story",
+  );
+  await expect(page.getByText("17", { exact: true })).toBeVisible();
+  await checkConnection(page, start);
+  await page
+    .getByRole("button", { name: "Jetzt aktualisieren" })
+    .press("Enter");
+  await expect(page.getByRole("button", { name: "Verbunden" })).toBeFocused();
+  await expect(page.locator("mark")).toHaveText(["21"]);
+  await expect(page.locator("mark")).toHaveCSS("animation-name", "none");
+  await page.clock.runFor(2000);
+  await expect(page.locator("mark")).toHaveCount(0);
+});
+
 test("retains the last snapshot on failure and refreshes on retry", async ({
   page,
 }) => {
@@ -50,6 +69,7 @@ test("retains the last snapshot on failure and refreshes on retry", async ({
   await retry.press("Enter");
   await expect(warning).toHaveCount(0);
   await expect(page.getByText("43", { exact: true })).toBeVisible();
+  await expect(page.locator("mark")).toHaveText(["43"]);
 });
 
 test("keeps Nera's list readable and selectable in both languages and themes", async ({

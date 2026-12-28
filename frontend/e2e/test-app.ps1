@@ -60,7 +60,7 @@ RETURNING name
                 if ($LASTEXITCODE -or $changed -cne 'Nera') { throw 'Ungültige Zauberauswahl fehlt' }
             }
         } elseif ($scenario -eq 'refresh') {
-            Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character','T02')
+            Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character','E3')
             # Playwright compares both snapshots around the equipment change.
             $env:MIRA_TEST_PROJECT = $project
             $env:MIRA_TEST_SNAPSHOT = $snapshot

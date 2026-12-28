@@ -191,6 +191,58 @@ describe("AsyncCharacterSheet", () => {
   });
 
   describe("given a character with class spells", () => {
+    describe("when a spell changes preparation", () => {
+      beforeEach(async () => {
+        first.resolve(nera);
+        await waitFor("h1");
+      });
+      async function prepareSpell() {
+        window.dispatchEvent(new Event("online"));
+        second.resolve({
+          ...nera,
+          name: "Nera Westwind",
+          spells: nera.spells?.map((spell) => ({ ...spell, prepared: true })),
+        });
+        await vi.waitFor(() => expect(sheet.text()).toContain("Nera Westwind"));
+      }
+      it("marks the visible state but never translated labels", async () => {
+        await sheet.get("main button").trigger("click");
+        await prepareSpell();
+        expect(sheet.findAll("mark").map((mark) => mark.text())).toEqual([
+          "Nera Westwind",
+          "Vorbereitet",
+        ]);
+        await language("en");
+        expect(sheet.findAll("mark")).toHaveLength(0);
+      });
+      it("leaves later opened rows unmarked", async () => {
+        await prepareSpell();
+        await sheet.get("main button").trigger("click");
+        expect(sheet.findAll("mark")).toHaveLength(0);
+      });
+      it("leaves previously filtered rows unmarked when they become visible", async () => {
+        await sheet.get("main button").trigger("click");
+        await sheet.get('input[type="checkbox"]').setValue(true);
+        expect(sheet.findAll("li")).toHaveLength(1);
+        await prepareSpell();
+        expect(sheet.findAll("li")).toHaveLength(2);
+        expect(sheet.find("li mark").exists()).toBe(false);
+      });
+      it("leaves later revealed overview values unmarked", async () => {
+        await sheet.get("main button").trigger("click");
+        window.dispatchEvent(new Event("online"));
+        second.resolve({
+          ...nera,
+          name: "Nera Westwind",
+          input: { ...nera.input, items: [] },
+        });
+        await vi.waitFor(() => expect(sheet.text()).toContain("Nera Westwind"));
+        await sheet.get("nav button").trigger("click");
+        expect(sheet.text()).toContain("30 Fuß");
+        expect(sheet.findAll("mark")).toHaveLength(0);
+      });
+    });
+
     it("reuses the snapshot and calculation across selection, filtering and return", async () => {
       first.resolve(nera);
       await waitFor("h1");
@@ -234,6 +286,84 @@ describe("AsyncCharacterSheet", () => {
     });
     afterEach(() => vi.useRealTimers());
 
+    describe("when one score changes without changing its modifier", () => {
+      const improved = {
+        ...mira,
+        input: {
+          ...mira.input,
+          baseAbilities: { ...mira.input.baseAbilities, strength: 13 },
+        },
+      };
+      beforeEach(async () => {
+        vi.useFakeTimers();
+        expect(sheet.find("mark").exists()).toBe(false);
+        window.dispatchEvent(new Event("online"));
+        second.resolve(improved);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(sheet.findAll("mark").map((mark) => mark.text())).toEqual([
+          "13",
+        ]);
+      });
+      it("clears the highlight after two seconds", async () => {
+        await vi.advanceTimersByTimeAsync(1999);
+        expect(sheet.get("mark").text()).toBe("13");
+        await vi.advanceTimersByTimeAsync(1);
+        expect(sheet.find("mark").exists()).toBe(false);
+      });
+      it("clears the previous highlight on an unchanged read in the same millisecond", async () => {
+        second = pendingRead();
+        window.dispatchEvent(new Event("online"));
+        second.resolve(structuredClone(improved));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(sheet.find("mark").exists()).toBe(false);
+      });
+    });
+
+    describe("when inspecting the connection", () => {
+      const toggle = () => sheet.get("button[aria-expanded]");
+      const refresh = () =>
+        sheet.get<HTMLButtonElement>("aside button:not([aria-expanded])");
+      beforeEach(async () => {
+        expect(toggle().text()).toContain("Verbunden");
+        await toggle().trigger("click");
+      });
+      it("distinguishes the last read from an unknown save time and pending changes", () => {
+        expect(sheet.get("time").attributes("datetime")).toBe(
+          loaded.toISOString(),
+        );
+        expect(sheet.findAll("time")).toHaveLength(1);
+        expect(sheet.findAll("aside dt").map((term) => term.text())).toEqual([
+          "Verbindung",
+          "Zuletzt abgerufen",
+          "Zuletzt gespeichert",
+          "Offene Änderungen",
+        ]);
+        expect(
+          sheet
+            .findAll("aside dd")
+            .slice(2)
+            .map((detail) => detail.text()),
+        ).toEqual(["Unbekannt", "Keine"]);
+        expect(attempts).toBe(1);
+      });
+      it("closes on manual refresh and advances the read time only on success", async () => {
+        await refresh().trigger("click");
+        expect(toggle().attributes("aria-expanded")).toBe("false");
+        expect(attempts).toBe(2);
+        await toggle().trigger("click");
+        expect(sheet.get("time").attributes("datetime")).toBe(
+          loaded.toISOString(),
+        );
+        expect(refresh().element.disabled).toBe(true);
+        second.resolve(mira);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(sheet.get("time").attributes("datetime")).toBe(
+          new Date().toISOString(),
+        );
+        expect(calculateCharacter).toHaveBeenCalledTimes(1);
+      });
+    });
+
     it("marks the last valid snapshot on interruption until reconnection succeeds", async () => {
       window.dispatchEvent(new Event("offline"));
       await waitFor("time");
@@ -241,6 +371,7 @@ describe("AsyncCharacterSheet", () => {
         loaded.toISOString(),
       );
       expect(sheet.get('[role="alert"]').text()).toContain("Netzwerk");
+      expect(sheet.get("button[aria-expanded=false]").text()).toBe("Getrennt");
       expect(sheet.text()).toContain("35 Fuß");
       window.dispatchEvent(new Event("online"));
       await waitFor('[role="status"]');
@@ -452,6 +583,9 @@ describe("AsyncCharacterSheet", () => {
         });
         it("keeps the previous sheet with a warning", () => {
           expect(sheet.get('[role="alert"]').text()).toContain("berechnen");
+          expect(sheet.get("button[aria-expanded=false]").text()).toBe(
+            "Stand unbestätigt",
+          );
           expect(sheet.text()).toContain("35 Fuß");
         });
         describe("when retrying with valid data", () => {

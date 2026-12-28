@@ -10,5 +10,5 @@ export default defineConfig({
     url: "http://127.0.0.1:6006/index.json",
     timeout: 90000,
   },
-  use: { baseURL: "http://127.0.0.1:6006", locale: "de-DE" },
+  use: { baseURL: "http://127.0.0.1:6006", locale: "de-DE", hasTouch: true },
 });

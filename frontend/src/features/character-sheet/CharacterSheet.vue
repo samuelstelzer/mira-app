@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
-import { nextTick, ref, watch } from "vue";
+import { nextTick, provide, ref, watch } from "vue";
+import RefreshValue from "@/shared/RefreshValue.vue";
+import { refreshKey } from "@/shared/refreshKey";
 import { SpellList } from "@/features/spells/ui";
 import type { SpellRowViewModel } from "@/features/spells";
 import CharacterHeader from "./CharacterHeader.vue";
@@ -12,7 +14,8 @@ import AbilityScores from "./AbilityScores.vue";
 const props = defineProps<{
   character: CharacterSheetViewModel & { spells: SpellRowViewModel[] };
 }>();
-const { t } = useI18n();
+const { t, locale } = useI18n();
+provide(refreshKey, { snapshot: () => props.character, locale });
 const showSpells = ref(false);
 const entry = ref<HTMLButtonElement>();
 const back = ref<HTMLButtonElement>();
@@ -68,7 +71,7 @@ watch(
           />
         </svg>
         {{ t("spells") }}
-        <span>{{ character.spells.length }}</span>
+        <span><RefreshValue :value="character.spells.length" /></span>
         <svg
           width="20"
           height="20"
@@ -111,7 +114,7 @@ watch(
     </nav>
     <SpellList
       v-if="character.spells.length"
-      v-show="showSpells"
+      :visible="showSpells"
       :spells="character.spells"
     />
   </main>

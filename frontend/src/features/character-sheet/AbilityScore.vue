@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import RefreshValue from "@/shared/RefreshValue.vue";
 import { useI18n } from "vue-i18n";
 import type { Abilities } from "@/features/character-sheet/overview/characterSheetViewModel";
 
@@ -24,8 +25,12 @@ const signedModifier = computed(() => signedBonus(props.modifier));
       <span class="sr-only">{{
         t("abilityValue", { modifier: signedModifier, score })
       }}</span>
-      <strong aria-hidden="true">{{ signedModifier }}</strong>
-      <span class="score" aria-hidden="true">{{ score }}</span>
+      <strong aria-hidden="true"
+        ><RefreshValue :value="signedModifier"
+      /></strong>
+      <span class="score" aria-hidden="true"
+        ><RefreshValue :value="score"
+      /></span>
     </dd>
   </div>
 </template>

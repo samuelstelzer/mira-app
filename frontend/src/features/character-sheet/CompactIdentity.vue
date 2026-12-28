@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
+import RefreshValue from "@/shared/RefreshValue.vue";
 defineProps<{ name: string; level: number; portraitUrl?: string }>();
 const { t } = useI18n();
 </script>
@@ -7,7 +8,11 @@ const { t } = useI18n();
   <div>
     <img v-if="portraitUrl" :src="portraitUrl" alt="" width="42" height="42" />
     <span
-      >{{ name }}<small>{{ t("level", { level }) }}</small></span
+      ><RefreshValue :value="name" /><small
+        ><RefreshValue :value="level">{{
+          t("level", { level })
+        }}</RefreshValue></small
+      ></span
     >
   </div>
 </template>

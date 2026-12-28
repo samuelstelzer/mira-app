@@ -8,6 +8,7 @@ setup((app, context) => {
   if (context?.parameters.longLabels) {
     i18n.global.mergeLocaleMessage("de", {
       retry: "Den zuletzt gespeicherten Spielstand erneut laden",
+      lastSave: "Zeitpunkt der letzten bestätigten Speicherung",
     });
   }
   app.use(i18n);

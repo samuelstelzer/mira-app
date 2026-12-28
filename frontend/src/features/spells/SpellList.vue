@@ -3,8 +3,9 @@ import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import type { SpellRowViewModel } from "./spellRowViewModel";
 import { visibleSpells } from "./visibleSpells";
+import RefreshValue from "@/shared/RefreshValue.vue";
 
-const props = defineProps<{ spells: SpellRowViewModel[] }>();
+const props = defineProps<{ spells: SpellRowViewModel[]; visible: boolean }>();
 const { t, locale } = useI18n();
 const search = ref("");
 const preparedOnly = ref(false);
@@ -20,7 +21,7 @@ function reset() {
 }
 </script>
 <template>
-  <section>
+  <section v-if="visible">
     <h1>{{ t("spells") }}</h1>
     <div class="filters">
       <label class="search">
@@ -59,11 +60,16 @@ function reset() {
           :aria-pressed="selected === row.key"
           @click="selected = selected === row.key ? undefined : row.key"
         >
-          <span class="rank">{{ t("rank", { rank: row.rank }) }}</span>
-          <span class="spell"
-            >{{ row.name
-            }}<small>{{ row.className }} · {{ row.edition }}</small></span
+          <span class="rank"
+            ><RefreshValue :value="row.rank">{{
+              t("rank", { rank: row.rank })
+            }}</RefreshValue></span
           >
+          <span class="spell"
+            ><RefreshValue :value="row.name" /><small
+              ><RefreshValue :value="row.className" /> ·
+              <RefreshValue :value="row.edition" /></small
+          ></span>
           <span class="state" :class="{ ready: row.prepared }">
             <svg
               width="18"
@@ -77,7 +83,9 @@ function reset() {
               <circle cx="10" cy="10" r="8" />
               <path v-if="row.prepared" d="m6 10 3 3 5-6" />
             </svg>
-            {{ t(row.prepared ? "prepared" : "notPrepared") }}
+            <RefreshValue :value="row.prepared">{{
+              t(row.prepared ? "prepared" : "notPrepared")
+            }}</RefreshValue>
           </span>
         </button>
       </li>

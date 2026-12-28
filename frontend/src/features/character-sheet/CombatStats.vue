@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 import { signedBonus } from "./signedBonus";
+import RefreshValue from "@/shared/RefreshValue.vue";
 defineProps<{
   armorClass: number;
   initiativeBonus: number;
@@ -12,15 +13,19 @@ const { t } = useI18n();
   <dl>
     <div>
       <dt :aria-label="t('armorClass')">{{ t("ac") }}</dt>
-      <dd>{{ armorClass }}</dd>
+      <dd><RefreshValue :value="armorClass" /></dd>
     </div>
     <div>
       <dt>{{ t("initiative") }}</dt>
-      <dd>{{ signedBonus(initiativeBonus) }}</dd>
+      <dd><RefreshValue :value="signedBonus(initiativeBonus)" /></dd>
     </div>
     <div>
       <dt>{{ t("speed") }}</dt>
-      <dd>{{ t("distance", { feet: speedFeet }) }}</dd>
+      <dd>
+        <RefreshValue :value="speedFeet">{{
+          t("distance", { feet: speedFeet })
+        }}</RefreshValue>
+      </dd>
     </div>
   </dl>
 </template>

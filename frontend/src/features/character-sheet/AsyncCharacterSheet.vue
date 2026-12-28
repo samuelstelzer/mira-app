@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 import CharacterSheet from "./CharacterSheet.vue";
+import ConnectionStatus from "./ConnectionStatus.vue";
 import { useCharacterSheet } from "@/features/character-sheet/composables/useCharacterSheet";
 const { character, loadedAt, problem, isLoading, retry } = useCharacterSheet();
 const { t, locale } = useI18n();
@@ -8,7 +9,7 @@ const { t, locale } = useI18n();
 
 <template>
   <component
-    v-if="isLoading || problem"
+    v-if="!character || problem"
     :is="character ? 'aside' : 'main'"
     class="request-state"
   >
@@ -24,13 +25,26 @@ const { t, locale } = useI18n();
         }}</time>
       </span>
     </p>
-    <p v-if="isLoading" role="status">
-      {{ t(character ? "refreshing" : "loading") }}
+    <p v-if="isLoading && !character" role="status">
+      {{ t("loading") }}
     </p>
     <button v-if="problem" type="button" :disabled="isLoading" @click="retry">
       {{ t("retry") }}
     </button>
   </component>
+  <ConnectionStatus
+    v-if="character && loadedAt"
+    :loaded-at="loadedAt"
+    :refreshing="isLoading"
+    :connection="
+      problem === 'network'
+        ? 'disconnected'
+        : problem
+          ? 'uncertain'
+          : 'connected'
+    "
+    @refresh="retry"
+  />
   <CharacterSheet v-if="character" :character="character" />
 </template>
 

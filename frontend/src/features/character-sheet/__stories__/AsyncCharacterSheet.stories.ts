@@ -33,6 +33,39 @@ function scene(source: () => CharacterSource): StoryObj<typeof meta> {
 }
 
 export const Laden = scene(() => ({ read: () => new Promise(() => {}) }));
+export const Verbindung: StoryObj<typeof meta> = {
+  ...scene(() => {
+    let first = true;
+    return {
+      async read() {
+        const equipped = !first;
+        first = false;
+        return {
+          ...mira,
+          input: {
+            ...mira.input,
+            baseAbilities: { ...mira.input.baseAbilities, dexterity: 15 },
+            itemDefinitions: [
+              ...mira.input.itemDefinitions,
+              {
+                id: "plate",
+                armorClass: { base: 18, modifiers: [] },
+                armorClassBonus: 3,
+              },
+            ],
+            items: [
+              ...mira.input.items.map((item) =>
+                item.id === "armor" ? { ...item, equipped: !equipped } : item,
+              ),
+              { id: "plate", definitionId: "plate", equipped },
+            ],
+          },
+        };
+      },
+    };
+  }),
+  parameters: { longLabels: true },
+};
 export const Aktualisierung = scene(() => {
   let reads = 0;
   return {
