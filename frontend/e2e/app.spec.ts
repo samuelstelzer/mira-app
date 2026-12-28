@@ -124,7 +124,7 @@ if (scenario === "invalidSpell") {
     const { definitions, character } = await (await response).json();
     expect(
       definitions.filter((d: { type: string }) => d.type === "spell"),
-    ).toHaveLength(3);
+    ).toHaveLength(6);
     expect(
       definitions.filter((d: { type: string }) => d.type === "publication"),
     ).toHaveLength(1);
@@ -151,7 +151,7 @@ if (scenario === "invalidSpell") {
     await page.keyboard.press("Tab");
     const search = page.getByRole("searchbox");
     await expect(search).toBeFocused();
-    await expect(page.getByRole("listitem")).toHaveCount(3);
+    await expect(page.getByRole("listitem")).toHaveCount(6);
     await expect(page.getByRole("listitem").last()).toContainText(
       "Nicht vorbereitet",
     );
@@ -181,6 +181,23 @@ if (scenario === "invalidSpell") {
     await expect(detail).toContainText("Vorbereitet");
     await expect(detail).toContainText("Wege durch die Nacht (2017)");
     await expect(detail).toContainText("Himmelslichter · S. 17");
+    await expect(detail.locator("dt")).toHaveText([
+      "Verbal",
+      "Gesten",
+      "Material",
+      "Mindestwert",
+      "Verbrauch",
+    ]);
+    await expect(detail.locator("dd")).toHaveText([
+      "Erforderlich",
+      "Nicht erforderlich",
+      "Sternensand",
+      "Unbekannt",
+      "Wird verbraucht",
+    ]);
+    await expect(detail.getByRole("blockquote")).toContainText(
+      "Der Sternensand verglüht dabei.",
+    );
     await page.screenshot({
       path: test.info().outputPath("starlight.jpg"),
       fullPage: true,
@@ -212,13 +229,49 @@ if (scenario === "invalidSpell") {
     await page.getByRole("button", { name: "Zurücksetzen" }).tap();
     await expect(search).toHaveValue("");
     await expect(page.getByRole("checkbox")).not.toBeChecked();
-    await expect(page.getByRole("listitem")).toHaveCount(3);
+    await expect(page.getByRole("listitem")).toHaveCount(6);
     await page.getByRole("button", { name: /Sternenpfad/ }).tap();
     await page.getByRole("button", { name: "Zurück zu den Zaubern" }).tap();
     await expect(spell).toHaveAttribute("aria-pressed", "false");
     await back.tap();
     await expect(page.getByRole("heading", { name: "Nera" })).toBeVisible();
     expect(requests).toEqual(["GET /api/character"]);
+  });
+  test("keeps the minimum and consumption on the selected spell and omits private wording", async ({
+    page,
+  }) => {
+    const response = page.waitForResponse("**/api/character");
+    await page.goto("/#/spells");
+    const snapshot = await response;
+    expect(await snapshot.text()).not.toContain("INTERNAL_COMPONENT_SENTINEL");
+    const { definitions } = await snapshot.json();
+    const watch = definitions.find(
+      (row: { id: string }) => row.id === "trail:spell:night-watch:2024",
+    );
+    expect(watch.data.components.material.minimumValue).toEqual({
+      status: "restricted",
+    });
+    const detail = page.getByRole("article");
+    const restricted = "Aus Nutzungsgründen eingeschränkt";
+    for (const [name, material, value, consumption] of [
+      [/Sternenpfad/, "Kristall", "5 GM", "Bleibt erhalten"],
+      [/Sternenlicht/, "Sternensand", "Unbekannt", "Wird verbraucht"],
+      [/Funkenflug/, "Feuerstein", "Strittig", "Unbekannt"],
+      [/Nachtwache/, "Feder", restricted, restricted],
+      [/Mondspur/, "Kreide", "Nicht erforderlich", "Wird verbraucht"],
+    ] as const) {
+      await page.getByRole("button", { name }).click();
+      await expect(detail).toHaveAccessibleName(name);
+      await expect(detail.locator("dd").nth(2)).toHaveText(material);
+      await expect(detail.locator("dd").nth(3)).toHaveText(value);
+      await expect(detail.locator("dd").nth(4)).toHaveText(consumption);
+      if (value !== "5 GM") await expect(detail).not.toContainText("GM");
+      if (material !== "Sternensand")
+        await expect(detail.locator("blockquote")).toHaveCount(0);
+    }
+    await page.getByRole("button", { name: /Nebelruf/ }).click();
+    await expect(detail).toContainText("Am See · S. 34");
+    await expect(detail.locator("dl")).toHaveCount(0);
   });
   test("restores the filtered trigger after editing the desktop list and changing language", async ({
     page,

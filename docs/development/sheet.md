@@ -16,6 +16,8 @@ Returning restores the filters from the moment the player opened the grant, incl
 
 The detail shares the row's data. Prefer the location in the interface language. If only the other edition has a location, label its language and use the matching title when available. The [read contract](../../specs/features/read.md) supplies the publication once even if two spells cite it. Storybook uses the same component with local page state. Verify URLs and browser history in the built app.
 
+The [component detail](../../frontend/src/features/spells/SpellComponents.vue) shows each requirement alongside its own evidence. The Nera story exercises the same minimum value field with Star Path (5 GP), Starlight (unknown), Sparks (disputed), Night Watch (restricted) and Moon Trace (no minimum required). Mist Call omits components. The app test checks that Night Watch’s synthetic package description stays out of the HTTP response.
+
 ## Verification
 
 - **Inputs** Run each child mapper with its minimum public input and again with unrelated extra fields changed. Results must agree. Avoid copying solely to remove extras. Test signed presentation with a supplied modifier and distinct availability reasons for two spell sources.

@@ -95,6 +95,60 @@ describe("ItemDataSchema", () => {
   });
 });
 
+describe("spell components", () => {
+  const material = {
+    status: "required",
+    name: { de: "Sternensand", en: "Star sand" },
+    minimumValue: { status: "unknown" },
+    consumption: "consumed",
+  };
+  const components = {
+    verbal: "required",
+    somatic: "notRequired",
+    material,
+    displayWording: { de: "Der Sand verglüht." },
+  };
+  function valid(value: unknown) {
+    return isEntry({ ...spell, data: { ...spell.data, components: value } });
+  }
+  it.each(["unknown", "disputed", "restricted", "notRequired"])(
+    "allows a distinct minimum value status %s without a price",
+    (status) => {
+      expect(
+        valid({
+          ...components,
+          material: { ...material, minimumValue: { status } },
+        }),
+      ).toBe(true);
+    },
+  );
+  it.each([
+    [{ goldPieces: 5 }, true],
+    [{ goldPieces: 0 }, false],
+    [{ goldPieces: -1 }, false],
+    [{ goldPieces: 1.5 }, false],
+    [{ goldPieces: Number.MAX_SAFE_INTEGER + 1 }, false],
+    [{ status: "restricted", goldPieces: 5 }, false],
+    [{ status: "free" }, false],
+  ] as const)("validates a minimum value %j", (minimumValue, expected) => {
+    expect(
+      valid({ ...components, material: { ...material, minimumValue } }),
+    ).toBe(expected);
+  });
+  it.each([
+    [{ material: { status: "notRequired" } }, true],
+    [{ material: { status: "restricted", name: material.name } }, false],
+    [{ material: { ...material, consumption: "unknown" } }, true],
+    [{ material: { ...material, consumption: false } }, false],
+    [{ verbal: "disputed", somatic: "restricted" }, true],
+    [{ verbal: "optional" }, false],
+    [{ displayWording: { de: "" } }, false],
+    [{ privateNotes: "hidden" }, false],
+  ] as const)("checks closed claims %j", (change, expected) => {
+    expect(valid({ ...components, ...change })).toBe(expected);
+  });
+});
+
 describe("isEntry", () => {
   it.each([
     [{ de: "Illusion", en: "Illusion" }, true],

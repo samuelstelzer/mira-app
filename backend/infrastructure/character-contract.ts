@@ -132,6 +132,41 @@ const citation = closed({
   ),
 });
 const title = closed({ name: text, abbreviation: text });
+const gap = [
+  Type.Literal("unknown"),
+  Type.Literal("disputed"),
+  Type.Literal("restricted"),
+];
+const requirement = Type.Union([
+  Type.Literal("required"),
+  Type.Literal("notRequired"),
+  ...gap,
+]);
+const withoutValue = closed({
+  status: Type.Union([Type.Literal("notRequired"), ...gap]),
+});
+const componentText = closed({ de: text, en: Type.Optional(text) });
+const spellComponents = closed({
+  verbal: requirement,
+  somatic: requirement,
+  material: Type.Union([
+    withoutValue,
+    closed({
+      status: Type.Literal("required"),
+      name: componentText,
+      minimumValue: Type.Union([
+        withoutValue,
+        closed({ goldPieces: positive }),
+      ]),
+      consumption: Type.Union([
+        Type.Literal("consumed"),
+        Type.Literal("retained"),
+        ...gap,
+      ]),
+    }),
+  ]),
+  displayWording: Type.Optional(componentText),
+});
 const definition = Type.Union([
   closed({
     ...variant,
@@ -180,6 +215,7 @@ const definition = Type.Union([
       rank: Type.Optional(Type.Integer({ minimum: 0, maximum: 9 })),
       school: Type.Optional(closed({ de: text, en: Type.Optional(text) })),
       sources: Type.Optional(Type.Array(citation)),
+      components: Type.Optional(spellComponents),
       translations: names,
     }),
   }),

@@ -42,7 +42,7 @@ Use `@mira/compendium-schema` through its public exports. Check `isCollectionMan
 
 ### Nera's spell list
 
-Use a separate fresh migrated project for Nera. Keep the default local volume intact. Build and import C as above, then build the [Trail supplement](../../compendium/fixtures/trail/sources/trail/) with `mise run builder:build trail`. Import `compendium/dist/trail-B.json` with `mise run import-compendium compendium/dist/trail-B.json`. Run `mise run db:seed-character Nera` as migrator in place of the default sheet seed. The two selected packages supply Standard 2024, the class, three spell variants and a shared publication. Trail B adds a localized school and citation to Starlight and a name and citation alone for Mist Call.
+Use a separate fresh migrated project for Nera. Keep the default local volume intact. Build and import C as above, then build the [Trail supplement](../../compendium/fixtures/trail/sources/trail/) with `mise run builder:build trail`. Import `compendium/dist/trail-C.json` with `mise run import-compendium compendium/dist/trail-C.json`. Run `mise run db:seed-character Nera` as migrator in place of the default sheet seed. The two selected packages supply Standard 2024, the class, six spell variants and a shared publication. Trail C covers unknown, disputed, restricted, waived and quantified minimum material values. Mist Call has only a name and citation.
 
 For an isolated browser run use `mise run test:e2e Nera`. The separate `mise run test:e2e invalidSpell` case changes a valid selection after seeding. The reader must return HTTP 500 with `character_invalid`. The import suite independently rejects the same missing 2014 target during the `invalidSpell` seed and checks rollback.
 

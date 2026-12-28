@@ -133,6 +133,27 @@ describe("readCharacter with class spells", () => {
       },
     });
   }
+  it("includes the permitted component wording but excludes unapproved full text", async () => {
+    const source = withSpells();
+    const components = {
+      verbal: "required",
+      somatic: "notRequired",
+      material: { status: "restricted" },
+      displayWording: { de: "Sprich das Wort." },
+    };
+    const snapshot = await readCharacter({
+      ...source,
+      async find(context, id) {
+        const entry = await source.find(context, id);
+        if (entry && id === "light") entry.data.components = components;
+        return entry;
+      },
+    });
+    expect(
+      snapshot?.definitions.find((d) => d.id === "light")?.data.components,
+    ).toEqual(components);
+    expect(JSON.stringify(snapshot)).not.toContain("Full text");
+  });
   it("shares one selected variant across separately prepared grants", async () => {
     const result = await readCharacter(withSpells());
     expect(result?.definitions.filter((d) => d.type === "spell")).toEqual([

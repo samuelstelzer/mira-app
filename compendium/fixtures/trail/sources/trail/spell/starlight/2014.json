@@ -1,5 +1,24 @@
 {
   "rank": 1,
+  "components": {
+    "verbal": "required",
+    "somatic": "notRequired",
+    "material": {
+      "status": "required",
+      "name": {
+        "de": "Sternensand",
+        "en": "Star sand"
+      },
+      "minimumValue": {
+        "status": "unknown"
+      },
+      "consumption": "consumed"
+    },
+    "displayWording": {
+      "de": "Sprich den Namen eines Sterns. Der Sternensand verglüht dabei.",
+      "en": "Speak the name of a star. The star sand burns away."
+    }
+  },
   "school": { "de": "Hervorrufung", "en": "Evocation" },
   "sources": [
     {

@@ -135,6 +135,51 @@ const citation = closedObject({
   ),
 });
 
+const gap = [
+  Type.Literal("unknown"),
+  Type.Literal("disputed"),
+  Type.Literal("restricted"),
+];
+const requirement = Type.Union([
+  Type.Literal("required"),
+  Type.Literal("notRequired"),
+  ...gap,
+]);
+const withoutValue = closedObject({
+  status: Type.Union([Type.Literal("notRequired"), ...gap]),
+});
+const componentText = closedObject({
+  de: nonEmptyString,
+  en: Type.Optional(nonEmptyString),
+});
+const spellComponents = closedObject({
+  verbal: requirement,
+  somatic: requirement,
+  material: Type.Union([
+    withoutValue,
+    closedObject({
+      status: Type.Literal("required"),
+      name: componentText,
+      minimumValue: Type.Union([
+        withoutValue,
+        closedObject({
+          goldPieces: Type.Number({
+            minimum: 1,
+            multipleOf: 1,
+            maximum: Number.MAX_SAFE_INTEGER,
+          }),
+        }),
+      ]),
+      consumption: Type.Union([
+        Type.Literal("consumed"),
+        Type.Literal("retained"),
+        ...gap,
+      ]),
+    }),
+  ]),
+  displayWording: Type.Optional(componentText),
+});
+
 const SpellEntrySchema = closedObject({
   ...EntryMetadataSchema.properties,
   type: Type.Literal("spell"),
@@ -144,6 +189,7 @@ const SpellEntrySchema = closedObject({
       closedObject({ de: nonEmptyString, en: Type.Optional(nonEmptyString) }),
     ),
     sources: Type.Optional(Type.Array(citation)),
+    components: Type.Optional(spellComponents),
     translations: closedObject({
       de: closedObject({
         name: nonEmptyString,

@@ -173,6 +173,34 @@ describe("validateOverview", () => {
       sources: [{ publicationId: "atlas", translations: { de: { page: 17 } } }],
     },
   };
+  it.each([
+    [{ status: "unknown" }, true],
+    [{ status: "restricted" }, true],
+    [{ goldPieces: 5 }, true],
+    [{ status: "restricted", goldPieces: 5 }, false],
+    [{ goldPieces: 0 }, false],
+  ] as const)("validates the component minimum %j", (minimumValue, valid) => {
+    const components = {
+      verbal: "required",
+      somatic: "notRequired",
+      material: {
+        status: "required",
+        name: { de: "Salz" },
+        minimumValue,
+        consumption: "unknown",
+      },
+    };
+    const validate = () =>
+      validateOverview({
+        character: data,
+        items: [],
+        definitions: [
+          { ...citedSpell, data: { ...citedSpell.data, components } },
+        ],
+      });
+    if (valid) expect(validate).not.toThrow();
+    else expect(validate).toThrow();
+  });
   it("accepts a citation without a spell rank", () => {
     expect(() =>
       validateOverview({

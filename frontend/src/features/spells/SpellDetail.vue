@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import type { SpellRowViewModel } from "./spellRowViewModel";
 import SpellCitation from "./SpellCitation.vue";
+import SpellComponents from "./SpellComponents.vue";
 
 defineProps<{ spell?: SpellRowViewModel }>();
 defineEmits<{ close: [] }>();
@@ -47,6 +48,10 @@ onMounted(() => back.value?.focus());
         <span :class="{ ready: spell.prepared }">{{
           t(spell.prepared ? "prepared" : "notPrepared")
         }}</span>
+      </section>
+      <section v-if="spell.components">
+        <small>{{ t("components") }}</small>
+        <SpellComponents :components="spell.components" :language="language" />
       </section>
       <section v-if="spell.sources.length">
         <small>{{ t("citation") }}</small>

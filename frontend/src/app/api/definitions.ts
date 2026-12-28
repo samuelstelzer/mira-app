@@ -8,6 +8,7 @@ import {
   unique,
   uuid,
 } from "./validation";
+import { spellComponents } from "./spellComponents";
 
 function armorClass(value: unknown) {
   const formula = object(value, ["base", "modifiers"]);
@@ -182,6 +183,7 @@ function definition(value: unknown) {
         "translations",
         "school",
         "sources",
+        "components",
       ]);
       const rank = "rank" in data ? integer(data.rank, 0) : undefined;
       if (rank !== undefined && rank > 9) throw new InvalidResponse();
@@ -195,6 +197,8 @@ function definition(value: unknown) {
           name: names(data.translations),
           school: "school" in data ? school(data.school) : undefined,
           sources: "sources" in data ? array(data.sources).map(citation) : [],
+          components:
+            "components" in data ? spellComponents(data.components) : undefined,
         },
       } as const;
     }

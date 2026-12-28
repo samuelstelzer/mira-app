@@ -1,5 +1,22 @@
 import type { CharacterInput } from "@mira/character-mechanics";
 
+type Gap = "unknown" | "disputed" | "restricted";
+type Requirement = "required" | "notRequired" | Gap;
+type ComponentText = { de: string; en?: string };
+interface SpellComponents {
+  verbal: Requirement;
+  somatic: Requirement;
+  material:
+    | { status: "notRequired" | Gap }
+    | {
+        status: "required";
+        name: ComponentText;
+        minimumValue: { goldPieces: number } | { status: "notRequired" | Gap };
+        consumption: "consumed" | "retained" | Gap;
+      };
+  displayWording?: ComponentText;
+}
+
 export interface CharacterData {
   name: string;
   spells?: {
@@ -10,6 +27,7 @@ export interface CharacterData {
     className: { de: string; en?: string };
     name: { de: string; en?: string };
     rank?: number;
+    components?: SpellComponents;
     school?: { de: string; en?: string };
     sources: {
       publication: {

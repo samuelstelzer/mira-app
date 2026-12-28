@@ -86,7 +86,7 @@ test("keeps Nera's list readable and selectable in both languages and themes", a
           "aria-checked",
           String(theme === "dark"),
         );
-        await expect(page.getByRole("listitem")).toHaveCount(3);
+        await expect(page.getByRole("listitem")).toHaveCount(6);
         const prepared = page.getByRole("button", {
           name: en
             ? /Rank 1 Starlight Pathfinder · 2014 Prepared/
@@ -101,6 +101,20 @@ test("keeps Nera's list readable and selectable in both languages and themes", a
         );
         await expect(detail).toContainText(
           en ? "Celestial Lights · p. 23" : "Himmelslichter · S. 17",
+        );
+        await expect(detail.locator("dd")).toHaveText(
+          en
+            ? ["Required", "Not required", "Star sand", "Unknown", "Consumed"]
+            : [
+                "Erforderlich",
+                "Nicht erforderlich",
+                "Sternensand",
+                "Unbekannt",
+                "Wird verbraucht",
+              ],
+        );
+        await expect(detail.locator("blockquote")).toContainText(
+          en ? "Speak the name of a star." : "Sprich den Namen eines Sterns.",
         );
         const back = detail.getByRole("button", {
           name: en ? "Back to spells" : "Zurück zu den Zaubern",
@@ -135,6 +149,7 @@ test("keeps Nera's list readable and selectable in both languages and themes", a
         });
         await minimal.click();
         const article = page.getByRole("article");
+        await expect(article.locator("dl,blockquote")).toHaveCount(0);
         await expect(article).toContainText(
           en ? "Rank unknown" : "Rang unbekannt",
         );
@@ -160,11 +175,37 @@ test("keeps Nera's list readable and selectable in both languages and themes", a
   await page.getByRole("checkbox").check();
   await expect(page.getByRole("status")).toHaveText("Keine passenden Zauber.");
   await page.getByRole("button", { name: "Zurücksetzen" }).click();
-  await expect(page.getByRole("listitem")).toHaveCount(3);
+  await expect(page.getByRole("listitem")).toHaveCount(6);
   await page.getByRole("button", { name: "Übersicht" }).click();
   await expect(entry).toBeFocused();
 });
 
+test("keeps gaps readable next to confirmed values at 320px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/iframe.html?id=spielansicht--nera&viewMode=story");
+  await page.getByRole("button", { name: /Zauber/ }).click();
+  for (const [name, value] of [
+    [/Sternenpfad/, "5 GM"],
+    [/Funkenflug/, "Strittig"],
+    [/Mondspur/, "Nicht erforderlich"],
+    [/Nachtwache/, "Aus Nutzungsgründen eingeschränkt"],
+  ] as const) {
+    await page.getByRole("button", { name }).click();
+    const detail = page.getByRole("article");
+    await expect(detail.locator("dd").nth(3)).toHaveText(value);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(320);
+    if (name.test("Nachtwache"))
+      await page.screenshot({
+        path: test.info().outputPath("restricted.jpg"),
+        fullPage: true,
+      });
+    await detail.getByRole("button").click();
+  }
+});
 test("labels the English source on a German sheet without a German location", async ({
   page,
 }) => {
@@ -189,7 +230,7 @@ test("wraps long spell and class names at 320px", async ({ page }) => {
   await page.getByRole("button", { name: /Zauber/ }).click();
   await expect(
     page.getByRole("button", { name: /Wintersturmlichtungspfadfinderin/ }),
-  ).toHaveCount(3);
+  ).toHaveCount(6);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );

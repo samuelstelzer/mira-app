@@ -1,0 +1,41 @@
+{
+  "rank": 2,
+  "translations": {
+    "de": {
+      "name": "Nachtwache"
+    },
+    "en": {
+      "name": "Night Watch"
+    }
+  },
+  "components": {
+    "verbal": "required",
+    "somatic": "required",
+    "material": {
+      "status": "required",
+      "name": {
+        "de": "Feder",
+        "en": "Feather"
+      },
+      "minimumValue": {
+        "status": "restricted"
+      },
+      "consumption": "restricted"
+    }
+  },
+  "sources": [
+    {
+      "publicationId": "trail:publication:night",
+      "translations": {
+        "de": {
+          "page": 21,
+          "section": "Wachen"
+        },
+        "en": {
+          "page": 27,
+          "section": "Watches"
+        }
+      }
+    }
+  ]
+}

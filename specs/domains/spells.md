@@ -8,6 +8,8 @@ Group alphabetically within rank by default or within source on request. Search 
 
 ## Detail and preview
 
+For [lookup from the sheet](../features/lookup-from-the-sheet.md), report verbal and somatic requirements, material, minimum value and consumption independently. A spell may require and consume star sand while its minimum value remains unknown. Only an explicit finding can establish that no minimum applies. Distinguish disputed information and restrictions on display from an unknown value. Leave resource changes to the player during lookup.
+
 Show applicable name, rank, school, edition, time, range, area, duration, verbal, somatic and material requirements, costs and consumption, concentration, ritual, description, restrictions, conditions, attack type and bonus or save DC, damage types, healing, formulas and scaling. Include source, casting ability, preparation, favorite, availability and publication with localized location and optional link. Keep complex exceptions descriptive.
 
 **RULE-062** Scale cantrips by total character level. Allow preview of every spell-legal rank even where capacity is missing or the grant forbids it. Explain those cases separately. Recompute amounts and costs per option immediately without changing preparation, favorites, pools or general availability. Show count and formula per attack and respect bonus frequency.

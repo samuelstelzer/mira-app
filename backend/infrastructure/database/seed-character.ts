@@ -30,6 +30,17 @@ function example(mode: string) {
       spellId: "trail:spell:mist:2014",
       prepared: false,
     },
+    { grantKey: "sparks", spellId: "trail:spell:sparks:2024", prepared: false },
+    {
+      grantKey: "nightWatch",
+      spellId: "trail:spell:night-watch:2024",
+      prepared: false,
+    },
+    {
+      grantKey: "moonTrace",
+      spellId: "trail:spell:moon-trace:2024",
+      prepared: false,
+    },
   ];
   const combined = mode === "T03";
   const fifth = mode === "E2" ? 5 : mode === "T04" ? 9 : 4;
@@ -95,7 +106,7 @@ function example(mode: string) {
     data,
     items,
     name: nera ? "Nera" : "Mira Thalwind",
-    supplement: nera ? { namespace: "trail", version: "B" } : undefined,
+    supplement: nera ? { namespace: "trail", version: "C" } : undefined,
   };
 }
 

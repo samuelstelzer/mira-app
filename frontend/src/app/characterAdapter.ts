@@ -85,6 +85,7 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
           name: spell.data.name,
           rank: spell.data.rank,
           school: spell.data.school,
+          components: spell.data.components,
           sources: spell.data.sources.map(({ publicationId, locations }) => {
             const book = index.get(publicationId);
             if (book?.type !== "publication") throw new InvalidResponse();

@@ -51,6 +51,72 @@ describe("characterAdapter", () => {
         ],
       };
     }
+    const material = {
+      status: "required",
+      name: { de: "Salz" },
+      consumption: "unknown",
+      minimumValue: { status: "unknown" },
+    };
+    const components = {
+      verbal: "required",
+      somatic: "notRequired",
+      material,
+      displayWording: { de: "Streue Salz." },
+    };
+    function withComponents(value: unknown) {
+      const response = withSpell([grant]);
+      return {
+        ...response,
+        definitions: response.definitions.map((d) =>
+          d.type === "spell"
+            ? { ...d, data: { ...d.data, components: value } }
+            : d,
+        ),
+      };
+    }
+    it.each([
+      { status: "unknown" },
+      { status: "disputed" },
+      { status: "restricted" },
+      { status: "notRequired" },
+      { goldPieces: 5 },
+    ])("preserves the exact component minimum %j", async (minimumValue) => {
+      const input = { ...components, material: { ...material, minimumValue } };
+      expect(
+        (await read(withComponents(input))).spells?.[0]?.components,
+      ).toEqual(input);
+    });
+    it.each(["unknown", "notRequired", "restricted", "disputed"])(
+      "preserves a material status of %s without inventing details",
+      async (status) => {
+        const input = {
+          verbal: "required",
+          somatic: "notRequired",
+          material: { status },
+        };
+        expect(
+          (await read(withComponents(input))).spells?.[0]?.components,
+        ).toStrictEqual(input);
+      },
+    );
+    it.each([
+      { somatic: 0 },
+      { verbal: "optional" },
+      { displayWording: { de: "" } },
+      { material: { status: "restricted", name: { de: "Salz" } } },
+      {
+        material: {
+          ...material,
+          minimumValue: { status: "restricted", goldPieces: 5 },
+        },
+      },
+      { material: { ...material, minimumValue: { goldPieces: 0 } } },
+      { material: { ...material, consumption: "none" } },
+    ])("rejects malformed or undisplayable claims %j", async (change) => {
+      await expect(
+        read(withComponents({ ...components, ...change })),
+      ).rejects.toMatchObject({ reason: "contract" });
+    });
     const publication = {
       id: "atlas",
       type: "publication",

@@ -1,0 +1,41 @@
+{
+  "rank": 2,
+  "translations": {
+    "de": {
+      "name": "Funkenflug"
+    },
+    "en": {
+      "name": "Sparks"
+    }
+  },
+  "components": {
+    "verbal": "required",
+    "somatic": "required",
+    "material": {
+      "status": "required",
+      "name": {
+        "de": "Feuerstein",
+        "en": "Flint"
+      },
+      "minimumValue": {
+        "status": "disputed"
+      },
+      "consumption": "unknown"
+    }
+  },
+  "sources": [
+    {
+      "publicationId": "trail:publication:night",
+      "translations": {
+        "de": {
+          "page": 20,
+          "section": "Funken"
+        },
+        "en": {
+          "page": 26,
+          "section": "Sparks"
+        }
+      }
+    }
+  ]
+}

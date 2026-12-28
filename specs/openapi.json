@@ -996,6 +996,219 @@
                                       "additionalProperties": false
                                     }
                                   },
+                                  "components": {
+                                    "type": "object",
+                                    "required": [
+                                      "verbal",
+                                      "somatic",
+                                      "material"
+                                    ],
+                                    "properties": {
+                                      "verbal": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "required"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "notRequired"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "unknown"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "disputed"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "restricted"
+                                          }
+                                        ]
+                                      },
+                                      "somatic": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "required"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "notRequired"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "unknown"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "disputed"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "restricted"
+                                          }
+                                        ]
+                                      },
+                                      "material": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "required": [
+                                              "status"
+                                            ],
+                                            "properties": {
+                                              "status": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "const": "notRequired"
+                                                  },
+                                                  {
+                                                    "type": "string",
+                                                    "const": "unknown"
+                                                  },
+                                                  {
+                                                    "type": "string",
+                                                    "const": "disputed"
+                                                  },
+                                                  {
+                                                    "type": "string",
+                                                    "const": "restricted"
+                                                  }
+                                                ]
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "required": [
+                                              "status",
+                                              "name",
+                                              "minimumValue",
+                                              "consumption"
+                                            ],
+                                            "properties": {
+                                              "status": {
+                                                "type": "string",
+                                                "const": "required"
+                                              },
+                                              "name": {
+                                                "type": "object",
+                                                "required": [
+                                                  "de"
+                                                ],
+                                                "properties": {
+                                                  "de": {
+                                                    "type": "string",
+                                                    "minLength": 1
+                                                  },
+                                                  "en": {
+                                                    "type": "string",
+                                                    "minLength": 1
+                                                  }
+                                                },
+                                                "additionalProperties": false
+                                              },
+                                              "minimumValue": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "required": [
+                                                      "status"
+                                                    ],
+                                                    "properties": {
+                                                      "status": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "string",
+                                                            "const": "notRequired"
+                                                          },
+                                                          {
+                                                            "type": "string",
+                                                            "const": "unknown"
+                                                          },
+                                                          {
+                                                            "type": "string",
+                                                            "const": "disputed"
+                                                          },
+                                                          {
+                                                            "type": "string",
+                                                            "const": "restricted"
+                                                          }
+                                                        ]
+                                                      }
+                                                    },
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "required": [
+                                                      "goldPieces"
+                                                    ],
+                                                    "properties": {
+                                                      "goldPieces": {
+                                                        "type": "integer",
+                                                        "minimum": 1,
+                                                        "maximum": 9007199254740991
+                                                      }
+                                                    },
+                                                    "additionalProperties": false
+                                                  }
+                                                ]
+                                              },
+                                              "consumption": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "const": "consumed"
+                                                  },
+                                                  {
+                                                    "type": "string",
+                                                    "const": "retained"
+                                                  },
+                                                  {
+                                                    "type": "string",
+                                                    "const": "unknown"
+                                                  },
+                                                  {
+                                                    "type": "string",
+                                                    "const": "disputed"
+                                                  },
+                                                  {
+                                                    "type": "string",
+                                                    "const": "restricted"
+                                                  }
+                                                ]
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          }
+                                        ]
+                                      },
+                                      "displayWording": {
+                                        "type": "object",
+                                        "required": [
+                                          "de"
+                                        ],
+                                        "properties": {
+                                          "de": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "en": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  },
                                   "translations": {
                                     "type": "object",
                                     "required": [

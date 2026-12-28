@@ -12,6 +12,8 @@ For [spell lookup from the sheet](lookup-from-the-sheet.md), a granting level ma
 
 Include rank, localized school and citations when known. A missing rank is distinct from rank zero. Each citation references a required publication by `publicationId` and may include localized page, section or URL. Include each referenced publication once with its year and localized titles in the same snapshot. Full spell descriptions remain outside this response.
 
+The optional `components` object carries [component requirements](../domains/spells.md#detail-and-preview) for the selected definition. Use `required`, `notRequired`, `unknown`, `disputed` or `restricted` for `verbal`, `somatic` and `material.status`. Only required material includes a localized `name`, a `minimumValue` and `consumption`. Supply either a positive safe integer in `goldPieces` or a single `status` of `notRequired`, `unknown`, `disputed` or `restricted` for the minimum. Consumption is `consumed`, `retained`, `unknown`, `disputed` or `restricted`. A status alone carries no underlying amount or private text. Only include wording approved for display in `components.displayWording`, with German and optional English text. Never derive it from a package description.
+
 As views expand, include creation rules, decisions and acquisitions, ordered level IDs, one copy per personal storage location, item names and direct locations, favorites, costs and shared pools, optional profile fields and structured notes. Use [record boundaries](../domains/persistence.md) and load [images](../domains/media.md) separately. Update OpenAPI and consumers together.
 
 ## Request states

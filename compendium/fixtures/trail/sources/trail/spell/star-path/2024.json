@@ -1,5 +1,35 @@
 {
   "rank": 2,
+  "components": {
+    "verbal": "notRequired",
+    "somatic": "required",
+    "material": {
+      "status": "required",
+      "name": {
+        "de": "Kristall",
+        "en": "Crystal"
+      },
+      "minimumValue": {
+        "goldPieces": 5
+      },
+      "consumption": "retained"
+    }
+  },
+  "sources": [
+    {
+      "publicationId": "trail:publication:night",
+      "translations": {
+        "de": {
+          "page": 19,
+          "section": "Pfade"
+        },
+        "en": {
+          "page": 25,
+          "section": "Paths"
+        }
+      }
+    }
+  ],
   "translations": {
     "de": { "name": "Sternenpfad" },
     "en": { "name": "Star Path" }

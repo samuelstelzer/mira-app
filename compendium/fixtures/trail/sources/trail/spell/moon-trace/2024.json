@@ -1,0 +1,41 @@
+{
+  "rank": 2,
+  "translations": {
+    "de": {
+      "name": "Mondspur"
+    },
+    "en": {
+      "name": "Moon Trace"
+    }
+  },
+  "components": {
+    "verbal": "required",
+    "somatic": "required",
+    "material": {
+      "status": "required",
+      "name": {
+        "de": "Kreide",
+        "en": "Chalk"
+      },
+      "minimumValue": {
+        "status": "notRequired"
+      },
+      "consumption": "consumed"
+    }
+  },
+  "sources": [
+    {
+      "publicationId": "trail:publication:night",
+      "translations": {
+        "de": {
+          "page": 22,
+          "section": "Spuren"
+        },
+        "en": {
+          "page": 28,
+          "section": "Traces"
+        }
+      }
+    }
+  ]
+}
