@@ -171,18 +171,24 @@
   excerptParts:
     - id: opening
       appliesTo: guide-v1-en-lantern
+      entry: { parent: ward, order: 1, kind: paragraph, locator: First paragraph under entry marker }
+      context: Self-contained opening under the spell marker
       page: "8"
       boundary: clear
     - id: scaling
       appliesTo: guide-v1-en-lantern
+      entry: { parent: ward, order: 2, kind: scaling, locator: Continuation above first table }
       page: "9"
       boundary: clear
     - id: table
       appliesTo: guide-v1-en-lantern
+      entry: { parent: ward, order: 3, kind: table, locator: First table in left column }
+      correction: e1
       page: "9"
       boundary: clear
     - id: notes
       appliesTo: guide-v1-en-lantern
+      entry: { parent: progression, order: 5, kind: footnote, locator: First marker below table }
       page: "9"
       boundary: clear
   excerptApproval:
@@ -194,10 +200,18 @@
     language: en
     revision: First printing
     parts:
-      - { part: opening, page: "8" }
-      - { part: scaling, page: "9" }
-      - { part: table, page: "9" }
-      - { part: notes, page: "9" }
+      - part: opening
+        page: "8"
+        entry: { parent: ward, order: 1, kind: paragraph, locator: First paragraph under entry marker }
+      - part: scaling
+        page: "9"
+        entry: { parent: ward, order: 2, kind: scaling, locator: Continuation above first table }
+      - part: table
+        page: "9"
+        entry: { parent: ward, order: 3, kind: table, locator: First table in left column }
+      - part: notes
+        page: "9"
+        entry: { parent: progression, order: 5, kind: footnote, locator: First marker below table }
   inventoryScope: { chapter: ch-b, item: ward, page: "8", pageTo: "9" }
   inventory:
     appliesTo: guide-v1-en-lantern

@@ -1,42 +1,6 @@
-import { readFileSync } from "node:fs";
-import { LineCounter, parseDocument, visit } from "yaml";
-import { assess } from "./assessment.ts";
-
-const file = "editorial/sources.yaml";
-
-function readSources() {
-  let input: string;
-  try {
-    input = readFileSync(file, "utf8");
-  } catch {
-    return { findings: ["cannot read sources"], reports: [] };
-  }
-  let sources: unknown;
-  try {
-    const lineCounter = new LineCounter();
-    const doc = parseDocument(input, { stringKeys: true, lineCounter });
-    const issue = doc.errors[0] ?? doc.warnings[0];
-    if (issue) {
-      const line = issue.linePos?.[0].line ?? 1;
-      return {
-        findings: [line + ": invalid YAML (" + issue.code + ")"],
-        reports: [],
-      };
-    }
-    const aliases: string[] = [];
-    visit(doc, {
-      Alias(_, node) {
-        const { line } = lineCounter.linePos(node.range?.[0] ?? 0);
-        aliases.push(line + ": unsupported YAML alias");
-      },
-    });
-    if (aliases.length) return { findings: aliases, reports: [] };
-    sources = doc.toJS({ maxAliasCount: 0 });
-  } catch {
-    return { findings: ["cannot decode YAML"], reports: [] };
-  }
-  return assess(sources);
-}
+import { file, readSources } from "./source-file.ts";
+import { readDrafts } from "./draft-files.ts";
+import { checkDrafts, draftRange } from "./drafts.ts";
 
 function reject(reason: string) {
   console.error(file + ": " + reason);
@@ -50,11 +14,34 @@ function check([use, scope, ...requested]: string[]) {
     process.exitCode = 1;
     return;
   }
-  if (use === undefined) {
-    console.log(JSON.stringify(reports, null, 2));
+  const report = reports.find((item) => item.origin === scope);
+  if (use === undefined || use === "draft") {
+    const saved = readDrafts(reports);
+    if (use === undefined) {
+      for (const source of reports)
+        saved.findings.push(...checkDrafts(source, saved.drafts).findings);
+    }
+    if (saved.findings.length) {
+      for (const finding of saved.findings)
+        console.error("editorial/drafts: " + finding);
+      process.exitCode = 1;
+      return;
+    }
+    if (use === undefined) {
+      console.log(JSON.stringify(reports, null, 2));
+      return;
+    }
+    if (!report || requested.length !== 1)
+      return reject("expected draft <scope> <item> with a known scope");
+    const result = draftRange(report, requested[0], saved.drafts);
+    if (typeof result === "string") {
+      console.error("editorial/drafts: " + result);
+      process.exitCode = 1;
+      return;
+    }
+    console.log(JSON.stringify(result, null, 2));
     return;
   }
-  const report = reports.find((item) => item.origin === scope);
   if (use === "range" && (!report || requested.length !== 1))
     return reject("expected range <scope> <item> with a known scope");
   if ((use === "range" || (use === "parts" && !requested.length)) && report) {
@@ -82,7 +69,7 @@ function check([use, scope, ...requested]: string[]) {
   }
   if (use !== "excerpt")
     return reject(
-      "expected inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
+      "expected draft <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
     );
   if (!report) return reject("excerpt: missing or unknown scope");
   if (!requested.length)

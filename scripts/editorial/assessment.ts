@@ -178,15 +178,32 @@ export function assess(records: unknown) {
       ids,
       findings,
     );
+    const corrections = evidence
+      .filter((e) => e.kind === "erratum")
+      .map((e) => e.id);
+    const approval = source.excerptApproval as
+      { id: string; ref: string } | undefined;
     const permissions = permissionsFor(source, path, ids, findings);
+    const inventory = inventoryFor(
+      source,
+      path,
+      permissions.inventory,
+      findings,
+    );
     return {
       purpose: "locate-and-assess",
       origin,
       captures,
-      basis: [
-        origin,
-        ...evidence.filter((e) => e.kind === "erratum").map((e) => e.id),
-      ],
+      basis: [origin, ...corrections],
+      copy: {
+        issuer: source.issuer,
+        publication: source.publication,
+        version: source.version,
+        language: source.language,
+        revision: source.revision,
+        copyRef: source.copyRef,
+      },
+      approval: approval && { id: approval.id, ref: approval.ref },
       context: evidence
         .filter((e) => e.kind !== "erratum")
         .map(({ id, kind }) => ({ id, kind })),
@@ -196,8 +213,16 @@ export function assess(records: unknown) {
           conflictsWith ? { id, conflictsWith } : { id },
         ),
       permissions,
-      ...inventoryFor(source, path, permissions.inventory, findings),
-      excerpts: excerptsFor(source, path, ids, findings, permissions.storage),
+      ...inventory,
+      excerpts: excerptsFor(
+        source,
+        path,
+        ids,
+        findings,
+        permissions.storage,
+        corrections,
+        Boolean(inventory.inventory),
+      ),
     };
   });
   return { findings, reports: findings.length ? [] : reports };
