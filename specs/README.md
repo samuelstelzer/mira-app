@@ -2,6 +2,14 @@
 
 These documents define intended behavior unless marked proposed or open. [Product](../docs/product.md) describes the wider scope. Use the [roadmap](../planning/Roadmap.md) for availability and delivery order, and the [decision index](../docs/adr/README.md) for rationale. Examples and acceptance cases describe expectations. They do not certify a successful run.
 
+## Compendium authoring
+
+The [editorial workflow (MIR-C)](../docs/features/c-compendium-authoring.md#sources-and-coverage) follows one synthetic spell through three independently verifiable outcomes.
+
+- [MIR-116 · Assess a source and check the permitted scope](features/source-assessment.md)
+- [MIR-121 · Inventory a publication or bounded section](features/publication-inventory.md)
+- [MIR-122 · Preserve and verify source wording in one language](features/source-texts.md)
+
 ## Player goals
 
 The [character management specifications (MIR-A)](../docs/epics.md#a--character-management) describe the read-only sheet. [Accounts and access (MIR-K)](../docs/features/k-accounts-and-access.md#first-release) covers registration and personal access. The [session mode concept (MIR-B)](../docs/epics.md#b--session-mode) covers changes during play.

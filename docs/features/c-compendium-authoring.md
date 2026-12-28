@@ -1,8 +1,10 @@
 # C · Compendium authoring
 
-[MIR-C](../epics.md#c--compendium-authoring) serves the editor who maintains published rules through Codex. The [concept](../concepts/compendium-authoring.md) follows a question about `Bless` from the source to a rule package. Each proposed feature describes an outcome the editor can use independently. The order below carries no release commitment.
+[MIR-C](../epics.md#c--compendium-authoring) serves the editor who maintains published rules through Codex. The [concept](../concepts/compendium-authoring.md) follows a question about `Bless` from the source to a rule package. Each feature describes an outcome the editor can use independently. The order below carries no release commitment.
 
 ## Sources and coverage
+
+The first [editorial specifications](../../specs/README.md#compendium-authoring) cover [source assessment (MIR-116)](../../specs/features/source-assessment.md), [publication inventory (MIR-121)](../../specs/features/publication-inventory.md) and [source texts (MIR-122)](../../specs/features/source-texts.md). One bounded section in one language is enough to complete this workflow.
 
 | Feature                                                                 | Name                      | Editorial outcome                                                                                                                                                                         |
 | ----------------------------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

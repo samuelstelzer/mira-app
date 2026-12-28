@@ -14,6 +14,8 @@ Before real data, exercise encrypted off-site backup and restore to a separate d
 
 ## Rules and sources
 
+Use the [source assessment and excerpt approval rules](../specs/features/source-assessment.md#decide-each-use-separately) before recording source material. One explicit approval can cover a bounded excerpt across several passages. Keep [editorial records](../specs/features/source-assessment.md#shared-editorial-checks) under version control in Mira and separate from the package inputs.
+
 Keep compendium JSON, optional localized Markdown, schema, builder and Mechanics inside Mira. The backend resolves installed definitions through a port. Mechanics evaluates their parameters. Installation and activation are separate. Existing characters retain their selections. Decide retention for referenced versions before production.
 
 After synthetic fixtures, admit approved excerpts only. Aim for both [SRDs 5.1 and 5.2.1](https://www.dndbeyond.com/srd). Compare editions using Bless / Segnen. Separate stable identities, variants and translations. Record source, version, location, license, attribution and changes. AI-assisted editorial structuring may precede human review. Keep runtime independent of AI. Check references, duplicates, translations, values and reproducible output. Support private additions and links for gaps. Exclude wholesale wiki copies and materials with unclear rights.
