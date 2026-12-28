@@ -196,17 +196,22 @@ test("returns only applicable inventory facts for the requested scope", (t) => {
 const scope = "guide-v1-en-lantern";
 const spell = ["opening", "scaling", "table", "notes"];
 
-test("reopens the ordered inventory without wording or excerpt permission", (t) => {
+test("keeps a structurally valid inventory unchecked without source comparison", (t) => {
   const run = workspace(t);
-  const first = run(fixture, "parts", scope);
+  const [source] = parse(fixture);
+  delete source.inventory.comparison;
+  const input = stringify([source]);
+  const first = run(input, "parts", scope);
   assert.equal(first.status, 0, first.stderr);
-  assert.deepEqual(run(fixture, "parts", scope), first);
+  assert.deepEqual(run(input, "parts", scope), first);
   assert.doesNotMatch(
     first.stdout,
     /Lantern Ward|Beacon|excerpt|storage|approval|heading/i,
   );
   const inventory = JSON.parse(first.stdout);
   assert.equal(inventory.completeness, "open");
+  assert.equal(inventory.publicationCompleteness, "open");
+  assert.equal(inventory.comparison, undefined);
   assert.equal(inventory.appliesTo, scope);
   assert.equal(inventory.decision, "record-structure");
   assert.deepEqual(
@@ -248,6 +253,175 @@ test("reopens the ordered inventory without wording or excerpt permission", (t) 
   assert.equal(scaling.id, undefined);
 });
 
+test("reopens only the compared spell with its chapter and the wider book open", (t) => {
+  const run = workspace(t);
+  const result = run(fixture, "parts", scope);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(run(fixture, "parts", scope), result);
+  const inventory = JSON.parse(result.stdout);
+  assert.equal(inventory.completeness, "complete");
+  assert.equal(inventory.publicationCompleteness, "open");
+  assert.equal(inventory.comparison.item, "ward");
+  assert.equal(inventory.comparison.copyRef, parse(fixture)[0].copyRef);
+  assert.deepEqual(inventory.comparison.gaps, []);
+  assert.deepEqual(
+    inventory.comparison.examined,
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+  );
+  assert.deepEqual(inventory.comparison.unexamined, []);
+  assert.equal(inventory.entries[1].endBefore, "Next spell on page 9");
+  assert.equal(inventory.entries.at(-1).kind, "footnote");
+  assert.doesNotMatch(
+    result.stdout,
+    /Lantern Ward|Beacon|excerpt|storage|approval|heading/i,
+  );
+});
+
+for (const args of [
+  [scope],
+  [scope, "neighbor"],
+  [scope, "ward", "neighbor"],
+  ["guide-v1-de-lantern", "ward"],
+  ["guide-v2-en-lantern", "ward"],
+]) {
+  test(
+    "withholds the range outside the exact selection " + args.join(" "),
+    (t) => {
+      const result = workspace(t)(fixture, "range", ...args);
+      assert.equal(result.status, 1);
+      assert.equal(result.stdout, "");
+      assert.match(result.stderr, /range/);
+    },
+  );
+}
+
+test("keeps the complete range independent of permission to transcribe", (t) => {
+  const run = workspace(t);
+  const [source] = parse(fixture);
+  delete source.excerptApproval;
+  const input = stringify([source]);
+  const range = run(input, "range", scope, "ward");
+  assert.equal(range.status, 0, range.stderr);
+  assert.deepEqual(range, run(fixture, "parts", scope));
+  const blocked = run(input, "excerpt", scope, "opening");
+  assert.equal(blocked.status, 1);
+  assert.match(blocked.stderr, /storage open .*approval missing/);
+});
+
+function missingContinuation() {
+  const [source] = parse(fixture);
+  const { entries, comparison } = source.inventory;
+  entries.splice(3);
+  delete entries[1].pageTo;
+  delete entries[1].endBefore;
+  comparison.result = "open";
+  comparison.ref = "Simulated editorial log C0, page 8 checked";
+  comparison.examined.splice(3);
+  delete comparison.examined[1].pageTo;
+  delete comparison.examined[1].endBefore;
+  comparison.gaps = [
+    {
+      part: "continuation",
+      status: "unexamined",
+      locator: "Page 9",
+      reason: "Page unavailable",
+    },
+    {
+      part: "end",
+      status: "ambiguous",
+      locator: "After page 8",
+      reason: "Where does the next spell begin?",
+    },
+  ];
+  return source;
+}
+
+test("resumes the same spell after locating the missing continuation and its end", (t) => {
+  const run = workspace(t);
+  const source = missingContinuation();
+  const pending = stringify([source]);
+  const partial = run(pending, "parts", scope);
+  assert.equal(partial.status, 0, partial.stderr);
+  assert.deepEqual(run(pending, "parts", scope), partial);
+  const before = JSON.parse(partial.stdout);
+  assert.equal(before.completeness, "open");
+  assert.equal(before.entries[1].endBefore, undefined);
+  assert.equal(before.comparison.examined.length, 3);
+  assert.deepEqual(before.comparison.gaps, source.inventory.comparison.gaps);
+  const blocked = run(pending, "range", scope, "ward");
+  assert.equal(blocked.status, 1);
+  assert.equal(blocked.stdout, "");
+  assert.match(blocked.stderr, /inventory.*open/);
+  const restored = run(fixture, "range", scope, "ward");
+  assert.equal(restored.status, 0, restored.stderr);
+  const after = JSON.parse(restored.stdout);
+  assert.equal(after.item, before.entries[1].id);
+  assert.equal(after.entries[1].id, after.item);
+  assert.equal(after.entries[1].endBefore, "Next spell on page 9");
+  assert.equal(after.entries[4].kind, "table");
+  assert.equal(after.entries.at(-1).parent, after.entries[4].id);
+  assert.equal(after.entries.at(-1).kind, "footnote");
+  assert.equal(after.entries.length, 10);
+  assert.equal(after.completeness, "complete");
+  assert.equal(after.publicationCompleteness, "open");
+  assert.doesNotMatch(
+    restored.stdout,
+    /excerpt|approval|storage|Lantern Ward|Beacon/i,
+  );
+});
+
+test("rejects completion with an unresolved end and unexamined continuation", (t) => {
+  const source = missingContinuation();
+  source.inventory.comparison.result = "complete";
+  const failed = workspace(t)(stringify([source]));
+  assert.equal(failed.status, 1);
+  assert.equal(failed.stdout, "");
+  assert.match(failed.stderr, /comparison.result.*gap/);
+});
+
+for (const status of ["missing", "restricted"]) {
+  test("keeps a " + status + " footnote visible only as a located gap", (t) => {
+    const [source] = parse(fixture);
+    const { entries, comparison } = source.inventory;
+    entries.pop();
+    comparison.examined.pop();
+    comparison.result = "open";
+    const gap = {
+      part: "footnote",
+      status,
+      locator: "Page 9 below table",
+      reason: "Note marker needs review",
+    };
+    comparison.gaps.push(gap);
+    const run = workspace(t);
+    const open = run(stringify([source]), "parts", scope);
+    assert.equal(open.status, 0, open.stderr);
+    const report = JSON.parse(open.stdout);
+    assert.equal(report.completeness, "open");
+    assert.deepEqual(report.comparison.gaps, [gap]);
+    comparison.result = "complete";
+    const invalid = run(stringify([source]));
+    assert.equal(invalid.status, 1);
+    assert.match(invalid.stderr, /comparison.result.*gap/);
+  });
+}
+
+test("detects removal of a structurally optional footnote through the original comparison", (t) => {
+  const [source] = parse(fixture);
+  source.inventory.entries.pop();
+  const run = workspace(t);
+  const input = stringify([source]);
+  const stale = run(input);
+  assert.equal(stale.status, 1);
+  assert.equal(stale.stdout, "");
+  assert.match(stale.stderr, /comparison.examined\[9\]/);
+  assert.deepEqual(run(input), stale);
+  delete source.inventory.comparison;
+  const unchecked = run(stringify([source]), "parts", scope);
+  assert.equal(unchecked.status, 0, unchecked.stderr);
+  assert.equal(JSON.parse(unchecked.stdout).completeness, "open");
+});
+
 for (const result of ["open", "excluded", "unassessed", "replaced"]) {
   test("withholds saved parts for inventory decision " + result, (t) => {
     const [source] = parse(fixture);
@@ -277,6 +451,8 @@ for (const result of ["open", "excluded", "unassessed", "replaced"]) {
     assert.equal(check.status, 1);
     assert.equal(check.stdout, "");
     assert.match(check.stderr, /inventory.*decision/);
+    const blocked = run(input, "range", scope, "ward");
+    assert.deepEqual(blocked, check);
   });
 }
 
@@ -330,6 +506,7 @@ for (const [label, index, change, reason] of [
 
 test("rejects a return to the first page after a paragraph spans two pages", (t) => {
   const [source] = parse(fixture);
+  delete source.inventory.comparison;
   const entries = source.inventory.entries;
   entries[2].pageTo = "9";
   entries[3].page = "8";

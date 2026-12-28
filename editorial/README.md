@@ -62,4 +62,19 @@ mise run editorial:check parts guide-v1-en-lantern
 - **E2 · Location** Give every entry its own editorial `locator`. For each part under the chapter, add a quoted `page` and optional `pageTo`, or a precise section `anchor` for unpaginated material. Record a spell's exclusive end in `endBefore`. Use only original editorial descriptions, including any optional `label`. The editor checks accuracy, acceptable wording and the match between the recorded scope and the notice.
 - **E3 · Order and identity** Give each `chapter`, `spell`, `rule` and `table` a stable inventory ID. Use `parent` within this inventory for every part except the chapter. Assign positive integer `order` values unique among siblings. File order and labels can change independently. Keep `paragraph`, `scaling`, `example` and `explanation` with their owners. Give dependent parts IDs only when independently consulted or cited. Locate a shared rule once and record each `mention` at its original location with the rule ID as `target`.
 - **E4 · Table** Keep each `row` under its table. Identify the inventoried value by its `cell` coordinate, such as `r1c2`. Give each `caption`, `unit`, `condition` and `footnote` the same table parent. Set `qualifies` to a recorded cell of that table or `all` for the whole table.
-- **E5 · Review** Fix reported entry paths and rerun. A successful structural check leaves `completeness` open pending comparison with the source. It grants no excerpt permission.
+- **E5 · Review** Fix reported entry paths and rerun. A successful structural check leaves `completeness` open pending [comparison with the source](#compare-a-range-with-the-original). It grants no excerpt permission.
+
+## Compare a range with the original
+
+Use `parts` to see the current state, including open questions. Request the exact scope and item with `range` when selecting a complete inventory for later text work.
+
+```sh
+mise run editorial:check parts guide-v1-en-lantern
+mise run editorial:check range guide-v1-en-lantern ward
+```
+
+- **G1 · Evidence** Omit `inventory.comparison` before the first check. Compare the passage with the assessed original, including its start, continuation, table qualifications and exclusive end. In `comparison`, record a traceable editorial `ref`, the source ID in `appliesTo`, the selected `item`, the original's `copyRef`, publication, version, language and revision. The example simulates this check with structural facts only.
+- **G2 · Observations** In `examined`, record facts confirmed against the original in reading order, including the containing chapter. Use the same fields as the corresponding entries except the display `label`. Keep these observations independent of inventory edits. Only the editor can discover omissions by checking the original. The checker detects missing, changed or reordered observations. In the report, `examined` and `unexamined` give zero-based positions in the ordered `entries`.
+- **G3 · Gaps** Set `result` to `open` and list each gap with a `part`, the best available `locator`, a safe editorial `reason` and a `status` of `unexamined`, `missing`, `ambiguous` or `restricted`. If page 9 is unavailable, record the unexamined continuation and the question about the end with `part: end`. Omit the selected spell's unknown `endBefore` until resolved. Never infer absence from an empty inventory slot.
+- **G4 · Recheck** After locating the continuation, update the entries and recheck the affected observations under the same item ID. Set `result` to `complete` only after checking all parts and boundaries. Supply `gaps: []`. The checker rejects unsupported completion. It cannot certify the editor's judgment or permit taking wording.
+- **G5 · Selection** The `range` command exits with status 1 for an open, blocked or mismatched selection. For the example it returns the ordered parts of `ward` and their chapter context. The spell's `completeness` is `complete` while `publicationCompleteness` stays `open`. Neither transcription nor another language is required. [Check excerpt approval](#check-excerpt-approval) separately.

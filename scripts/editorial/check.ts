@@ -55,13 +55,21 @@ function check([use, scope, ...requested]: string[]) {
     return;
   }
   const report = reports.find((item) => item.origin === scope);
-  if (use === "parts" && report && !requested.length) {
+  if (use === "range" && (!report || requested.length !== 1))
+    return reject("expected range <scope> <item> with a known scope");
+  if ((use === "range" || (use === "parts" && !requested.length)) && report) {
     if (!report.inventory)
       return reject(
         scope +
           ".inventory: " +
           (report.inventoryBlocker ?? "missing inventory"),
       );
+    if (use === "range") {
+      if (report.inventory.item !== requested[0])
+        return reject(scope + ".inventory: item outside the assessed range");
+      if (report.inventory.completeness !== "complete")
+        return reject(scope + ".inventory: range open");
+    }
     console.log(JSON.stringify(report.inventory, null, 2));
     return;
   }
@@ -74,7 +82,7 @@ function check([use, scope, ...requested]: string[]) {
   }
   if (use !== "excerpt")
     return reject(
-      "expected inventory <scope>, parts <scope> or excerpt <scope> <part> ... with a known scope",
+      "expected inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
     );
   if (!report) return reject("excerpt: missing or unknown scope");
   if (!requested.length)
