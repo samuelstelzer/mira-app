@@ -1,0 +1,81 @@
+# Synthetic metadata and simulated references only.
+- id: guide-v1-en-lantern
+  publication: Field Guide
+  issuer: Lantern Press
+  version: "1"
+  language: en
+  location: Chapter 2, Lantern Ward, pp. 8–9, ending before Beacon on p. 9
+  rulesEdition: "2024"
+  published: "2025-03-14"
+  revision: First printing
+  copyRef: Lantern Press archive, FG-1-EN-A, print copy 17
+  termsRef: FG-1-EN-A, inside front cover, notice A
+  captures:
+    - id: scan
+      from: guide-v1-en-lantern
+      method: Flatbed scan of copy 17, sheets 8–9
+      changes: Cropped margins and straightened pages
+      limits: No searchable text or later corrections
+      currency: Matches the first printing
+      reliability: Page numbers and columns checked against copy 17
+      saves: Fetching and opening the print copy
+      result: useful
+      reason: Locates the complete entry and its boundary on the second page
+    - id: index-current
+      from: scan
+      method: Manually checked optical character recognition, index B
+      changes: Reduced headings to normalized search keys and page ranges
+      limits: Cannot establish wording or footnotes
+      currency: Rechecked against both scanned pages after notice E1
+      reliability: Title and page range verified
+      saves: Browsing both pages for the heading
+      result: useful
+      reason: Points to the complete range for lookup
+    - id: index-old
+      from: scan
+      method: Automatic heading extraction, index A
+      changes: Kept only the page containing the heading
+      limits: Loses entries continuing across pages
+      currency: Superseded by index B
+      reliability: Missed the continuation on page 9
+      saves: Finding the first page only
+      result: excluded
+      reason: Obsolete index omits the second page of Lantern Ward
+  evidence:
+    - id: e1
+      kind: erratum
+      appliesTo: guide-v1-en-lantern
+      ref: Lantern Press, FG-1-EN-A corrections, E1, p. 9
+      contribution: Official correction to the duration in this printing
+    - id: german
+      kind: official-translation
+      appliesTo: guide-v1-en-lantern
+      ref: Lantern Press, FG-1-DE-A, chapter 2
+      contribution: Official German terminology, predates E1
+    - id: faq
+      kind: official-clarification
+      appliesTo: guide-v1-en-lantern
+      ref: Lantern Press, 2024 rules FAQ, item 12
+      contribution: Explains when the duration begins without amending the text
+    - id: reply
+      kind: informal
+      appliesTo: guide-v1-en-lantern
+      ref: Example forum, reply 42
+      contribution: Retains the superseded duration
+      conflictsWith: e1
+      question: Does the reply address a different printing? Check with the editor.
+    - id: transcription
+      kind: transcript
+      appliesTo: guide-v1-en-lantern
+      ref: Readers club copy T1, chapter 2
+      contribution: Third-party transcript repeats the uncorrected duration
+    - id: answer-a
+      kind: generated
+      appliesTo: guide-v1-en-lantern
+      ref: Simulated answer A
+      contribution: Repeats the informal interpretation
+    - id: answer-b
+      kind: generated
+      appliesTo: guide-v1-en-lantern
+      ref: Simulated answer B
+      contribution: Repeats the informal interpretation

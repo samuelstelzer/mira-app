@@ -26,6 +26,8 @@ A **draft** is input the player has not submitted. An **unconfirmed change** has
 
 A [source assessment](../specs/features/source-assessment.md) records what a source can establish and which uses its terms permit. **Excerpt approval** is the editor's separate authorization to take wording from a specific range in one publication version and language.
 
+A **capture path** traces a scan, index or other derivative back to the original. Multiple paths to the same original count as one line of evidence. The [editorial check](../editorial/README.md) distinguishes their value for lookup from authority over a rule.
+
 A [publication inventory](../specs/features/publication-inventory.md) identifies expected material, its order and locations. A [source text](../specs/features/source-texts.md) preserves the permitted wording and context of an inventoried passage.
 
 A **publication** is a source with its own version and language editions. A **rule concept** groups related **variants**, such as the 2014 and 2024 versions of `Bless`. Translations of the same variant describe the same rule. A correction can change a revision without creating a different variant.
