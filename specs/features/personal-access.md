@@ -12,6 +12,12 @@ Wrong credentials, an unknown account and a suspended account give the same fail
 
 Tabs sharing the browser session share one active account. Require sign-out to leave an active account. A phone and a computer can have independent sessions. Starting or ending a game session leaves the sign-in session intact. Closing a tab is not sign-out.
 
+## Implemented session API
+
+The [OpenAPI contract](../openapi.json) describes the initial sign-in step. `GET /api/session` returns only `authenticated` and establishes a browser binding when needed. It never renews activity. `POST /api/session` receives JSON `email` and `password`, that binding, the configured `Origin` and `X-Mira-Request: sign-in`. Both cookies are host-only, Secure, HttpOnly and SameSite=Strict. A binding alone does not grant access. See [sign-in storage](../../docs/adr/0041-sign-in.md).
+
+Use 401 for a credential failure and 429 with `retryAfterSeconds` and `Retry-After` during a pause, including the attempt that triggers it. In addition to the address limit, pause a direct peer for 15 minutes after 30 failures across addresses within 15 minutes. A success resets only the address. Recheck the session on 409 or an uncertain result. An unavailable check offers retry. The current application ends at confirmation and does not expose a character endpoint.
+
 ## Resolve access
 
 **REQ-072** The server derives the account from the current session, checks its status and verifies ownership on every personal read and change. Each character has exactly one owner [outside character JSON](../domains/persistence.md#character-document). Check nested objects against their actual parent and owner, including notes, inventory and media. Neither a known identifier, a client-supplied owner nor a player or DM profile role confers access. Return the same unavailable result for a foreign and an unknown target. Disclose no metadata and make no change.

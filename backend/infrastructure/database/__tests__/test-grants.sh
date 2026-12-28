@@ -20,12 +20,12 @@ owners=$(query mira_migrator -c "SELECT DISTINCT pg_get_userbyid(owner) FROM (
     WHERE nspname IN ('app','homebrew','compendium','drizzle')) AS objects")
 [ "$owners" = mira_owner ] || { echo "Eigentümer: $owners" >&2; exit 1; }
 
-for relation in app.characters app.items app.rule_contexts app.rule_context_packages app.rule_context_rule_sets homebrew.entries homebrew.entry_references; do
+for relation in app.accounts app.characters app.items app.rule_contexts app.rule_context_packages app.rule_context_rule_sets homebrew.entries homebrew.entry_references; do
     schema=${relation%.*}
     table=${relation#*.}
     key=rule_context_id
     case "$table" in
-        characters|items|rule_contexts|entries) key=id ;;
+        accounts|characters|items|rule_contexts|entries) key=id ;;
         entry_references) key=source_id ;;
     esac
     query mira_migrator -c 'SET ROLE mira_owner' -c "ALTER TABLE $relation ADD COLUMN hidden text"
@@ -60,6 +60,44 @@ deny mira_app 'SELECT updated_at FROM app.rule_contexts'
 query mira_app -c 'SELECT id,rule_context_id,revision,type,source,data FROM homebrew.entries' \
     -c 'SELECT source_id,compendium_entry_id,homebrew_entry_id,relationship,expected_type FROM homebrew.entry_references' >/dev/null
 echo 'Kontext- und Homebrew-Rechte geprüft'
+
+for table in sign_in_failures sign_in_sessions; do
+    key=bucket
+    if [ "$table" = sign_in_sessions ]; then key=browser_digest; fi
+    query mira_migrator -c 'SET ROLE mira_owner' -c "ALTER TABLE app.$table ADD COLUMN hidden text"
+    access=$(query mira_importer -c "SELECT has_any_column_privilege(c.oid, 'SELECT,INSERT,UPDATE')
+        FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+        WHERE n.nspname='app' AND c.relname='$table'")
+    [ "$access" = f ] || { echo "mira_importer: Zugriff auf $table" >&2; exit 1; }
+    deny mira_importer "SELECT $key FROM app.$table"
+    deny mira_importer "INSERT INTO app.$table DEFAULT VALUES"
+    deny mira_app "SELECT hidden FROM app.$table"
+    deny mira_app "INSERT INTO app.$table(hidden) VALUES ('probe')"
+    deny mira_app "UPDATE app.$table SET hidden=NULL"
+    deny mira_app "UPDATE app.$table SET $key='other'"
+    for role in mira_app mira_importer; do
+        deny "$role" "DELETE FROM app.$table"
+        deny "$role" "TRUNCATE app.$table"
+    done
+done
+query mira_migrator -c 'SET ROLE mira_owner' -c "INSERT INTO app.accounts(id,email,password_hash)
+    VALUES(gen_random_uuid(),'Sam@example.test','fixture')"
+query mira_app -c 'SELECT id,email,password_hash,suspended FROM app.accounts' >/dev/null
+deny mira_app 'UPDATE app.accounts SET suspended=true'
+deny mira_app "UPDATE app.accounts SET password_hash='other'"
+for value in 1797714975881 1797714975882; do
+    query mira_app -c "INSERT INTO app.sign_in_failures(bucket,failures) VALUES ('source',ARRAY[$value])
+        ON CONFLICT (bucket) DO UPDATE SET failures=excluded.failures"
+    query mira_app -c "INSERT INTO app.sign_in_sessions(browser_digest,session_digest,account_id,signed_in_at,last_active_at)
+        SELECT 'browser','$value',id,now(),now() FROM app.accounts WHERE NOT suspended
+        ON CONFLICT (browser_digest) DO UPDATE SET session_digest=excluded.session_digest,
+        account_id=excluded.account_id,signed_in_at=excluded.signed_in_at,last_active_at=excluded.last_active_at"
+done
+[ "$(query mira_app -c "SELECT failures FROM app.sign_in_failures WHERE bucket='source'")" = '{1797714975882}' ] || exit 1
+session=$(query mira_app -c "SELECT session_digest FROM app.sign_in_sessions JOIN app.accounts ON account_id=id
+    WHERE browser_digest='browser' AND signed_in_at=last_active_at AND email='Sam@example.test'")
+[ "$session" = '1797714975882' ] || exit 1
+echo 'Konten nur lesbar, Anmeldung mit gezielten Schreibrechten geprüft'
 
 tables='packages entry_identities package_entries entry_references'
 for table in $tables; do

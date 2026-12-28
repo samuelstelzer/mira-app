@@ -60,6 +60,48 @@ const model = root + "overview/characterSheetViewModel.ts";
 const alias = "@/features/character-sheet";
 const vueScript = (source) => '<script setup lang="ts">' + source + "</script>";
 
+await check(
+  app,
+  'import {AsyncSignIn,sessionSourceKey} from "@/features/auth/ui"',
+);
+await check(
+  "src/app/sessionAdapter.ts",
+  'import type {SessionSource} from "@/features/auth"',
+);
+await check(
+  "src/app/sessionAdapter.ts",
+  'import {fetchSession} from "@/app/api/session"',
+);
+await check(app, 'import "@/features/auth/AsyncSignIn.vue"', boundary, role);
+await check(
+  "src/app/sessionAdapter.ts",
+  'import type {SessionSource} from "@/features/auth/ports/sessionSource"',
+  boundary,
+  role,
+);
+await check(
+  "src/features/auth/composables/useSignIn.ts",
+  'import type {SessionSource} from "@/features/auth/ports/sessionSource"',
+);
+await check(
+  "src/features/auth/composables/useSignIn.ts",
+  'import "@/app/api/session"',
+  boundary,
+  role,
+);
+await check(
+  "src/features/auth/composables/useSignIn.ts",
+  'import "@/features/character-sheet"',
+  boundary,
+  role,
+);
+await check(feature, 'import "@/features/auth"', boundary, role);
+await check(app, 'import "./syntheticSheet"', role);
+await check(
+  "src/app/syntheticSheet.ts",
+  'import {AsyncCharacterSheet} from "@/features/character-sheet/ui"',
+);
+
 for (const prefix of ["..", "@"]) {
   const entry = prefix + "/features/character-sheet";
   const spelling = prefix === ".." ? [role] : [];

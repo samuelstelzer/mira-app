@@ -3,11 +3,88 @@ function response<T>(description: string, schema: T) {
   return { description, content: { "application/json": { schema } } };
 }
 
+function object(properties: Record<string, unknown>) {
+  return {
+    type: "object",
+    properties,
+    required: Object.keys(properties),
+    additionalProperties: false,
+  };
+}
+function error(code: string) {
+  return response(code, object({ code: { type: "string", const: code } }));
+}
+const forbidden = error("forbidden");
+const unavailable = error("unavailable");
 export const openapi = {
   openapi: "3.1.0",
   info: { title: "Mira", version: "1.0.0" },
   paths: {
+    "/api/session": {
+      get: {
+        operationId: "checkSession",
+        description:
+          "Check this browser without renewing the session. A signed-out response can set an HttpOnly browser binding.",
+        responses: {
+          200: response(
+            "Session state",
+            object({ authenticated: { type: "boolean" } }),
+          ),
+          403: forbidden,
+          503: unavailable,
+        },
+      },
+      post: {
+        operationId: "signIn",
+        description:
+          "Same-origin JSON request using the browser cookie from GET. Sets a fresh HttpOnly session cookie on success.",
+        parameters: [
+          {
+            in: "header",
+            name: "X-Mira-Request",
+            required: true,
+            schema: { type: "string", const: "sign-in" },
+          },
+          {
+            in: "header",
+            name: "Origin",
+            required: true,
+            schema: { type: "string" },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: object({
+                email: { type: "string" },
+                password: { type: "string", writeOnly: true },
+              }),
+            },
+          },
+        },
+        responses: {
+          200: response(
+            "Signed in",
+            object({ authenticated: { type: "boolean", const: true } }),
+          ),
+          400: error("invalid_request"),
+          401: error("invalid_credentials"),
+          403: forbidden,
+          409: error("session_changed"),
+          429: response(
+            "Wait before retrying",
+            object({
+              code: { type: "string", const: "paused" },
+              retryAfterSeconds: { type: "integer", minimum: 1 },
+            }),
+          ),
+          503: unavailable,
+        },
+      },
+    },
     "/api/character": {
+      "x-test-only": true,
       get: {
         operationId: "readCharacter",
         description:

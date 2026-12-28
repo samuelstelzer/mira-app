@@ -1,4 +1,4 @@
-import { Pool } from "pg";
+import { runtimePool } from "./runtime-pool.ts";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { sql, DrizzleQueryError } from "drizzle-orm";
 import { contextReader } from "./rule-context.ts";
@@ -58,19 +58,7 @@ export async function readSnapshot(
 class InvalidSnapshot extends Error {}
 
 export function characterStore() {
-  const password = process.env.MIRA_DB_PASSWORD;
-  const port = Number(process.env.MIRA_DB_PORT ?? 55432);
-  if (!password || !Number.isInteger(port) || port < 1 || port > 65535)
-    throw new Error("Ungültige DB20-Konfiguration");
-  const pool = new Pool({
-    user: "mira_app",
-    database: "mira",
-    host: process.env.MIRA_DB_HOST ?? "127.0.0.1",
-    port,
-    password,
-    connectionTimeoutMillis: 5000,
-  });
-  pool.on("error", () => console.error("Datenbankverbindung unterbrochen"));
+  const pool = runtimePool();
   const db = drizzle(pool);
   return {
     async read() {

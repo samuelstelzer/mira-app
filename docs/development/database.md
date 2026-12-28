@@ -8,19 +8,19 @@ Use a dedicated PostgreSQL 17 instance and Linux Compose. Choose a fresh `COMPOS
 
 Set distinct local passwords per [.env.example](../../.env.example) in the Compose shell or supply a local ignored `.env` to Compose. Roles are initialized only on empty volumes. Changing environment values never updates existing passwords. Node commands use process variables, so use separate shells with the same port and only the relevant login.
 
-| Role            | Variable                    | Responsibility                                                           |
-| --------------- | --------------------------- | ------------------------------------------------------------------------ |
-| `postgres`      | `MIRA_DB_ADMIN_PASSWORD`    | Cluster initialization and administration                                |
-| `mira_owner`    | No login                    | Database and object ownership                                            |
-| `mira_migrator` | `MIRA_DB_MIGRATOR_PASSWORD` | Migration and synthetic preparation with explicit `SET ROLE mira_owner`  |
-| `mira_importer` | `MIRA_DB_IMPORTER_PASSWORD` | Package verification and [atomic installation](../adr/0017-installer.md) |
-| `mira_app`      | `MIRA_DB_PASSWORD`          | Read permitted columns only                                              |
+| Role            | Variable                    | Responsibility                                                                                      |
+| --------------- | --------------------------- | --------------------------------------------------------------------------------------------------- |
+| `postgres`      | `MIRA_DB_ADMIN_PASSWORD`    | Cluster initialization and administration                                                           |
+| `mira_owner`    | No login                    | Database and object ownership                                                                       |
+| `mira_migrator` | `MIRA_DB_MIGRATOR_PASSWORD` | Migration and synthetic preparation with explicit `SET ROLE mira_owner`                             |
+| `mira_importer` | `MIRA_DB_IMPORTER_PASSWORD` | Package verification and [atomic installation](../adr/0017-installer.md)                            |
+| `mira_app`      | `MIRA_DB_PASSWORD`          | Read permitted columns and write session and failure state under [ADR-0041](../adr/0041-sign-in.md) |
 
 Run `mise run db:up` and `mise run db:check` in the Compose shell. Verify database `mira`, migrator session and active owner. Local container initialization and health checks need the credentials. Each client receives only its own password. Infrastructure provisions operational logins, while Mira migrations grant object privileges. Use `mise run db:down` for the manual project to keep data.
 
 ## Migrations
 
-Run `mise run db:migrate` with the migrator. The first run requires an empty target, including no unexpected functions or types in `public`. On repeat, [target validation](../../backend/infrastructure/database/migrate.ts) checks schemas, five base tables including the journal, the installation function from `0001`, three context tables from `0002`, two Homebrew tables from `0003` and characters and items from `0004`. Check owner, security-definer privileges, ordered journal timestamps and SQL hashes. Investigate empty or inconsistent journals and interrupted runs before retrying. Never reset a database to resolve a mismatch.
+Run `mise run db:migrate` with the migrator. The first run requires an empty target, including no unexpected functions or types in `public`. On repeat, [target validation](../../backend/infrastructure/database/migrate.ts) checks schemas, five base tables including the journal, the installation function from `0001`, three context tables from `0002`, two Homebrew tables from `0003` characters and items from `0004` and the three sign-in tables from `0005`. Check owner, security-definer privileges, ordered journal timestamps and SQL hashes. Investigate empty or inconsistent journals and interrupted runs before retrying. Never reset a database to resolve a mismatch.
 
 Edit the [Drizzle schema](../../backend/infrastructure/database/schema.ts), then run `mise run db:generate`. Inspect SQL, add explicit column grants, update target checks and [isolated rollback](../../backend/infrastructure/database/__tests__/rollback.sql). Version SQL and metadata together. Keep applied migrations unchanged.
 
@@ -42,4 +42,4 @@ Use `@mira/compendium-schema` through its public exports. Check `isCollectionMan
 
 ## Separate servers
 
-After preparing C start `mise run backend:dev` in the reader shell. Check [the snapshot](http://127.0.0.1:3000/api/character). Startup never migrates, imports or seeds. Run `mise run frontend:dev` in a separate shell without credentials for [Vue with hot reload](http://127.0.0.1:5173). For another API port match backend `PORT` with frontend `MIRA_API_PORT`. Stop each with Ctrl+C. See [request failures](../../specs/features/read.md#request-states).
+After migration start `mise run backend:dev` in the runtime shell. Use [synthetic sign-in](start.md#synthetic-sign-in) for local accounts. The default `MIRA_ORIGIN` is `http://127.0.0.1:5173`. Configure the exact HTTPS origin without a trailing slash outside loopback. Startup never migrates, imports or seeds. Run `mise run frontend:dev` in a separate shell without credentials for [Vue with hot reload](http://127.0.0.1:5173). For another API port match backend `PORT` with frontend `MIRA_API_PORT`. Stop each with Ctrl+C. See the [session contract](../../specs/features/personal-access.md#implemented-session-api).

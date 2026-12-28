@@ -1,9 +1,14 @@
-import { characterApi } from "../http/character.ts";
-import { characterStore } from "../infrastructure/database/character.ts";
+import { sessions } from "../application/sign-in.ts";
+import { sessionApi } from "../http/session.ts";
+import { sessionSecrets } from "../infrastructure/session-secrets.ts";
+import { signInStore } from "../infrastructure/database/sign-in.ts";
 
 if (import.meta.main) {
-  const store = characterStore();
-  const api = characterApi(store.read);
+  const store = signInStore();
+  const api = sessionApi(
+    sessions(store, sessionSecrets, Date.now),
+    process.env.MIRA_ORIGIN ?? "http://127.0.0.1:5173",
+  );
   api.addHook("onClose", async () => store.close());
   const stop = () => void api.close();
   process.once("SIGINT", stop);

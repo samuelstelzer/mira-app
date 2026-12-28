@@ -26,6 +26,12 @@ const contract = backend("infrastructure/character-contract.ts");
 const characterReader = backend("infrastructure/database/character.ts");
 const characterSeed = backend("infrastructure/database/seed-character.ts");
 const route = backend("http/character.ts");
+const signIn = backend("application/sign-in.ts");
+const sessionApi = backend("http/session.ts");
+const sessionSecrets = backend("infrastructure/session-secrets.ts");
+const sessionStore = backend("infrastructure/database/sign-in.ts");
+const runtimePool = backend("infrastructure/database/runtime-pool.ts");
+const accountSeed = backend("infrastructure/database/seed-sign-in.ts");
 const openapi = backend("http/openapi.ts");
 const database = external("drizzle-orm", [null, "node-postgres"]);
 const artifactTest = backend(
@@ -51,7 +57,7 @@ export default [
       { from: contract, allow: { to: external("typebox", [null, "value"]) } },
       {
         from: characterReader,
-        allow: { to: [character, reader, contract, external("pg"), database] },
+        allow: { to: [character, reader, contract, runtimePool, database] },
       },
       {
         from: characterSeed,
@@ -78,7 +84,32 @@ export default [
       },
       {
         from: backend("app/server.ts"),
+        allow: { to: [signIn, sessionApi, sessionStore, sessionSecrets] },
+      },
+      {
+        from: backend("infrastructure/database/__tests__/serve-sheet.ts"),
         allow: { to: [route, characterReader] },
+      },
+      {
+        from: backend("infrastructure/database/__tests__/check-session.ts"),
+        allow: { to: [sessionApi, sessionSecrets, sessionStore, signIn] },
+      },
+      { from: backend("app/seed-sign-in.ts"), allow: { to: accountSeed } },
+      { from: accountSeed, allow: { to: [owner, sessionSecrets] } },
+      { from: runtimePool, allow: { to: external("pg") } },
+      {
+        from: sessionStore,
+        allow: { to: [runtimePool, database, signIn, sessionSecrets] },
+      },
+      { from: sessionSecrets, allow: { to: signIn } },
+      { from: sessionApi, allow: { to: [external("fastify"), signIn] } },
+      {
+        from: backend("application/__tests__/sign-in.spec.ts"),
+        allow: { to: [signIn, external("vitest")] },
+      },
+      {
+        from: backend("http/__tests__/session.spec.ts"),
+        allow: { to: [signIn, sessionApi, external("vitest")] },
       },
       {
         from: backend("infrastructure/database/__tests__/read-character.ts"),

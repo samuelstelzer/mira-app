@@ -1,0 +1,244 @@
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
+import { useSignIn } from "@/features/auth/composables/useSignIn";
+const { t } = useI18n({
+  useScope: "local",
+  messages: {
+    de: {
+      welcome: "Willkommen zurück",
+      authenticated: "Angemeldet",
+      confirmed: "Du bist in diesem Browser angemeldet.",
+      email: "E-Mail-Adresse",
+      password: "Passwort",
+      submit: "Anmelden",
+      sending: "Anmeldung läuft …",
+      checking: "Anmeldung wird geprüft …",
+      invalid: "E-Mail-Adresse oder Passwort ist falsch.",
+      unconfirmed:
+        "Wir konnten deine Anmeldung nicht bestätigen. Bitte melde dich erneut an.",
+      paused: "Anmeldung pausiert. Bitte warte noch",
+      failure: "Anmeldung nicht verfügbar",
+      unavailable:
+        "Wir konnten die Anmeldung nicht prüfen. Überprüfe deine Verbindung und versuche es erneut.",
+      retry: "Erneut versuchen",
+    },
+    en: {
+      welcome: "Welcome back",
+      authenticated: "Signed in",
+      confirmed: "You’re signed in on this browser.",
+      email: "Email address",
+      password: "Password",
+      submit: "Sign in",
+      sending: "Signing in…",
+      checking: "Checking sign-in…",
+      invalid: "Incorrect email address or password.",
+      unconfirmed: "We couldn’t confirm your sign-in. Please sign in again.",
+      paused: "Sign-in paused. Try again in",
+      failure: "Sign-in unavailable",
+      unavailable:
+        "We couldn’t check your sign-in. Check your connection and try again.",
+      retry: "Try again",
+    },
+  },
+});
+const {
+  authenticated,
+  error,
+  busy,
+  sending,
+  message,
+  remaining,
+  editAddress,
+  submit,
+  retry,
+} = useSignIn();
+const passwordField = ref<HTMLInputElement>();
+watch(
+  message,
+  (reason) => {
+    if (reason) passwordField.value?.focus();
+  },
+  { flush: "post" },
+);
+const countdown = computed(
+  () =>
+    Math.floor(remaining.value / 60) +
+    ":" +
+    String(remaining.value % 60).padStart(2, "0"),
+);
+function signIn(e: SubmitEvent) {
+  const form = e.currentTarget as HTMLFormElement;
+  const input = form.elements.namedItem("password") as HTMLInputElement;
+  const email = form.elements.namedItem("email") as HTMLInputElement;
+  void submit(email.value, input.value);
+  input.value = "";
+}
+</script>
+<template>
+  <main>
+    <section :aria-busy="busy">
+      <svg
+        class="sky"
+        aria-hidden="true"
+        viewBox="0 0 320 88"
+        fill="none"
+        stroke="currentColor"
+        stroke-linejoin="round"
+        stroke-linecap="round"
+      >
+        <g opacity=".55">
+          <path
+            d="M1 73h318M54 68l24-12 11 5 38-25 16 15 13-7 32 19 36-17 42 22"
+          />
+          <path
+            d="M88 68l39-32-14 19 14-7 9 10 7-7m45 12 23-5 13-12 12 14m-50 13-30-13-34 13"
+          />
+          <path d="M22 73v-7m276 7v-7m-258 7v-3m240 3v-3" />
+        </g>
+        <path
+          d="M165 6a20 20 0 1 0 18 29A21 21 0 0 1 165 6Z"
+          fill="currentColor"
+        />
+        <path
+          d="M202 17q0 7 6 7-6 0-6 7 0-7-6-7 6 0 6-7Zm-99 4q0 5 5 5-5 0-5 5 0-5-5-5 5 0 5-5Z"
+        />
+        <path
+          d="M71 41h.5m60-26h.5m48 2h.5m55 10h.5m9 15h.5"
+          stroke-width="2.5"
+        />
+        <path d="M153 73l7-7 7 7-7 7Z" fill="var(--color-surface)" />
+      </svg>
+      <template v-if="error">
+        <h1>{{ t("failure") }}</h1>
+        <p role="alert">{{ t("unavailable") }}</p>
+        <button type="button" :disabled="busy" @click="retry">
+          {{ t("retry") }}
+        </button>
+      </template>
+      <template v-else-if="authenticated === false">
+        <h1>{{ t("welcome") }}</h1>
+        <form method="post" @submit.prevent="signIn">
+          <label
+            >{{ t("email")
+            }}<input
+              type="email"
+              name="email"
+              autocomplete="username"
+              required
+              autocapitalize="off"
+              spellcheck="false"
+              @input="editAddress"
+              :disabled="busy"
+          /></label>
+          <label
+            >{{ t("password")
+            }}<input
+              type="password"
+              ref="passwordField"
+              name="password"
+              autocomplete="current-password"
+              required
+              :disabled="busy"
+          /></label>
+          <p v-if="message" role="alert">{{ t(message) }}</p>
+          <p v-if="remaining" role="alert">
+            {{ t("paused") }}
+            <span role="timer" aria-live="off">{{ countdown }}</span>.
+          </p>
+          <button type="submit" :disabled="busy || remaining > 0">
+            {{ t(sending ? "sending" : "submit") }}
+          </button>
+        </form>
+      </template>
+      <template v-else-if="authenticated && !busy">
+        <h1>{{ t("authenticated") }}</h1>
+        <p role="status">{{ t("confirmed") }}</p>
+      </template>
+      <p v-else role="status">{{ t("checking") }}</p>
+    </section>
+  </main>
+</template>
+
+<style scoped lang="scss">
+main {
+  display: grid;
+  justify-items: center;
+  padding: clamp(2rem, 10dvh, 7rem) var(--page-gutter) var(--space-xl);
+}
+section {
+  box-sizing: border-box;
+  width: min(100%, 27rem);
+  min-width: 0;
+  padding: clamp(1.25rem, 5vw, 2.5rem);
+  background: var(--panel-background);
+  border: var(--panel-border);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.sky {
+  display: block;
+  width: 100%;
+  color: var(--color-primary);
+  margin-bottom: var(--space-md);
+}
+h1 {
+  margin: 0;
+  font: var(--font-title);
+  font-size: clamp(1.65rem, 6vw, 2.3rem);
+  letter-spacing: var(--tracking-title);
+}
+form {
+  margin-top: var(--space-xl);
+  display: grid;
+  gap: var(--space-lg);
+  text-align: start;
+}
+label {
+  display: grid;
+  gap: var(--space-xs);
+  font: var(--font-control);
+}
+input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: var(--space-sm) var(--space-md);
+  font: 1rem/1.5 var(--font-ui);
+  color: inherit;
+  background: var(--color-shade);
+  border: 1px solid
+    color-mix(in srgb, var(--color-border) 70%, var(--color-text));
+  border-radius: var(--radius-control);
+}
+button {
+  width: 100%;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-primary);
+  color: var(--color-background);
+  &:enabled:hover {
+    background: color-mix(in srgb, var(--color-primary) 78%, var(--color-text));
+  }
+}
+p {
+  margin: var(--space-lg) 0 0;
+  font: 1rem/1.45 var(--font-ui);
+}
+p + button {
+  margin-top: var(--space-lg);
+}
+form p,
+form button {
+  margin: 0;
+}
+form [role="alert"] {
+  color: var(--color-error);
+}
+[role="timer"] {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+</style>

@@ -81,3 +81,15 @@ reject 23503 "UPDATE app.items SET compendium_entry_id=NULL,homebrew_entry_id=ge
 reject 23514 "UPDATE app.items SET quantity=0"
 reject 23514 "UPDATE app.items SET revision=0"
 echo 'Fremdschlüssel, Revision, Menge und exklusive Herkunft geprüft'
+
+owner "INSERT INTO app.accounts(id,email,password_hash) VALUES
+    (gen_random_uuid(),'Sam@example.test','fixture'),(gen_random_uuid(),'sam@example.test','fixture');
+    INSERT INTO app.sign_in_sessions(browser_digest,session_digest,account_id,signed_in_at,last_active_at)
+    SELECT 'browser','session',id,now(),now() FROM app.accounts WHERE email='Sam@example.test'"
+reject 23505 "INSERT INTO app.accounts(id,email,password_hash) VALUES (gen_random_uuid(),'Sam@example.test','fixture')"
+reject 23505 "UPDATE app.accounts SET email='Sam@example.test' WHERE email='sam@example.test'"
+reject 23505 "INSERT INTO app.sign_in_sessions SELECT 'browser','fresh',account_id,now(),now() FROM app.sign_in_sessions"
+reject 23505 "INSERT INTO app.sign_in_sessions SELECT 'other','session',account_id,now(),now() FROM app.sign_in_sessions"
+reject 23503 "UPDATE app.sign_in_sessions SET account_id=gen_random_uuid()"
+reject 23502 "INSERT INTO app.sign_in_failures(bucket,failures) VALUES ('source',NULL)"
+echo 'Eindeutige Postfächer und Sitzungen, Kontobindung und Fehlversuche geprüft'

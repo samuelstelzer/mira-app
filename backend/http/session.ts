@@ -1,0 +1,110 @@
+import Fastify from "fastify";
+import type { sessions } from "../application/sign-in.ts";
+
+const browserCookie = "__Host-mira-browser";
+const sessionCookie = "__Host-mira-session";
+function cookie(name: string, value: string) {
+  return name + "=" + value + "; Path=/; Secure; HttpOnly; SameSite=Strict";
+}
+function readCookie(header: string | undefined, name: string) {
+  const key = name + "=";
+  const values = header
+    ?.split(";")
+    .map((item) => item.trim())
+    .filter((item) => item.startsWith(key));
+  const value = values?.length === 1 ? values[0]?.slice(key.length) : undefined;
+  return value && /^[a-f0-9]{64}$/.test(value) ? value : undefined;
+}
+
+export function sessionApi(
+  access: ReturnType<typeof sessions>,
+  origin: string,
+) {
+  if (
+    new URL(origin).origin !== origin ||
+    !/^https:\/\/|^http:\/\/127\.0\.0\.1(:\d+)?$/.test(origin)
+  )
+    throw Error("Invalid Mira origin");
+  const api = Fastify({ exposeHeadRoutes: false, bodyLimit: 8192 });
+  api.addHook("onRequest", async (request, reply) => {
+    reply.header("Cache-Control", "no-store");
+    const site = request.headers["sec-fetch-site"];
+    if (request.url !== "/api/session")
+      return reply.code(404).send({ code: "not_found" });
+    if (
+      (site && site !== "same-origin") ||
+      (request.headers.origin && request.headers.origin !== origin)
+    ) {
+      return reply.code(403).send({ code: "forbidden" });
+    }
+  });
+  api.setErrorHandler((error, _, reply) => {
+    const malformed =
+      error instanceof Error &&
+      "statusCode" in error &&
+      typeof error.statusCode === "number" &&
+      error.statusCode >= 400 &&
+      error.statusCode < 500;
+    return malformed
+      ? reply.code(400).send({ code: "invalid_request" })
+      : reply.code(503).send({ code: "unavailable" });
+  });
+  api.get("/api/session", async (request, reply) => {
+    const header = request.headers.cookie;
+    const state = await access.check(
+      readCookie(header, browserCookie),
+      readCookie(header, sessionCookie),
+    );
+    if (!state.authenticated && state.browser)
+      reply.header("Set-Cookie", cookie(browserCookie, state.browser));
+    return { authenticated: state.authenticated };
+  });
+  api.post("/api/session", async (request, reply) => {
+    const browser = readCookie(request.headers.cookie, browserCookie);
+    if (
+      !browser ||
+      request.headers.origin !== origin ||
+      request.headers["x-mira-request"] !== "sign-in"
+    )
+      return reply.code(403).send({ code: "forbidden" });
+    const input = request.body;
+    if (
+      !input ||
+      typeof input !== "object" ||
+      !("email" in input) ||
+      !("password" in input) ||
+      typeof input.email !== "string" ||
+      typeof input.password !== "string" ||
+      !input.email.isWellFormed() ||
+      !input.password.isWellFormed() ||
+      input.email.includes("\u0000") ||
+      Object.keys(input).length !== 2
+    )
+      return reply.code(400).send({ code: "invalid_request" });
+    const result = await access.signIn(
+      browser,
+      request.ip,
+      input.email,
+      input.password,
+    );
+    switch (result.kind) {
+      case "session-changed":
+        return reply.code(409).send({ code: "session_changed" });
+      case "invalid":
+        return reply.code(401).send({ code: "invalid_credentials" });
+      case "paused":
+        return reply
+          .header("Retry-After", result.retryAfterSeconds)
+          .code(429)
+          .send({
+            code: "paused",
+            retryAfterSeconds: result.retryAfterSeconds,
+          });
+      case "signed-in":
+        return reply
+          .header("Set-Cookie", cookie(sessionCookie, result.token))
+          .send({ authenticated: true });
+    }
+  });
+  return api;
+}

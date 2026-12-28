@@ -18,6 +18,28 @@ export const app = pgSchema("app");
 export const homebrew = pgSchema("homebrew");
 export const compendium = pgSchema("compendium");
 
+export const accounts = app.table("accounts", {
+  id: uuid().primaryKey(),
+  email: text().notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  suspended: boolean().notNull().default(false),
+});
+
+export const signInFailures = app.table("sign_in_failures", {
+  bucket: text().primaryKey(),
+  failures: bigint({ mode: "bigint" }).array().notNull(),
+});
+
+export const signInSessions = app.table("sign_in_sessions", {
+  browserDigest: text("browser_digest").primaryKey(),
+  sessionDigest: text("session_digest").notNull().unique(),
+  accountId: uuid("account_id")
+    .notNull()
+    .references(() => accounts.id),
+  signedInAt: timestamp("signed_in_at", { withTimezone: true }).notNull(),
+  lastActiveAt: timestamp("last_active_at", { withTimezone: true }).notNull(),
+});
+
 export const packages = compendium.table(
   "packages",
   {

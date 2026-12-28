@@ -1,5 +1,7 @@
 # Open and refresh a character
 
+The fixed-identity snapshot below is confined to the synthetic test server and browser build. The application exposes only the [session API](personal-access.md#implemented-session-api) until personal access resolves ownership.
+
 ## Snapshot
 
 **REQ-050** On mount request `GET /api/character` without parameters. The [OpenAPI document](../openapi.json) defines the active fields and types. Select the configured synthetic character by internal UUID even after a rename. Read character, inventory, context and required definitions in one read-only repeatable-read transaction. Keep the character UUID, database metadata, current HP and computed totals private. Return only required definitions once. Use stable references unique within their target type.

@@ -115,6 +115,14 @@ function Get-RowSnapshotSql([string[]]$Names) {
     ($Names | ForEach-Object { "SELECT '$_', t.xmin, to_jsonb(t) FROM $_ t" }) -join ' UNION ALL '
 }
 $snapshot = Get-RowSnapshotSql $tables
+$dropSignIn = 'DROP TABLE app.sign_in_sessions, app.sign_in_failures, app.accounts;'
+$forgetSignIn = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[5].when);"
+Invoke-OwnerSql $forgetSignIn
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[5])',$($journal[5].when))"
+Invoke-OwnerSql 'DROP TABLE app.sign_in_failures'
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "DROP TABLE app.sign_in_sessions, app.accounts; $forgetSignIn"
 $dropCharacters = 'DROP TABLE app.items, app.characters;'
 $forgetCharacters = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[4].when);"
 Invoke-OwnerSql $forgetCharacters
@@ -140,8 +148,8 @@ INSERT INTO homebrew.entry_references(source_id,compendium_entry_id,relationship
 '@
 $contextTables = 'app.rule_contexts','app.rule_context_packages','app.rule_context_rule_sets',
     'homebrew.entries','homebrew.entry_references'
-# Nur der neue Journaleintrag darf beim Vergleich hinzukommen.
-$oldRows = "$(Get-RowSnapshotSql ($contextTables + $tables)) WHERE created_at <> $($journal[4].when)"
+# Nur neue Journaleinträge dürfen beim Vergleich hinzukommen.
+$oldRows = "$(Get-RowSnapshotSql ($contextTables + $tables)) WHERE created_at < $($journal[4].when)"
 $previous = @(Invoke-OwnerSql $oldRows)
 foreach ($table in $contextTables) {
     if (!($previous -like "$table|*")) { throw "0003 ohne Testbestand in $table." }
@@ -155,13 +163,30 @@ INSERT INTO app.characters(id,rule_context_id,name,data,schema_version)
 INSERT INTO app.items(id,character_id,homebrew_entry_id,quantity,equipped,attuned)
     SELECT gen_random_uuid(),c.id,e.id,1,true,false FROM app.characters c JOIN homebrew.entries e USING(rule_context_id);
 '@
-$allRows = Get-RowSnapshotSql ($tables + $contextTables + 'app.characters' + 'app.items')
-$beforeRepeat = @(Invoke-OwnerSql $allRows)
-if (!($beforeRepeat -like 'app.items|*')) { throw '0004 ohne Inventar.' }
+$characterTables = $contextTables + 'app.characters' + 'app.items'
+Invoke-OwnerSql "$dropSignIn $forgetSignIn"
+$oldRows = "$(Get-RowSnapshotSql ($characterTables + $tables)) WHERE created_at < $($journal[5].when)"
+$previous = @(Invoke-OwnerSql $oldRows)
+if (!($previous -like 'app.items|*')) { throw '0004 ohne Inventar.' }
 Invoke-Migration
-if (Compare-Object $beforeRepeat @(Invoke-OwnerSql $allRows) -CaseSensitive) { throw '0004 änderte Daten bei Wiederholung.' }
-Write-Output 'Migration ab 0003 und Wiederholung mit Figur und Inventar bestanden'
-Invoke-OwnerSql "$dropCharacters $forgetCharacters"
+Assert-Journal
+if (Compare-Object $previous @(Invoke-OwnerSql $oldRows) -CaseSensitive) { throw '0005 änderte Altbestand.' }
+Invoke-OwnerSql @'
+INSERT INTO app.accounts(id,email,password_hash) VALUES(gen_random_uuid(),'Jo@example.test','fixture');
+INSERT INTO app.sign_in_sessions SELECT 'browser','session',id,now(),now() FROM app.accounts;
+INSERT INTO app.sign_in_failures VALUES ('source',ARRAY[1797714975881]);
+'@
+$signInTables = 'app.accounts','app.sign_in_sessions','app.sign_in_failures'
+$allRows = Get-RowSnapshotSql ($tables + $characterTables + $signInTables)
+$beforeRepeat = @(Invoke-OwnerSql $allRows)
+foreach ($table in $signInTables) {
+    if (!($beforeRepeat -like "$table|*")) { throw "0005 ohne Testbestand in $table." }
+}
+Invoke-Migration
+if (Compare-Object $beforeRepeat @(Invoke-OwnerSql $allRows) -CaseSensitive) { throw '0005 änderte Daten bei Wiederholung.' }
+Write-Output 'Migration ab 0003 und 0004 sowie Wiederholung mit Figur, Inventar und Anmeldung bestanden'
+$removePersonalData = "$dropSignIn $forgetSignIn $dropCharacters $forgetCharacters"
+Invoke-OwnerSql $removePersonalData
 $dropHomebrew = 'DROP TABLE homebrew.entry_references, homebrew.entries; REVOKE USAGE ON SCHEMA homebrew FROM mira_app;'
 $forgetHomebrew = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[3].when)"
 Invoke-OwnerSql $forgetHomebrew
@@ -177,7 +202,7 @@ Invoke-Migration
 Assert-Journal
 if (Compare-Object $previous @(Invoke-OwnerSql $withContext) -CaseSensitive | Where-Object SideIndicator -eq '<=') { throw '0003 änderte Altbestand.' }
 Write-Output 'Migration ab 07 mit Kontext bestanden'
-Invoke-OwnerSql "$dropCharacters $forgetCharacters $dropHomebrew $forgetHomebrew"
+Invoke-OwnerSql "$removePersonalData $dropHomebrew $forgetHomebrew"
 $dropContext = 'DROP TABLE app.rule_context_rule_sets, app.rule_context_packages, app.rule_contexts; REVOKE USAGE ON SCHEMA app FROM mira_app;'
 Invoke-OwnerSql $dropContext
 Invoke-Migration -ExpectNonEmpty
@@ -187,7 +212,7 @@ Invoke-Migration
 Assert-Journal
 if (Compare-Object $old @(Invoke-OwnerSql $snapshot) -CaseSensitive | Where-Object SideIndicator -eq '<=') { throw '0002 änderte Altbestand.' }
 Write-Output 'Migration ab 06 bestanden'
-Invoke-OwnerSql "$dropCharacters $forgetCharacters $dropHomebrew $forgetHomebrew; $dropContext DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[2].when)"
+Invoke-OwnerSql "$removePersonalData $dropHomebrew $forgetHomebrew; $dropContext DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[2].when)"
 # Auch die Funktion von 06 darf ihrem Journal nicht voraus sein.
 Invoke-OwnerSql "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[1].when)"
 Invoke-Migration -ExpectNonEmpty
@@ -204,7 +229,7 @@ if ($existing.Count -ne 17 -or (Compare-Object $existing $before -CaseSensitive 
     throw 'Folgemigration änderte den Altbestand.'
 }
 Write-Output 'Migration von 05 mit Testbestand bestanden'
-Invoke-OwnerSql "$dropCharacters $forgetCharacters $dropHomebrew $forgetHomebrew"
+Invoke-OwnerSql "$removePersonalData $dropHomebrew $forgetHomebrew"
 Invoke-OwnerSql "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[2].when)"
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[2])',$($journal[2].when))"

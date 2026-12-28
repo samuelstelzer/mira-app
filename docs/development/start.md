@@ -8,6 +8,12 @@ Both tasks use the root `.env` for missing or empty database settings. Nonempty 
 
 Run `mise run setup` from the root. This installs dependencies, builds synthetic package C, waits for PostgreSQL, migrates, imports C and prepares the default character. The project name in `.tmp/local-compose` keeps the checkout separate from existing volumes. Preserve that file. On conflict, check the project, port and package selection. Never reset an unknown database.
 
-Run `mise run dev`. It loads only the database port and reader password. Only the BFF receives that password. Open [Vue](http://127.0.0.1:5173) once both servers are running and reload to check the sheet. Vite proxies the API to loopback port 3000. Stop both servers with Ctrl+C. Use the stop command printed by setup to stop PostgreSQL while keeping its volume. Repeat setup to restart.
+Run `mise run dev`. It loads only the database port and runtime password. Only the BFF receives that password. Open [Vue](http://127.0.0.1:5173) once both servers are running and reload to check the session. Vite proxies the API to loopback port 3000. Stop both servers with Ctrl+C. Use the stop command printed by setup to stop PostgreSQL while keeping its volume. Repeat setup to restart.
 
 For Storybook and static checks alone run `mise run dependencies`.
+
+## Synthetic sign-in
+
+Use only an isolated local database. Setup does not create accounts. To prepare them once, supply the matching `MIRA_DB_PORT`, `MIRA_DB_MIGRATOR_PASSWORD` and an ephemeral `MIRA_SAMPLE_PASSWORD` (8–128 Unicode code points after NFC normalization) in the migrator shell. Run `mise run db:seed-sign-in` and clear the sample password from the environment. The command creates `Sam.a+Table@example.test`, `Jo@example.test` and a suspended account in one statement. It never replaces existing credentials. Use the chosen synthetic password for either active address. The isolated test `mise run test:e2e sign-in` needs no manual preparation.
+
+Use a new private browser context for another account. The current step ends at session confirmation. Sign-out, registration, deliberate activity reporting and personal sheet access follow separately. The existing sheet remains available through Storybook and the dedicated browser tests.
