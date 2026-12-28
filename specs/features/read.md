@@ -1,8 +1,14 @@
 # Open and refresh a character
 
+[Opening my character (MIR-6)](../../planning/Features/MIR-6-open-and-refresh-a-character.md) connects [character management (MIR-A)](../../docs/concepts/character-management.md) to [online play](../../docs/features/b-session-mode.md#online-play). In 1.0.0 I can leave my phone, return to the same evening and tell which changes have been saved. The [feature overview](../../docs/features/a-character-management.md#read-only-sheet) sets the scope.
+
 ## Snapshot
 
-**REQ-050** On mount request `GET /api/character` without parameters. The [OpenAPI document](../openapi.json) defines the active fields and types. Select the configured synthetic character by internal UUID even after a rename. Read character, inventory, context and required definitions in one read-only repeatable-read transaction. Keep the character UUID, database metadata, current HP and computed totals private. Return only required definitions once. Use stable references unique within their target type.
+**REQ-050** For personal entry, open the signed-in player's own character after the server verifies access. Read one [consistent snapshot](../../docs/adr/0033-snapshot.md) with the current game state, including known current HP, remaining uses, inventory and the applicable game session and its status. Keep the confirmed state distinct from drafts and unconfirmed changes. A rename preserves the target.
+
+**Active read contract.** The [OpenAPI document](../openapi.json) describes the [synthetic overview](../../planning/Roadmap.md#available-locally). On mount, `GET /api/character` takes no parameters and selects the configured synthetic character by internal UUID. The response omits the character UUID, database metadata, current HP and computed totals. This contract does not establish personal access, supply the current game state or acknowledge writes. Never substitute the fixture for a personal character.
+
+Read character, inventory, context and required definitions in one read-only repeatable-read transaction. Return only required definitions once. Use stable references unique within their target type.
 
 Validate relational integrity, JSONB references and local identities during seed and read. Missing required definitions fail. Optional [provenance](../domains/compendium.md) and deleted [note targets](../domains/notes.md) have distinct fallback behavior. The frontend adapter validates nested mandatory inputs and maps them to independent types without invented defaults.
 
@@ -12,7 +18,18 @@ For the [sheet spell list](lookup-from-the-sheet.md), a granting level may inclu
 
 As views expand, include creation rules, decisions and acquisitions, ordered level IDs, one copy per personal storage location, item names and direct locations, favorites, costs and shared pools, optional profile fields and structured notes. Use [record boundaries](../domains/persistence.md) and load [images](../domains/media.md) separately. Update OpenAPI and consumers together.
 
+## Personal entry
+
+[Accounts and access](../../docs/features/k-accounts-and-access.md) verifies the sign-in session, ownership and permission for the requested object. Apply [account isolation (AC-005)](../../docs/product.md#synthetic-acceptance-scenarios) before showing any personal data. On fresh entry, use the first applicable destination.
+
+1. **E1 · Direct link** After sign-in open the authorised destination with current data, even during play. Leave the game session available. For a foreign or unknown target show the same unavailable result without details and offer account entry. Never redirect to another character.
+2. **E2 · Account entry** Only a successful lookup confirming no characters shows the empty account. Offer [manual entry (MIR-16)](../../docs/features/a-character-management.md#first-release--getting-a-character-ready) and [browsing the compendium (MIR-53)](../../docs/features/d-compendium-usage.md). Allow leaving without creating anything. Personal play requires a saved character. If several characters make selection ambiguous, explain that selection is unavailable. Never guess.
+3. **E3 · Open evening** For the one owned character, open an active game session in session mode. Return to a paused evening with its pause intact. Viewing or refreshing never starts, resumes or finishes play. [Personal sessions (MIR-7)](../../docs/features/b-session-mode.md#online-play) govern these transitions.
+4. **E4 · Sheet** Otherwise open the [sheet overview](sheet.md#views), including after a finished evening. Any valid saved character can enter play without a completeness check. Show known values, identify gaps beside affected values and offer editing during play. Leave unknowns unset. Only actions needing missing inputs are unavailable.
+
 ## Request states
+
+The following response codes belong to the active synthetic read. A missing character, a denied direct link and an empty account have different consequences.
 
 | Response                      | Meaning                                                                   |
 | ----------------------------- | ------------------------------------------------------------------------- |
@@ -21,6 +38,52 @@ As views expand, include creation rules, decisions and acquisitions, ordered lev
 | 503 with `source_unavailable` | Distinguish source unavailability from a network failure.                 |
 | 500 with `character_invalid`  | Report integrity failure for invalid data or unresolved required targets. |
 
-**REQ-051** Distinguish `missing`, `network`, `unavailable`, `decode`, `contract` and `integrity`. Preserve cancellation separately. Distinguish initial loading from refresh. Keep existing data readable during refresh. Label the last valid result on technical failure and offer retry. Never render fictional values. Reopening and manual retry fetch immediately. Refresh on tab return or reconnection once 60 seconds have elapsed since the last attempt, including failures.
+**REQ-051** Fetch on opening or reopening, every return to the app or tab, every reconnection and each manual refresh or retry. Start immediately even after a recent failure. No minimum interval applies. A continuously visible sheet does not follow other devices live. Automatic reads and retries never extend sign-in.
+
+- **L1 · First load** Show progress until the requested destination is ready. Without a valid snapshot, show a load error with retry on failure. Keep the destination for a successful retry. Never infer absence from a failed lookup.
+- **L2 · Refresh** While access remains valid, keep the open sheet readable. Allow preparing input but wait for current data before enabling confirmation. Preserve the view, navigation stack, search, filters and drafts wherever their targets remain available. Refresh in place. Apply independent changes and flag conflicts. Ignore superseded results, including late failures. A read must never roll back a newer confirmation or silently replace a provisional value.
+- **L3 · Failure** Distinguish `missing`, `network`, `unavailable`, `decode`, `contract` and `integrity`. Treat cancellation separately. On interruption or refresh failure, label the last valid snapshot with its time and show the problem. Keep it read-only until a successful refresh. Never fill gaps with invented values. A malformed response or missing required definition is a data error even if some fields are usable.
+- **L4 · Recovery** Automatically retry transient load failures at increasing intervals. Manual retry remains available immediately. Explain failures unlikely to clear on retry and stop automatic attempts. On success open the intended view or restore the existing view and enable eligible changes. [Access restrictions](#loss-of-access) take precedence throughout.
+
+On both the sheet and the play screen, provide a compact connection and save indicator. Its details show connectivity, last successful refresh, last confirmed save when known, outstanding changes and a manual refresh action. Make loading, saving, failure and uncertainty distinguishable. Bring problems to the player's attention without requiring them to open details. Briefly highlight only visible values that actually changed on refresh. Keep unchanged reads quiet.
 
 **AC-061** A direct detail URL requires one character request. Moving from inventory to spells to a nested detail and back reuses the data. Calculate once on first success and once per changed calculation input. Switching details, language or theme reuses the result. A new preview rank runs only preview logic. Reopening must read current data. Verify the [application boundaries](../../docs/development/sheet.md).
+
+## Changes during refresh
+
+Apply [online saving and conflict protection](../../docs/product.md#connectivity) to every change. Check the original account, character, affected records, relevant revisions and, for play, the intended evening and its status before submission or retry. Recheck on the server when applying the operation.
+
+- **C1 · Draft** Never submit unfinished input automatically. If its basis changes, show the original value, current value and input. Offer to take the current value or keep the input for review against the new state. Keeping it does not save it.
+- **C2 · Saving** On submission show the expected effect immediately and mark it unconfirmed. During an otherwise current online session block only changes that depend on the unresolved result. On success use the confirmed result and remove the marker. On explicit rejection remove the provisional effect, show the latest confirmed state and reason, and retain the input for correction.
+- **C3 · Unknown outcome** A missing reply leaves the effect unconfirmed. Preserve the original operation across restarts on that device. After verifying access and refreshing, automatically check its outcome, even after a long interruption. If saved, reconcile once with the latest state. Matching values alone cannot prove success. If still uncertain, keep the marker and retry the check. If the operation never took effect, was not rejected and remains permitted and conflict-free, automatically retry it with the same identity. Ensure at most one effect. Other devices see the confirmed state.
+- **C4 · Conflict** Stop automatic replay on conflict or invalidation. Retain the current state and the player's intent. For a known unapplied action still possible on the original target, preview its new effect and offer explicit reapplication or discard. Revalidate that choice. Never silently merge, reopen a finished evening or redirect an action to a different evening. Explain when the action is no longer possible.
+
+## Loss of access
+
+- **P1 · Sign-in expired** Hide protected content across tabs, pause actions and protect the view, drafts and pending operations. Recheck a resumed tab before display if sign-in may have changed. After the same account signs back in, reauthorise and refresh before restoring the permitted view and reconciling changes. Keep content hidden if either check fails technically. On account change clear the previous account's local state across tabs before showing the new one.
+- **P2 · Deliberate sign-out** Warn about unsent or unconfirmed work across tabs, including possible server success and loss of local retries. Cancel preserves the state. Confirmation locks the browser and stops action retries. Until sign-out is confirmed, keep the lock across restarts and retry only sign-out. Then clear personal state across tabs. Preserve saved effects and independent devices.
+- **P3 · Missing or revoked** On confirmed disappearance remove the character's local data and return to account entry. On known revocation immediately hide and clear affected data, including drafts and pending actions, and stop access and retries. Respect the scope of the denial, whether one character or the entire sign-in session. Ignore late replies from a previous access context. Neither browser history nor reconnection may restore cleared data.
+
+## Personal acceptance scenarios
+
+Use synthetic accounts and characters. These cases supplement AC-060 and AC-061.
+
+- **AC-124** Open an empty account, browse without creating anything, then return and choose manual entry. Repeat with an ambiguous account and a failed lookup. Neither offers creation as an empty account.
+- **AC-125** Open an incomplete character with known initiative and unknown HP. Read initiative and start play. Damage entry explains the gap. Supply the required HP during play and verify damage becomes available. A missing mandatory definition instead produces an integrity failure.
+- **AC-126** Open a shield link during active play, then enter normally. Expect the shield first and the current evening on ordinary entry. Repeat after pausing and finishing. The pause survives entry and a finished evening leads to the sheet. Foreign and unknown links disclose nothing and never open a substitute.
+- **AC-127** Change armor class from 17 to 21 on a second device. Return to the first tab within one second of its last read. Show 17 during refresh, then briefly highlight 21. Reconnect immediately and verify another read with no highlight. On the sheet and in session mode inspect save details and refresh manually.
+- **AC-128** Fail the initial detail load twice with a temporary outage. Observe increasing retry intervals, retry manually before the next attempt and reach the original detail on success. A malformed success response instead explains the data error without an automatic retry loop.
+- **AC-129** In a detail opened from a filtered search, prepare input during refresh. Confirmation is disabled. Disconnect, read the timestamped sheet and retry. After recovery the detail, input and return to the filtered results still work. No new action was sent offline.
+- **AC-130** Edit a quantity from three to five. Refresh to find two and an independent HP change. Show all three quantities, apply the HP change and try each draft choice. Neither choice writes without submission.
+- **AC-131** In an active evening submit eight damage at 37 HP. Show 29 pending. Block further HP changes while allowing an independent spell slot use. Deliver an older read before confirmation and keep 29 pending. Confirm damage and deliver another stale result. Keep 29 confirmed. Repeat with a rejection and verify the current HP, reason and editable input.
+- **AC-132** Lose the reply to using one of three potions. Restart on the same device and account. Exercise both an already saved operation and an unapplied safe retry. Each leaves two potions, including on another device. While the outcome is unknown, refresh cannot remove the marker or spend a second potion.
+- **AC-133** Before eight damage takes effect, another device heals the character to 47 HP. Stop replay, show 47 and preview 39. Discard leaves 47. Explicit reapplication with unchanged inputs leaves 39. If another evening has started, neither the draft nor the pending action may change it.
+- **AC-134** Expire sign-in with a draft open. A failed refresh after sign-in keeps it hidden. Successful recovery by the same account restores the view and draft without sending it. A different account, Back and delayed replies expose none of the old data.
+- **AC-135** Sign out from a second tab during an unconfirmed save. Cancel once, then confirm and lose the sign-out reply. Both tabs stay locked through reload until confirmation. No action replays. A separate device retains any saved effect.
+- **AC-136** Compare a network loss with confirmed removal and with revocation during pending work. Only the interruption keeps the sheet readable. Removal returns to entry. Revocation clears affected data immediately. Reconnect and deliver an old success. Neither restores the removed or denied sheet.
+
+## Boundaries
+
+[Navigation (MIR-3)](sheet.md) owns detail layouts and return paths. [Editing (MIR-16) and history (MIR-25)](../../docs/features/a-character-management.md) own field rules and historical review. [Session mode](../../docs/features/b-session-mode.md) owns action effects, undo of confirmed actions (MIR-8) and later offline play (MIR-11). Automatic replay covers submitted online operations only. Reopening offline and making new offline changes are outside 1.0.0.
+
+Live updates across devices have low backlog priority. Restoring the last browsing context on fresh entry, adapting links to play and expanded status or change summaries are later extensions. Automatic conflict resolution, parallel dependent actions and transferring pending work across devices remain longer-term ideas. Device gestures and showing confirmed and provisional values side by side are optional.

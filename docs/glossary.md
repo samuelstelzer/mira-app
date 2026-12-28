@@ -18,6 +18,8 @@ An **item definition** describes a type. An **inventory entry** records ownershi
 
 **Synchronization** reconciles local and server changes. A **backup** supports recovery of earlier data. A **revision** tracks record changes independently of a document's **schema version**.
 
+A **draft** is input the player has not submitted. An **unconfirmed change** has been submitted, but Mira does not yet know whether the server saved it. A [refresh](../specs/features/read.md#request-states) reads the current state. It cannot by itself prove which operation caused a change.
+
 ## Rules and content
 
 A **publication** is a source with its own version and language editions. A **rule concept** groups related **variants**, such as the 2014 and 2024 versions of `Bless`. Translations of the same variant describe the same rule. A correction can change a revision without creating a different variant.
