@@ -16,6 +16,8 @@ Each online outcome can stand on its own with a useful subset of the rules. Thes
 
 The [lookup specification (MIR-90)](../../specs/features/lookup-from-the-sheet.md) covers the [journey from the sheet and back](../concepts/compendium-usage.md#back-to-the-table) with one supported kind of entry. The [shared detail view](../concepts/compendium-usage.md#reading-the-same-entry-from-different-places) shows the applicable rule, any house rule exception and relevant gaps. Switching languages or inspecting another variant preserves the character’s choices.
 
+The [category browsing specification (MIR-53)](../../specs/features/browse-by-category.md) groups related variants across publications and lets readers choose each one directly. Its [reading and return rules](../../specs/features/browse-by-category.md#reading-from-either-list) also apply to name search. Neither journey requires the other.
+
 Ordinary reading includes the edition, publication, available [citation](../../specs/domains/compendium.md#editorial-content) and [the origin of individual claims](../concepts/compendium-usage.md#how-do-we-know) (REQ-011). MIR-55 lets readers examine the evidence and reasoning in depth.
 
 ### Finding and following rules
@@ -26,6 +28,8 @@ Ordinary reading includes the edition, publication, available [citation](../../s
 | [MIR-93](../../planning/Features/MIR-93-filters-and-sorting.md) | Filters and sorting | Narrow or order any available set of entries by properties such as spell level. Distinguish an unknown property from a confirmed absence.                                                                           |
 | [MIR-94](../../planning/Features/MIR-94-full-text-search.md)    | Full-text search    | Find a passage or mention by its wording and read it in context, even when I do not know the entry's name.                                                                                                          |
 | [MIR-95](../../planning/Features/MIR-95-rule-references.md)     | Rule references     | Follow a reference from one rule to another, such as from `Bless` to concentration. General references favour the applicable rule in play and the source edition within a publication. Explicit targets stay fixed. |
+
+The [name search specification (MIR-92)](../../specs/features/name-search.md) covers matching as the reader types across both languages. Whole names come first. Only variants with a matching name appear in the results.
 
 ### Understanding terms, sources and differences
 
