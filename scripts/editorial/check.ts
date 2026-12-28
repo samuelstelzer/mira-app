@@ -55,6 +55,16 @@ function check([use, scope, ...requested]: string[]) {
     return;
   }
   const report = reports.find((item) => item.origin === scope);
+  if (use === "parts" && report && !requested.length) {
+    if (!report.inventory)
+      return reject(
+        scope +
+          ".inventory: " +
+          (report.inventoryBlocker ?? "missing inventory"),
+      );
+    console.log(JSON.stringify(report.inventory, null, 2));
+    return;
+  }
   if (use === "inventory" && report && !requested.length) {
     const decision = report.permissions.inventory;
     if (decision.result !== "usable")
@@ -64,7 +74,7 @@ function check([use, scope, ...requested]: string[]) {
   }
   if (use !== "excerpt")
     return reject(
-      "expected inventory <scope> or excerpt <scope> <part> ... with a known scope",
+      "expected inventory <scope>, parts <scope> or excerpt <scope> <part> ... with a known scope",
     );
   if (!report) return reject("excerpt: missing or unknown scope");
   if (!requested.length)

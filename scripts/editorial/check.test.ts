@@ -26,15 +26,20 @@ function workspace(t: TestContext) {
       [join(import.meta.dirname, "check.ts"), ...args],
       { cwd, encoding: "utf8" },
     );
+    assert.equal(readFileSync(join(cwd, file), "utf8"), input);
     return { status, stdout, stderr };
   };
 }
 
 test("reopens the Field Guide in a fresh process with no inventory or source texts", (t) => {
   const run = workspace(t);
-  const first = run(fixture);
+  const [original] = parse(fixture);
+  delete original.inventory;
+  delete original.inventoryScope;
+  const input = stringify([original]);
+  const first = run(input);
   assert.equal(first.status, 0, first.stderr);
-  assert.deepEqual(run(fixture), first);
+  assert.deepEqual(run(input), first);
   const report = JSON.parse(first.stdout).find(
     (item: { origin: string }) => item.origin === "guide-v1-en-lantern",
   );
@@ -190,6 +195,172 @@ test("returns only applicable inventory facts for the requested scope", (t) => {
 
 const scope = "guide-v1-en-lantern";
 const spell = ["opening", "scaling", "table", "notes"];
+
+test("reopens the ordered inventory without wording or excerpt permission", (t) => {
+  const run = workspace(t);
+  const first = run(fixture, "parts", scope);
+  assert.equal(first.status, 0, first.stderr);
+  assert.deepEqual(run(fixture, "parts", scope), first);
+  assert.doesNotMatch(
+    first.stdout,
+    /Lantern Ward|Beacon|excerpt|storage|approval|heading/i,
+  );
+  const inventory = JSON.parse(first.stdout);
+  assert.equal(inventory.completeness, "open");
+  assert.equal(inventory.appliesTo, scope);
+  assert.equal(inventory.decision, "record-structure");
+  assert.deepEqual(
+    inventory.entries.map((entry: { kind: string }) => entry.kind),
+    [
+      "chapter",
+      "spell",
+      "paragraph",
+      "scaling",
+      "table",
+      "caption",
+      "unit",
+      "condition",
+      "row",
+      "footnote",
+    ],
+  );
+  const [chapter, entry, opening, scaling, table, ...details] =
+    inventory.entries;
+  assert.equal(chapter.locator, "Chapter 2");
+  assert.equal(entry.parent, chapter.id);
+  assert.equal(entry.page, "8");
+  assert.equal(entry.pageTo, "9");
+  assert.equal(entry.endBefore, "Next spell on page 9");
+  assert.equal(opening.page, "8");
+  assert.equal(scaling.page, "9");
+  assert.equal(scaling.parent, entry.id);
+  assert.equal(table.parent, entry.id);
+  for (const detail of details) {
+    assert.equal(detail.parent, table.id);
+    assert.equal(detail.page, "9");
+  }
+  assert.deepEqual(
+    details.map((d: { qualifies?: string }) => d.qualifies),
+    ["all", "r1c2", "r1c2", undefined, "r1c2"],
+  );
+  assert.equal(details[3].cell, "r1c2");
+  assert.equal(details[3].id, undefined);
+  assert.equal(scaling.id, undefined);
+});
+
+for (const result of ["open", "excluded", "unassessed", "replaced"]) {
+  test("withholds saved parts for inventory decision " + result, (t) => {
+    const [source] = parse(fixture);
+    if (result === "unassessed") {
+      source.decisions = source.decisions.filter(
+        (d: { use: string }) => d.use !== "inventory",
+      );
+    } else {
+      source.decisions.push({
+        id: "updated",
+        supersedes: "record-structure",
+        use: "inventory",
+        result: result === "replaced" ? "usable" : result,
+        reason: "New assessment",
+        ...(result === "replaced" && { termsRef: "inventory-notice" }),
+        ...(result === "open" && { next: "Review boundaries" }),
+      });
+    }
+    const run = workspace(t);
+    const input = stringify([source]);
+    const full = run(input);
+    assert.equal(full.status, 0, full.stderr);
+    const report = JSON.parse(full.stdout)[0];
+    assert.equal(report.inventory, undefined);
+    assert.match(report.inventoryBlocker, /inventory decision/);
+    const check = run(input, "parts", scope);
+    assert.equal(check.status, 1);
+    assert.equal(check.stdout, "");
+    assert.match(check.stderr, /inventory.*decision/);
+  });
+}
+
+for (const [label, index, change, reason] of [
+  ["missing parent", 1, { parent: "absent" }, /parent.*unknown/],
+  ["cycle", 1, { parent: "progression" }, /parent.*cycle/],
+  ["duplicate identity", 4, { id: "ward" }, /id.*duplicate/],
+  ["ambiguous order", 3, { order: 1 }, /order.*duplicate/],
+  ["foreign version", 1, { parent: "v2-ch-b" }, /parent.*unknown/],
+  ["German chapter", 1, { parent: "de-ch-b" }, /parent.*unknown/],
+  ["wrong owner", 9, { parent: "ward" }, /parent.*table/],
+  ["unknown value", 9, { qualifies: "r1c3" }, /qualifies.*cell/],
+  ["unknown field", 1, { heading: "PRIVATE SENTINEL" }, /unexpected field/],
+  ["outside the spell", 3, { page: "10" }, /page.*outside/],
+  ["outside the assessed pages", 1, { pageTo: "10" }, /page.*scope/],
+  ["wrong spell", 1, { id: "neighbor" }, /id.*scope/],
+  ["wrong chapter", 0, { id: "de-ch-b" }, /id.*scope/],
+  ["missing end", 1, { endBefore: "" }, /endBefore/],
+  ["invalid cell", 8, { cell: "illegal" }, /cell/],
+  ["out-of-order pages", 2, { page: "8", order: 4 }, /order.*page/],
+] as const) {
+  test(
+    "locates a single inventory error and rechecks the repair: " + label,
+    (t) => {
+      const run = workspace(t);
+      const [source] = parse(fixture);
+      Object.assign(source.inventory.entries[index], change, {
+        locator: "PRIVATE SENTINEL",
+      });
+      const invalid = stringify([source]);
+      const failure = run(invalid, "parts", scope);
+      assert.equal(failure.status, 1);
+      assert.equal(failure.stdout, "");
+      assert.doesNotMatch(failure.stderr, /PRIVATE SENTINEL/);
+      assert.ok(
+        failure.stderr
+          .split("\n")
+          .some(
+            (line) =>
+              line.startsWith(
+                file + ":sources[0].inventory.entries[" + index + "]",
+              ) && reason.test(line),
+          ),
+        failure.stderr,
+      );
+      assert.deepEqual(run(invalid, "parts", scope), failure);
+      assert.equal(run(fixture, "parts", scope).status, 0);
+    },
+  );
+}
+
+test("rejects a return to the first page after a paragraph spans two pages", (t) => {
+  const [source] = parse(fixture);
+  const entries = source.inventory.entries;
+  entries[2].pageTo = "9";
+  entries[3].page = "8";
+  const run = workspace(t);
+  const failure = run(stringify([source]), "parts", scope);
+  assert.equal(failure.status, 1);
+  assert.match(failure.stderr, /entries\[3\].order.*page/);
+  entries[3].page = "9";
+  assert.equal(run(stringify([source]), "parts", scope).status, 0);
+});
+
+test("checks recorded scope fields even before the first inventory", (t) => {
+  const [source] = parse(fixture);
+  delete source.inventory;
+  const run = workspace(t);
+  assert.equal(run(stringify([source])).status, 0);
+  source.inventoryScope.heading = "PRIVATE SENTINEL";
+  const failure = run(stringify([source]));
+  assert.equal(failure.status, 1);
+  assert.match(failure.stderr, /inventoryScope: unexpected field/);
+  assert.doesNotMatch(failure.stderr, /PRIVATE SENTINEL/);
+});
+
+test("reports the surviving footnote when its table is removed", (t) => {
+  const [source] = parse(fixture);
+  source.inventory.entries.splice(4, 1);
+  const failure = workspace(t)(stringify([source]));
+  assert.equal(failure.status, 1);
+  assert.equal(failure.stdout, "");
+  assert.match(failure.stderr, /entries\[8\].parent: unknown/);
+});
 
 function resolvedSource() {
   const source = parse(fixture).find((s: { id: string }) => s.id === scope);
