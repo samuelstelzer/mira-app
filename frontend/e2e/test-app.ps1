@@ -1,4 +1,4 @@
-param([ValidateSet('T02','T03','T04','T14','E1','E2','E3','STR9','missing','Nera','invalidSpell')][string]$Case)
+param([ValidateSet('T02','T03','T04','T14','E1','E2','E3','STR9','missing','Nera','invalidSpell','refresh')][string]$Case)
 $ErrorActionPreference = 'Stop'
 $secrets = 'MIRA_DB_ADMIN_PASSWORD','MIRA_DB_IMPORTER_PASSWORD','MIRA_DB_MIGRATOR_PASSWORD','MIRA_DB_PASSWORD'
 
@@ -20,14 +20,14 @@ function Invoke-IsolatedTask([string]$Login, [string[]]$Arguments) {
     } finally { $child.Dispose() }
 }
 
+$tables = 'app.characters','app.items','app.rule_contexts','app.rule_context_packages','app.rule_context_rule_sets','homebrew.entries','homebrew.entry_references'
+$snapshot = ($tables | ForEach-Object { "SELECT '$_', t.xmin, to_jsonb(t) FROM $_ t" }) -join ' UNION ALL '
 function Get-SeedSnapshot {
-    $tables = 'app.characters','app.items','app.rule_contexts','app.rule_context_packages','app.rule_context_rule_sets','homebrew.entries','homebrew.entry_references'
-    $sql = ($tables | ForEach-Object { "SELECT '$_', t.xmin, to_jsonb(t) FROM $_ t" }) -join ' UNION ALL '
-    docker @compose exec -T db sh /migrator-psql.sh -qAt -c 'SET ROLE mira_owner' -c $sql
+    docker @compose exec -T db sh /migrator-psql.sh -qAt -c 'SET ROLE mira_owner' -c $snapshot
     if ($LASTEXITCODE) { throw 'Seed-Prüfung fehlgeschlagen' }
 }
 
-$cases = if ($Case) { $Case } else { 'T02','E1','E2','E3','STR9','T03','T04','missing','T14','Nera','invalidSpell' }
+$cases = if ($Case) { $Case } else { 'T02','E1','E2','E3','STR9','T03','T04','missing','T14','Nera','invalidSpell','refresh' }
 foreach ($name in $secrets) { [Environment]::SetEnvironmentVariable($name, [guid]::NewGuid().ToString()) }
 $env:MIRA_DB_PORT = '0'
 $port = '0'
@@ -59,12 +59,17 @@ RETURNING name
 '@
                 if ($LASTEXITCODE -or $changed -cne 'Nera') { throw 'Ungültige Zauberauswahl fehlt' }
             }
+        } elseif ($scenario -eq 'refresh') {
+            Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character','T02')
+            # Playwright compares both snapshots around the equipment change.
+            $env:MIRA_TEST_PROJECT = $project
+            $env:MIRA_TEST_SNAPSHOT = $snapshot
         } else {
             Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character',$scenario)
         }
-        $before = @(Get-SeedSnapshot)
+        if ($scenario -ne 'refresh') { $before = @(Get-SeedSnapshot) }
         Invoke-IsolatedTask 'MIRA_DB_PASSWORD' @('exec','--','pnpm','--dir','frontend','exec','playwright','test','-c','e2e/app.config.ts')
-        if (Compare-Object $before @(Get-SeedSnapshot) -CaseSensitive) { throw "Seed $scenario verändert" }
+        if ($scenario -ne 'refresh' -and (Compare-Object $before @(Get-SeedSnapshot) -CaseSensitive)) { throw "Seed $scenario verändert" }
         Write-Output "$scenario bestanden"
     } finally {
         docker @compose down --volumes

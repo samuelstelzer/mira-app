@@ -4,7 +4,9 @@ const baseURL = "http://127.0.0.1:14173";
 const scenario = process.env.MIRA_TEST_CASE;
 if (
   !scenario ||
-  !/^(T0[234]|T14|E[123]|STR9|missing|Nera|invalidSpell)$/.test(scenario)
+  !/^(T0[234]|T14|E[123]|STR9|missing|Nera|invalidSpell|refresh)$/.test(
+    scenario,
+  )
 )
   throw new Error("Run mise run test:e2e with an isolated seed");
 export default defineConfig({

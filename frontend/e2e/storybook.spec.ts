@@ -40,7 +40,6 @@ test("retains the last snapshot on failure and refreshes on retry", async ({
   );
   const hp = page.getByText("42", { exact: true });
   await expect(hp).toBeVisible();
-  await page.clock.setFixedTime(start + 60_000);
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   const warning = page.getByRole("alert");
   await expect(warning).toContainText("Aktualisierung fehlgeschlagen");

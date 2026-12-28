@@ -121,7 +121,21 @@ describe("AsyncCharacterSheet", () => {
       expect(selected.attributes("aria-pressed")).toBe("true");
       await sheet.get("main nav button").trigger("click");
       expect(sheet.get("h1").text()).toBe("Nera");
+      await sheet.get("main button").trigger("click");
+      expect(sheet.get("li button").attributes("aria-pressed")).toBe("true");
       expect(attempts).toBe(1);
+      expect(calculateCharacter).toHaveBeenCalledTimes(1);
+      window.dispatchEvent(new Event("online"));
+      second.resolve({ ...structuredClone(nera), name: "Nera Westwind" });
+      await vi.waitFor(() => expect(sheet.text()).toContain("Nera Westwind"));
+      expect(sheet.findAll("li button")).toHaveLength(1);
+      expect(sheet.get("li button").attributes("aria-pressed")).toBe("true");
+      expect(
+        sheet.get<HTMLInputElement>('input[type="search"]').element.value,
+      ).toBe(" STERN ");
+      expect(
+        sheet.get<HTMLInputElement>('input[type="checkbox"]').element.checked,
+      ).toBe(true);
       expect(calculateCharacter).toHaveBeenCalledTimes(1);
     });
   });
@@ -149,27 +163,10 @@ describe("AsyncCharacterSheet", () => {
         ],
         ["reconnection", () => window.dispatchEvent(new Event("online"))],
       ] as const)("given a %s", (_, trigger) => {
-        describe("when 59 seconds have passed", () => {
-          beforeEach(() => {
-            vi.advanceTimersByTime(59000);
-            trigger();
-          });
-          it("keeps the previous sheet without another request", () => {
-            expect(attempts).toBe(2);
-            expect(sheet.text()).toContain("42");
-          });
-        });
-        describe("when 60 seconds have passed", () => {
-          beforeEach(async () => {
-            vi.advanceTimersByTime(60000);
-            trigger();
-            await waitFor('[role="status"]');
-            trigger();
-          });
-          it("starts just one refresh", () => {
-            expect(attempts).toBe(3);
-            expect(sheet.text()).toContain("42");
-          });
+        it("refreshes immediately after failure without hiding the sheet", () => {
+          trigger();
+          expect(attempts).toBe(3);
+          expect(sheet.text()).toContain("42");
         });
       });
       describe("when retrying immediately", () => {
@@ -185,15 +182,10 @@ describe("AsyncCharacterSheet", () => {
       await waitFor('[role="status"]');
       expect(attempts).toBe(2);
     });
-    it("keeps the fresh sheet on tab return before the minute", () => {
-      vi.advanceTimersByTime(59000);
-      document.dispatchEvent(new Event("visibilitychange"));
-      expect(attempts).toBe(1);
-    });
-    describe("when the tab becomes visible after a minute", () => {
+    describe("when the tab becomes visible immediately after success", () => {
       beforeEach(async () => {
-        vi.advanceTimersByTime(60000);
         document.dispatchEvent(new Event("visibilitychange"));
+        expect(attempts).toBe(2);
         await waitFor('[role="status"]');
       });
       it("preserves the last sheet without reporting a canceled refresh as a failure", async () => {
@@ -212,23 +204,44 @@ describe("AsyncCharacterSheet", () => {
         );
         expect(sheet.text()).toContain("42");
       });
+      describe.each(["success", "failure"])("given a late %s", (result) => {
+        beforeEach(async () => {
+          const previous = second;
+          const previousSignal = request;
+          second = pendingRead();
+          window.dispatchEvent(new Event("online"));
+          expect(previousSignal.aborted).toBe(true);
+          second.resolve({ ...mira, name: "Mira Westwind" });
+          await vi.waitFor(() =>
+            expect(sheet.get("h1").text()).toBe("Mira Westwind"),
+          );
+          if (result === "success")
+            previous.resolve({
+              ...mira,
+              input: {
+                ...mira.input,
+                baseAbilities: {
+                  ...mira.input.baseAbilities,
+                  constitution: 16,
+                },
+              },
+            });
+          else previous.reject(new CharacterReadError("network"));
+          await vi.advanceTimersByTimeAsync(0);
+        });
+        it("keeps the newer result without recalculating the discarded sheet", () => {
+          expect(sheet.get("h1").text()).toBe("Mira Westwind");
+          expect(sheet.text()).toContain("42");
+          expect(sheet.find('[role="alert"]').exists()).toBe(false);
+          expect(calculateCharacter).toHaveBeenCalledTimes(1);
+        });
+      });
     });
 
-    describe("when reconnecting within a minute", () => {
-      beforeEach(() => {
-        vi.advanceTimersByTime(59000);
-        window.dispatchEvent(new Event("online"));
-      });
-      it("keeps the fresh sheet without a request", () => {
-        expect(attempts).toBe(1);
-        expect(sheet.text()).toContain("42");
-      });
-    });
-
-    describe("when reconnecting after a minute", () => {
+    describe("when reconnecting immediately after success", () => {
       beforeEach(async () => {
-        vi.advanceTimersByTime(60000);
         window.dispatchEvent(new Event("online"));
+        expect(attempts).toBe(2);
         await waitFor('[role="status"]');
       });
       it("keeps the last values visible during the refresh", () => {

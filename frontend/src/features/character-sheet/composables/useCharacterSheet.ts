@@ -12,6 +12,7 @@ export function useCharacterSheet() {
   const { data, error, isLoading, refetch } = useQuery(
     characterQuery(async (signal) => {
       const character = await source.read(signal);
+      signal.throwIfAborted();
       // Only replace the cached snapshot once the new sheet can be displayed.
       try {
         return { character, sheet: buildCharacterSheet(character) };

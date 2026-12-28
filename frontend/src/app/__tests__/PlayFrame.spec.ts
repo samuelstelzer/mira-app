@@ -1,11 +1,42 @@
 import { mount, type VueWrapper } from "@vue/test-utils";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createPinia } from "pinia";
+import { PiniaColada } from "@pinia/colada";
+import { calculateCharacter } from "@mira/character-mechanics";
+import { characterAdapter } from "@/app/characterAdapter";
+import { characterResponse } from "./characterResponse";
 import PlayFrame from "@/app/PlayFrame.vue";
-import { createSheetI18n } from "@/features/character-sheet/ui";
+import {
+  AsyncCharacterSheet,
+  characterSourceKey,
+  createSheetI18n,
+} from "@/features/character-sheet/ui";
+vi.mock("@mira/character-mechanics", { spy: true });
 
 describe("PlayFrame", () => {
   let view: VueWrapper;
   const control = () => view.get('[role="switch"]');
+  beforeEach(() => vi.clearAllMocks());
+
+  describe("given an open character sheet", () => {
+    beforeEach(async () => {
+      vi.stubGlobal("fetch", async () => Response.json(characterResponse()));
+      view = mount(PlayFrame, {
+        global: {
+          plugins: [createPinia(), PiniaColada, createSheetI18n("de")],
+          provide: { [characterSourceKey]: characterAdapter },
+        },
+        slots: { default: AsyncCharacterSheet },
+      });
+      await vi.waitFor(() => view.get("h1"));
+    });
+    afterEach(() => vi.unstubAllGlobals());
+    it("reuses the calculation when switching themes", async () => {
+      await control().trigger("click");
+      expect(control().attributes("aria-checked")).toBe("false");
+      expect(calculateCharacter).toHaveBeenCalledTimes(1);
+    });
+  });
 
   describe("given an initial light theme", () => {
     beforeEach(() => {

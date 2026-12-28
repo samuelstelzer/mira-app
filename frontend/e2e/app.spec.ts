@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { checkPresentation } from "./presentation";
+import { checkRefresh } from "./refresh";
 
 const scenario = process.env.MIRA_TEST_CASE;
 if (!scenario) throw new Error("Run mise run test:e2e with an isolated seed");
@@ -94,7 +95,11 @@ async function checkImages(page: Page, prefix: string) {
   }
 }
 
-if (scenario === "invalidSpell") {
+if (scenario === "refresh") {
+  test("reads changed equipment on immediate return", async ({ page }) => {
+    await checkRefresh(page);
+  });
+} else if (scenario === "invalidSpell") {
   test("rejects missing 2014 rather than substituting the installed 2024 spell", async ({
     page,
   }) => {
