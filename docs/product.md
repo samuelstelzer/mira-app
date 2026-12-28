@@ -12,7 +12,7 @@ The [product index](epics.md) links features to these requirements and the [spec
 
 ## Player management
 
-- **REQ-001** Allowlisted email registration, password login and personal profiles restrict access without requiring an admin interface.
+- **REQ-001** Verify allowlisted addresses by email. Support password sign-in, personal profiles, password changes and manual account suspension without an admin interface. The [account features](features/k-accounts-and-access.md#first-release) give players and DMs identical access to their own data.
 - **REQ-002** Switch, edit and archive multiple owned characters without requiring a campaign.
 - **REQ-003** Enter a character at any level. The [sheet](../specs/README.md) explains statistics, training, languages and features. Prioritize manual transfer before a guided creator.
 - **REQ-004** Preview advancement before confirmation. Record level, hit point roll or fixed amount, bonuses and choices. Leave unknown historical rolls unknown.
@@ -36,7 +36,7 @@ The [product index](epics.md) links features to these requirements and the [spec
 
 ## Beyond the MVP
 
-Campaigns, administration, DM tools, shared live encounters, dice simulation, a full wiki and AI are outside the initial product. Real-time sharing is separate from offline sync.
+Campaigns, in-app platform administration, DM tools, shared live encounters, dice simulation, a full wiki and AI are outside the initial product. Real-time sharing is separate from offline sync.
 
 An invitation may associate a character with at most one campaign at once. Copies may diverge. DMs can inspect stats and inventory, plan loot and grant items without arbitrary edits. Players can see profile, class, level, species and public conditions, later with individual visibility. Platform admins invite and assign roles independently of DM status. Neither role automatically unlocks private notes or DM secrets.
 

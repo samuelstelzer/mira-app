@@ -36,7 +36,7 @@ Extend Storybook and Playwright with each step. Each row gives the prerequisite 
 
 The following order is provisional. See [product acceptance](../docs/product.md). Consider language and access control from the first module.
 
-1. Accounts, sessions, allowlisting and ownership (AC-005).
+1. [Accounts and access](../docs/features/k-accounts-and-access.md#first-release), including registration, sign-in sessions and ownership (AC-005).
 2. Manual transfer, editing and inventory (AC-001).
 3. Online session play with reliable saving, safe retries and protection against conflicting edits (AC-001 and AC-003).
 4. More rule content, resource and spell consumption, rest and advancement (AC-006).
