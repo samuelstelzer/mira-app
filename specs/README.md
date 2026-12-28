@@ -4,14 +4,16 @@ These documents define intended behavior unless marked proposed or open. [Produc
 
 ## Player goals
 
-These [MIR-A](../docs/epics.md#a--character-management) specifications describe the read-only sheet. The [MIR-B](../docs/epics.md#b--session-mode) concept covers changes during play.
+The [character management specifications (MIR-A)](../docs/epics.md#a--character-management) describe the read-only sheet. [Accounts and access (MIR-K)](../docs/features/k-accounts-and-access.md#first-release) covers registration and personal access. The [session mode concept (MIR-B)](../docs/epics.md#b--session-mode) covers changes during play.
 
-| Goal                                      | Specification                                                        |
-| ----------------------------------------- | -------------------------------------------------------------------- |
-| MIR-3 · Understand and explore the sheet  | [Views, navigation and return paths](features/sheet.md)              |
-| MIR-4 · Trace bonuses and compare actions | [Training, grants and attacks](features/actions.md)                  |
-| MIR-5 · Read personal details             | [Profile and linked notes](features/profile.md)                      |
-| MIR-6 · Load, refresh and recover         | [Read contract](features/read.md) and [active OpenAPI](openapi.json) |
+| Goal                                      | Specification                                                               |
+| ----------------------------------------- | --------------------------------------------------------------------------- |
+| MIR-3 · Understand and explore the sheet  | [Views, navigation and return paths](features/sheet.md)                     |
+| MIR-4 · Trace bonuses and compare actions | [Training, grants and attacks](features/actions.md)                         |
+| MIR-5 · Read personal details             | [Profile and linked notes](features/profile.md)                             |
+| MIR-6 · Load, refresh and recover         | [Read contract](features/read.md) and [active OpenAPI](openapi.json)        |
+| MIR-136 · Register by email               | [Mailbox verification and account creation](features/email-registration.md) |
+| MIR-137 · Access my own characters        | [Sign-in, ownership and sign-out](features/personal-access.md)              |
 
 ## Domains
 
