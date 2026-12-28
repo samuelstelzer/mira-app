@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-15"
 title: "Guided creation"
-status: "backlog"
+status: "concept"
 epic: "MIR-A"
 ---
 

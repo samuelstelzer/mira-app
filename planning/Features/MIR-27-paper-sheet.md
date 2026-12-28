@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-27"
 title: "Paper sheet"
-status: "backlog"
+status: "concept"
 epic: "MIR-A"
 ---
 

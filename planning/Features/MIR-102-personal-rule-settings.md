@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-102"
 title: "Personal rule settings"
-status: "backlog"
+status: "concept"
 epic: "MIR-A"
 ---
 

@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-30"
 title: "Character design"
-status: "backlog"
+status: "concept"
 epic: "MIR-A"
 ---
 

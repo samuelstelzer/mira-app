@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-104"
 title: "Money"
-status: "backlog"
+status: "concept"
 epic: "MIR-A"
 release: "1.0.0"
 ---

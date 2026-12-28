@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-42"
 title: "Perceived identities"
-status: "backlog"
+status: "concept"
 epic: "MIR-A"
 ---
 

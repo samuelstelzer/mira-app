@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-14"
 title: "Guided paper transfer"
-status: "backlog"
+status: "concept"
 epic: "MIR-A"
 ---
 

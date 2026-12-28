@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-34"
 title: "Stored belongings"
-status: "backlog"
+status: "concept"
 epic: "MIR-A"
 ---
 

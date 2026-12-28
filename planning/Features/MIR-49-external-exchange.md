@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-49"
 title: "External exchange"
-status: "backlog"
+status: "concept"
 epic: "MIR-A"
 ---
 

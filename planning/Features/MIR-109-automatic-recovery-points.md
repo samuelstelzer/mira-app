@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-109"
 title: "Automatic recovery points"
-status: "backlog"
+status: "concept"
 epic: "MIR-A"
 ---
 

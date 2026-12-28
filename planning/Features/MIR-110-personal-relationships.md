@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-110"
 title: "Personal relationships"
-status: "backlog"
+status: "concept"
 epic: "MIR-A"
 ---
 

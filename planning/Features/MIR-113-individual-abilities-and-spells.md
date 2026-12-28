@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-113"
 title: "Individual abilities and spells"
-status: "backlog"
+status: "concept"
 epic: "MIR-A"
 ---
 

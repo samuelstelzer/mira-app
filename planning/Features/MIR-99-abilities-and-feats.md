@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-99"
 title: "Abilities and feats"
-status: "backlog"
+status: "concept"
 epic: "MIR-A"
 release: "1.0.0"
 ---

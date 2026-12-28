@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-100"
 title: "Known spells"
-status: "backlog"
+status: "concept"
 epic: "MIR-A"
 release: "1.0.0"
 ---

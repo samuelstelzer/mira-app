@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-33"
 title: "Offline editing"
-status: "backlog"
+status: "concept"
 epic: "MIR-A"
 ---
 

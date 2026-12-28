@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-112"
 title: "Missing character options"
-status: "backlog"
+status: "concept"
 epic: "MIR-A"
 ---
 

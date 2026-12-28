@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-36"
 title: "Lasting companions"
-status: "backlog"
+status: "concept"
 epic: "MIR-A"
 ---
 

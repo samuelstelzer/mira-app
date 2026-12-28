@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-44"
 title: "Personal chronicle"
-status: "backlog"
+status: "concept"
 epic: "MIR-A"
 ---
 

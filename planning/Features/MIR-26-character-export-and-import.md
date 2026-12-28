@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-26"
 title: "Character export and import"
-status: "backlog"
+status: "concept"
 epic: "MIR-A"
 ---
 

@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-50"
 title: "Sheet preferences"
-status: "backlog"
+status: "concept"
 epic: "MIR-A"
 ---
 

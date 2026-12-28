@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-32"
 title: "Saved spell selections"
-status: "backlog"
+status: "concept"
 epic: "MIR-A"
 ---
 

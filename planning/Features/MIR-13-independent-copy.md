@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-13"
 title: "Independent copy"
-status: "backlog"
+status: "concept"
 epic: "MIR-A"
 ---
 

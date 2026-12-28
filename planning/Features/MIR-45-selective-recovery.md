@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-45"
 title: "Selective recovery"
-status: "backlog"
+status: "concept"
 epic: "MIR-A"
 ---
 

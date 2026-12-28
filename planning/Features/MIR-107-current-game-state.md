@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-107"
 title: "Current game state"
-status: "backlog"
+status: "concept"
 epic: "MIR-A"
 ---
 
