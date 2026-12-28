@@ -1,3 +1,6 @@
+import { fields, identity } from "./record.ts";
+import { permissionsFor } from "./permissions.ts";
+
 const sourceFields = [
   "id",
   "publication",
@@ -45,51 +48,6 @@ type Evidence = {
   conflictsWith?: string;
   question?: string;
 };
-
-type Fields = Record<string, unknown>;
-
-// Keep diagnostics independent of the content, including unrecognized keys.
-function fields(
-  value: unknown,
-  path: string,
-  required: string[],
-  optional: string[],
-  findings: string[],
-): Fields {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    findings.push(path + ": expected a record");
-    return {};
-  }
-  const record = value as Fields;
-  if (
-    Object.keys(record).some(
-      (key) => !required.includes(key) && !optional.includes(key),
-    )
-  )
-    findings.push(path + ": unexpected field");
-  for (const key of required) {
-    const text = record[key];
-    if (typeof text !== "string" || !text.trim())
-      findings.push(path + "." + key + ": expected non-empty text");
-  }
-  return record;
-}
-
-function identity(
-  value: unknown,
-  path: string,
-  ids: Map<string, string>,
-  findings: string[],
-) {
-  if (typeof value !== "string" || !/^[a-z][a-z0-9-]{0,63}$/.test(value)) {
-    findings.push(path + ".id: expected a lowercase identifier");
-    return "";
-  }
-  const previous = ids.get(value);
-  if (previous) findings.push(path + ".id: duplicate of " + previous + ".id");
-  else ids.set(value, path);
-  return value;
-}
 
 function capturesFor(
   value: unknown,
@@ -208,7 +166,7 @@ export function assess(records: unknown) {
       item,
       path,
       sourceFields,
-      ["captures", "evidence"],
+      ["captures", "evidence", "terms", "decisions"],
       findings,
     );
     const origin = identity(source.id, path, sources, findings);
@@ -245,7 +203,7 @@ export function assess(records: unknown) {
         .map(({ id, conflictsWith }) =>
           conflictsWith ? { id, conflictsWith } : { id },
         ),
-      permissions: "open",
+      permissions: permissionsFor(source, path, ids, findings),
     };
   });
   return { findings, reports: findings.length ? [] : reports };

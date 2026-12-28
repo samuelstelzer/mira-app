@@ -79,3 +79,92 @@
       appliesTo: guide-v1-en-lantern
       ref: Simulated answer B
       contribution: Repeats the informal interpretation
+  terms:
+    - id: lookup-notice
+      effect: permits
+      use: lookup
+      appliesTo: guide-v1-en-lantern
+      version: "1"
+      language: en
+      revision: First printing
+      ref: FG-1-EN-A, inside front cover, notice A §1
+      material: Page references and index pointers
+      restrictions: Private consultation only
+      credit: Cite Lantern Press and the printing
+      changes: Mark corrected references
+    - id: inventory-notice
+      effect: permits
+      use: inventory
+      appliesTo: guide-v1-en-lantern
+      version: "1"
+      language: en
+      revision: First printing
+      ref: FG-1-EN-A, inside front cover, notice A §2
+      material: Structural facts including order, section boundaries and page ranges
+      restrictions: Use your own labels and omit copied headings and wording
+      credit: Cite Lantern Press, Field Guide v1 EN and the pages
+      changes: Identify normalized locations and corrections
+    - id: storage-notice
+      effect: permits
+      use: storage
+      appliesTo: guide-v1-en-lantern
+      version: "1"
+      language: en
+      revision: First printing
+      ref: FG-1-EN-A, inside front cover, notice A §3
+      material: English spell wording, table and notes
+      restrictions: Private repository only
+      credit: Cite Lantern Press, printing and pages
+      changes: Flag corrections separately
+    - id: storage-conflict
+      effect: disputed
+      use: storage
+      appliesTo: guide-v1-en-lantern
+      version: "1"
+      language: en
+      revision: First printing
+      ref: FG-1-EN-A, notice A §3 and errata insert, notice B §1
+      material: English spell wording, table and notes
+      restrictions: Notice B bars repository copies that A permits
+      credit: Notice A requires issuer, printing and pages
+      changes: Notice A requires separate correction notices
+    - id: distribution-notice
+      effect: prohibits
+      use: redistribution
+      appliesTo: guide-v1-en-lantern
+      version: "1"
+      language: en
+      revision: First printing
+      ref: FG-1-EN-A, inside front cover, notice A §4
+      material: Wording, table and notes
+      restrictions: No redistribution
+      credit: No exception for credited copies
+      changes: No exception for edited copies
+  decisions:
+    - id: find-pages
+      use: lookup
+      result: usable
+      termsRef: lookup-notice
+      reason: Notice A permits private lookup by page
+    - id: record-structure
+      use: inventory
+      result: usable
+      termsRef: inventory-notice
+      reason: Notice A covers structural facts in our own words
+    - id: initial-storage
+      use: storage
+      result: usable
+      termsRef: storage-notice
+      reason: Notice A permits private repository storage subject to separate excerpt approval
+    - id: disputed-storage
+      use: storage
+      supersedes: initial-storage
+      result: open
+      termsRef: storage-conflict
+      reason: The insert conflicts with the cover notice on repository copies
+      next: Ask the publisher which notice governs this printing
+    - id: no-distribution
+      use: redistribution
+      result: excluded
+      termsRef: distribution-notice
+      reason: Notice A prohibits sharing copies with others
