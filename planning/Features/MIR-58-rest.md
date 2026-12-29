@@ -4,6 +4,7 @@ id: "MIR-58"
 title: "Rest"
 status: "concept"
 epic: "MIR-B"
+release: "1.0.0"
 ---
 
 # Rest

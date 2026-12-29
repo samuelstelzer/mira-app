@@ -4,6 +4,7 @@ id: "MIR-57"
 title: "Limited uses"
 status: "concept"
 epic: "MIR-B"
+release: "1.0.0"
 ---
 
 # Limited uses

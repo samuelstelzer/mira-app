@@ -21,6 +21,10 @@ If the connection drops, [MIR-6](a-character-management.md#read-only-sheet) keep
 
 These boundaries describe what players can do independently. The [release criteria](../development/releases.md#accepting-100) determine what belongs in 1.0.0. All personal actions can work online without offline support or live sharing.
 
+For the [first regular evening](../../planning/Roadmap.md#first-regular-evening), one player runs a [personal session (MIR-7)](../../specs/features/personal-session.md) on a phone and switches [focus manually (MIR-66)](../concepts/session-mode.md#finding-what-matters-on-a-phone). The player records damage and healing (MIR-1), spends spell slots (MIR-9), [consumes items (MIR-10)](../concepts/session-mode.md#playing-a-turn), tracks limited uses (MIR-57) and takes short and long rests (MIR-58). These actions can stand alone without resolving a whole turn.
+
+The [play overview (MIR-64)](#playing-from-a-phone) provides the entry points, current values and save status needed for those actions. [Setting a current value (MIR-107)](a-character-management.md#first-release--preparing-for-play-and-keeping-a-record) also works outside a session. It records no gameplay event. Undoing a confirmed action (MIR-8) and [undoing a session finish](../../specs/features/personal-session.md#finishing-a-session) are separate outcomes.
+
 ### Spending resources and resting
 
 [Character preparation](a-character-management.md#first-release--preparing-for-play-and-keeping-a-record) covers selecting spells (MIR-23) and configuring counters (MIR-24). During play I can spend a spell slot (MIR-9) or a limited use (MIR-57) without recording a whole turn. Taking a rest (MIR-58) brings the affected resources together.

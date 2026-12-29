@@ -57,6 +57,12 @@ The maintainer explicitly approves 1.0.0 once a player in the first group can re
 
 The qualifying session uses an internet connection. [Online reliability](../product.md#connectivity) includes keeping an open sheet readable during an interruption, showing save status, avoiding duplicate actions on retry and protecting concurrent edits (AC-003). [Offline use](../epics.md#offline-use-after-100), including restarting without a connection and synchronizing later (AC-002), is deferred beyond 1.0.0.
 
+For the following three checks, defer only the steps that need [personal notes (MIR-20)](../features/standalone.md#personal-notes). All other steps remain mandatory for 1.0.0. Enforce [account isolation (AC-005)](../product.md#synthetic-acceptance-scenarios) on every available read and write, including nested objects and account switches.
+
+- **N1 · Session records.** Verify that [renumbering and duplicate numbers](../../specs/features/personal-session.md#personal-session-series-and-numbering) preserve each session and its actions (AC-100). View the finished record again. Check private goals and note links when notes are available.
+- **N2 · Object access.** Verify that foreign reads and writes fail like requests for unknown objects in every profile role. Check ownership and parent relationships, unchanged data and revisions, and successful access to the player's own data. Defer only the note targets.
+- **N3 · Profile return.** Verify the return position, unsent input and continued sign-in on both devices. Check that the character, owner and revision remain unchanged and repeat the access checks with the saved roles. Defer only the note comparisons and note targets.
+
 [Character export, validated import and demonstrated recovery from backup](../features/a-character-management.md#backup-and-recovery-after-100) are deferred beyond 1.0.0. The separate [operational safeguard for real data](../operations.md#infrastructure) still applies.
 
 Guided character creation, guided level advancement, a complete compendium, campaign and game master tools, and in-app release notes are outside the 1.0.0 acceptance criteria.
