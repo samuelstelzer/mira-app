@@ -1,7 +1,7 @@
 import { file, readSources } from "./source-file.ts";
 import { readDrafts } from "./draft-files.ts";
 import { checkDrafts } from "./drafts.ts";
-import { wordingRange } from "./wording.ts";
+import { resumeWording, wordingRange } from "./wording.ts";
 
 function reject(reason: string) {
   console.error(file + ": " + reason);
@@ -16,7 +16,7 @@ function check([use, scope, ...requested]: string[]) {
     return;
   }
   const report = reports.find((item) => item.origin === scope);
-  if (use === undefined || use === "draft") {
+  if (use === undefined || use === "draft" || use === "resume") {
     const saved = readDrafts(reports);
     if (use === undefined) {
       for (const source of reports) {
@@ -45,8 +45,9 @@ function check([use, scope, ...requested]: string[]) {
       return;
     }
     if (!report || requested.length !== 1)
-      return reject("expected draft <scope> <item> with a known scope");
-    const result = wordingRange(
+      return reject("expected " + use + " <scope> <item> with a known scope");
+    const inspect = use === "resume" ? resumeWording : wordingRange;
+    const result = inspect(
       report,
       requested[0],
       saved.drafts,
@@ -87,7 +88,7 @@ function check([use, scope, ...requested]: string[]) {
   }
   if (use !== "excerpt")
     return reject(
-      "expected draft <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
+      "expected draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
     );
   if (!report) return reject("excerpt: missing or unknown scope");
   if (!requested.length)

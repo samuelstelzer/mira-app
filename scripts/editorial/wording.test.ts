@@ -14,8 +14,8 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { parse, stringify } from "yaml";
 import { assess } from "./assessment.ts";
-import { capture, draftRange, type DraftFile } from "./drafts.ts";
-import { compareWording, wordingRange } from "./wording.ts";
+import { capture, draftRange, revise, type DraftFile } from "./drafts.ts";
+import { compareWording, resumeWording, wordingRange } from "./wording.ts";
 
 const fixture = readFileSync(
   new URL("../../editorial/sources.yaml", import.meta.url),
@@ -191,6 +191,225 @@ test("requires a comparison with the original even after every draft passes", ()
   assert.equal(verified.entries[9].status, "verified");
 });
 
+const unreadable = {
+  part: "duration",
+  reason: "Blurred digit in the scan",
+  needed: "Clear image of the same printing, page 9",
+};
+const partial = {
+  ...original,
+  examined: original.examined.filter((entry) => entry.part !== "duration"),
+  gaps: [unreadable],
+  workPackage: "closed",
+};
+
+test("closes work with a located gap and retains the checked paragraphs on resumption", () => {
+  const r = report();
+  const files = captured(r);
+  const readable = files.filter((f) => f.part !== "duration");
+  const first = compareWording(r, "ward", readable, partial);
+  assert.ok(typeof first !== "string", String(first));
+  const open = wordingRange(r, "ward", readable, first);
+  assert.ok(typeof open !== "string", String(open));
+  assert.equal(open.completeness, "open");
+  assert.equal(open.workPackage, "closed");
+  assert.equal(open.entries[2].status, "verified");
+  const gap = open.entries[8];
+  assert.equal(gap.status, "gap");
+  assert.equal(gap.page, "9");
+  assert.equal(gap.cell, "r1c2");
+  assert.equal(gap.draft, undefined);
+  assert.deepEqual(gap.gap, unreadable);
+  const retry = {
+    ...original,
+    ref: "Clear scan of copy 17",
+    examined: [original.examined[7]],
+  };
+  const next = compareWording(r, "ward", files, retry, first);
+  assert.ok(typeof next !== "string", String(next));
+  const final = wordingRange(r, "ward", files, next);
+  assert.ok(typeof final !== "string", String(final));
+  assert.equal(final.completeness, "verified");
+  assert.equal(final.entries[2].reviewRef, original.ref);
+  assert.equal(final.entries[8].reviewRef, retry.ref);
+  assert.equal(final.entries[8].draft?.wording, "3*");
+  assert.equal(final.entries[9].draft?.wording, "* Indoors only.");
+  assert.equal(final.entries[9].qualifies, final.entries[8].cell);
+});
+
+for (const [label, gaps, error] of [
+  ["missing evidence", [{ ...unreadable, needed: " " }], /needed/],
+  ["missing reason", [{ ...unreadable, reason: "" }], /reason/],
+  ["guessed value", [{ ...unreadable, wording: "8*" }], /unexpected/],
+  ["claimed absence", [{ ...unreadable, absent: true }], /unexpected/],
+  ["duplicate cell", [unreadable, unreadable], /duplicate/],
+  ["another spell", [unreadable, { ...unreadable, part: "beacon" }], /extra/],
+  ["undocumented gap", [], /duration.*missing/],
+] as const) {
+  test("rejects a partial review with " + label, () => {
+    const r = report();
+    const files = captured(r).filter((f) => f.part !== "duration");
+    const failed = compareWording(r, "ward", files, { ...partial, gaps });
+    assert.match(String(failed), error);
+    assert.doesNotMatch(String(failed), /8\*/);
+  });
+}
+
+test("rechecks the table and its qualifications when the linked erratum changes", () => {
+  const source = permittedSpell();
+  const r = report(source);
+  const files = captured(r);
+  const first = compareWording(r, "ward", files, original);
+  source.evidence[0].ref = "Amended table erratum";
+  const revised = report(source);
+  const pending = resumeWording(revised, "ward", files, first);
+  assert.ok(typeof pending !== "string", String(pending));
+  assert.deepEqual(
+    pending.entries.slice(1).map((e) => e.status),
+    [
+      "verified",
+      "verified",
+      "verified",
+      "stale",
+      "stale",
+      "stale",
+      "stale",
+      "stale",
+      "stale",
+    ],
+  );
+  const retry = {
+    ...original,
+    ref: "Updated correction",
+    examined: original.examined.slice(3),
+  };
+  const updated = compareWording(revised, "ward", files, retry, first);
+  assert.ok(typeof updated !== "string", String(updated));
+  const verified = wordingRange(revised, "ward", files, updated);
+  assert.ok(typeof verified !== "string");
+  assert.equal(verified.completeness, "verified");
+  assert.equal(verified.entries[3].reviewRef, original.ref);
+  assert.equal(verified.entries[4].reviewRef, retry.ref);
+});
+
+test("retains checked paragraphs across chapter and paragraph label edits while filling a gap", () => {
+  const source = permittedSpell();
+  const r = report(source);
+  const files = captured(r);
+  const readable = files.filter((f) => f.part !== "duration");
+  const first = compareWording(r, "ward", readable, partial);
+  assert.ok(typeof first !== "string", String(first));
+  source.inventory.entries[0].label = "Updated navigation label";
+  source.inventory.entries[2].label = "Updated paragraph label";
+  const renamed = report(source);
+  const pending = resumeWording(renamed, "ward", readable, first);
+  assert.ok(typeof pending !== "string", String(pending));
+  assert.equal(pending.entries[2].status, "verified");
+  assert.equal(pending.entries[8].status, "gap");
+  const retry = {
+    ...original,
+    ref: "Clear copy",
+    examined: [original.examined[7]],
+  };
+  const updated = compareWording(renamed, "ward", files, retry, first);
+  assert.ok(typeof updated !== "string", String(updated));
+  const final = wordingRange(renamed, "ward", files, updated);
+  assert.ok(typeof final !== "string");
+  assert.equal(final.completeness, "verified");
+  assert.equal(final.entries[2].reviewRef, original.ref);
+});
+
+for (const status of ["stale", "blocked"]) {
+  test("retains the unresolved gap when the position becomes " + status, () => {
+    const source = permittedSpell();
+    const r = report(source);
+    const readable = captured(r).filter((f) => f.part !== "duration");
+    const first = compareWording(r, "ward", readable, partial);
+    if (status === "stale") source.evidence[0].ref = "Revised table correction";
+    else
+      source.excerptApproval.parts = source.excerptApproval.parts.filter(
+        (p: { part: string }) => p.part !== "duration",
+      );
+    const pending = resumeWording(report(source), "ward", readable, first);
+    assert.ok(typeof pending !== "string", String(pending));
+    const cell = pending.entries[8];
+    assert.equal(cell.status, status);
+    assert.match(
+      String(cell.reason),
+      status === "stale" ? /basis/ : /outside approval/,
+    );
+    assert.deepEqual(cell.gap, unreadable);
+    assert.equal(cell.draft, undefined);
+    assert.equal(pending.completeness, "open");
+  });
+}
+
+test("can replace an outdated whole-spell comparison only after rechecking the entire original", () => {
+  const r = report();
+  const files = captured(r);
+  const legacy = {
+    ref: "Earlier comparison",
+    scope,
+    item: "ward",
+    basis: "0".repeat(64),
+    examined: files.map(({ part }) => ({ part, digest: "0".repeat(64) })),
+  };
+  const pending = resumeWording(r, "ward", files, legacy);
+  assert.ok(typeof pending !== "string", String(pending));
+  assert.ok(pending.entries.slice(1).every((e) => e.status === "stale"));
+  assert.match(
+    String(
+      compareWording(
+        r,
+        "ward",
+        files,
+        { ...original, examined: original.examined.slice(1) },
+        legacy,
+      ),
+    ),
+    /heading.*differs/,
+  );
+  const renewed = compareWording(r, "ward", files, original, legacy);
+  assert.ok(typeof renewed !== "string", String(renewed));
+});
+
+test("requires renewed evidence after the editor replaces the approval", () => {
+  const source = permittedSpell();
+  const r = report(source);
+  const files = captured(r);
+  const first = compareWording(r, "ward", files, original);
+  source.excerptApproval.ref = "Fresh decision";
+  const renewed = report(source);
+  const pending = resumeWording(renewed, "ward", files, first);
+  assert.ok(typeof pending !== "string");
+  assert.equal(pending.entries[2].status, "blocked");
+  assert.match(String(pending.entries[2].reason), /approval/);
+  const revised = files.map(({ part, value }) => {
+    const result = revise(renewed, "ward", part, value, {
+      wording: value.wording,
+      changes: value.changes,
+    });
+    assert.deepEqual(result.findings, []);
+    return { scope, part, value: result.draft };
+  });
+  assert.match(
+    String(wordingRange(renewed, "ward", revised, first)),
+    /changed|basis/,
+  );
+  const next = compareWording(
+    renewed,
+    "ward",
+    revised,
+    { ...original, ref: "Recheck" },
+    first,
+  );
+  assert.ok(typeof next !== "string", String(next));
+  assert.equal(
+    revise(renewed, "ward", "notes", files[7].value, duration).draft,
+    undefined,
+  );
+});
+
 function workspace(t: TestContext) {
   const cwd = mkdtempSync(join(tmpdir(), "mira-wording-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
@@ -219,11 +438,143 @@ function workspace(t: TestContext) {
     source,
     save,
     take,
-    compare: () => run("compare", [scope, "ward"], original),
+    revise: (part: string, wording: string) =>
+      run("capture", [scope, "ward", part, "--revise"], {
+        wording,
+        changes: "No changes",
+      }),
+    compare: (input: unknown = original) =>
+      run("compare", [scope, "ward"], input),
+    resume: () => run("check", ["resume", scope, "ward"]),
     read: () => run("check", ["draft", scope, "ward"]),
     check: () => run("check", []),
   };
 }
+
+test("resumes only the unreadable value across sessions and checks corrections even after restoring the original text", (t) => {
+  const w = workspace(t);
+  for (const { part, wording } of partial.examined)
+    assert.equal(w.take(part, wording).status, 0);
+  const first = w.compare(partial);
+  assert.equal(first.status, 0, first.stderr);
+  assert.equal(w.check().status, 0);
+  const open = w.resume();
+  assert.equal(open.status, 0, open.stderr);
+  assert.deepEqual(w.resume(), open);
+  assert.deepEqual(JSON.parse(open.stdout).entries[8].gap, unreadable);
+  assert.equal(w.take("duration", "3*").status, 0);
+  assert.equal(w.take("duration", "3*").status, 1);
+  assert.equal(JSON.parse(w.read().stdout).completeness, "open");
+  const clear = {
+    ...original,
+    ref: "Clear copy",
+    examined: [original.examined[7]],
+  };
+  assert.equal(w.compare({ ...clear, copyRef: "Other version" }).status, 1);
+  const filled = w.compare(clear);
+  assert.equal(filled.status, 0, filled.stderr);
+  assert.equal(w.compare(clear).status, 1);
+  assert.equal(JSON.parse(w.read().stdout).completeness, "verified");
+  for (const [index, error] of [
+    [7, "8*"],
+    [8, "* Not indoors."],
+  ] as const) {
+    const observation = original.examined[index];
+    const retry = {
+      ...original,
+      ref: "Rechecked " + observation.part,
+      examined: [observation],
+    };
+    const edit = w.revise(observation.part, error);
+    assert.equal(edit.status, 0, edit.stderr);
+    const changed = w.resume();
+    assert.equal(changed.status, 0, changed.stderr);
+    assert.doesNotMatch(changed.stdout, /8\*|Not indoors/);
+    const pending = JSON.parse(changed.stdout);
+    assert.equal(pending.entries[index + 1].status, "stale");
+    assert.equal(pending.entries[2].status, "verified");
+    assert.equal(pending.completeness, "open");
+    assert.match(w.compare(retry).stderr, /differs/);
+    assert.equal(w.revise(observation.part, observation.wording).status, 0);
+    assert.equal(w.read().status, 1);
+    assert.equal(
+      JSON.parse(w.resume().stdout).entries[index + 1].status,
+      "stale",
+    );
+    const verified = w.compare(retry);
+    assert.equal(verified.status, 0, verified.stderr);
+  }
+  const final = JSON.parse(w.read().stdout);
+  assert.equal(final.completeness, "verified");
+  assert.equal(final.language, "en");
+  assert.equal(final.publicationCompleteness, "open");
+  assert.equal(final.entries[2].reviewRef, original.ref);
+  assert.deepEqual(
+    final.review.examined.map((e: { part: string }) => e.part),
+    original.examined.map((e) => e.part),
+  );
+  assert.equal(readdirSync(join(w.directory, "drafts")).length, 10);
+  assert.equal(w.check().status, 0);
+});
+
+test("reopens a restricted position and disputed storage without exposing or replacing the saved text", (t) => {
+  const w = workspace(t);
+  for (const { part, wording } of original.examined)
+    assert.equal(w.take(part, wording).status, 0);
+  assert.equal(w.compare().status, 0);
+  const before = w.read();
+  const approvals = w.source.excerptApproval.parts;
+  const note = approvals.splice(3, 1)[0];
+  w.save();
+  const restricted = w.resume();
+  const range = JSON.parse(restricted.stdout);
+  assert.equal(range.completeness, "open");
+  assert.equal(range.entries[2].status, "verified");
+  assert.equal(range.entries[9].status, "blocked");
+  assert.match(range.entries[9].reason, /notes.*p. 9.*outside approval/);
+  assert.doesNotMatch(restricted.stdout, /3\*|Indoors only/);
+  assert.equal(w.read().stdout, "");
+  assert.match(
+    w.revise("notes", "PRIVATE SENTINEL").stderr,
+    /outside approval/,
+  );
+  approvals.splice(3, 0, note);
+  const decision = w.source.decisions.pop();
+  w.save();
+  const disputed = w.resume();
+  assert.doesNotMatch(disputed.stdout, /Light a|3\*|Indoors only/);
+  const opening = JSON.parse(disputed.stdout).entries[2];
+  assert.equal(opening.status, "blocked");
+  assert.match(opening.reason, /storage open.*disputed/);
+  assert.match(w.compare({ ...original, ref: "Retry" }).stderr, /storage open/);
+  assert.equal(w.check().status, 1);
+  w.source.decisions.push(decision);
+  w.save();
+  assert.deepEqual(w.read(), before);
+});
+
+test("rejects edited proof, a gap with a draft and unsupported completion", () => {
+  const r = report();
+  const files = captured(r);
+  assert.match(
+    String(compareWording(r, "ward", files, partial)),
+    /duration.*conflicts/,
+  );
+  const readable = files.filter((f) => f.part !== "duration");
+  assert.match(
+    String(
+      compareWording(r, "ward", readable, {
+        ...partial,
+        completeness: "verified",
+      }),
+    ),
+    /unexpected/,
+  );
+  const first = compareWording(r, "ward", readable, partial);
+  assert.ok(typeof first !== "string");
+  first.examined[1].ref = "Other version";
+  assert.match(String(wordingRange(r, "ward", readable, first)), /basis/);
+});
 
 test("supplies the missing note under extended approval before comparison in a fresh process", (t) => {
   const w = workspace(t);
