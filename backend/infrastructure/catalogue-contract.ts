@@ -19,8 +19,15 @@ export const entries = Type.Array(
     ),
   ]),
 );
-const result = { id: text, category, exact: Type.Boolean() };
 const optionalName = Type.Union([text, Type.Null()]);
+const result = {
+  id: text,
+  category,
+  exact: Type.Boolean(),
+  edition: text,
+  conceptId: optionalName,
+  source: optionalName,
+};
 const recordedName = Type.Object(
   {
     name: text,

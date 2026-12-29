@@ -188,7 +188,7 @@ WHERE namespace='grants' AND version='A' AND entry_id='grants:item:lantern'
 & "$PSScriptRoot/test-character.ps1"
 & "$PSScriptRoot/test-citations.ps1"
 foreach ($stand in 'lantern-old','lantern') {
-    $version = if ($stand -eq 'lantern-old') { 'A' } else { 'D' }
+    $version = if ($stand -eq 'lantern-old') { 'A' } else { 'E' }
     $artifact = "compendium/dist/lantern-$version.json"
     Invoke-TestCommand @('run','builder:build',$stand)
     $hash = (Get-FileHash $artifact).Hash
@@ -196,12 +196,19 @@ foreach ($stand in 'lantern-old','lantern') {
     if ((Get-FileHash $artifact).Hash -cne $hash) { throw "Lantern $version nicht reproduzierbar." }
     Invoke-PackageImport $artifact
 }
-$publications = Invoke-OwnerSql "SELECT count(DISTINCT target_id) FROM compendium.entry_references WHERE namespace='lantern' AND version='D' AND relationship='citation' AND source_id <> 'lantern:spell:sealed:2024'"
+$publications = Invoke-OwnerSql "SELECT count(DISTINCT target_id) FROM compendium.entry_references WHERE namespace='lantern' AND version='E' AND relationship='citation' AND source_id <> 'lantern:spell:sealed:2024'"
 if ($publications -ne 2) { throw 'Zwei Publikationen erwartet' }
 $names = Invoke-OwnerSql @"
 SELECT string_agg(n->>'name', '|' ORDER BY (n->>'name') COLLATE "C")
 FROM compendium.package_entries e,
      jsonb_path_query(e.data, '$.sources[*].recordedNames[*]') AS n
-WHERE namespace='lantern' AND version='D' AND entry_id='lantern:spell:moon-ward:2014'
+WHERE namespace='lantern' AND version='E' AND entry_id='lantern:spell:moon-ward:2014'
 "@
 if ($names -cne 'Lunar Guard|Lunar Guard|Silberhort|Silver Shelter') { throw 'Belegte Namen stimmen nicht überein' }
+$wards = Invoke-OwnerSql @"
+SELECT string_agg(i.edition, '|' ORDER BY i.edition)
+FROM compendium.package_entries e JOIN compendium.entry_identities i ON i.id=e.entry_id
+WHERE e.namespace='lantern' AND e.version='E' AND e.data->>'conceptId'='lantern:concept:moon-ward'
+AND e.data #>> '{translations,en,name}'='Moon Ward'
+"@
+if ($wards -cne '2014|2024') { throw 'Beide Mondschutz-Varianten erwartet' }

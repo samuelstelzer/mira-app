@@ -1,6 +1,31 @@
 import { test, expect } from "@playwright/test";
 import { checkPresentation } from "./presentation";
-import { checkRecordedNames, checkSearch } from "./nameSearch";
+import { checkRecordedNames, checkSearch, checkVariants } from "./nameSearch";
+test("groups matching spell variants and separates unrelated names", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/iframe.html?id=namenssuche--suchen&viewMode=story");
+  await checkVariants(page);
+  for (const [query, filename, count] of [
+    ["Mist", "mixed.png", 3],
+    ["Echo", "sources.png", 2],
+    ["Moon Ward", "editions.png", 2],
+  ] as const) {
+    await page.getByRole("searchbox").fill(query);
+    await expect(
+      page.getByRole("listitem").getByRole("button", { pressed: false }),
+    ).toHaveCount(count);
+    await expect(page.getByRole("status")).toHaveText(count + " Treffer");
+    await expect(page.getByRole("listitem").last()).toContainText(query);
+    if (query === "Echo")
+      await expect(page.getByText("Echo", { exact: true })).toHaveCount(2);
+    await page.screenshot({
+      path: test.info().outputPath(filename),
+      fullPage: true,
+    });
+  }
+});
 test("searches in both languages and keeps focus on clearing", async ({
   page,
 }) => {

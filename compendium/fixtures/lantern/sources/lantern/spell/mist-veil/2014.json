@@ -1,0 +1,13 @@
+{
+  "conceptId": "lantern:concept:mist",
+  "rank": 1,
+  "sources": [
+    {
+      "publicationId": "lantern:publication:hill"
+    }
+  ],
+  "translations": {
+    "de": { "name": "Abendnebel" },
+    "en": { "name": "Mist Veil" }
+  }
+}

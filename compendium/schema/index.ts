@@ -150,6 +150,7 @@ const SpellEntrySchema = closedObject({
   ...EntryMetadataSchema.properties,
   type: Type.Literal("spell"),
   data: closedObject({
+    conceptId: Type.Optional(Type.String({ pattern: "\\S" })),
     rank: Type.Optional(Type.Number({ minimum: 0, maximum: 9, multipleOf: 1 })),
     sources: Type.Optional(Type.Array(citation)),
     translations: Type.Refine(

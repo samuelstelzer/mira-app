@@ -36,7 +36,7 @@ describe("catalogue routes", () => {
       }
     },
   );
-  it("returns only the strongest recorded name without its source metadata", async () => {
+  it("returns only the strongest recorded name with the public source title", async () => {
     const api = Fastify();
     const matched = {
       name: "Silberhort",
@@ -47,8 +47,12 @@ describe("catalogue routes", () => {
     registerCatalogue(api, async () => [
       {
         namespace: "lantern",
-        version: "D",
+        publicationId: "lantern:publication:sea",
+        version: "E",
         id,
+        edition: "2014",
+        conceptId: "ward",
+        source: "Salt Atlas",
         type: "spell",
         en: "Moon Ward",
         de: null,
@@ -62,6 +66,9 @@ describe("catalogue routes", () => {
       expect(response.json()).toEqual([
         {
           id,
+          edition: "2014",
+          conceptId: "ward",
+          source: "Salt Atlas",
           category: "spell",
           de: null,
           en: "Moon Ward",
@@ -77,8 +84,12 @@ describe("catalogue routes", () => {
     const api = Fastify();
     const row = {
       namespace: "lantern",
-      version: "D",
+      publicationId: "lantern:publication:sea",
+      version: "E",
       id: "lantern:spell:bless:2024",
+      edition: "2024",
+      conceptId: null,
+      source: "Salt Atlas",
       type: "spell",
       de: "Segnen",
       en: "Bless",
@@ -92,6 +103,9 @@ describe("catalogue routes", () => {
       expect(response.json()).toEqual([
         {
           id: row.id,
+          edition: "2024",
+          conceptId: null,
+          source: "Salt Atlas",
           category: "spell",
           de: "Segnen",
           en: "Bless",
@@ -108,8 +122,12 @@ describe("catalogue routes", () => {
     registerCatalogue(api, async () => [
       {
         namespace: "lantern",
+        publicationId: "lantern:publication:sea",
         version: "A",
         id: "lantern:spell:bless:2024",
+        edition: "2024",
+        conceptId: null,
+        source: "Salt Atlas",
         type: "spell",
         de: "Private",
         en: null,

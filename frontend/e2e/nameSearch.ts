@@ -82,7 +82,86 @@ export async function checkRecordedNames(page: Page) {
   await expect(items).toHaveCount(0);
 }
 
+export async function checkVariants(page: Page) {
+  const field = page.getByRole("searchbox");
+  const groups = page.getByRole("listitem");
+  const choices = groups.getByRole("button");
+  await field.fill("Moon Ward");
+  await expect(groups).toHaveText([
+    /Zauber.*Mondschutz.*Moon Ward.*2014.*2024/,
+  ]);
+  await expect(groups.getByText("Mondschutz", { exact: true })).toHaveCount(1);
+  await expect(groups.getByText("Moon Ward", { exact: true })).toHaveCount(1);
+  await expect(choices).toHaveCount(2);
+  await expect(groups.getByRole("button", { pressed: false })).toHaveCount(2);
+  await expect(choices.first()).toHaveAccessibleName(
+    /Mondschutz.*2014.*Salt Atlas/,
+  );
+  await expect(choices.last()).toHaveAccessibleName(
+    /Mondschutz.*2024.*Hill Almanac/,
+  );
+  await choices.last().press("Space");
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(field).toHaveValue("Moon Ward");
+  await expect(
+    groups.getByRole("button", { pressed: true }),
+  ).toHaveAccessibleName(/Moon Ward.*2024/);
+  await field.fill("Silver Shelter");
+  await expect(choices).toHaveText([
+    /Moon Ward.*Former name.*Silver Shelter.*2014/,
+  ]);
+  await expect(choices).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("button", { name: "Deutsch" }).click();
+  await field.fill("Echo");
+  await expect(groups).toHaveText([
+    /Echo.*2024.*Salt Atlas/,
+    /Echo.*2024.*Hill Almanac/,
+  ]);
+  await choices.first().click();
+  await expect(groups.getByRole("button", { pressed: true })).toHaveText([
+    /Salt Atlas/,
+  ]);
+  await choices.last().press("Enter");
+  await expect(groups.getByRole("button", { pressed: true })).toHaveText([
+    /Hill Almanac/,
+  ]);
+  await field.fill("Mist");
+  await expect(groups).toHaveText([
+    /Nebel.*2024.*Abendnebel.*2014/,
+    /Echo.*Mist Echo/,
+  ]);
+  await expect(groups.first().getByRole("button")).toHaveCount(2);
+  await field.fill("f");
+  await expect(choices.filter({ hasText: "Pfadfinderin" })).toContainText(
+    /Klasse.*2024/,
+  );
+  await expect(choices.filter({ hasText: "Frost" })).toContainText(
+    /Zauber.*2024/,
+  );
+}
+
 export function searchTests() {
+  test("groups only matching variants without a default edition", async ({
+    page,
+  }) => {
+    await page.goto("/#/search");
+    const response = page.waitForResponse("**/api/name-search?*");
+    await checkVariants(page);
+    expect(await (await response).json()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "lantern:spell:moon-ward:2014",
+          edition: "2014",
+          conceptId: "lantern:concept:moon-ward",
+        }),
+        expect.objectContaining({
+          id: "lantern:spell:moon-ward:2024",
+          edition: "2024",
+          conceptId: "lantern:concept:moon-ward",
+        }),
+      ]),
+    );
+  });
   test("explains one variant and delivers only its strongest permitted reason", async ({
     page,
   }) => {
@@ -97,6 +176,9 @@ export function searchTests() {
       expect(await (await response).json()).toEqual([
         {
           id: "lantern:spell:moon-ward:2014",
+          conceptId: "lantern:concept:moon-ward",
+          edition: "2014",
+          source: "Salt Atlas",
           category: "spell",
           de: "Mondschutz",
           en: "Moon Ward",
@@ -207,6 +289,28 @@ export function searchTests() {
         );
         for (const language of ["de", "en"]) {
           const en = language === "en";
+          await input.fill("Moon Ward");
+          const editions = page.getByRole("listitem").getByRole("button");
+          await expect(editions).toHaveCount(2);
+          await editions.first().tap();
+          await expect(editions.first()).toHaveAttribute(
+            "aria-pressed",
+            "true",
+          );
+          await editions.first().press("Tab");
+          await expect(editions.last()).toBeFocused();
+          await expect(editions.last()).not.toHaveCSS("outline-style", "none");
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth),
+          ).toBe(width);
+          await page.screenshot({
+            path: test
+              .info()
+              .outputPath(
+                ["variants", width, theme, language].join("-") + ".png",
+              ),
+            fullPage: true,
+          });
           await input.fill(en ? "Lunar Guard" : "Silver Shelter");
           const recorded = page.getByRole("listitem").getByRole("button");
           await expect(recorded).toContainText(

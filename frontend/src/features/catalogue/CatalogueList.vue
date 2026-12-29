@@ -1,58 +1,57 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { displayEntries, type Entry } from "./displayEntries";
+import type { Entry } from "./displayEntries";
+import CatalogueLabel from "./CatalogueLabel.vue";
+import { groupEntries } from "./groupEntries";
 const props = defineProps<{
   entries: Entry[];
 }>();
-const { locale, t } = useI18n({
-  useScope: "local",
-  messages: {
-    de: {
-      alternative: "Alternativname",
-      historical: "Früherer Name",
-      spell: "Zauber",
-      class: "Klasse",
-      en: "Englisch",
-      de: "Deutsch",
-    },
-    en: {
-      alternative: "Alternative name",
-      historical: "Former name",
-      spell: "Spell",
-      class: "Class",
-      en: "English",
-      de: "German",
-    },
-  },
-});
-const rows = computed(() => displayEntries(props.entries, locale.value));
+const { locale } = useI18n();
+const groups = computed(() => groupEntries(props.entries, locale.value));
 const selected = ref<string>();
 </script>
 <template>
   <ul>
-    <li v-for="row in rows" :key="row.id">
-      <button
-        type="button"
-        :aria-pressed="selected === row.id"
-        @click="selected = selected === row.id ? undefined : row.id"
-      >
-        <span class="entry">
-          <span v-if="row.category" class="kind">{{ t(row.category) }}</span>
-          <span :lang="row.language">{{ row.name }}</span>
-          <small v-if="locale !== row.language">{{
-            row.language.toUpperCase()
-          }}</small>
-          <span v-if="row.reason" class="reason">
-            <span v-if="row.reason.kind" class="record">
-              {{ t(row.reason.kind) }} · {{ t(row.reason.language) }}
-            </span>
-            <span v-else>{{ t(row.reason.language) + " · " }}</span>
-            <span :lang="row.reason.language">{{ row.reason.name }}</span>
+    <li
+      v-for="(group, index) in groups"
+      :key="group.key"
+      :class="{ related: group.choices.length > 1 }"
+    >
+      <div v-if="group.shared" :id="'shared-name-' + index" class="heading">
+        <CatalogueLabel :entry="group.shared" :reason="group.sharedReason" />
+      </div>
+      <div class="choices" :class="{ editions: group.shared }">
+        <button
+          v-for="(row, option) in group.choices"
+          :key="row.id"
+          :id="group.shared ? 'choice-' + index + '-' + option : undefined"
+          :aria-labelledby="
+            group.shared
+              ? 'shared-name-' + index + ' choice-' + index + '-' + option
+              : undefined
+          "
+          type="button"
+          :aria-pressed="selected === row.id"
+          @click="selected = selected === row.id ? undefined : row.id"
+        >
+          <span class="entry">
+            <CatalogueLabel
+              v-if="!group.shared || (row.reason && !group.sharedReason)"
+              :entry="group.shared ? undefined : row"
+              :reason="row.reason"
+              :selected="selected === row.id"
+            />
+            <span v-if="row.edition" class="edition"
+              >{{ row.edition
+              }}<template v-if="row.source">
+                · <span lang="en">{{ row.source }}</span></template
+              ></span
+            >
           </span>
-        </span>
-        <span v-if="selected === row.id" aria-hidden="true">✓</span>
-      </button>
+          <span v-if="selected === row.id" aria-hidden="true">✓</span>
+        </button>
+      </div>
     </li>
   </ul>
 </template>
@@ -68,6 +67,32 @@ ul {
 }
 li + li {
   border-top: var(--panel-border);
+}
+.related {
+  padding: var(--space-sm) var(--space-md);
+  .choices {
+    display: grid;
+    gap: var(--space-sm);
+  }
+  button {
+    border: var(--panel-border);
+    border-radius: var(--radius-control);
+    padding: var(--space-sm);
+  }
+}
+.heading {
+  font: var(--font-message);
+  margin-bottom: var(--space-sm);
+}
+.editions {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+.edition {
+  display: block;
+  font: var(--font-control);
+}
+.choices:not(.editions) .edition {
+  margin-top: var(--space-xs);
 }
 li button {
   display: flex;
@@ -90,35 +115,6 @@ li button {
 }
 .entry {
   min-width: 0;
-}
-.kind,
-.record,
-.reason {
-  display: block;
-  font: var(--font-control);
-}
-.kind {
-  font: var(--font-label);
-  color: var(--color-accent);
-}
-.record {
-  margin-top: var(--space-xs);
-  color: var(--color-accent);
-}
-.reason {
-  color: var(--color-primary);
-}
-[aria-pressed="true"] .kind,
-[aria-pressed="true"] .record,
-[aria-pressed="true"] .reason {
-  color: inherit;
-}
-small {
-  margin-left: var(--space-sm);
-  font: var(--font-label);
-  border: 1px solid currentColor;
-  padding: 0.1rem 0.3rem;
-  border-radius: 0.3rem;
 }
 [aria-hidden] {
   margin-left: auto;

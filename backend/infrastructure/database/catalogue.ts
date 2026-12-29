@@ -17,11 +17,15 @@ export function catalogueReader(
         )}))`,
     );
     const result = await db.execute<CatalogueRow & Record<string, unknown>>(sql`
- SELECT e.namespace,e.version,i.type,i.id,
+ SELECT e.namespace,e.version,i.type,i.id,i.edition,
+ e.data ->> 'conceptId' AS "conceptId",
+ p.entry_id AS "publicationId", p.data #>> '{translations,en,name}' AS source,
  e.data #>> '{translations,de,name}' AS de, e.data #>> '{translations,en,name}' AS en,
  jsonb_path_query_array(e.data, '$.sources[*].recordedNames[*]') AS "recordedNames"
  FROM compendium.package_entries e
  JOIN compendium.entry_identities i ON i.id=e.entry_id
+ LEFT JOIN compendium.package_entries p ON p.namespace=e.namespace AND p.version=e.version
+ AND p.entry_id=e.data #>> '{sources,0,publicationId}'
  WHERE ${sql.join(filters, sql` OR `)}`);
     return result.rows;
   };

@@ -257,7 +257,7 @@
     "/api/name-search": {
       "get": {
         "operationId": "searchNames",
-        "description": "Search permitted German and English names. Each identity appears once. matched identifies the current language(s) or gives the recorded alternative or historical name, language and kind. Exact matches precede substrings in strength. Ties favor current names, then citation order.",
+        "description": "Search permitted German and English names. Each identity appears once with its rules edition and an optional public source title (null if unavailable). Group only matches of the same category with the same non-null conceptId. matched identifies the current language(s) or gives the recorded alternative or historical name, language and kind. Exact matches precede substrings in strength. Ties favor current names, then citation order.",
         "parameters": [
           {
             "name": "q",
@@ -285,6 +285,9 @@
                           "id",
                           "category",
                           "exact",
+                          "edition",
+                          "conceptId",
+                          "source",
                           "de",
                           "en",
                           "matched"
@@ -308,6 +311,32 @@
                           },
                           "exact": {
                             "type": "boolean"
+                          },
+                          "edition": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "conceptId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "source": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "de": {
                             "type": "string",
@@ -372,6 +401,9 @@
                           "id",
                           "category",
                           "exact",
+                          "edition",
+                          "conceptId",
+                          "source",
                           "de",
                           "en",
                           "matched"
@@ -395,6 +427,32 @@
                           },
                           "exact": {
                             "type": "boolean"
+                          },
+                          "edition": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "conceptId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "source": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "de": {
                             "type": "null"
@@ -451,6 +509,9 @@
                           "id",
                           "category",
                           "exact",
+                          "edition",
+                          "conceptId",
+                          "source",
                           "de",
                           "en",
                           "matched"
@@ -474,6 +535,32 @@
                           },
                           "exact": {
                             "type": "boolean"
+                          },
+                          "edition": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "conceptId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "source": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "de": {
                             "type": "string",
@@ -503,6 +590,9 @@
                           "id",
                           "category",
                           "exact",
+                          "edition",
+                          "conceptId",
+                          "source",
                           "de",
                           "en",
                           "matched"
@@ -526,6 +616,32 @@
                           },
                           "exact": {
                             "type": "boolean"
+                          },
+                          "edition": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "conceptId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "source": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "de": {
                             "anyOf": [
@@ -555,6 +671,9 @@
                           "id",
                           "category",
                           "exact",
+                          "edition",
+                          "conceptId",
+                          "source",
                           "de",
                           "en",
                           "matched"
@@ -578,6 +697,32 @@
                           },
                           "exact": {
                             "type": "boolean"
+                          },
+                          "edition": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "conceptId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "source": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "de": {
                             "type": "string",

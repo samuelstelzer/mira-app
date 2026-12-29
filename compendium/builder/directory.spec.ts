@@ -14,6 +14,20 @@ describe("buildDirectory", () => {
       "../fixtures/lantern/sources/lantern",
     );
     const artifact = buildDirectory(source).bytes.toString("utf8");
+    const { entries } = JSON.parse(artifact);
+    expect(entries).toEqual(
+      expect.arrayContaining([
+        ...["2014", "2024"].map((edition) =>
+          expect.objectContaining({
+            id: "lantern:spell:moon-ward:" + edition,
+            edition,
+            data: expect.objectContaining({
+              conceptId: "lantern:concept:moon-ward",
+            }),
+          }),
+        ),
+      ]),
+    );
     expect(artifact).toContain("Lunar Guard");
     expect(artifact).toContain("Silver Shelter");
     expect(artifact).not.toContain("Verhüllter Mond");
