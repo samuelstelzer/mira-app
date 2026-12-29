@@ -1,12 +1,21 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
+import PlaySession from "./PlaySession.vue";
 import CharacterSheet from "./CharacterSheet.vue";
 import ConnectionStatus from "./ConnectionStatus.vue";
 import { useCharacterSheet } from "@/features/character-sheet/composables/useCharacterSheet";
 const props = defineProps<{ covered?: boolean }>();
-const { character, loadedAt, problem, isLoading, retry } = useCharacterSheet(
-  () => props.covered,
-);
+const {
+  play,
+  startState,
+  confirmStart,
+  pending,
+  character,
+  loadedAt,
+  problem,
+  isLoading,
+  retry,
+} = useCharacterSheet(() => props.covered);
 const { t, locale } = useI18n();
 </script>
 
@@ -18,7 +27,9 @@ const { t, locale } = useI18n();
   >
     <p v-if="problem && (character || !isLoading)" role="alert">
       {{ t(problem) }}
-      <span v-if="loadedAt && problem === 'network'">{{ t("noPending") }}</span>
+      <span v-if="loadedAt && problem === 'network' && !pending">{{
+        t("noPending")
+      }}</span>
       <span v-if="loadedAt">
         {{ t("stale") }}
         <time :datetime="loadedAt.toISOString()">{{
@@ -38,6 +49,8 @@ const { t, locale } = useI18n();
   </component>
   <ConnectionStatus
     v-if="!covered && character && loadedAt"
+    :pending="pending"
+    :saved-at="play?.timing?.startedAt"
     :loaded-at="loadedAt"
     :refreshing="isLoading"
     :connection="
@@ -50,7 +63,16 @@ const { t, locale } = useI18n();
     @refresh="retry"
   />
   <KeepAlive v-if="problem !== 'missing'">
-    <CharacterSheet v-if="!covered && character" :character="character" />
+    <CharacterSheet v-if="!covered && character" :character="character">
+      <PlaySession
+        v-if="play"
+        :number="play.number"
+        :timing="play.timing"
+        :disabled="isLoading || !!problem"
+        :state="startState"
+        @confirm="confirmStart"
+      />
+    </CharacterSheet>
   </KeepAlive>
 </template>
 

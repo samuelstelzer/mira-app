@@ -1,5 +1,6 @@
 -- Isolierter Rückweg zu DB17–DB21 ohne Anwendungsobjekte.
 BEGIN;
+DROP TABLE app.play_sessions;
 DROP TRIGGER end_suspended_sessions ON app.accounts;
 DROP FUNCTION app.end_suspended_sessions();
 DROP TABLE app.account_profiles;

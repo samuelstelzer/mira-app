@@ -11,7 +11,7 @@ import {
 } from "vue";
 import PlayFrame from "./PlayFrame.vue";
 import AccountEntry from "./AccountEntry.vue";
-import { personalCharacter } from "./characterAdapter";
+import { personalCharacter, discardStart } from "./characterAdapter";
 import { personalAccess } from "./personalAccess";
 import {
   AsyncCharacterSheet,
@@ -66,6 +66,7 @@ function start() {
   const match = location.hash.match(/^#character=(.*)$/);
   if (match) history.replaceState(null, "", "/");
   const access = personalAccess(
+    discardStart,
     match
       ? /^[a-f0-9]{64}$/.test(match[1] ?? "")
         ? match[1]

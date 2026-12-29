@@ -25,6 +25,8 @@ describe("PlayFrame", () => {
           headers: {
             "X-Mira-Remaining-Ms": "10000",
             "X-Mira-Character": "b".repeat(64),
+            "X-Mira-Number": "1",
+            "X-Mira-Start": "c".repeat(64),
           },
         }),
       );

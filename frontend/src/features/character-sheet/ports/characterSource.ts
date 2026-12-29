@@ -1,6 +1,13 @@
 import type { CharacterInput } from "@mira/character-mechanics";
 
 export interface CharacterData {
+  play?: {
+    operation: string;
+    number: number;
+    timing?: { startedAt: Date; lastActivityAt: Date };
+    pending: boolean;
+    changed?: boolean;
+  };
   name: string;
   spells?: {
     classId: string;
@@ -19,6 +26,11 @@ export interface CharacterData {
 
 export interface CharacterSource {
   scope?: string[];
+  start?(
+    operation: string,
+    signal: AbortSignal,
+    retry: boolean,
+  ): Promise<"confirmed" | "rejected" | "uncertain">;
   read(signal: AbortSignal): Promise<CharacterData>;
 }
 

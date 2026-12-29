@@ -16,6 +16,12 @@ For the [sheet spell list](lookup-from-the-sheet.md), a granting level may inclu
 
 As views expand, include creation rules, decisions and acquisitions, ordered level IDs, one copy per personal storage location, item names and direct locations, favorites, costs and shared pools, optional profile fields and structured notes. Use [record boundaries](../domains/persistence.md) and load [images](../domains/media.md) separately. Update OpenAPI and consumers together.
 
+## Starting personal play
+
+A successful sheet response includes `X-Mira-Number` and `X-Mira-Start` for the [unassigned evening](../../docs/adr/0050-play.md). An active evening also returns both `X-Mira-Started` and `X-Mira-Last-Activity` as UTC timestamps. The sheet overview with these details is the initial play overview. Keep an open spell detail in place on refresh.
+
+Send `POST /api/play` without a body using both cookies, the configured `Origin`, `X-Mira-Request: start-play`, the verified `X-Mira-Session`, original `X-Mira-Character` and displayed `X-Mira-Start`. Only 204 confirms the operation. Refresh the authorized sheet to display it. Protect access on 401 or 404. Treat 400, 403 and 409 as rejections. A changed proposal requires fresh confirmation. On an uncertain outcome reconcile the original operation through the sheet before retrying.
+
 ## Personal entry
 
 [Accounts and access](../../docs/features/k-accounts-and-access.md) verifies the sign-in session, ownership and permission for the requested object. Apply [account isolation (AC-005)](../../docs/product.md#synthetic-acceptance-scenarios) before showing any personal data. On fresh entry, use the first applicable destination.

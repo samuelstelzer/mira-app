@@ -52,11 +52,20 @@ query mira_app -c 'SELECT id,owner_id,rule_context_id,name,data,schema_version F
 deny mira_app 'UPDATE app.characters SET owner_id=gen_random_uuid()'
 deny mira_importer 'SELECT owner_id FROM app.characters'
 for relation in app.items app.characters; do
-    for field in created_at updated_at revision; do
+    query mira_app -c "SELECT revision FROM $relation" >/dev/null
+    for field in created_at updated_at; do
         deny mira_app "SELECT $field FROM $relation"
     done
 done
-echo 'Charakter- und Inventarrechte geprüft'
+query mira_migrator -c 'SET ROLE mira_owner' -c 'ALTER TABLE app.play_sessions ADD COLUMN hidden text'
+query mira_app -c 'SELECT owner_id,character_id,operation,number,started_at,last_activity_at FROM app.play_sessions' >/dev/null
+deny mira_app 'SELECT hidden FROM app.play_sessions'
+deny mira_app 'SELECT starting_state FROM app.play_sessions'
+deny mira_app 'INSERT INTO app.play_sessions(hidden) VALUES (NULL)'
+deny mira_app "UPDATE app.play_sessions SET starting_state='{}'"
+deny mira_app 'DELETE FROM app.play_sessions'
+deny mira_importer 'SELECT number FROM app.play_sessions'
+echo 'Charakter-, Sitzungs- und Inventarrechte geprüft'
 deny mira_app 'SELECT created_at FROM app.rule_contexts'
 deny mira_app 'SELECT updated_at FROM app.rule_contexts'
 query mira_app -c 'SELECT id,rule_context_id,revision,type,source,data FROM homebrew.entries' \

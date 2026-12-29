@@ -4,6 +4,7 @@ import {
 } from "@/features/character-sheet";
 import {
   fetchCharacter,
+  postStart,
   InvalidResponse,
   InvalidCharacter,
   InvalidJson,
@@ -12,6 +13,8 @@ import {
 } from "@/app/api/character";
 import {
   accessKey,
+  startKey,
+  submittedStarts,
   currentNonce,
   requireCurrent,
 } from "@/app/api/browserSignOut";
@@ -153,6 +156,10 @@ type Access =
   | { kind: "expired" | "denied" }
   | { kind: "empty" | "multiple"; deadline: number }
   | { kind: "sheet"; reference: string; deadline: number };
+export function discardStart(session: string, reference: string) {
+  localStorage.removeItem(startKey(session, reference));
+}
+
 export function personalCharacter({
   session,
   target,
@@ -163,6 +170,35 @@ export function personalCharacter({
   notify: (result: Access) => void;
 }): CharacterSource {
   return {
+    async start(operation, signal, retry) {
+      if (!target || localStorage.getItem(accessKey) !== session) {
+        notify({ kind: "expired" });
+        return "rejected";
+      }
+      const nonce = currentNonce();
+      const key = startKey(session, target);
+      signal.throwIfAborted();
+      const pending = localStorage.getItem(key);
+      if (retry || pending !== null) {
+        if (pending !== operation) return "uncertain";
+      } else localStorage.setItem(key, operation);
+      const outcome = await postStart(
+        session,
+        target,
+        operation,
+        AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+      );
+      signal.throwIfAborted();
+      requireCurrent(nonce);
+      if (localStorage.getItem(accessKey) !== session) return "uncertain";
+      if (outcome !== "uncertain" && localStorage.getItem(key) === operation)
+        localStorage.removeItem(key);
+      if (outcome === "expired" || outcome === "denied") {
+        notify({ kind: outcome });
+        return "rejected";
+      }
+      return outcome;
+    },
     scope: [session, target ?? "entry", crypto.randomUUID()],
     async read(signal) {
       try {
@@ -172,6 +208,7 @@ export function personalCharacter({
           notify({ kind: "expired" });
           throw new CharacterReadError("missing");
         }
+        const observed = submittedStarts(session);
         const result = await fetchCharacter(signal, session, target);
         signal.throwIfAborted();
         requireCurrent(nonce);
@@ -184,13 +221,33 @@ export function personalCharacter({
         if (result.deadline !== undefined && result.deadline <= Date.now())
           throw new CharacterReadError("unavailable");
         if (result.kind !== "sheet") {
+          if (target && result.kind === "denied") discardStart(session, target);
           notify(result);
           throw new CharacterReadError("missing");
         }
+        const key = startKey(session, result.reference);
+        const pending = observed.get(key) ?? null;
+        // A peer submitted or resolved work after this read began. Recheck before reconciling.
+        if (localStorage.getItem(key) !== pending)
+          throw new CharacterReadError("unavailable");
         target = result.reference;
         const character = mapCharacter(result.dto);
         notify({ kind: "sheet", reference: target, deadline: result.deadline });
-        return character;
+        if (
+          pending &&
+          (result.play.timing || pending !== result.play.operation)
+        )
+          localStorage.removeItem(key);
+        return {
+          ...character,
+          play: {
+            ...result.play,
+            ...(pending && pending !== result.play.operation
+              ? { changed: true }
+              : {}),
+            pending: !result.play.timing && pending === result.play.operation,
+          },
+        };
       } catch (error) {
         if (
           signal.aborted ||

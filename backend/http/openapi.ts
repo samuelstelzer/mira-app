@@ -326,6 +326,44 @@ export const openapi = {
         },
       },
     },
+    "/api/play": {
+      post: {
+        operationId: "startPlay",
+        description:
+          "Confirm the original sheet proposal using both cookies. No body. Read the protected sheet again to reconcile a lost reply. A matching active operation is idempotent.",
+        parameters: [
+          {
+            in: "header",
+            name: "Origin",
+            required: true,
+            schema: { type: "string" },
+          },
+          {
+            in: "header",
+            name: "X-Mira-Request",
+            required: true,
+            schema: { const: "start-play" },
+          },
+          ...["X-Mira-Session", "X-Mira-Character", "X-Mira-Start"].map(
+            (name) => ({
+              in: "header",
+              name,
+              required: true,
+              schema: signOutId,
+            }),
+          ),
+        ],
+        responses: {
+          204: { description: "Start confirmed" },
+          400: error("invalid_request"),
+          401: error("session_changed"),
+          403: forbidden,
+          404: error("character_missing"),
+          409: error("start_changed"),
+          503: unavailable,
+        },
+      },
+    },
     "/api/character": {
       get: {
         operationId: "readCharacter",
@@ -354,6 +392,24 @@ export const openapi = {
             ...response("Berechnungsgrundlagen", responses[200]),
             headers: {
               ...deadline,
+              "X-Mira-Start": {
+                required: true,
+                schema: signOutId,
+                description:
+                  "Proposal or saved start operation for this owner and sheet.",
+              },
+              "X-Mira-Number": {
+                required: true,
+                schema: { type: "integer", minimum: 1 },
+              },
+              "X-Mira-Started": {
+                schema: { type: "string", format: "date-time" },
+                description:
+                  "Only when active, together with X-Mira-Last-Activity.",
+              },
+              "X-Mira-Last-Activity": {
+                schema: { type: "string", format: "date-time" },
+              },
               "X-Mira-Character": {
                 required: true,
                 schema: { type: "string", pattern: "^[a-f0-9]{64}$" },

@@ -480,3 +480,41 @@ for (const [story, expected] of [
     });
   });
 }
+
+test("confirms a game session with keyboard focus in both layouts", async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto(
+    "/iframe.html?id=spielansicht-abruf--spielabend&viewMode=story",
+  );
+  await expect(page.getByText("Spielabend 47")).toBeVisible();
+  await page.screenshot({
+    path: info.outputPath("proposal.png"),
+    fullPage: true,
+  });
+  const button = page.getByRole("button", { name: "Spielabend starten" });
+  await button.focus();
+  await expect(button).not.toHaveCSS("outline-style", "none");
+  await button.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Spielabend 47" }),
+  ).toBeFocused();
+  await expect(page.getByText("Aktiv · Gespeichert")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page.screenshot({
+    path: info.outputPath("playing.png"),
+    fullPage: true,
+  });
+  await page.getByRole("switch").tap();
+  await page.getByRole("button", { name: "English" }).tap();
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await expect(page.getByText("Active · Saved")).toBeVisible();
+  await page.screenshot({
+    path: info.outputPath("playing-en.png"),
+    fullPage: true,
+  });
+});

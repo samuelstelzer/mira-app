@@ -21,6 +21,7 @@ const store = backend("infrastructure/database/package-store.ts");
 const homebrew = backend("application/homebrew.ts");
 const ownSchema = backend("infrastructure/compendium/homebrew.ts");
 const artifact = backend("infrastructure/compendium/artifact.ts");
+const play = backend("application/play.ts");
 const character = backend("application/character.ts");
 const contract = backend("infrastructure/character-contract.ts");
 const characterReader = backend("infrastructure/database/character.ts");
@@ -63,7 +64,11 @@ export default [
           ],
         },
       },
-      { from: character, allow: { to: [homebrew, rules] } },
+      {
+        from: backend("application/__tests__/play.spec.ts"),
+        allow: { to: [play, external("vitest")] },
+      },
+      { from: character, allow: { to: [homebrew, rules, play] } },
       {
         from: backend("application/__tests__/character.spec.ts"),
         allow: { to: [character, external("vitest")] },
@@ -74,6 +79,7 @@ export default [
         allow: {
           to: [
             character,
+            play,
             reader,
             contract,
             runtimePool,
@@ -91,7 +97,9 @@ export default [
       { from: backend("app/seed-character.ts"), allow: { to: characterSeed } },
       {
         from: route,
-        allow: { to: [external("fastify"), character, contract, sessionApi] },
+        allow: {
+          to: [external("fastify"), character, play, contract, sessionApi],
+        },
       },
       { from: openapi, allow: { to: contract } },
       {

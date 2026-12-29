@@ -1,52 +1,12 @@
 import { visibility } from "./visibility";
 import { test, expect, type Page } from "@playwright/test";
-import { writeFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
-
+import { sql, at, start, hour } from "./sessionFixture";
 const sam = "Sam.a+Table@example.test",
   jo = "Jo@example.test",
   many = "Many@example.test";
-const hour = 3600000,
-  start = Date.UTC(2026, 11, 29, 17);
 const activity = "/api/session/activity";
 const target = process.env.MIRA_TEST_TARGET;
-const clock = process.env.MIRA_TEST_CLOCK;
-const project = process.env.MIRA_TEST_PROJECT;
-if (
-  !clock ||
-  !target ||
-  !project ||
-  !/^mira-app-test-[a-f0-9]{32}$/.test(project)
-)
-  throw Error("Missing isolated session fixture");
-function sql(statement: string) {
-  return execFileSync(
-    "docker",
-    [
-      "compose",
-      "--env-file",
-      ".env.example",
-      "-f",
-      "compose.yaml",
-      "-p",
-      String(project),
-      "exec",
-      "-T",
-      "db",
-      "sh",
-      "/migrator-psql.sh",
-      "-qAt",
-      "-c",
-      "SET ROLE mira_owner",
-      "-c",
-      statement,
-    ],
-    { cwd: "..", encoding: "utf8" },
-  ).trim();
-}
-function at(hours: number) {
-  writeFileSync(String(clock), String(start + hours * hour));
-}
+if (!target) throw Error("Missing isolated target");
 const heading = (page: Page, name: string) =>
   page.getByRole("heading", { name, exact: true });
 async function enter(

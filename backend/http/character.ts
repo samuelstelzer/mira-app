@@ -1,3 +1,4 @@
+import type { StartPlay } from "../application/play.ts";
 import { readCookie } from "./session.ts";
 import Fastify from "fastify";
 import {
@@ -46,6 +47,19 @@ export function characterApi(
         case "sheet":
           validateOverview(result.snapshot);
           reply.header("X-Mira-Character", result.reference);
+          const play = result.play;
+          reply.header("X-Mira-Start", play.operation);
+          reply.header("X-Mira-Number", play.number);
+          if ("startedAt" in play) {
+            reply.header(
+              "X-Mira-Started",
+              new Date(play.startedAt).toISOString(),
+            );
+            reply.header(
+              "X-Mira-Last-Activity",
+              new Date(play.lastActivityAt).toISOString(),
+            );
+          }
           return result.snapshot;
       }
     } catch (error) {
@@ -55,4 +69,51 @@ export function characterApi(
     }
   });
   return api;
+}
+
+export function playApi(
+  api: ReturnType<typeof characterApi>,
+  origin: string,
+  start: StartPlay,
+) {
+  api.post("/api/play", async (request, reply) => {
+    const h = request.headers;
+    reply.header("Cache-Control", "no-store");
+    if (h.origin !== origin || h["x-mira-request"] !== "start-play")
+      return reply.code(403).send({ code: "forbidden" });
+    const browser = readCookie(h.cookie, "__Host-mira-browser");
+    const token = readCookie(h.cookie, "__Host-mira-session");
+    const session = h["x-mira-session"],
+      target = h["x-mira-character"],
+      operation = h["x-mira-start"];
+    const valid = (value: unknown): value is string =>
+      typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
+    const unauthorized = () =>
+      reply.code(401).send({ code: "session_changed" });
+    if (!browser || !token || !valid(session)) return unauthorized();
+    if (
+      !valid(target) ||
+      !valid(operation) ||
+      request.body !== undefined ||
+      h["x-mira-item"] !== undefined
+    )
+      return reply.code(400).send({ code: "invalid_request" });
+    try {
+      const result = await start({
+        browser,
+        token,
+        session,
+        target,
+        operation,
+      });
+      if (result === "unauthorized") return unauthorized();
+      if (result === "denied")
+        return reply.code(404).send({ code: "character_missing" });
+      if (result === "conflict")
+        return reply.code(409).send({ code: "start_changed" });
+      return reply.code(204).send();
+    } catch {
+      return reply.code(503).send({ code: "unavailable" });
+    }
+  });
 }

@@ -23,6 +23,31 @@ describe("sessionAdapter", () => {
     localStorage.clear();
     vi.unstubAllGlobals();
   });
+  it.each([true, false])(
+    "restores submitted starts only on verified return (%s)",
+    async (same) => {
+      const previous = "a".repeat(64),
+        current = "c".repeat(64);
+      localStorage.setItem("mira:access", previous);
+      localStorage.setItem(
+        "mira:personal:" + previous + ":play:sheet",
+        "operation",
+      );
+      request.mockResolvedValueOnce(
+        Response.json({
+          authenticated: true,
+          signOutId: current,
+          remainingMs: 10000,
+          returnFrom: same ? previous : null,
+        }),
+      );
+      await sessionAdapter.read(new AbortController().signal);
+      expect(sessionAdapter.exit.hasWork(previous)).toBe(false);
+      expect(
+        localStorage.getItem("mira:personal:" + current + ":play:sheet"),
+      ).toBe(same ? "operation" : null);
+    },
+  );
   describe("activity", () => {
     const id = "a".repeat(64);
     beforeEach(() => localStorage.setItem("mira:access", id));

@@ -119,8 +119,15 @@ $dropRegistration = 'DROP TABLE app.registration_sources, app.registration_links
 $forgetOwnership = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[8].when);"
 $forgetProfiles = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[9].when);"
 $forgetReturn = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[10].when);"
+$forgetPlay = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[11].when);"
+$dropPlay = "DROP TABLE app.play_sessions; $forgetPlay"
+Invoke-OwnerSql $forgetPlay
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[11])',$($journal[11].when)); DROP TABLE app.play_sessions"
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql $forgetPlay
 $dropReturn = "DROP TRIGGER end_suspended_sessions ON app.accounts; DROP FUNCTION app.end_suspended_sessions(); ALTER TABLE app.sign_in_sessions DROP COLUMN return_from; $forgetReturn"
-$dropProfiles = "$dropReturn DROP TABLE app.account_profiles; $forgetProfiles"
+$dropProfiles = "$dropPlay $dropReturn DROP TABLE app.account_profiles; $forgetProfiles"
 Invoke-OwnerSql $forgetReturn
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[10])',$($journal[10].when)); ALTER TABLE app.accounts DISABLE TRIGGER end_suspended_sessions"
@@ -252,7 +259,22 @@ if ((Invoke-OwnerSql 'SELECT count(consumed_at) FROM app.registration_links') -n
 Invoke-OwnerSql 'DROP TABLE app.character_owner_mapping'
 Invoke-OwnerSql "INSERT INTO app.account_profiles SELECT id,'Jo',now() FROM app.accounts"
 $signInTables += 'app.account_profiles'
-$allRows = Get-RowSnapshotSql ($tables + $characterTables + $signInTables + $registrationTables)
+Invoke-OwnerSql @'
+INSERT INTO app.play_sessions(owner_id,character_id,operation,number,started_at,last_activity_at,starting_state)
+ SELECT owner_id,id,'first',1,now(),now(),'{}' FROM app.characters;
+DO $$ BEGIN
+ BEGIN
+  UPDATE app.play_sessions SET number=0;
+  RAISE EXCEPTION 'Ungültige Nummer akzeptiert';
+ EXCEPTION WHEN check_violation THEN NULL; END;
+ BEGIN
+  INSERT INTO app.play_sessions(owner_id,character_id,operation,number,started_at,last_activity_at,starting_state)
+   SELECT owner_id,character_id,'duplicate',2,now(),now(),'{}' FROM app.play_sessions;
+  RAISE EXCEPTION 'Doppelstart akzeptiert';
+ EXCEPTION WHEN unique_violation THEN NULL; END;
+END $$;
+'@
+$allRows = Get-RowSnapshotSql ($tables + 'app.play_sessions' + $characterTables + $signInTables + $registrationTables)
 $beforeRepeat = @(Invoke-OwnerSql $allRows)
 foreach ($table in ($signInTables + $registrationTables)) {
     if (!($beforeRepeat -like "$table|*")) { throw "0006 ohne Testbestand in $table." }

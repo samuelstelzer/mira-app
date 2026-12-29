@@ -158,6 +158,14 @@ async function assertMigrationTarget(client: Client) {
       "Zieldatenbank ist nicht leer und die Sitzungssperre passt nicht zum Journal",
     );
 
+  const play = await client.query(`
+    SELECT relkind='r' AND relowner=current_user::regrole AS owned
+    FROM pg_class WHERE oid=to_regclass('app.play_sessions')`);
+  if (applied.length >= 12 ? !play.rows[0]?.owned : play.rows.length)
+    throw new Error(
+      "Zieldatenbank ist nicht leer und die Spielsitzungen passen nicht zum Journal",
+    );
+
   // Migration 0001 introduces the importer's only write operation.
   const installer = await client.query(`
     SELECT proowner = current_user::regrole AND prosecdef AS owned

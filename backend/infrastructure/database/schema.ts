@@ -296,3 +296,29 @@ export const items = app.table(
     ),
   ],
 );
+
+export const playSessions = app.table(
+  "play_sessions",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => accounts.id),
+    characterId: uuid("character_id")
+      .notNull()
+      .unique()
+      .references(() => characters.id),
+    operation: text().notNull().unique(),
+    number: integer().notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+    lastActivityAt: timestamp("last_activity_at", {
+      withTimezone: true,
+    }).notNull(),
+    startingState: jsonb("starting_state").notNull(),
+  },
+  (t) => [
+    unique("play_number").on(t.ownerId, t.number),
+    check("positive_number", sql`${t.number}>0`),
+    check("play_time", sql`${t.lastActivityAt}>=${t.startedAt}`),
+  ],
+);

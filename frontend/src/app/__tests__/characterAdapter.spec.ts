@@ -7,6 +7,8 @@ const session = "a".repeat(64);
 const headers = {
   "X-Mira-Remaining-Ms": "1000",
   "X-Mira-Character": "b".repeat(64),
+  "X-Mira-Number": "1",
+  "X-Mira-Start": "c".repeat(64),
 };
 let characterAdapter: ReturnType<typeof personalCharacter>;
 function read(body: unknown, status = 200) {
@@ -21,6 +23,63 @@ describe("characterAdapter", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
+  });
+  it("binds the proposal to the authorized read", async () => {
+    expect((await read(characterResponse())).play).toEqual({
+      operation: "c".repeat(64),
+      number: 1,
+      pending: false,
+    });
+  });
+  it("preserves a newer submission while an earlier ordinary read is in flight", async () => {
+    const key =
+      "mira:personal:" + session + ":play:" + headers["X-Mira-Character"];
+    const operation = "e".repeat(64);
+    vi.stubGlobal("fetch", async () => {
+      localStorage.setItem(key, operation);
+      return Response.json(characterResponse(), { headers });
+    });
+    try {
+      const result = await characterAdapter
+        .read(new AbortController().signal)
+        .catch((error: unknown) => error);
+      expect(localStorage.getItem(key)).toBe(operation);
+      expect(result).toMatchObject({ reason: "unavailable" });
+    } finally {
+      localStorage.removeItem(key);
+    }
+  });
+  it("never resubmits after a peer clears the original operation", async () => {
+    const operation = headers["X-Mira-Start"];
+    const key =
+      "mira:personal:" + session + ":play:" + headers["X-Mira-Character"];
+    localStorage.setItem("mira:access", session);
+    localStorage.setItem(key, operation);
+    try {
+      await read(characterResponse());
+      localStorage.removeItem(key);
+      const send = vi.fn(async () => new Response(null, { status: 204 }));
+      vi.stubGlobal("fetch", send);
+      await characterAdapter.start?.(
+        operation,
+        new AbortController().signal,
+        true,
+      );
+      expect(send).not.toHaveBeenCalled();
+    } finally {
+      localStorage.removeItem(key);
+      localStorage.removeItem("mira:access");
+    }
+  });
+  it("rejects incomplete active timing", async () => {
+    vi.stubGlobal("fetch", async () =>
+      Response.json(characterResponse(), {
+        headers: { ...headers, "X-Mira-Started": "2026-12-29T19:00:00.000Z" },
+      }),
+    );
+    await expect(
+      characterAdapter.read(new AbortController().signal),
+    ).rejects.toMatchObject({ reason: "contract" });
   });
   it("discards a late positive response without revoking a possibly extended session", async () => {
     vi.useFakeTimers();

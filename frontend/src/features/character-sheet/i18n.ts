@@ -7,6 +7,23 @@ export function createSheetI18n(language: string) {
     fallbackLocale: "de",
     messages: {
       de: {
+        play: "Spielabend",
+        evening: "Spielabend {number}",
+        playing: "Aktiv · Gespeichert",
+        unassigned: "Ohne Spielreihe",
+        started: "Beginn",
+        activity: "Letzte Aktivität",
+        startPlay: "Spielabend starten",
+        starting: "Wird gestartet …",
+        checkStart: "Start prüfen",
+        retryStart: "Start wiederholen",
+        startRejected:
+          "Start abgelehnt. Prüfe den aktuellen Bogen und bestätige erneut.",
+        startSaved: "Start gespeichert. Lade die Spielansicht erneut.",
+        startPending:
+          "Noch kein Start bestätigt. Mira wiederholt denselben Start automatisch.",
+        startUncertain:
+          "Start unbestätigt. Mira prüft automatisch, ob der Abend gespeichert wurde.",
         title: "Mira · Charakterbogen",
         overview: "Übersicht",
         spells: "Zauber",
@@ -62,6 +79,23 @@ export function createSheetI18n(language: string) {
         retry: "Erneut versuchen",
       },
       en: {
+        play: "Game session",
+        evening: "Session {number}",
+        playing: "Active · Saved",
+        unassigned: "No series",
+        started: "Started",
+        activity: "Last activity",
+        startPlay: "Start session",
+        starting: "Starting …",
+        checkStart: "Check start",
+        retryStart: "Retry start",
+        startRejected:
+          "Start rejected. Review the current sheet and confirm again.",
+        startSaved: "Start saved. Reload the play overview.",
+        startPending:
+          "No start confirmed yet. Mira will retry the same start automatically.",
+        startUncertain:
+          "Start unconfirmed. Mira will automatically check whether the session was saved.",
         title: "Mira · Character Sheet",
         overview: "Overview",
         spells: "Spells",

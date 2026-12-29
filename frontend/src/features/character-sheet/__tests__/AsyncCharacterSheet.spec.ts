@@ -20,6 +20,7 @@ function openSheet(
   read: CharacterSource["read"],
   i18n: ReturnType<typeof createSheetI18n>,
   scope?: string[],
+  start?: CharacterSource["start"],
 ) {
   return mount(
     {
@@ -31,7 +32,7 @@ function openSheet(
     {
       global: {
         plugins: [createPinia(), PiniaColada, i18n],
-        provide: { [characterSourceKey]: { read, scope } },
+        provide: { [characterSourceKey]: { read, scope, start } },
       },
     },
   );
@@ -80,6 +81,52 @@ describe("AsyncCharacterSheet", () => {
   });
   afterEach(() => sheet.unmount());
 
+  it("checks a lost start by reading before allowing a repeat", async () => {
+    sheet.unmount();
+    const start = vi.fn(async () => "uncertain" as const);
+    const play = { number: 1, operation: "original", pending: false };
+    sheet = openSheet(
+      async () => ({
+        ...mira,
+        play: { ...play, pending: start.mock.calls.length > 0 },
+      }),
+      i18n,
+      undefined,
+      start,
+    );
+    const button = await waitFor(".play button");
+    await button.trigger("click");
+    await vi.waitFor(() => expect(sheet.text()).toContain("Start prüfen"));
+    await sheet.get(".play button").trigger("click");
+    await vi.waitFor(() => expect(sheet.text()).toContain("Start wiederholen"));
+    expect(start).toHaveBeenCalledExactlyOnceWith(
+      "original",
+      expect.any(AbortSignal),
+      false,
+    );
+  });
+  it("automatically retries only the submitted proposal after a fresh read", async () => {
+    sheet.unmount();
+    vi.useFakeTimers();
+    try {
+      const start = vi.fn(async () => "confirmed" as const);
+      const play = { number: 1, operation: "original", pending: true };
+      sheet = openSheet(
+        async () => ({ ...mira, play }),
+        i18n,
+        undefined,
+        start,
+      );
+      await vi.advanceTimersByTimeAsync(2100);
+      expect(start).toHaveBeenCalledExactlyOnceWith(
+        "original",
+        expect.any(AbortSignal),
+        true,
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   describe("given an initial outage", () => {
     beforeEach(async () => {
       vi.useFakeTimers();
@@ -192,6 +239,35 @@ describe("AsyncCharacterSheet", () => {
     });
   });
 
+  it("keeps the protected spell detail on return to a now active evening", async () => {
+    sheet.unmount();
+    attempts = 0;
+    sheet = openSheet(
+      async () => (++attempts === 1 ? first.promise : second.promise),
+      i18n,
+      ["session", "target"],
+    );
+    first.resolve(nera);
+    await waitFor(".spell-entry");
+    await sheet.get(".spell-entry").trigger("click");
+    await sheet.setData({ covered: true });
+    await sheet.setData({ covered: false });
+    const time = new Date();
+    second.resolve({
+      ...nera,
+      play: {
+        number: 4,
+        pending: false,
+        operation: "saved",
+        timing: { startedAt: time, lastActivityAt: time },
+      },
+    });
+    await waitFor("nav button");
+    expect(sheet.text()).toContain("Sternenpfad");
+    expect(sheet.find(".play").exists()).toBe(false);
+    await sheet.get("nav button").trigger("click");
+    expect(sheet.get(".play").text()).toContain("Spielabend 4");
+  });
   describe("given a character with class spells", () => {
     describe("when a spell changes preparation", () => {
       beforeEach(async () => {

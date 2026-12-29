@@ -4,6 +4,8 @@ import { useI18n } from "vue-i18n";
 
 defineProps<{
   loadedAt: Date;
+  pending?: boolean;
+  savedAt?: Date;
   connection: "connected" | "disconnected" | "uncertain";
   refreshing: boolean;
 }>();
@@ -75,9 +77,9 @@ function refresh() {
           }}</time>
         </dd>
         <dt>{{ t("lastSave") }}</dt>
-        <dd>{{ t("unknown") }}</dd>
+        <dd>{{ savedAt ? savedAt.toLocaleString(locale) : t("unknown") }}</dd>
         <dt>{{ t("pending") }}</dt>
-        <dd>{{ t("none") }}</dd>
+        <dd>{{ t(pending ? "play" : "none") }}</dd>
       </dl>
       <button type="button" :disabled="refreshing" @click="refresh">
         {{ t("refresh") }}

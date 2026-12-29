@@ -23,6 +23,59 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
     covered() ? options.covered : options.active,
   );
   const character = computed(() => data.value && data.value.sheet);
+  const play = computed(() => data.value?.character.play);
+  const outcome = ref<"sending" | "uncertain" | "rejected" | "confirmed">();
+  const startState = computed(() =>
+    play.value?.timing
+      ? undefined
+      : (outcome.value ??
+        (play.value?.changed
+          ? "rejected"
+          : play.value?.pending
+            ? "pending"
+            : undefined)),
+  );
+  const pending = computed(() =>
+    ["sending", "uncertain", "pending"].includes(startState.value ?? ""),
+  );
+  let submission: AbortController | undefined;
+  function cancelStart() {
+    submission?.abort();
+    outcome.value = undefined;
+  }
+  watch(covered, cancelStart);
+  watch(data, (value) => {
+    if (!value) cancelStart();
+    else if (value.character.play?.timing || outcome.value === "uncertain")
+      outcome.value = undefined;
+  });
+  async function confirmStart() {
+    const current = play.value;
+    if (
+      !current ||
+      current.timing ||
+      !source?.start ||
+      covered() ||
+      problem.value ||
+      isLoading.value ||
+      !navigator.onLine ||
+      outcome.value === "sending"
+    )
+      return;
+    if (outcome.value === "uncertain" || outcome.value === "confirmed") {
+      await retry();
+      return;
+    }
+    submission = new AbortController();
+    const { signal } = submission;
+    outcome.value = "sending";
+    const result = await source
+      .start(current.operation, signal, current.pending)
+      .catch(() => "uncertain" as const);
+    if (signal.aborted || covered()) return;
+    outcome.value = result;
+    if (result !== "uncertain") await refetch();
+  }
   const loadedAt = computed(() => data.value?.loadedAt);
   async function retry() {
     if (!covered() && !isLoading.value) await refetch();
@@ -51,6 +104,7 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
   }
   watch(covered, forgetRead, { flush: "post" });
   onUnmounted(() => {
+    cancelStart();
     removeEventListener("offline", disconnect);
     forgetRead();
   });
@@ -67,6 +121,31 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
   });
   const problem = computed(() =>
     interrupted.value ? "network" : readFailure.value,
+  );
+  // Only an authorized read can turn an unknown result into a retryable proposal.
+  let checkDelay = 2000;
+  watch(
+    [startState, isLoading, problem, covered],
+    ([state, loading, failure, hidden], _, onCleanup) => {
+      if (!state || state === "rejected" || state === "confirmed")
+        checkDelay = 2000;
+      if (
+        hidden ||
+        loading ||
+        failure ||
+        (state !== "uncertain" && state !== "pending")
+      )
+        return;
+      const timer = setTimeout(
+        () => {
+          if (state === "uncertain")
+            checkDelay = Math.min(checkDelay * 2, 60000);
+          void confirmStart();
+        },
+        state === "uncertain" ? checkDelay : 1500,
+      );
+      onCleanup(() => clearTimeout(timer));
+    },
   );
   // Going offline changes the warning, but cannot make invalid data retryable.
   const retryable = computed(() => {
@@ -86,5 +165,15 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
     onCleanup(() => clearTimeout(timer));
     delayMs = Math.min(delayMs * 2, 60_000);
   });
-  return { character, loadedAt, problem, isLoading, retry };
+  return {
+    play,
+    startState,
+    confirmStart,
+    pending,
+    character,
+    loadedAt,
+    problem,
+    isLoading,
+    retry,
+  };
 }

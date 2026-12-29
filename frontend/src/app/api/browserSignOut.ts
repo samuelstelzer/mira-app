@@ -31,6 +31,30 @@ export function requireCurrent(nonce: string | null) {
     throw Error("Session changed");
 }
 
+export function startKey(session: string, reference: string) {
+  return prefix(session) + "play:" + reference;
+}
+
+export function submittedStarts(session: string) {
+  const starts = new Map<string, string | null>();
+  for (const key of personalKeys(session)) {
+    if (key.startsWith(startKey(session, "")))
+      starts.set(key, localStorage.getItem(key));
+  }
+  return starts;
+}
+
+// Only a server-confirmed return to the same account can carry a submitted start.
+export function restoreStarts(previous: string, current: string) {
+  for (const [key, operation] of submittedStarts(previous)) {
+    if (operation)
+      localStorage.setItem(
+        prefix(current) + key.slice(prefix(previous).length),
+        operation,
+      );
+  }
+}
+
 export async function clearPersonal(id: string) {
   if ("caches" in window) {
     const names = await caches.keys();

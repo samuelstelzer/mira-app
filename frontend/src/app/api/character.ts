@@ -7,6 +7,65 @@ export class InvalidCharacter extends Error {}
 export class InvalidJson extends Error {}
 export class SourceUnavailable extends Error {}
 
+function playState(headers: Headers) {
+  const operation = headers.get("X-Mira-Start");
+  const raw = headers.get("X-Mira-Number");
+  const number = Number(raw);
+  if (
+    !operation ||
+    !/^[a-f0-9]{64}$/.test(operation) ||
+    !Number.isSafeInteger(number) ||
+    number < 1 ||
+    String(number) !== raw
+  )
+    throw new InvalidResponse();
+  const started = headers.get("X-Mira-Started"),
+    activity = headers.get("X-Mira-Last-Activity");
+  if (started === null && activity === null) return { operation, number };
+  if (
+    !started ||
+    !activity ||
+    !Number.isFinite(Date.parse(started)) ||
+    !Number.isFinite(Date.parse(activity)) ||
+    Date.parse(activity) < Date.parse(started)
+  )
+    throw new InvalidResponse();
+  return {
+    operation,
+    number,
+    timing: {
+      startedAt: new Date(started),
+      lastActivityAt: new Date(activity),
+    },
+  };
+}
+
+export async function postStart(
+  session: string,
+  target: string,
+  operation: string,
+  signal: AbortSignal,
+) {
+  const response = await fetch("/api/play", {
+    method: "POST",
+    cache: "no-store",
+    mode: "same-origin",
+    redirect: "error",
+    signal,
+    headers: {
+      "X-Mira-Session": session,
+      "X-Mira-Character": target,
+      "X-Mira-Request": "start-play",
+      "X-Mira-Start": operation,
+    },
+  });
+  if (response.status === 204) return "confirmed";
+  if (response.status === 401) return "expired";
+  if (response.status === 404) return "denied";
+  if ([400, 403, 409].includes(response.status)) return "rejected";
+  return "uncertain";
+}
+
 function characterDto(value: unknown) {
   const body = object(value, ["character", "items", "definitions"]);
   return {
@@ -63,6 +122,7 @@ export async function fetchCharacter(
       reference,
       deadline: deadline(),
       dto: characterDto(body),
+      play: playState(response.headers),
     } as const;
   }
   if (

@@ -120,3 +120,28 @@ export const NeuerVersuch = scene(() => {
     },
   };
 });
+
+export const Spielabend = scene(() => {
+  let active = false;
+  const time = new Date("2026-12-29T19:00:00Z");
+  return {
+    async read() {
+      return {
+        ...mira,
+        name: "Mira von der Wintersturmlichtung",
+        play: {
+          number: 47,
+          operation: "start",
+          pending: false,
+          timing: active
+            ? { startedAt: time, lastActivityAt: time }
+            : undefined,
+        },
+      };
+    },
+    async start() {
+      active = true;
+      return "confirmed";
+    },
+  };
+});

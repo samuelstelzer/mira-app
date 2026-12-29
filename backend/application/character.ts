@@ -1,3 +1,4 @@
+import type { Play } from "./play.ts";
 import { readHomebrew } from "./homebrew.ts";
 import {
   readStandardRules,
@@ -186,6 +187,7 @@ export type CharacterRead = (request: {
   | { kind: "denied" | "empty" | "multiple"; remainingMs: number }
   | {
       kind: "sheet";
+      play: Play;
       reference: string;
       remainingMs: number;
       snapshot: NonNullable<Awaited<ReturnType<typeof readCharacter>>>;
