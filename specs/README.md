@@ -10,6 +10,7 @@ The [editorial workflow (MIR-C)](../docs/features/c-compendium-authoring.md#sour
 - [MIR-121 · Inventory a publication or bounded section](features/publication-inventory.md)
 - [MIR-122 · Preserve and verify source wording in one language](features/source-texts.md)
 - [MIR-124 · Identify a variant across languages, revisions and publications](features/concepts-and-variants.md)
+- [MIR-126 · Trace a mention to a general or fixed target](features/rule-references.md)
 - [MIR-127 · Verify a spell or equipment property with its qualifications](features/rule-properties.md)
 
 ## Player goals
