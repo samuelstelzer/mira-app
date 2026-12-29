@@ -1,6 +1,7 @@
 import { decideSpend } from "../../application/spend-slot.ts";
 import { startingSlots } from "./slot-capacities.ts";
 import {
+  decideActivation,
   decideStart,
   decideTransition,
   playTiming,
@@ -285,18 +286,26 @@ export function playStore(
             const result = await load(tx, request, clock, true);
             if (result.kind === "unauthorized") return "unauthorized" as const;
             if (result.kind !== "sheet") return "denied" as const;
-            if (request.spend) {
-              const { snapshot } = result;
-              const play: Play = result.play;
-              if (
-                !("startedAt" in play) ||
-                play.operation !== request.operation
-              )
-                return "conflict" as const;
-              const { slot, check } = request.spend;
-              const { id, version, rank, pactSourceId, remaining } = slot;
+            const { play, snapshot } = result;
+            if (play.operation !== request.operation)
+              return "conflict" as const;
+            const now = clock();
+            const spend = request.spend;
+            let decision;
+            let receipt;
+            if (spend) {
+              const { slot, check } = spend;
+              const { id, version, rank, pactSourceId, remaining, activate } =
+                slot;
+              // Preserve existing receipt identities for active play.
               const proposal = digest(
-                JSON.stringify([version, rank, pactSourceId, remaining]),
+                JSON.stringify([
+                  version,
+                  rank,
+                  pactSourceId,
+                  remaining,
+                  ...(activate ? [activate] : []),
+                ]),
               );
               const saved = (
                 await tx.execute<{ proposal: string; applied: boolean }>(sql`
@@ -307,12 +316,16 @@ export function playStore(
                 return saved.applied && saved.proposal === proposal
                   ? ("confirmed" as const)
                   : ("conflict" as const);
-              const now = clock();
+              decision = decideActivation(play, activate, version, now);
               const effect = decideSpend(
                 {
-                  version: play.slotVersion ?? "",
-                  active:
-                    play.status === "active" && now >= play.lastActivityAt,
+                  version:
+                    "startedAt" in play
+                      ? activate === "resume"
+                        ? play.transition
+                        : (play.slotVersion ?? "")
+                      : play.operation,
+                  active: decision.kind !== "conflict",
                   balances: snapshot.character.slotBalances ?? [],
                   capacities: startingSlots(validateOverview(snapshot)),
                 },
@@ -320,34 +333,29 @@ export function playStore(
               );
               if (check)
                 return effect ? ("ready" as const) : ("conflict" as const);
-              await tx.execute(sql`
+              if (!effect && !("startedAt" in play)) return "conflict" as const;
+              receipt = sql`
                 INSERT INTO app.slot_spends(session,action,proposal,rank,pact_source_id,remaining,balance_index,occurred_at)
-                VALUES(${play.operation},${id},${proposal},${rank},${pactSourceId ?? null},${effect?.remaining ?? remaining},${effect?.index ?? null},${new Date(now)})`);
-              if (!sessionActive(result.current, clock()))
-                throw new ExpiredDuringSave();
-              return effect ? ("confirmed" as const) : ("conflict" as const);
-            }
-            if (request.change) {
-              if (result.play.operation !== request.operation)
+                VALUES(${play.operation},${id},${proposal},${rank},${pactSourceId ?? null},${effect?.remaining ?? remaining},${effect?.index ?? null},${new Date(now)})`;
+              if (!effect) {
+                await tx.execute(receipt);
+                if (!sessionActive(result.current, clock()))
+                  throw new ExpiredDuringSave();
                 return "conflict" as const;
+              }
+            } else if (request.change) {
               const { action, transition } = request.change;
-              const change = decideTransition(
-                result.play,
-                action,
-                transition,
-                clock(),
-              );
-              if (change.kind !== "append") return change.kind;
+              decision = decideTransition(play, action, transition, now);
+            } else {
+              decision = decideStart(play, request.operation, now);
+            }
+            if (decision.kind === "conflict" || decision.kind === "confirmed")
+              return decision.kind;
+            if (decision.kind === "append" && "startedAt" in play) {
               await tx.execute(sql`
                 INSERT INTO app.play_transitions(session,position,operation,occurred_at)
-                VALUES (${request.operation},${change.position},${transition},${new Date(change.at)})`);
-            } else {
-              const decision = decideStart(
-                result.play,
-                request.operation,
-                clock(),
-              );
-              if (decision.kind !== "insert") return decision.kind;
+                VALUES (${request.operation},${decision.position},${play.transition},${new Date(decision.at)})`);
+            } else if (decision.kind === "insert") {
               const { operation, number, startedAt, lastActivityAt } =
                 decision.play;
               const startingState = {
@@ -358,6 +366,7 @@ export function playStore(
  INSERT INTO app.play_sessions(owner_id,character_id,operation,number,started_at,last_activity_at,starting_state)
  VALUES (${result.owner},${result.id},${operation},${number},${new Date(startedAt)},${new Date(lastActivityAt)},${JSON.stringify(startingState)}::jsonb)`);
             }
+            if (receipt) await tx.execute(receipt);
             if (!sessionActive(result.current, clock()))
               throw new ExpiredDuringSave();
             return "confirmed" as const;

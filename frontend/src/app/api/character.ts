@@ -114,6 +114,7 @@ export async function postSlot(
   target: string,
   operation: string,
   slot: {
+    activate?: "start" | "resume";
     id: string;
     rank: number;
     remaining: number;

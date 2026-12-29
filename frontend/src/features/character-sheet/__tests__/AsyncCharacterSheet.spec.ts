@@ -65,87 +65,163 @@ describe("AsyncCharacterSheet", () => {
   let attempts: number;
   let request: AbortSignal;
   let i18n: ReturnType<typeof createSheetI18n>;
-  describe("given an active slot pool", () => {
-    let stored: SlotWork | undefined;
-    let submit: NonNullable<CharacterSource["slots"]>["submit"];
-    beforeEach(async () => {
-      sheet.unmount();
-      const time = new Date();
-      stored = undefined;
-      submit = vi.fn(async () => "rejected" as const);
-      const data: CharacterData = {
-        ...mira,
-        input: {
-          ...mira.input,
-          casting: [
+  describe.each(["active", "start", "resume"] as const)(
+    "given a slot pool for %s",
+    (mode) => {
+      let stored: SlotWork | undefined;
+      let data: CharacterData;
+      let read: ReturnType<typeof vi.fn<CharacterSource["read"]>>;
+      let submit: NonNullable<CharacterSource["slots"]>["submit"];
+      beforeEach(async () => {
+        sheet.unmount();
+        const time = new Date();
+        stored = undefined;
+        submit = vi.fn(async () => "rejected" as const);
+        data = {
+          ...mira,
+          input: {
+            ...mira.input,
+            casting: [
+              {
+                mechanic: "pactMagic",
+                classId: "ranger",
+                sourceId: "moon",
+                levelFrom: 1,
+                spellSlots: [{ levelFrom: 1, value: { 2: 1 } }],
+              },
+            ],
+          },
+          slotSources: [
             {
-              mechanic: "pactMagic",
-              classId: "ranger",
-              sourceId: "moon",
-              levelFrom: 1,
-              spellSlots: [{ levelFrom: 1, value: { 2: 1 } }],
+              id: "moon",
+              name: { de: "Mond" },
+              edition: "2024",
+              recovery: "shortOrLong",
             },
           ],
-        },
-        slotSources: [
-          {
-            id: "moon",
-            name: { de: "Mond" },
-            edition: "2024",
-            recovery: "shortOrLong",
+          slotBalances: [{ rank: 2, pactSourceId: "moon", remaining: 1 }],
+          play: {
+            number: 1,
+            operation: "start",
+            pending: false,
+            slotVersion: "v1",
+            timing:
+              mode === "start"
+                ? undefined
+                : {
+                    startedAt: time,
+                    lastActivityAt: time,
+                    since: time,
+                    playedMs: 0,
+                    status: mode === "resume" ? "paused" : "active",
+                    transition: mode === "resume" ? "continue" : "pause",
+                  },
           },
-        ],
-        slotBalances: [{ rank: 2, pactSourceId: "moon", remaining: 1 }],
-        play: {
-          number: 1,
+        };
+        read = vi.fn<CharacterSource["read"]>(async () => ({ ...data }));
+        sheet = openSheet(read, i18n, undefined, async () => "rejected", {
+          list: () => (stored ? [stored] : []),
+          replace: (_, next) => {
+            stored = next;
+            return true;
+          },
+          observe: () => () => {},
+          submit,
+        });
+        const choose = await waitFor(".action button");
+        await choose.trigger("click");
+      });
+      it("preserves the source and actual rank in a draft without sending", () => {
+        expect(stored?.activate).toBe(mode === "active" ? undefined : mode);
+        expect(stored?.version).toBe(
+          mode === "active" ? "v1" : mode === "start" ? "start" : "continue",
+        );
+        expect(sheet.get(".confirm").text()).toBe(
+          mode === "active"
+            ? "1 Platz bestätigen"
+            : mode === "start"
+              ? "Starten und 1 Platz ausgeben"
+              : "Fortsetzen und 1 Platz ausgeben",
+        );
+        expect(stored).toMatchObject({
+          state: "draft",
           operation: "start",
-          pending: false,
-          slotVersion: "v1",
-          timing: {
-            startedAt: time,
-            lastActivityAt: time,
-            since: time,
-            playedMs: 0,
-            status: "active",
-            transition: "pause",
-          },
-        },
-      };
-      sheet = openSheet(async () => ({ ...data }), i18n, undefined, undefined, {
-        list: () => (stored ? [stored] : []),
-        replace: (_, next) => {
-          stored = next;
-          return true;
-        },
-        observe: () => () => {},
-        submit,
+          rank: 2,
+          remaining: 1,
+          pactSourceId: "moon",
+        });
+        expect(submit).not.toHaveBeenCalled();
       });
-      const choose = await waitFor(".action button");
-      await choose.trigger("click");
-    });
-    it("preserves the source and actual rank in a draft without sending", () => {
-      expect(stored).toMatchObject({
-        state: "draft",
-        operation: "start",
-        rank: 2,
-        remaining: 1,
-        pactSourceId: "moon",
+      it("discards the preview without spending", async () => {
+        await sheet.get(".discard").trigger("click", { detail: 2 });
+        expect(stored).toBeUndefined();
+        expect(submit).not.toHaveBeenCalled();
       });
-      expect(submit).not.toHaveBeenCalled();
-    });
-    it("discards the preview without spending", async () => {
-      await sheet.get(".discard").trigger("click");
-      expect(stored).toBeUndefined();
-      expect(submit).not.toHaveBeenCalled();
-    });
-    it("retains a rejected choice for explicit review", async () => {
-      await sheet.get(".confirm").trigger("click");
-      await vi.waitFor(() => expect(sheet.text()).toContain("Stand geändert"));
-      expect(stored?.state).toBe("rejected");
-      expect(submit).toHaveBeenCalledTimes(1);
-      expect(sheet.text()).toContain("Neu prüfen");
-    });
-  });
+      if (mode !== "active") {
+        it("clears a rejected direct change after confirming the combined action", async () => {
+          await sheet.get(".play button").trigger("click");
+          await vi.waitFor(() => {
+            expect(sheet.get(".play").text()).toContain(
+              mode === "start"
+                ? "Start abgelehnt"
+                : "Der Spielabend hat sich geändert",
+            );
+            expect(
+              sheet.get(".confirm").attributes("disabled"),
+            ).toBeUndefined();
+          });
+          const time = new Date();
+          read.mockResolvedValueOnce({
+            ...data,
+            slotBalances: [{ rank: 2, pactSourceId: "moon", remaining: 0 }],
+            play: {
+              number: 1,
+              operation: "start",
+              pending: false,
+              slotVersion: "v2",
+              timing: {
+                startedAt: time,
+                lastActivityAt: time,
+                since: time,
+                playedMs: 0,
+                status: "active",
+                transition: "pause",
+              },
+            },
+          });
+          vi.mocked(submit).mockResolvedValueOnce("confirmed");
+          await sheet.get(".confirm").trigger("click");
+          await vi.waitFor(() =>
+            expect(sheet.get(".play").text()).toContain("Aktiv · Gespeichert"),
+          );
+          expect(sheet.get(".play").text()).not.toContain(
+            "Der Spielabend hat sich geändert",
+          );
+        });
+        it("hides the old session status while waiting for the saved action to refresh", async () => {
+          vi.mocked(submit).mockResolvedValueOnce("confirmed");
+          read.mockRejectedValueOnce(new CharacterReadError("network"));
+          await sheet.get(".confirm").trigger("click");
+          await vi.waitFor(() =>
+            expect(sheet.text()).toContain("Keine Verbindung"),
+          );
+          expect(sheet.get(".play").text()).toContain(
+            mode === "start" ? "Start gespeichert" : "Fortsetzung gespeichert",
+          );
+          expect(sheet.find(".duration").exists()).toBe(false);
+        });
+      }
+      it("retains a rejected choice for explicit review", async () => {
+        await sheet.get(".confirm").trigger("click");
+        await vi.waitFor(() =>
+          expect(sheet.text()).toContain("Stand geändert"),
+        );
+        expect(stored?.state).toBe("rejected");
+        expect(submit).toHaveBeenCalledTimes(1);
+        expect(sheet.text()).toContain("Neu prüfen");
+      });
+    },
+  );
   const retry = () => sheet.get<HTMLButtonElement>("button:not([lang])");
   const language = (code: string) =>
     sheet.get('button[lang="' + code + '"]').trigger("click");

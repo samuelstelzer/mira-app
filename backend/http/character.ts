@@ -161,15 +161,21 @@ function readSlot(body: unknown) {
     typeof body !== "object" ||
     Object.keys(body).some(
       (k) =>
-        !["id", "version", "rank", "remaining", "pactSourceId"].includes(k),
+        ![
+          "id",
+          "version",
+          "rank",
+          "remaining",
+          "pactSourceId",
+          "activate",
+        ].includes(k),
     )
   )
     return;
-  const { id, version, rank, remaining, pactSourceId } = body as Record<
-    string,
-    unknown
-  >;
+  const { id, version, rank, remaining, pactSourceId, activate } =
+    body as Record<string, unknown>;
   if (
+    (activate !== undefined && activate !== "start" && activate !== "resume") ||
     typeof id !== "string" ||
     !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(
       id,
@@ -190,5 +196,5 @@ function readSlot(body: unknown) {
         pactSourceId.includes("\0")))
   )
     return;
-  return { id, version, rank, remaining, pactSourceId };
+  return { id, version, rank, remaining, pactSourceId, activate } as const;
 }

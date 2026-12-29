@@ -4,6 +4,7 @@ interface Balance {
   remaining: number;
 }
 export interface SlotSpend extends Balance {
+  activate?: "start" | "resume";
   id: string;
   version: string;
 }

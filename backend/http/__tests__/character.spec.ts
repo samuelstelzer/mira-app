@@ -115,6 +115,8 @@ describe("playApi", () => {
     version: reference,
   };
   it.each([
+    { activate: "pause" },
+    { activate: null },
     { rank: 0 },
     { remaining: 0 },
     { id: "bad" },
@@ -137,6 +139,29 @@ describe("playApi", () => {
       await api.close();
     }
   });
+  it.each(["start", "resume"])(
+    "passes the exact %s proposal through a receipt check",
+    async (activate) => {
+      const api = characterApi(async () => ({ kind: "unauthorized" }));
+      let spend;
+      playApi(api, origin, async (request) => {
+        spend = request.spend;
+        return "ready";
+      });
+      try {
+        const res = await api.inject({
+          method: "POST",
+          url: "/api/play",
+          headers: { ...headers, "x-mira-request": "check-slot" },
+          payload: { ...slot, activate },
+        });
+        expect(res.statusCode).toBe(202);
+        expect(spend).toEqual({ slot: { ...slot, activate }, check: true });
+      } finally {
+        await api.close();
+      }
+    },
+  );
   it.each([
     ["confirmed", 204],
     ["conflict", 409],

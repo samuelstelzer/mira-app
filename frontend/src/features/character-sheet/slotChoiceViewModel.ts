@@ -6,6 +6,8 @@ export interface SlotIntent extends SlotChoice {
   action: "prepare" | "confirm" | "discard";
 }
 export interface SlotPreview extends SlotChoice {
+  activate?: "start" | "resume";
+  evening?: number;
   id: string;
   state: "draft" | "pending" | "saved" | "rejected";
   remaining: number;

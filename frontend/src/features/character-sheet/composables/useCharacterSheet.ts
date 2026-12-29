@@ -187,14 +187,31 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
     onCleanup(() => clearTimeout(timer));
     delayMs = Math.min(delayMs * 2, 60_000);
   });
+  const savedActivation = computed(
+    () =>
+      slots.previews.value.find(
+        (item) => item.activate && item.state === "saved",
+      )?.activate,
+  );
+  watch(savedActivation, (action) => {
+    if (action && outcome.value === "rejected") outcome.value = undefined;
+  });
   return {
     play,
-    saveState,
-    savedAction,
+    saveState: computed(() =>
+      savedActivation.value
+        ? "confirmed"
+        : slots.activationPending.value
+          ? "uncertain"
+          : saveState.value,
+    ),
+    savedAction: computed(() => savedActivation.value ?? savedAction.value),
     confirmPlay,
     pending: computed(() => pending.value || slots.pending.value),
     slotPending: slots.pending,
-    slotBlocked,
+    slotBlocked: computed(
+      () => slotBlocked.value || slots.activationPending.value,
+    ),
     slotActive: slots.active,
     slotFailed: slots.failed,
     slotPreviews: slots.previews,

@@ -571,6 +571,35 @@ test("confirms a game session with keyboard focus in both layouts", async ({
   });
 });
 
+test("shows the resume and pact spend together on both views", async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto(
+    "/iframe.html?id=spielansicht--mit-platz-fortsetzen&viewMode=story",
+  );
+  const slots = page.getByRole("region", { name: /Zauberplätze|Spell slots/ });
+  await expect(slots).toContainText("Spielabend 12 fortsetzen");
+  const confirm = slots.getByRole("button", {
+    name: "Fortsetzen und 1 Platz ausgeben",
+  });
+  await confirm.focus();
+  await expect(confirm).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await slots.screenshot({ path: info.outputPath("resume-story-de.png") });
+  await page.getByRole("button", { name: /Zauber/ }).press("Enter");
+  await page.getByRole("button", { name: "English" }).tap();
+  await page.getByRole("switch").tap();
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await expect(slots).toContainText("Resume session 12");
+  await expect(
+    slots.getByRole("button", { name: "Resume and spend 1 slot" }),
+  ).toBeVisible();
+  await slots.screenshot({ path: info.outputPath("resume-story-en.png") });
+});
 test("shows the selected pact rank on both views", async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 820 });
   await page.goto(

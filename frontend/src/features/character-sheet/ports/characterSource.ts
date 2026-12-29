@@ -1,6 +1,8 @@
 import type { CharacterInput } from "@mira/character-mechanics";
 
 export interface SlotWork {
+  activate?: "start" | "resume";
+  evening?: number;
   id: string;
   operation: string;
   version: string;

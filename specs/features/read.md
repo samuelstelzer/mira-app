@@ -22,9 +22,11 @@ As views expand, include creation rules, decisions and acquisitions, ordered lev
 
 ## Spending a slot
 
-During active personal play, choose one granted rank in the shared or specific pact pool. Show the result before confirmation. An empty or unknown balance blocks only that choice. Never change preparation or select a substitute. Retain the draft under the authorized session and character on the device. Require confirmation even after re-entry.
+Before or during personal play, choose one granted rank in the shared or specific pact pool. Show the result before confirmation. An empty or unknown balance blocks only that choice. Never change preparation or select a substitute. Retain the draft under the authorized session and character on the device. Require confirmation even after re-entry.
 
-Use the [play endpoint](../openapi.json) with the same cookies, origin, session, character and start headers as below. Set `X-Mira-Request` to `spend-slot`. Send JSON with a new UUID v4 `id`, the current `X-Mira-Slot-Version` as `version`, `rank`, original `remaining` and only for pact magic its `pactSourceId`. Store the submitted inputs before sending. Show the expected balance as unconfirmed and block dependent actions. After confirmation refresh the sheet.
+Use the [play endpoint](../openapi.json) with the same cookies, origin, session, character and start headers as below. Set `X-Mira-Request` to `spend-slot`. Send JSON with a new UUID v4 `id`, `version`, `rank`, original `remaining` and only for pact magic its `pactSourceId`. During active play use `X-Mira-Slot-Version` as `version` and omit `activate`. Before play set `activate` to `start` and use `X-Mira-Start` as `version`. While paused set `activate` to `resume` and use the current `X-Mira-Transition` as `version`. Keep the original start header in all cases.
+
+Show the evening number, requested start or resume and cost together. Discarding does nothing to the session or balance. Apply the transition and spend together or reject both. Save the starting values before the cost. Block other spends and session changes while a combined action is pending. Store the submitted inputs before sending. Show the expected balance as unconfirmed and block dependent actions. After confirmation refresh the sheet.
 
 After an unknown outcome, authorize and refresh first. Send `check-slot` with the original inputs. Only 204 proves this action was saved. Only 202 permits automatic retry with those same inputs. A conflict stops replay. Show the changed balance and original intent, allow discard or a new preview on the original target. Follow the [receipt decision](../../docs/adr/0050-play.md#slot-spending). Clear local work on confirmed sign-out, account change or known denial.
 

@@ -380,7 +380,16 @@ export const openapi = {
                     format: "uuid",
                     description: "Fresh lowercase UUID v4 per confirmed spend",
                   },
-                  version: signOutId,
+                  activate: {
+                    enum: ["start", "resume"],
+                    description:
+                      "Confirm the start or resume and spend together. Omit during active play.",
+                  },
+                  version: {
+                    ...signOutId,
+                    description:
+                      "Use X-Mira-Start for start, X-Mira-Transition for resume or X-Mira-Slot-Version during active play.",
+                  },
                   rank: { type: "integer", minimum: 1, maximum: 9 },
                   remaining: {
                     type: "integer",

@@ -1,4 +1,5 @@
 interface SlotWork {
+  activate?: "start" | "resume";
   id: string;
   operation: string;
   version: string;
@@ -64,12 +65,20 @@ export function slotWork(
       const reference = scope();
       if (localStorage.getItem(key(work)) !== JSON.stringify(work))
         return "uncertain" as const;
-      const { id, version, rank, pactSourceId, remaining, operation } = work;
+      const {
+        id,
+        version,
+        rank,
+        pactSourceId,
+        remaining,
+        operation,
+        activate,
+      } = work;
       const outcome = await postSlot(
         session,
         reference,
         operation,
-        { id, version, rank, pactSourceId, remaining },
+        { id, version, rank, pactSourceId, remaining, activate },
         check,
         AbortSignal.any([signal, AbortSignal.timeout(15000)]),
       );

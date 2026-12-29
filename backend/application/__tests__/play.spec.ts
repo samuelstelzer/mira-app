@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { preview, decideStart, playTiming, decideTransition } from "../play.ts";
+import {
+  decideActivation,
+  preview,
+  decideStart,
+  playTiming,
+  decideTransition,
+} from "../play.ts";
 
 describe("preview", () => {
   it("starts at one in the player's empty sequence", () => {
@@ -74,6 +80,37 @@ describe("decideTransition", () => {
     lastTransition: "pause",
     position: 2,
   } as const;
+  it("starts with the original proposal before the first action", () => {
+    expect(
+      decideActivation({ number: 3, operation: "start" }, "start", "start", 1),
+    ).toEqual({
+      kind: "insert",
+      play: { number: 3, operation: "start", startedAt: 1, lastActivityAt: 1 },
+    });
+  });
+  it("resumes once at the action time", () => {
+    expect(decideActivation(paused, "resume", "resume", 7)).toEqual({
+      kind: "append",
+      position: 2,
+      at: 7,
+    });
+  });
+  it.each([
+    [paused, undefined, "resume", 7],
+    [paused, "resume", "stale", 7],
+    [paused, "resume", "resume", 4],
+    [active, "start", "start", 7],
+    [{ ...active, lastTransition: "resume" }, "resume", "resume", 7],
+    [active, undefined, "current", 0],
+    [{ number: 3, operation: "start" }, undefined, "start", 7],
+  ] as const)(
+    "rejects an action outside its confirmed interval %o",
+    (state, activate, version, now) => {
+      expect(decideActivation(state, activate, version, now)).toEqual({
+        kind: "conflict",
+      });
+    },
+  );
   it("appends only the expected change", () => {
     expect(decideTransition(active, "pause-play", "pause", 5)).toEqual({
       kind: "append",

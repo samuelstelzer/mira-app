@@ -93,6 +93,16 @@ export const PlatzAusgeben: StoryObj<typeof meta> = {
     ],
   },
 };
+export const MitPlatzFortsetzen: StoryObj<typeof meta> = {
+  args: {
+    ...PlatzAusgeben.args,
+    previews: PlatzAusgeben.args?.previews?.map((draft) => ({
+      ...draft,
+      activate: "resume",
+      evening: 12,
+    })),
+  },
+};
 export const OhneBilder: StoryObj<typeof meta> = {
   args: {
     character: buildCharacterSheet({ name: mira.name, input: mira.input }),

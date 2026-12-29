@@ -86,3 +86,29 @@ export function decideTransition(
     return conflict;
   return { kind: "append", position: state.position, at: now } as const;
 }
+
+// Only a matching action receipt can confirm a replay. An already completed
+// start or resume by itself does not authorize applying a late action.
+export function decideActivation(
+  state: Play,
+  activate: "start" | "resume" | undefined,
+  version: string,
+  now: number,
+) {
+  const conflict = { kind: "conflict" } as const;
+  if (activate === "start") {
+    const start = decideStart(state, version, now);
+    return start.kind === "insert" ? start : conflict;
+  }
+  if (activate === "resume") {
+    const resume = decideTransition(state, "resume-play", version, now);
+    return resume.kind === "append" ? resume : conflict;
+  }
+  if (
+    !("startedAt" in state) ||
+    state.status !== "active" ||
+    now < state.lastActivityAt
+  )
+    return conflict;
+  return { kind: "active" } as const;
+}

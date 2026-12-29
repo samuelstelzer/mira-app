@@ -26,12 +26,22 @@ export function useSlotSpending(
   const pending = computed(() =>
     work.value.some((w) => w.state === "pending" || w.state === "saved"),
   );
-  const active = computed(
-    () =>
-      !!port &&
-      !!sheet()?.play?.slotVersion &&
-      sheet()?.play?.timing?.status === "active",
+  const activationPending = computed(() =>
+    work.value.some(
+      (w) => w.activate && (w.state === "pending" || w.state === "saved"),
+    ),
   );
+  const proposal = computed(() => {
+    const play = sheet()?.play;
+    if (!port || !play) return;
+    if (!play.timing)
+      return { activate: "start", version: play.operation } as const;
+    if (play.timing.status === "paused")
+      return { activate: "resume", version: play.timing.transition } as const;
+    if (play.slotVersion)
+      return { activate: undefined, version: play.slotVersion };
+  });
+  const active = computed(() => !!proposal.value);
   function balance(choice: SlotWork | SlotIntent) {
     return sheet()?.slotBalances?.find((b) => sameSlot(b, choice))?.remaining;
   }
@@ -40,14 +50,25 @@ export function useSlotSpending(
     return (
       active.value &&
       w.operation === play?.operation &&
-      w.version === play.slotVersion &&
+      w.activate === proposal.value?.activate &&
+      w.version === proposal.value?.version &&
       w.remaining === balance(w)
+    );
+  }
+  function sameSession(w: SlotWork) {
+    const play = sheet()?.play;
+    return (
+      w.operation === play?.operation ||
+      (w.activate === "start" &&
+        !!play &&
+        !play.timing &&
+        w.evening === play.number)
     );
   }
   const previews = computed<SlotPreview[]>(() =>
     work.value.map((w) => ({
       ...w,
-      sameSession: w.operation === sheet()?.play?.operation,
+      sameSession: sameSession(w),
       state: w.state === "draft" && !matches(w) ? "rejected" : w.state,
     })),
   );
@@ -144,19 +165,21 @@ export function useSlotSpending(
     const play = sheet()?.play;
     const remaining = balance(choice);
     if (
-      !play?.slotVersion ||
+      !play ||
+      !proposal.value ||
+      activationPending.value ||
       !remaining ||
       blocked() ||
-      !navigator.onLine ||
-      !active.value
+      !navigator.onLine
     )
       return;
     if (choice.action === "prepare") {
-      if (old && old.operation !== play.operation) return;
+      if (old && !sameSession(old)) return;
       replace(old, {
         id: crypto.randomUUID(),
         operation: play.operation,
-        version: play.slotVersion,
+        ...proposal.value,
+        evening: play.number,
         rank: choice.rank,
         pactSourceId: choice.pactSourceId,
         remaining,
@@ -168,5 +191,5 @@ export function useSlotSpending(
     const submitted: SlotWork = { ...old, state: "pending" };
     if (replace(old, submitted)) void send(submitted, false);
   }
-  return { act, previews, pending, active, failed };
+  return { act, previews, pending, activationPending, active, failed };
 }

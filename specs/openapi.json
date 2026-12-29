@@ -1200,9 +1200,17 @@
                     "format": "uuid",
                     "description": "Fresh lowercase UUID v4 per confirmed spend"
                   },
+                  "activate": {
+                    "enum": [
+                      "start",
+                      "resume"
+                    ],
+                    "description": "Confirm the start or resume and spend together. Omit during active play."
+                  },
                   "version": {
                     "type": "string",
-                    "pattern": "^[a-f0-9]{64}$"
+                    "pattern": "^[a-f0-9]{64}$",
+                    "description": "Use X-Mira-Start for start, X-Mira-Transition for resume or X-Mira-Slot-Version during active play."
                   },
                   "rank": {
                     "type": "integer",

@@ -39,7 +39,7 @@ function preventRepeat(event: KeyboardEvent) {
   if (event.repeat) event.preventDefault();
 }
 function act(action: SlotIntent["action"], event: MouseEvent) {
-  if (event.detail > 1) return;
+  if (action !== "discard" && event.detail > 1) return;
   restore.value = true;
   emit("action", {
     action,
@@ -63,6 +63,13 @@ function act(action: SlotIntent["action"], event: MouseEvent) {
         warning: preview.state === 'pending' || preview.state === 'rejected',
       }"
     >
+      <span v-if="preview.activate && preview.state !== 'rejected'">
+        {{
+          t(preview.activate === "start" ? "slotStart" : "slotResume", {
+            number: preview.evening,
+          })
+        }}
+      </span>
       {{
         t(
           preview.state === "draft"
@@ -85,7 +92,15 @@ function act(action: SlotIntent["action"], event: MouseEvent) {
         :disabled="blocked || !usable"
         @click="act('confirm', $event)"
       >
-        {{ t("slotConfirm") }}
+        {{
+          t(
+            preview.activate === "start"
+              ? "slotConfirmStart"
+              : preview.activate === "resume"
+                ? "slotConfirmResume"
+                : "slotConfirm",
+          )
+        }}
       </button>
       <button
         v-else-if="usable && (!preview || preview.sameSession)"
@@ -116,6 +131,9 @@ function act(action: SlotIntent["action"], event: MouseEvent) {
 p {
   font: var(--font-small);
   margin: 0;
+}
+p span {
+  display: block;
 }
 .warning {
   color: var(--color-warning);
