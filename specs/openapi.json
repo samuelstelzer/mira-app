@@ -1370,7 +1370,7 @@
     "/api/name-search": {
       "get": {
         "operationId": "searchNames",
-        "description": "Search permitted German and English names. Each identity appears once with the language(s) of its strongest match. Exact matches take precedence over substrings.",
+        "description": "Search permitted German and English names. Each identity appears once. matched identifies the current language(s) or gives the recorded alternative or historical name, language and kind. Exact matches precede substrings in strength. Ties favor current names, then citation order.",
         "parameters": [
           {
             "name": "q",
@@ -1392,6 +1392,172 @@
                   "type": "array",
                   "items": {
                     "anyOf": [
+                      {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "category",
+                          "exact",
+                          "de",
+                          "en",
+                          "matched"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "category": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "const": "spell"
+                              },
+                              {
+                                "type": "string",
+                                "const": "class"
+                              }
+                            ]
+                          },
+                          "exact": {
+                            "type": "boolean"
+                          },
+                          "de": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "en": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "matched": {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "language",
+                              "kind"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              "language": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "const": "de"
+                                  },
+                                  {
+                                    "type": "string",
+                                    "const": "en"
+                                  }
+                                ]
+                              },
+                              "kind": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "const": "alternative"
+                                  },
+                                  {
+                                    "type": "string",
+                                    "const": "historical"
+                                  }
+                                ]
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "category",
+                          "exact",
+                          "de",
+                          "en",
+                          "matched"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "category": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "const": "spell"
+                              },
+                              {
+                                "type": "string",
+                                "const": "class"
+                              }
+                            ]
+                          },
+                          "exact": {
+                            "type": "boolean"
+                          },
+                          "de": {
+                            "type": "null"
+                          },
+                          "en": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "matched": {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "language",
+                              "kind"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              "language": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "const": "de"
+                                  },
+                                  {
+                                    "type": "string",
+                                    "const": "en"
+                                  }
+                                ]
+                              },
+                              "kind": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "const": "alternative"
+                                  },
+                                  {
+                                    "type": "string",
+                                    "const": "historical"
+                                  }
+                                ]
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        },
+                        "additionalProperties": false
+                      },
                       {
                         "type": "object",
                         "required": [

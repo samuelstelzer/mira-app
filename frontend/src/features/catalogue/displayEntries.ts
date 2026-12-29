@@ -2,7 +2,15 @@ export interface Entry {
   id: string;
   de: string | null;
   en: string | null;
-  matched?: "de" | "en" | "both";
+  matched?:
+    | "de"
+    | "en"
+    | "both"
+    | {
+        name: string;
+        language: "de" | "en";
+        kind: "alternative" | "historical";
+      };
   category?: "spell" | "class";
   exact?: boolean;
 }
@@ -20,9 +28,11 @@ export function displayEntries(entries: readonly Entry[], locale: string) {
       if (!name) throw new Error("Missing catalogue name");
       const matched = entry.matched;
       const reason =
-        matched && matched !== "both" && matched !== language
-          ? { name: entry[matched], language: matched }
-          : undefined;
+        typeof matched === "object"
+          ? matched
+          : matched && matched !== "both" && matched !== language
+            ? { name: entry[matched], language: matched, kind: undefined }
+            : undefined;
       return {
         id: entry.id,
         name,

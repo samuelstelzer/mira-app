@@ -36,11 +36,48 @@ describe("catalogue routes", () => {
       }
     },
   );
+  it("returns only the strongest recorded name without its source metadata", async () => {
+    const api = Fastify();
+    const matched = {
+      name: "Silberhort",
+      language: "de",
+      kind: "historical",
+    } as const;
+    const id = "lantern:spell:moon-ward:2014";
+    registerCatalogue(api, async () => [
+      {
+        namespace: "lantern",
+        version: "D",
+        id,
+        type: "spell",
+        en: "Moon Ward",
+        de: null,
+        recordedNames: [{ ...matched, access: "public" }],
+      },
+    ]);
+    try {
+      const response = await api.inject({
+        url: "/api/name-search?q=Silberhort",
+      });
+      expect(response.json()).toEqual([
+        {
+          id,
+          category: "spell",
+          de: null,
+          en: "Moon Ward",
+          matched,
+          exact: true,
+        },
+      ]);
+    } finally {
+      await api.close();
+    }
+  });
   it("returns only permitted name matches with their reason", async () => {
     const api = Fastify();
     const row = {
       namespace: "lantern",
-      version: "C",
+      version: "D",
       id: "lantern:spell:bless:2024",
       type: "spell",
       de: "Segnen",

@@ -96,6 +96,31 @@ describe("ItemDataSchema", () => {
 });
 
 describe("isEntry", () => {
+  const name = {
+    name: "Lunar Guard",
+    kind: "alternative",
+    language: "en",
+    access: "public",
+  };
+  it.each([
+    [name, true],
+    [
+      { ...name, kind: "historical", language: "de", access: "restricted" },
+      true,
+    ],
+    [{ ...name, name: " " }, false],
+    [{ ...name, language: "fr" }, false],
+    [{ ...name, kind: "guess" }, false],
+    [{ ...name, access: undefined }, false],
+    [{ ...name, id: "another-variant" }, false],
+  ] as const)(
+    "validates the recorded name on its citation %#",
+    (record, expected) => {
+      expect(
+        isEntry(citedSpell({ ...citation, recordedNames: [record] })),
+      ).toBe(expected);
+    },
+  );
   it.each([
     [0, true],
     [1, true],

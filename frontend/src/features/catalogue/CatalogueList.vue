@@ -8,8 +8,22 @@ const props = defineProps<{
 const { locale, t } = useI18n({
   useScope: "local",
   messages: {
-    de: { spell: "Zauber", class: "Klasse", en: "Englisch", de: "Deutsch" },
-    en: { spell: "Spell", class: "Class", en: "English", de: "German" },
+    de: {
+      alternative: "Alternativname",
+      historical: "Früherer Name",
+      spell: "Zauber",
+      class: "Klasse",
+      en: "Englisch",
+      de: "Deutsch",
+    },
+    en: {
+      alternative: "Alternative name",
+      historical: "Former name",
+      spell: "Spell",
+      class: "Class",
+      en: "English",
+      de: "German",
+    },
   },
 });
 const rows = computed(() => displayEntries(props.entries, locale.value));
@@ -29,10 +43,13 @@ const selected = ref<string>();
           <small v-if="locale !== row.language">{{
             row.language.toUpperCase()
           }}</small>
-          <span v-if="row.reason" class="reason"
-            >{{ t(row.reason.language) }} ·
-            <span :lang="row.reason.language">{{ row.reason.name }}</span></span
-          >
+          <span v-if="row.reason" class="reason">
+            <span v-if="row.reason.kind" class="record">
+              {{ t(row.reason.kind) }} · {{ t(row.reason.language) }}
+            </span>
+            <span v-else>{{ t(row.reason.language) + " · " }}</span>
+            <span :lang="row.reason.language">{{ row.reason.name }}</span>
+          </span>
         </span>
         <span v-if="selected === row.id" aria-hidden="true">✓</span>
       </button>
@@ -75,6 +92,7 @@ li button {
   min-width: 0;
 }
 .kind,
+.record,
 .reason {
   display: block;
   font: var(--font-control);
@@ -83,10 +101,15 @@ li button {
   font: var(--font-label);
   color: var(--color-accent);
 }
+.record {
+  margin-top: var(--space-xs);
+  color: var(--color-accent);
+}
 .reason {
   color: var(--color-primary);
 }
 [aria-pressed="true"] .kind,
+[aria-pressed="true"] .record,
 [aria-pressed="true"] .reason {
   color: inherit;
 }

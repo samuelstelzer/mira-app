@@ -31,13 +31,29 @@ function match(value: unknown) {
   const entry = names(row);
   if (
     (category !== "class" && category !== "spell") ||
-    typeof exact !== "boolean" ||
-    (matched !== "de" && matched !== "en" && matched !== "both") ||
-    (matched !== "de" && !entry.en) ||
-    (matched !== "en" && !entry.de)
+    typeof exact !== "boolean"
   )
     throw new InvalidResponse();
-  return { ...entry, category, matched, exact } as const;
+  if (matched === "de" || matched === "en" || matched === "both") {
+    if ((matched !== "de" && !entry.en) || (matched !== "en" && !entry.de))
+      throw new InvalidResponse();
+    return { ...entry, category, matched, exact } as const;
+  }
+  const record = object(matched, ["name", "language", "kind"]);
+  const { language, kind } = record;
+  const name = label(record.name);
+  if (
+    !name ||
+    (language !== "de" && language !== "en") ||
+    (kind !== "alternative" && kind !== "historical")
+  )
+    throw new InvalidResponse();
+  return {
+    ...entry,
+    category,
+    matched: { name, language, kind },
+    exact,
+  } as const;
 }
 function category(value: unknown) {
   const row = object(value, ["id", "count"]);

@@ -1,0 +1,53 @@
+{
+  "rank": 1,
+  "sources": [
+    {
+      "publicationId": "lantern:publication:sea",
+      "recordedNames": [
+        {
+          "name": "Lunar Guard",
+          "kind": "alternative",
+          "language": "en",
+          "access": "public"
+        },
+        {
+          "name": "Silver Shelter",
+          "kind": "historical",
+          "language": "en",
+          "access": "public"
+        },
+        {
+          "name": "Verhüllter Mond",
+          "kind": "historical",
+          "language": "de",
+          "access": "restricted"
+        }
+      ]
+    },
+    {
+      "publicationId": "lantern:publication:hill",
+      "recordedNames": [
+        {
+          "name": "Lunar Guard",
+          "kind": "alternative",
+          "language": "en",
+          "access": "public"
+        },
+        {
+          "name": "Silberhort",
+          "kind": "historical",
+          "language": "de",
+          "access": "public"
+        }
+      ]
+    }
+  ],
+  "translations": {
+    "de": {
+      "name": "Mondschutz"
+    },
+    "en": {
+      "name": "Moon Ward"
+    }
+  }
+}

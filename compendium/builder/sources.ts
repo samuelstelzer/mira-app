@@ -68,6 +68,16 @@ function readEntry(
     data,
   };
   if (!isEntry(entry)) throw new Error("Invalid entry: " + file.path);
+  if (entry.type === "spell") {
+    for (const source of entry.data.sources ?? []) {
+      if (!source.recordedNames) continue;
+      const names = source.recordedNames.filter(
+        (name) => name.access === "public",
+      );
+      if (names.length) source.recordedNames = names;
+      else delete source.recordedNames;
+    }
+  }
   return entry;
 }
 

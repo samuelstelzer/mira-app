@@ -8,6 +8,17 @@ const sourceA = resolve(import.meta.dirname, "../sources/core");
 const sourceB = resolve(import.meta.dirname, "../fixtures/b/sources/core");
 
 describe("buildDirectory", () => {
+  it("publishes only allowed names from the same spell and its citations", () => {
+    const source = resolve(
+      import.meta.dirname,
+      "../fixtures/lantern/sources/lantern",
+    );
+    const artifact = buildDirectory(source).bytes.toString("utf8");
+    expect(artifact).toContain("Lunar Guard");
+    expect(artifact).toContain("Silver Shelter");
+    expect(artifact).not.toContain("Verhüllter Mond");
+    expect(artifact).not.toContain("restricted");
+  });
   describe("given the character sources", () => {
     const source = resolve(import.meta.dirname, "../fixtures/c/sources/core");
     let first: ReturnType<typeof buildDirectory>,
