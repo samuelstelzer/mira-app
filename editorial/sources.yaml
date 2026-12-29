@@ -1062,3 +1062,109 @@
         - { kind: spell, id: ward, parent: beacons, order: 1, page: "40", locator: First spell below chapter marker, endBefore: Next spell on page 40 }
         - { kind: paragraph, parent: ward, order: 1, page: "40", locator: Protection and scaling }
         - { kind: paragraph, parent: ward, order: 2, page: "40", locator: Duration and indoor restriction }
+
+- id: guide-v1-en-rods
+  publication: Field Guide
+  version: "1"
+  language: en
+  revision: First printing
+  issuer: Lantern Press
+  location: Chapter 4, first equipment definition on p. 16 and adjacent cell
+  rulesEdition: "2024"
+  published: "2025-03-14"
+  copyRef: Lantern Press archive, FG-1-EN-A, print copy 17
+  termsRef: FG-1-EN-A, simulated equipment insert
+  captures:
+    - id: gear-index
+      from: guide-v1-en-rods
+      method: Publisher index
+      changes: Reduced to equipment names and pages
+      limits: No row details
+      currency: First printing
+      reliability: Checked against copy 17
+      saves: Browsing chapter 4
+      result: useful
+      reason: Locates the table on page 16
+  evidence: []
+  terms:
+    - id: inventory-notice
+      use: inventory
+      effect: permits
+      appliesTo: guide-v1-en-rods
+      version: "1"
+      language: en
+      revision: First printing
+      ref: FG-1-EN-A, equipment insert on inventory
+      material: Equipment positions, headings and adjacent row
+      restrictions: Private editorial facts only in our own words
+      credit: Cite Lantern Press, copy and page
+      changes: Mark changes separately
+    - id: identity-notice
+      use: identity
+      effect: permits
+      appliesTo: guide-v1-en-rods
+      version: "1"
+      language: en
+      revision: First printing
+      ref: FG-1-EN-A, equipment insert on identity
+      material: Equipment name and identity in the first row
+      restrictions: Private editorial facts only in our own words
+      credit: Cite Lantern Press, copy and page
+      changes: Mark changes separately
+    - id: weight-notice
+      use: weight
+      effect: permits
+      appliesTo: guide-v1-en-rods
+      version: "1"
+      language: en
+      revision: First printing
+      ref: FG-1-EN-A, equipment insert on weight
+      material: First weight with its configurations and the adjacent blank as context
+      table: gear
+      cell: r1c2
+      restrictions: Private editorial facts only in our own words
+      credit: Cite Lantern Press, copy and page
+      changes: Mark changes separately
+  decisions:
+    - { id: record-inventory, use: inventory, result: usable, termsRef: inventory-notice, reason: Insert permits private inventory notes within this range }
+    - { id: record-identity, use: identity, result: usable, termsRef: identity-notice, reason: Insert permits private identity notes within this range }
+    - { id: record-weight, use: weight, result: usable, termsRef: weight-notice, reason: Insert permits private weight notes within this range }
+  inventoryScope: { chapter: supplies, item: rods, page: "16" }
+  inventory:
+    appliesTo: guide-v1-en-rods
+    decision: record-inventory
+    publication: Field Guide
+    version: "1"
+    language: en
+    revision: First printing
+    entries:
+      - { kind: chapter, id: supplies, order: 4, locator: Chapter 4 }
+      - { kind: equipment, id: rods, parent: supplies, order: 1, page: "16", locator: Signal rods in the first gear row, endBefore: Second gear row }
+      - { kind: table, id: gear, parent: rods, order: 1, page: "16", locator: Gear table with adjacent row for context }
+      - { kind: caption, parent: gear, order: 1, page: "16", locator: Item and weight headings, qualifies: all }
+      - { kind: unit, parent: gear, order: 2, page: "16", locator: Unit in the weight heading, qualifies: all }
+      - { kind: condition, parent: gear, order: 3, page: "16", locator: Quantity in the first row heading, qualifies: r1c2 }
+      - { kind: row, parent: gear, order: 4, page: "16", locator: Signal rod weight, cell: r1c2 }
+      - { kind: row, parent: gear, order: 5, page: "16", locator: Adjacent whistle weight, cell: r2c2 }
+      - { kind: footnote, parent: gear, order: 6, page: "16", locator: Asterisk beside the first weight, qualifies: r1c2 }
+    comparison:
+      ref: Simulated log FG-1-EN-A 4.1, first entry with adjacent cell and asterisk
+      appliesTo: guide-v1-en-rods
+      item: rods
+      copyRef: Lantern Press archive, FG-1-EN-A, print copy 17
+      publication: Field Guide
+      version: "1"
+      language: en
+      revision: First printing
+      result: complete
+      gaps: []
+      examined:
+        - { kind: chapter, id: supplies, order: 4, locator: Chapter 4 }
+        - { kind: equipment, id: rods, parent: supplies, order: 1, page: "16", locator: Signal rods in the first gear row, endBefore: Second gear row }
+        - { kind: table, id: gear, parent: rods, order: 1, page: "16", locator: Gear table with adjacent row for context }
+        - { kind: caption, parent: gear, order: 1, page: "16", locator: Item and weight headings, qualifies: all }
+        - { kind: unit, parent: gear, order: 2, page: "16", locator: Unit in the weight heading, qualifies: all }
+        - { kind: condition, parent: gear, order: 3, page: "16", locator: Quantity in the first row heading, qualifies: r1c2 }
+        - { kind: row, parent: gear, order: 4, page: "16", locator: Signal rod weight, cell: r1c2 }
+        - { kind: row, parent: gear, order: 5, page: "16", locator: Adjacent whistle weight, cell: r2c2 }
+        - { kind: footnote, parent: gear, order: 6, page: "16", locator: Asterisk beside the first weight, qualifies: r1c2 }

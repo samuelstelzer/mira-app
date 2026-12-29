@@ -6,6 +6,7 @@ const uses = [
   "identity",
   "duration",
   "requirements",
+  "weight",
   "storage",
   "translation",
   "redistribution",
@@ -74,15 +75,20 @@ function termsFor(
         findings.push(at + ".supplements: expected evidence IDs");
     } else if ("requirementScope" in record || "supplements" in record)
       findings.push(at + ": unexpected requirement scope");
-    if (record.use === "duration") {
+    if (record.use === "duration" || record.use === "weight") {
       for (const key of ["table", "cell"]) {
         if (typeof record[key] !== "string" || !record[key].trim())
           findings.push(
-            at + "." + key + ": expected the assessed duration location",
+            at +
+              "." +
+              key +
+              ": expected the assessed " +
+              record.use +
+              " location",
           );
       }
     } else if ("table" in record || "cell" in record)
-      findings.push(at + ": unexpected duration location");
+      findings.push(at + ": unexpected table location");
     const id = identity(record.id, at, ids, findings);
     if (typeof record.use !== "string" || !uses.includes(record.use))
       findings.push(at + ".use: unknown use");

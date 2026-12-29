@@ -1,0 +1,23 @@
+# Synthetic review of the original. The next cell is boundary evidence only.
+- variant: v-signal-rods
+  occurrence: o-rods
+  decision: record-weight
+  table: gear
+  cell: r1c2
+  unit: lb
+  quantity: { kind: set, count: 4 }
+  withoutCase:
+    ref: Simulated log G1, first weight and row heading
+    amount: 2
+    basis: 8ad3175021f27662cc44648c22329f8655797e1c7c33b21f0f311a501e82cdf7
+  withCase:
+    ref: Simulated log G2, asterisk on first weight
+    noteOrder: 6
+    amount: 3
+    basis: c8dff63e2b4400e12639faf5b47aad00336a64881df50f7f4b4a7437b5b08b2a
+  adjacent:
+    ref: Simulated log G3, next cell in the weight column
+    cell: r2c2
+    reason: The cell is empty. The preceding asterisk does not apply.
+    needed: An explicit weight for the whistle in the original or an applicable correction.
+    basis: c5b1a9ed647b298784a328a91710d4d7161fd77a8ca8d34ca7106df4ccb01152

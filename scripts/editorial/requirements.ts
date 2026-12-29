@@ -1,51 +1,19 @@
 import { findingStatus, positive } from "./requirement-finding.ts";
-import type { Report } from "./drafts.ts";
 import { digest } from "./evidence-digest.ts";
-import { verifiedWording, type WordingRecords } from "./identity-evidence.ts";
-import { fields, isIdentifier, type Fields } from "./record.ts";
-import type { Selection } from "./variants.ts";
+import { verifiedWording } from "./identity-evidence.ts";
+import { fields, type Fields } from "./record.ts";
+import type { PropertyContext } from "./properties.ts";
 
-type Context = {
-  variants: Selection[];
-  reports: Report[];
-  drafts: () => WordingRecords;
-};
-
-function review(
+export function reviewRequirements(
   record: Fields,
-  context: Context,
-  path: string,
+  context: PropertyContext,
+  at: string,
   issues: string[],
 ) {
-  const { variant, occurrence, decision } = record;
-  const selection = context.variants.find((v) => v.variant.id === variant);
-  const original = selection?.occurrences.find(
-    (o) => o.id === occurrence && o.id === selection.original,
-  );
-  const source = context.reports.find(
-    (r) => r.origin === original?.evidence.origin,
-  );
-  if (!original || !selection || !source) {
-    issues.push(
-      path + ".occurrence: expected the confirmed original of this variant",
-    );
-    return;
-  }
-  const { inventory, copy, origin, permissions } = source;
+  const { variant, occurrence } = record;
+  const { source, inventory, original, selection } = context;
+  const { copy, origin, permissions } = source;
   const permission = permissions.requirements;
-  const at = path + " (" + origin + ")";
-  if (permission.result !== "usable" || decision !== permission.id) {
-    issues.push(
-      at +
-        ".decision: requirements permission " +
-        (permission.result === "usable" ? "changed" : permission.result),
-    );
-    return;
-  }
-  if (!inventory || inventory.completeness !== "complete") {
-    issues.push(at + ": check the complete inventory first");
-    return;
-  }
   const wording =
     "wordingRef" in record
       ? verifiedWording(source, String(inventory.item), context.drafts())
@@ -292,38 +260,4 @@ function review(
     status:
       issues.length === initial && !incomplete ? "complete" : "incomplete",
   };
-}
-
-export function checkRequirements(
-  saved: unknown,
-  context: Context,
-  requested?: string,
-) {
-  const issues: string[] = [];
-  if (saved === undefined && !requested) return { issues };
-  if (!Array.isArray(saved) || !saved.length)
-    return { issues: ["expected spell requirement records"] };
-  const seen = new Set<string>();
-  let result;
-  for (const [index, raw] of saved.entries()) {
-    const path = "requirements[" + index + "]";
-    const start = issues.length;
-    const record = fields(
-      raw,
-      path,
-      ["variant", "occurrence", "decision"],
-      ["wordingRef", "targets", "components"],
-      issues,
-    );
-    if (!isIdentifier(record.variant) || seen.has(record.variant))
-      return { issues: [path + ".variant: expected a unique variant ID"] };
-    seen.add(record.variant);
-    if (issues.length !== start || (requested && requested !== record.variant))
-      continue;
-    const answer = review(record, context, path, issues);
-    if (requested) result = answer;
-  }
-  if (requested && !seen.has(requested))
-    issues.push("missing requirements for this variant");
-  return { issues, result };
 }

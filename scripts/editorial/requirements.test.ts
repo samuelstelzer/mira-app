@@ -1,43 +1,11 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import {
-  cpSync,
-  mkdtempSync,
-  rmSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { test, type TestContext } from "node:test";
-import { parse, stringify } from "yaml";
+import { propertyWorkspace } from "./property-workspace.fixture.ts";
 
 const ward = "v-lantern-ward";
 
 function workspace(t: TestContext) {
-  const cwd = mkdtempSync(join(tmpdir(), "mira-requirements-"));
-  t.after(() => rmSync(cwd, { recursive: true, force: true }));
-  const directory = join(cwd, "editorial");
-  cpSync(new URL("../../editorial/", import.meta.url), directory, {
-    recursive: true,
-  });
-  const check = (...args: string[]) =>
-    spawnSync(
-      process.execPath,
-      [join(import.meta.dirname, "check.ts"), ...args],
-      { cwd, encoding: "utf8" },
-    );
-  return {
-    check,
-    read: (id = ward) => check("requirements", id),
-    load: (name = "requirements") =>
-      parse(readFileSync(join(directory, name + ".yaml"), "utf8")),
-    save: (value: unknown, name = "requirements") =>
-      writeFileSync(
-        join(directory, name + ".yaml"),
-        stringify(value, { aliasDuplicateObjects: false }),
-      ),
-  };
+  return propertyWorkspace(t, "requirements", ward);
 }
 
 test("reopens the separate count, willingness and distance against the corrected original", (t) => {

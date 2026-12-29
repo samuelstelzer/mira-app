@@ -8,10 +8,11 @@ const copyFields = ["publication", "version", "language", "revision"];
 const owners = new Map([
   ["chapter", []],
   ["spell", ["chapter"]],
+  ["equipment", ["chapter"]],
   ["rule", ["chapter"]],
   ["paragraph", ["spell", "rule"]],
   ["scaling", ["spell"]],
-  ["table", ["spell", "rule", "chapter"]],
+  ["table", ["spell", "equipment", "rule", "chapter"]],
   ["example", ["chapter", "spell", "rule"]],
   ["explanation", ["chapter", "spell", "rule"]],
   ["mention", ["spell", "rule", "paragraph"]],
@@ -74,7 +75,9 @@ function readEntry(
   );
   const kind = typeof record.kind === "string" ? record.kind : "";
   if (!owners.has(kind)) findings.push(path + ".kind: unknown inventory part");
-  const named = ["chapter", "spell", "rule", "table"].includes(kind);
+  const named = ["chapter", "spell", "equipment", "rule", "table"].includes(
+    kind,
+  );
   const id =
     named || "id" in record
       ? identity(record.id, path, ids, findings)
@@ -376,7 +379,7 @@ function inventoryFor(
     review.comparison?.gaps.some((gap) => gap.part === "end");
   for (const [index, entry] of inventory.entries.entries()) {
     if (
-      entry?.kind === "spell" &&
+      (entry?.kind === "spell" || entry?.kind === "equipment") &&
       entry.endBefore === undefined &&
       !(endOpen && entry.id === scope.item)
     )

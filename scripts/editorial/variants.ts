@@ -180,8 +180,8 @@ export function checkVariants(
   }
   const concepts = records("concepts", ["kind", "reference"]);
   for (const { record, path } of concepts) {
-    if (record.kind !== "spell")
-      findings.push(path + ".kind: expected a spell concept");
+    if (record.kind !== "spell" && record.kind !== "equipment")
+      findings.push(path + ".kind: expected a spell or equipment concept");
   }
   const groupsByVariant: Assignments[] = [];
   for (const { record: variant, path } of records("variants", [

@@ -190,7 +190,7 @@ function correctedReprint(t: TestContext) {
       corrections: ["e3"],
     },
   };
-  records.occurrences.push(revision);
+  const revisionIndex = records.occurrences.push(revision) - 1;
   save("variants", stringify(records));
   const audit = run();
   assert.match(audit.stderr, /beacon-v1-en-ward.*printing.localBasis/);
@@ -198,7 +198,7 @@ function correctedReprint(t: TestContext) {
     /printing.localBasis: .*?([a-f0-9]{64})/,
   )![1];
   save("variants", stringify(records));
-  return { save, run, records, sources, source, revision };
+  return { save, run, records, sources, source, revision, revisionIndex };
 }
 
 test("resolves only the disputed printing as a revision and retains its question", (t) => {
@@ -230,7 +230,7 @@ test("resolves only the disputed printing as a revision and retains its question
 
 for (const change of ["local evidence", "withdrawal", "reason"]) {
   test("withholds just the resolved link after a change to " + change, (t) => {
-    const { save, run, sources, records, source, revision } =
+    const { save, run, sources, records, source, revision, revisionIndex } =
       correctedReprint(t);
     if (change === "withdrawal")
       source.decisions.push({
@@ -247,7 +247,10 @@ for (const change of ["local evidence", "withdrawal", "reason"]) {
     save("variants", stringify(records));
     const audit = run();
     assert.equal(audit.status, 1);
-    assert.match(audit.stderr, /occurrences\[6\].*beacon-v1-en-ward/);
+    assert.match(
+      audit.stderr,
+      new RegExp(`occurrences\\[${revisionIndex}\\].*beacon-v1-en-ward`),
+    );
     const independent = run(...assignment);
     assert.equal(independent.status, 0, independent.stderr);
     assert.doesNotMatch(
@@ -295,28 +298,31 @@ for (const [label, change, reason] of [
 }
 
 test("rejects a foreign correction or question on the revision", (t) => {
-  const { records, sources, revision } = correctedReprint(t);
+  const { records, sources, revision, revisionIndex } = correctedReprint(t);
   const { reports } = assess(sources);
   revision.printing.correction = "e1";
   revision.printing.question = "q-other";
   const result = checkVariants(records, reports, () => assert.fail());
   assert.match(
     result.findings.join("\n"),
-    /occurrences\[6\].*correction.*this printing/,
+    new RegExp(`occurrences\\[${revisionIndex}\\].*correction.*this printing`),
   );
   assert.match(
     result.findings.join("\n"),
-    /occurrences\[6\].*question.*this printing/,
+    new RegExp(`occurrences\\[${revisionIndex}\\].*question.*this printing`),
   );
   assert.deepEqual(result.variants, []);
 });
 
 test("rechecks the resolution after a change to the original question", (t) => {
-  const { records, sources } = correctedReprint(t);
+  const { records, sources, revisionIndex } = correctedReprint(t);
   records.questions[0].reason = "The difference concerns another exception.";
   const { reports } = assess(sources);
   const result = checkVariants(records, reports, () => assert.fail());
-  assert.match(result.withheld.join("\n"), /occurrences\[6\].*localBasis/);
+  assert.match(
+    result.withheld.join("\n"),
+    new RegExp(`occurrences\\[${revisionIndex}\\].*localBasis`),
+  );
   assert.equal(result.questions[0].status, "review");
 });
 
