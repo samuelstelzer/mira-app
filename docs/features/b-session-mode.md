@@ -23,7 +23,7 @@ These boundaries describe what players can do independently. The [release criter
 
 ### Spending resources and resting
 
-[Character preparation](a-character-management.md#first-release--preparing-for-play-and-keeping-a-record) covers selecting spells (MIR-23) and configuring counters (MIR-24). During play I can spend a spell slot (MIR-9) or a limited use (MIR-57) without recording a whole turn. Taking a rest (MIR-58) brings the affected resources together.
+[Character preparation](a-character-management.md#first-release--preparing-for-play-and-keeping-a-record) covers selecting spells (MIR-23) and configuring counters (MIR-24). During play I can spend a [spell slot (MIR-9)](../../specs/features/spell-slots.md) or a [limited use (MIR-57)](../../specs/features/limited-uses.md) without recording a whole turn. [Taking a rest (MIR-58)](../../specs/features/rest.md) brings the affected resources together.
 
 | Feature                                                  | Name         | Player outcome and boundary                                                                                                                                                                                 |
 | -------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

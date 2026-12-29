@@ -4,7 +4,7 @@ These documents define intended behavior unless marked proposed or open. [Produc
 
 ## Player goals
 
-These [MIR-A](../docs/epics.md#a--character-management) specifications describe the read-only sheet. For [session mode (MIR-B)](../docs/epics.md#b--session-mode), see [personal sessions (MIR-7)](features/personal-session.md).
+These [MIR-A](../docs/epics.md#a--character-management) specifications describe the read-only sheet.
 
 | Goal                                      | Specification                                                        |
 | ----------------------------------------- | -------------------------------------------------------------------- |
@@ -12,6 +12,8 @@ These [MIR-A](../docs/epics.md#a--character-management) specifications describe 
 | MIR-4 · Trace bonuses and compare actions | [Training, grants and attacks](features/actions.md)                  |
 | MIR-5 · Read personal details             | [Profile and linked notes](features/profile.md)                      |
 | MIR-6 · Load, refresh and recover         | [Read contract](features/read.md) and [active OpenAPI](openapi.json) |
+
+For [session mode (MIR-B)](../docs/epics.md#b--session-mode), see [personal sessions (MIR-7)](features/personal-session.md), [spell slots (MIR-9)](features/spell-slots.md), [limited uses (MIR-57)](features/limited-uses.md) and [short and long rests (MIR-58)](features/rest.md).
 
 ## Domains
 

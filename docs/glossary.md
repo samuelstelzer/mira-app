@@ -40,6 +40,8 @@ A **grant** gives a feature, spell or effect under source-specific conditions an
 
 A **spell source** is a grant with its own conditions and costs. Availability requires activity, matching preparation and a legal use at maximum capacities. A **resource pool** belongs to a source. A binding connects a feature input to a pool.
 
+**Capacity** is the maximum a pool can hold. The **remaining amount** is its current balance. [Spending](../specs/domains/resources.md#recording-resource-actions) checks that balance and the pool's minimum. A [**rest**](../specs/features/rest.md) is a gameplay action that applies the configured short or long rest rules. A pause only stops the play timer.
+
 The **character document** stores base values, origin, levels and decisions in JSONB and shares the row revision. **Origin** covers species, background, creation rules and decisions. Biography belongs to the profile. **Level history** orders identified levels. Count all for total level and matching entries for class level. **Progression** changes values at thresholds using the level specified by the mechanic.
 
 ## Application
