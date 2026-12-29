@@ -108,6 +108,35 @@ describe("playApi", () => {
     "x-mira-request": "start-play",
     "x-mira-start": reference,
   };
+  const slot = {
+    id: "7b54ab56-604c-4c7a-842c-2b337ba2417a",
+    rank: 2,
+    remaining: 1,
+    version: reference,
+  };
+  it.each([
+    { rank: 0 },
+    { remaining: 0 },
+    { id: "bad" },
+    { rank: 1.2 },
+    { pactSourceId: null },
+    { item: "foreign" },
+    { version: "bad" },
+  ])("rejects malformed slot input %o", async (change) => {
+    const api = characterApi(async () => ({ kind: "unauthorized" }));
+    playApi(api, origin, async () => "confirmed");
+    try {
+      const res = await api.inject({
+        method: "POST",
+        url: "/api/play",
+        headers: { ...headers, "x-mira-request": "spend-slot" },
+        payload: { ...slot, ...change },
+      });
+      expect(res.statusCode).toBe(400);
+    } finally {
+      await api.close();
+    }
+  });
   it.each([
     ["confirmed", 204],
     ["conflict", 409],

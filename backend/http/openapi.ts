@@ -330,7 +330,7 @@ export const openapi = {
       post: {
         operationId: "savePlay",
         description:
-          "Confirm start, pause or resume with both cookies. No body. Read the protected sheet again after saving or losing a reply. A matching operation is idempotent.",
+          "Use both cookies. Only spend-slot and check-slot require a JSON body. Check never charges. Reuse the same action ID and inputs on retry. Read the protected sheet again after saving or losing a reply. A matching operation is idempotent.",
         parameters: [
           {
             in: "header",
@@ -342,13 +342,21 @@ export const openapi = {
             in: "header",
             name: "X-Mira-Request",
             required: true,
-            schema: { enum: ["start-play", "pause-play", "resume-play"] },
+            schema: {
+              enum: [
+                "start-play",
+                "pause-play",
+                "resume-play",
+                "spend-slot",
+                "check-slot",
+              ],
+            },
           },
           {
             in: "header",
             name: "X-Mira-Transition",
             schema: signOutId,
-            description: "Required for pause or resume, forbidden for start.",
+            description: "Required for pause or resume, forbidden otherwise.",
           },
           ...["X-Mira-Session", "X-Mira-Character", "X-Mira-Start"].map(
             (name) => ({
@@ -359,7 +367,36 @@ export const openapi = {
             }),
           ),
         ],
+        requestBody: {
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                additionalProperties: false,
+                required: ["id", "version", "rank", "remaining"],
+                properties: {
+                  id: {
+                    type: "string",
+                    format: "uuid",
+                    description: "Fresh lowercase UUID v4 per confirmed spend",
+                  },
+                  version: signOutId,
+                  rank: { type: "integer", minimum: 1, maximum: 9 },
+                  remaining: {
+                    type: "integer",
+                    minimum: 1,
+                    maximum: 2147483647,
+                  },
+                  pactSourceId: { type: "string", minLength: 1 },
+                },
+              },
+            },
+          },
+        },
         responses: {
+          202: {
+            description: "Original spend absent and still valid on check",
+          },
           204: { description: "Session change confirmed" },
           400: error("invalid_request"),
           401: error("session_changed"),
@@ -422,6 +459,11 @@ export const openapi = {
                 schema: { type: "integer", minimum: 0 },
                 description:
                   "Real play duration at read time, excluding pauses.",
+              },
+              "X-Mira-Slot-Version": {
+                schema: signOutId,
+                description:
+                  "Slot proposal context for the current play interval.",
               },
               "X-Mira-Transition": {
                 schema: signOutId,

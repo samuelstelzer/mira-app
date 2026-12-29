@@ -1,7 +1,4 @@
-import {
-  initialSlotBalances,
-  type CastingGrant,
-} from "@mira/character-mechanics";
+import { startingSlots } from "./slot-capacities.ts";
 import { validateOverview } from "../character-contract.ts";
 import { isDeepStrictEqual } from "node:util";
 import { sql } from "drizzle-orm";
@@ -113,42 +110,6 @@ function example(mode: string) {
         ? { namespace: "trail", version: "A" }
         : undefined,
   };
-}
-
-function startingSlots(snapshot: ReturnType<typeof validateOverview>) {
-  const casting: CastingGrant[] = [];
-  const { definitions, character } = snapshot;
-  for (const source of definitions) {
-    if (source.type !== "class" && source.type !== "subclass") continue;
-    const grant = source.data.casting;
-    if (!grant) continue;
-    const { spellSlots, casterLevelContribution } = grant.parameters;
-    const base = {
-      sourceId: source.id,
-      classId: source.type === "class" ? source.id : source.data.classId,
-      levelFrom: grant.levelFrom,
-      spellSlots,
-    };
-    // readCharacter has verified the parameters against the referenced feature.
-    casting.push(
-      casterLevelContribution
-        ? { ...base, mechanic: "spellcasting", casterLevelContribution }
-        : { ...base, mechanic: "pactMagic" },
-    );
-  }
-  const table = definitions.find(
-    (d) => d.type === "rule" && d.data.mechanic === "multiclassSpellSlots",
-  );
-  return initialSlotBalances({
-    levels: character.levels,
-    casting,
-    rules: {
-      multiclassSpellSlots:
-        table?.type === "rule" && table.data.mechanic === "multiclassSpellSlots"
-          ? table.data.progression
-          : undefined,
-    },
-  });
 }
 
 export async function seedCharacter(mode: string) {

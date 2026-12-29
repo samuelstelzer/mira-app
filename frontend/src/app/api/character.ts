@@ -9,6 +9,9 @@ export class SourceUnavailable extends Error {}
 
 function playState(headers: Headers) {
   const operation = headers.get("X-Mira-Start");
+  const slotVersion = headers.get("X-Mira-Slot-Version") ?? undefined;
+  if (slotVersion !== undefined && !/^[a-f0-9]{64}$/.test(slotVersion))
+    throw new InvalidResponse();
   const raw = headers.get("X-Mira-Number");
   const number = Number(raw);
   if (
@@ -53,13 +56,15 @@ function playState(headers: Headers) {
     !activity ||
     !Number.isFinite(Date.parse(started)) ||
     !Number.isFinite(Date.parse(activity)) ||
-    Date.parse(since) < Date.parse(activity) ||
+    (status === "paused" && Date.parse(since) < Date.parse(activity)) ||
+    Date.parse(since) < Date.parse(started) ||
     Date.parse(activity) < Date.parse(started)
   )
     throw new InvalidResponse();
   return {
     operation,
     number,
+    slotVersion,
     lastTransition,
     timing: {
       status,
@@ -98,6 +103,43 @@ export async function postPlay(
     },
   });
   if (response.status === 204) return "confirmed";
+  if (response.status === 401) return "expired";
+  if (response.status === 404) return "denied";
+  if ([400, 403, 409].includes(response.status)) return "rejected";
+  return "uncertain";
+}
+
+export async function postSlot(
+  session: string,
+  target: string,
+  operation: string,
+  slot: {
+    id: string;
+    rank: number;
+    remaining: number;
+    version: string;
+    pactSourceId?: string;
+  },
+  check: boolean,
+  signal: AbortSignal,
+) {
+  const response = await fetch("/api/play", {
+    method: "POST",
+    cache: "no-store",
+    mode: "same-origin",
+    redirect: "error",
+    signal,
+    headers: {
+      "Content-Type": "application/json",
+      "X-Mira-Session": session,
+      "X-Mira-Character": target,
+      "X-Mira-Start": operation,
+      "X-Mira-Request": check ? "check-slot" : "spend-slot",
+    },
+    body: JSON.stringify(slot),
+  });
+  if (response.status === 204) return "confirmed";
+  if (response.status === 202 && check) return "ready";
   if (response.status === 401) return "expired";
   if (response.status === 404) return "denied";
   if ([400, 403, 409].includes(response.status)) return "rejected";

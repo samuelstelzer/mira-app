@@ -1,3 +1,4 @@
+import { discardSlots, slotWork } from "@/app/api/slotWork";
 import type { CastingGrant } from "@mira/character-mechanics";
 import {
   CharacterReadError,
@@ -224,6 +225,7 @@ type Access =
   | { kind: "empty" | "multiple"; deadline: number }
   | { kind: "sheet"; reference: string; deadline: number };
 export function discardPlay(session: string, reference: string) {
+  discardSlots(session, reference);
   localStorage.removeItem(playKey(session, reference));
 }
 
@@ -236,7 +238,27 @@ export function personalCharacter({
   target?: string;
   notify: (result: Access) => void;
 }): CharacterSource {
+  let generation = 0;
+  const slots = slotWork(
+    session,
+    () => target,
+    (kind) => notify({ kind }),
+  );
   return {
+    slots: {
+      ...slots,
+      replace(previous, next) {
+        const replaced = slots.replace(previous, next);
+        if (replaced) generation++;
+        return replaced;
+      },
+      observe(refresh) {
+        return slots.observe(() => {
+          generation++;
+          refresh();
+        });
+      },
+    },
     async savePlay(start, signal, retry, change) {
       const operation = change?.transition ?? start;
       if (!target || localStorage.getItem(accessKey) !== session) {
@@ -277,6 +299,7 @@ export function personalCharacter({
           notify({ kind: "expired" });
           throw new CharacterReadError("missing");
         }
+        const before = generation;
         const observed = submittedPlay(session);
         const result = await fetchCharacter(signal, session, target);
         signal.throwIfAborted();
@@ -291,13 +314,14 @@ export function personalCharacter({
           throw new CharacterReadError("unavailable");
         if (result.kind !== "sheet") {
           if (target && result.kind === "denied") discardPlay(session, target);
+          if (result.kind === "empty") discardSlots(session);
           notify(result);
           throw new CharacterReadError("missing");
         }
         const key = playKey(session, result.reference);
         const pending = observed.get(key) ?? null;
         // A peer submitted or resolved work after this read began. Recheck before reconciling.
-        if (localStorage.getItem(key) !== pending)
+        if (generation !== before || localStorage.getItem(key) !== pending)
           throw new CharacterReadError("unavailable");
         target = result.reference;
         const character = mapCharacter(result.dto);

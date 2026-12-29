@@ -338,3 +338,24 @@ export const playTransitions = app.table(
     check("positive_position", sql`${t.position}>0`),
   ],
 );
+
+export const slotSpends = app.table(
+  "slot_spends",
+  {
+    session: text()
+      .notNull()
+      .references(() => playSessions.operation),
+    action: uuid().notNull(),
+    proposal: text().notNull(),
+    rank: integer().notNull(),
+    pactSourceId: text("pact_source_id"),
+    remaining: integer().notNull(),
+    balanceIndex: integer("balance_index"),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.session, t.action] }),
+    check("slot_rank", sql`${t.rank} BETWEEN 1 AND 9`),
+    check("slot_amount", sql`${t.remaining}>=0 AND ${t.balanceIndex}>=0`),
+  ],
+);

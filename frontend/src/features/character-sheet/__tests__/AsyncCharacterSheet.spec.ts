@@ -11,6 +11,7 @@ import {
   CharacterReadError,
   type CharacterData,
   type CharacterSource,
+  type SlotWork,
 } from "@/features/character-sheet/ports/characterSource";
 import { characterSourceKey } from "@/features/character-sheet/characterSourceKey";
 import { calculateCharacter } from "@mira/character-mechanics";
@@ -21,6 +22,7 @@ function openSheet(
   i18n: ReturnType<typeof createSheetI18n>,
   scope?: string[],
   savePlay?: CharacterSource["savePlay"],
+  slots?: CharacterSource["slots"],
 ) {
   return mount(
     {
@@ -32,7 +34,7 @@ function openSheet(
     {
       global: {
         plugins: [createPinia(), PiniaColada, i18n],
-        provide: { [characterSourceKey]: { read, scope, savePlay } },
+        provide: { [characterSourceKey]: { read, scope, savePlay, slots } },
       },
     },
   );
@@ -63,6 +65,87 @@ describe("AsyncCharacterSheet", () => {
   let attempts: number;
   let request: AbortSignal;
   let i18n: ReturnType<typeof createSheetI18n>;
+  describe("given an active slot pool", () => {
+    let stored: SlotWork | undefined;
+    let submit: NonNullable<CharacterSource["slots"]>["submit"];
+    beforeEach(async () => {
+      sheet.unmount();
+      const time = new Date();
+      stored = undefined;
+      submit = vi.fn(async () => "rejected" as const);
+      const data: CharacterData = {
+        ...mira,
+        input: {
+          ...mira.input,
+          casting: [
+            {
+              mechanic: "pactMagic",
+              classId: "ranger",
+              sourceId: "moon",
+              levelFrom: 1,
+              spellSlots: [{ levelFrom: 1, value: { 2: 1 } }],
+            },
+          ],
+        },
+        slotSources: [
+          {
+            id: "moon",
+            name: { de: "Mond" },
+            edition: "2024",
+            recovery: "shortOrLong",
+          },
+        ],
+        slotBalances: [{ rank: 2, pactSourceId: "moon", remaining: 1 }],
+        play: {
+          number: 1,
+          operation: "start",
+          pending: false,
+          slotVersion: "v1",
+          timing: {
+            startedAt: time,
+            lastActivityAt: time,
+            since: time,
+            playedMs: 0,
+            status: "active",
+            transition: "pause",
+          },
+        },
+      };
+      sheet = openSheet(async () => ({ ...data }), i18n, undefined, undefined, {
+        list: () => (stored ? [stored] : []),
+        replace: (_, next) => {
+          stored = next;
+          return true;
+        },
+        observe: () => () => {},
+        submit,
+      });
+      const choose = await waitFor(".action button");
+      await choose.trigger("click");
+    });
+    it("preserves the source and actual rank in a draft without sending", () => {
+      expect(stored).toMatchObject({
+        state: "draft",
+        operation: "start",
+        rank: 2,
+        remaining: 1,
+        pactSourceId: "moon",
+      });
+      expect(submit).not.toHaveBeenCalled();
+    });
+    it("discards the preview without spending", async () => {
+      await sheet.get(".discard").trigger("click");
+      expect(stored).toBeUndefined();
+      expect(submit).not.toHaveBeenCalled();
+    });
+    it("retains a rejected choice for explicit review", async () => {
+      await sheet.get(".confirm").trigger("click");
+      await vi.waitFor(() => expect(sheet.text()).toContain("Stand geändert"));
+      expect(stored?.state).toBe("rejected");
+      expect(submit).toHaveBeenCalledTimes(1);
+      expect(sheet.text()).toContain("Neu prüfen");
+    });
+  });
   const retry = () => sheet.get<HTMLButtonElement>("button:not([lang])");
   const language = (code: string) =>
     sheet.get('button[lang="' + code + '"]').trigger("click");

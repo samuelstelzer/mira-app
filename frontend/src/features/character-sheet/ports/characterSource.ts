@@ -1,7 +1,18 @@
 import type { CharacterInput } from "@mira/character-mechanics";
 
+export interface SlotWork {
+  id: string;
+  operation: string;
+  version: string;
+  rank: number;
+  pactSourceId?: string;
+  remaining: number;
+  state: "draft" | "pending" | "rejected" | "saved";
+}
+
 export interface CharacterData {
   play?: {
+    slotVersion?: string;
     operation: string;
     number: number;
     timing?: {
@@ -39,6 +50,19 @@ export interface CharacterData {
 }
 
 export interface CharacterSource {
+  slots?: {
+    list(): SlotWork[];
+    replace(
+      previous: SlotWork | undefined,
+      next: SlotWork | undefined,
+    ): boolean;
+    submit(
+      work: SlotWork,
+      check: boolean,
+      signal: AbortSignal,
+    ): Promise<"confirmed" | "rejected" | "uncertain" | "ready">;
+    observe(refresh: () => void): () => void;
+  };
   scope?: string[];
   savePlay?(
     operation: string,

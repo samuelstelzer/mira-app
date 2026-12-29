@@ -57,6 +57,8 @@ export function characterApi(
               new Date(play.since).toISOString(),
             );
             reply.header("X-Mira-Played-Ms", play.playedMs);
+            if (play.slotVersion)
+              reply.header("X-Mira-Slot-Version", play.slotVersion);
             reply.header("X-Mira-Transition", play.transition);
             if (play.lastTransition)
               reply.header("X-Mira-Last-Transition", play.lastTransition);
@@ -94,7 +96,9 @@ export function playApi(
       h.origin !== origin ||
       (action !== "start-play" &&
         action !== "pause-play" &&
-        action !== "resume-play")
+        action !== "resume-play" &&
+        action !== "spend-slot" &&
+        action !== "check-slot")
     )
       return reply.code(403).send({ code: "forbidden" });
     const browser = readCookie(h.cookie, "__Host-mira-browser");
@@ -110,16 +114,26 @@ export function playApi(
     if (
       !valid(target) ||
       !valid(operation) ||
-      request.body !== undefined ||
+      (action !== "spend-slot" &&
+        action !== "check-slot" &&
+        request.body !== undefined) ||
       h["x-mira-item"] !== undefined
     )
       return reply.code(400).send({ code: "invalid_request" });
-    if (action === "start-play" ? transition !== undefined : !valid(transition))
+    const spending = action === "spend-slot" || action === "check-slot";
+    const slot = spending ? readSlot(request.body) : undefined;
+    if (
+      (spending && !slot) ||
+      (action === "start-play" || spending
+        ? transition !== undefined
+        : !valid(transition))
+    )
       return reply.code(400).send({ code: "invalid_request" });
     try {
       const result = await save({
+        spend: slot ? { slot, check: action === "check-slot" } : undefined,
         change:
-          action !== "start-play" && valid(transition)
+          !spending && action !== "start-play" && valid(transition)
             ? { action, transition }
             : undefined,
         browser,
@@ -131,6 +145,7 @@ export function playApi(
       if (result === "unauthorized") return unauthorized();
       if (result === "denied")
         return reply.code(404).send({ code: "character_missing" });
+      if (result === "ready") return reply.code(202).send();
       if (result === "conflict")
         return reply.code(409).send({ code: "start_changed" });
       return reply.code(204).send();
@@ -138,4 +153,42 @@ export function playApi(
       return reply.code(503).send({ code: "unavailable" });
     }
   });
+}
+
+function readSlot(body: unknown) {
+  if (
+    !body ||
+    typeof body !== "object" ||
+    Object.keys(body).some(
+      (k) =>
+        !["id", "version", "rank", "remaining", "pactSourceId"].includes(k),
+    )
+  )
+    return;
+  const { id, version, rank, remaining, pactSourceId } = body as Record<
+    string,
+    unknown
+  >;
+  if (
+    typeof id !== "string" ||
+    !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(
+      id,
+    ) ||
+    typeof version !== "string" ||
+    !/^[a-f0-9]{64}$/.test(version) ||
+    typeof rank !== "number" ||
+    !Number.isInteger(rank) ||
+    rank < 1 ||
+    rank > 9 ||
+    typeof remaining !== "number" ||
+    !Number.isInteger(remaining) ||
+    remaining < 1 ||
+    remaining > 2147483647 ||
+    (pactSourceId !== undefined &&
+      (typeof pactSourceId !== "string" ||
+        !pactSourceId ||
+        pactSourceId.includes("\0")))
+  )
+    return;
+  return { id, version, rank, remaining, pactSourceId };
 }

@@ -1,3 +1,5 @@
+import { decideSpend } from "../../application/spend-slot.ts";
+import { startingSlots } from "./slot-capacities.ts";
 import {
   decideStart,
   decideTransition,
@@ -79,7 +81,10 @@ async function playContext(
   id: string,
   clock: () => number,
   snapshot: NonNullable<Awaited<ReturnType<typeof readSnapshot>>>,
-) {
+): Promise<{
+  play: Play;
+  revisions: { character: string; items: Record<string, string> };
+}> {
   const {
     rows: [row],
   } = await tx.execute<{
@@ -131,11 +136,38 @@ async function playContext(
     rows.map((change) => change.at),
     clock(),
   );
+  const activity = (
+    await tx.execute<{ latest: number | null; spends: string }>(sql`
+    SELECT (extract(epoch from max(occurred_at))*1000)::float8 AS latest,count(*)::text AS spends
+    FROM app.slot_spends WHERE session=${row.operation} AND balance_index IS NOT NULL`)
+  ).rows[0];
+  if (!activity) throw new InvalidSnapshot();
+  // Each spend increments revision once. Other pools are independent, while
+  // any external revision or new interval invalidates the original proposal.
+  const slotVersion = digest(
+    JSON.stringify([
+      owner,
+      id,
+      row.operation,
+      position,
+      String(BigInt(row.revision) - BigInt(activity.spends)),
+      row.inventory,
+      {
+        ...snapshot,
+        character: { ...snapshot.character, slotBalances: undefined },
+      },
+    ]),
+  );
   const play: Play = {
     operation: row.operation,
     number: row.number,
     startedAt: row.started_at,
     ...timing,
+    slotVersion,
+    lastActivityAt: Math.max(
+      timing.lastActivityAt,
+      activity.latest ?? timing.lastActivityAt,
+    ),
     position,
     lastTransition: rows.at(-1)?.operation,
     transition: digest(
@@ -253,6 +285,48 @@ export function playStore(
             const result = await load(tx, request, clock, true);
             if (result.kind === "unauthorized") return "unauthorized" as const;
             if (result.kind !== "sheet") return "denied" as const;
+            if (request.spend) {
+              const { snapshot } = result;
+              const play: Play = result.play;
+              if (
+                !("startedAt" in play) ||
+                play.operation !== request.operation
+              )
+                return "conflict" as const;
+              const { slot, check } = request.spend;
+              const { id, version, rank, pactSourceId, remaining } = slot;
+              const proposal = digest(
+                JSON.stringify([version, rank, pactSourceId, remaining]),
+              );
+              const saved = (
+                await tx.execute<{ proposal: string; applied: boolean }>(sql`
+                SELECT proposal,balance_index IS NOT NULL AS applied FROM app.slot_spends
+                WHERE session=${play.operation} AND action=${id}`)
+              ).rows[0];
+              if (saved)
+                return saved.applied && saved.proposal === proposal
+                  ? ("confirmed" as const)
+                  : ("conflict" as const);
+              const now = clock();
+              const effect = decideSpend(
+                {
+                  version: play.slotVersion ?? "",
+                  active:
+                    play.status === "active" && now >= play.lastActivityAt,
+                  balances: snapshot.character.slotBalances ?? [],
+                  capacities: startingSlots(validateOverview(snapshot)),
+                },
+                slot,
+              );
+              if (check)
+                return effect ? ("ready" as const) : ("conflict" as const);
+              await tx.execute(sql`
+                INSERT INTO app.slot_spends(session,action,proposal,rank,pact_source_id,remaining,balance_index,occurred_at)
+                VALUES(${play.operation},${id},${proposal},${rank},${pactSourceId ?? null},${effect?.remaining ?? remaining},${effect?.index ?? null},${new Date(now)})`);
+              if (!sessionActive(result.current, clock()))
+                throw new ExpiredDuringSave();
+              return effect ? ("confirmed" as const) : ("conflict" as const);
+            }
             if (request.change) {
               if (result.play.operation !== request.operation)
                 return "conflict" as const;
@@ -288,7 +362,7 @@ export function playStore(
               throw new ExpiredDuringSave();
             return "confirmed" as const;
           },
-          { isolationLevel: "repeatable read" },
+          { isolationLevel: "serializable" },
         );
       } catch (error) {
         if (error instanceof ExpiredDuringSave) return "unauthorized";

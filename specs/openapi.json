@@ -1121,7 +1121,7 @@
     "/api/play": {
       "post": {
         "operationId": "savePlay",
-        "description": "Confirm start, pause or resume with both cookies. No body. Read the protected sheet again after saving or losing a reply. A matching operation is idempotent.",
+        "description": "Use both cookies. Only spend-slot and check-slot require a JSON body. Check never charges. Reuse the same action ID and inputs on retry. Read the protected sheet again after saving or losing a reply. A matching operation is idempotent.",
         "parameters": [
           {
             "in": "header",
@@ -1139,7 +1139,9 @@
               "enum": [
                 "start-play",
                 "pause-play",
-                "resume-play"
+                "resume-play",
+                "spend-slot",
+                "check-slot"
               ]
             }
           },
@@ -1150,7 +1152,7 @@
               "type": "string",
               "pattern": "^[a-f0-9]{64}$"
             },
-            "description": "Required for pause or resume, forbidden for start."
+            "description": "Required for pause or resume, forbidden otherwise."
           },
           {
             "in": "header",
@@ -1180,7 +1182,51 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "version",
+                  "rank",
+                  "remaining"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Fresh lowercase UUID v4 per confirmed spend"
+                  },
+                  "version": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "rank": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9
+                  },
+                  "remaining": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "pactSourceId": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
+          "202": {
+            "description": "Original spend absent and still valid on check"
+          },
           "204": {
             "description": "Session change confirmed"
           },
@@ -3355,6 +3401,13 @@
                   "minimum": 0
                 },
                 "description": "Real play duration at read time, excluding pauses."
+              },
+              "X-Mira-Slot-Version": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "description": "Slot proposal context for the current play interval."
               },
               "X-Mira-Transition": {
                 "schema": {

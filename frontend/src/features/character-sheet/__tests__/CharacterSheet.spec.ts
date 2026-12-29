@@ -8,6 +8,35 @@ import { createSheetI18n } from "@/features/character-sheet/i18n";
 import { createSheetBuilder } from "@/features/character-sheet/application/buildCharacterSheet";
 
 describe("CharacterSheet", () => {
+  it("keeps a removed rank identifiable and discardable", async () => {
+    const sheet = mount(CharacterSheet, {
+      props: {
+        character: createSheetBuilder()(mira),
+        previews: [
+          {
+            id: "old",
+            state: "rejected",
+            sameSession: true,
+            pactSourceId: "old-pact",
+            rank: 2,
+            remaining: 1,
+          },
+        ],
+      },
+      global: { plugins: [createSheetI18n("de")] },
+    });
+    try {
+      expect(sheet.text()).toContain(
+        "Paktmagie · Grad 2 ist nicht mehr verfügbar",
+      );
+      await sheet.get(".discard").trigger("click");
+      expect(sheet.emitted("slotAction")).toEqual([
+        [{ action: "discard", rank: 2, pactSourceId: "old-pact" }],
+      ]);
+    } finally {
+      sheet.unmount();
+    }
+  });
   it("highlights a changed edition, recovery and capacity separately from an unchanged balance", async () => {
     const overview = createSheetBuilder()(mira);
     function character(

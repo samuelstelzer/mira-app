@@ -57,6 +57,14 @@ const { t, locale } = useI18n();
               }}</RefreshValue></span
             >
           </dd>
+          <slot
+            :rank="row.rank"
+            :remaining="row.remaining"
+            :maximum="row.maximum"
+            :pact-source-id="
+              group.pool === 'pact' ? group.sources[0]?.id : undefined
+            "
+          />
         </div>
       </dl>
       <p

@@ -11,6 +11,12 @@ const {
   savedAction,
   confirmPlay,
   pending,
+  slotPending,
+  slotBlocked,
+  slotActive,
+  slotPreviews,
+  slotAction,
+  slotFailed,
   character,
   loadedAt,
   problem,
@@ -51,7 +57,16 @@ const { t, locale } = useI18n();
   <ConnectionStatus
     v-if="!covered && character && loadedAt"
     :pending="pending"
-    :saved-at="savedAction ? undefined : play?.timing?.since"
+    :saved-at="
+      savedAction || !play?.timing
+        ? undefined
+        : new Date(
+            Math.max(
+              play.timing.since.getTime(),
+              play.timing.lastActivityAt.getTime(),
+            ),
+          )
+    "
     :loaded-at="loadedAt"
     :refreshing="isLoading"
     :connection="
@@ -63,15 +78,25 @@ const { t, locale } = useI18n();
     "
     @refresh="retry"
   />
+  <p v-if="!covered && character && slotFailed" role="alert">
+    {{ t("slotStorage") }}
+  </p>
   <KeepAlive v-if="problem !== 'missing'">
-    <CharacterSheet v-if="!covered && character" :character="character">
+    <CharacterSheet
+      v-if="!covered && character"
+      :character="character"
+      :slot-active="slotActive"
+      :slot-blocked="slotBlocked"
+      :previews="slotPreviews"
+      @slot-action="slotAction"
+    >
       <PlaySession
         v-if="play"
         :number="play.number"
         :timing="savedAction ? undefined : play.timing"
         :saved-action="savedAction"
         :loaded-at="loadedAt"
-        :disabled="isLoading || !!problem"
+        :disabled="isLoading || !!problem || slotPending"
         :state="saveState"
         @confirm="confirmPlay"
       />

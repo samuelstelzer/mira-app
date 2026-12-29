@@ -20,6 +20,14 @@ Store only current counts in the character document's optional `slotBalances` ar
 
 As views expand, include creation rules, decisions and acquisitions, ordered level IDs, one copy per personal storage location, item names and direct locations, favorites, costs and shared pools, optional profile fields and structured notes. Use [record boundaries](../domains/persistence.md) and load [images](../domains/media.md) separately. Update OpenAPI and consumers together.
 
+## Spending a slot
+
+During active personal play, choose one granted rank in the shared or specific pact pool. Show the result before confirmation. An empty or unknown balance blocks only that choice. Never change preparation or select a substitute. Retain the draft under the authorized session and character on the device. Require confirmation even after re-entry.
+
+Use the [play endpoint](../openapi.json) with the same cookies, origin, session, character and start headers as below. Set `X-Mira-Request` to `spend-slot`. Send JSON with a new UUID v4 `id`, the current `X-Mira-Slot-Version` as `version`, `rank`, original `remaining` and only for pact magic its `pactSourceId`. Store the submitted inputs before sending. Show the expected balance as unconfirmed and block dependent actions. After confirmation refresh the sheet.
+
+After an unknown outcome, authorize and refresh first. Send `check-slot` with the original inputs. Only 204 proves this action was saved. Only 202 permits automatic retry with those same inputs. A conflict stops replay. Show the changed balance and original intent, allow discard or a new preview on the original target. Follow the [receipt decision](../../docs/adr/0050-play.md#slot-spending). Clear local work on confirmed sign-out, account change or known denial.
+
 ## Starting personal play
 
 A successful sheet response includes `X-Mira-Number` and `X-Mira-Start` for the [unassigned evening](../../docs/adr/0050-play.md). An active or paused evening also returns both `X-Mira-Started` and `X-Mira-Last-Activity` as UTC timestamps. The sheet overview with these details is the initial play overview. Keep an open spell detail in place on refresh.

@@ -1,3 +1,4 @@
+import { useSlotSpending } from "./useSlotSpending";
 import { computed, inject, onUnmounted, ref, watch } from "vue";
 import { useQuery, useQueryCache } from "@pinia/colada";
 import { characterQuery } from "@/features/character-sheet/characterQuery";
@@ -129,6 +130,20 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
   const problem = computed(() =>
     interrupted.value ? "network" : readFailure.value,
   );
+  const slotBlocked = computed(
+    () =>
+      covered() ||
+      isLoading.value ||
+      !!problem.value ||
+      pending.value ||
+      !!savedAction.value,
+  );
+  const slots = useSlotSpending(
+    source,
+    () => (covered() ? undefined : data.value?.character),
+    () => slotBlocked.value,
+    refetch,
+  );
   // Only an authorized read can turn an unknown result into a retryable proposal.
   let checkDelay = 2000;
   watch(
@@ -177,7 +192,13 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
     saveState,
     savedAction,
     confirmPlay,
-    pending,
+    pending: computed(() => pending.value || slots.pending.value),
+    slotPending: slots.pending,
+    slotBlocked,
+    slotActive: slots.active,
+    slotFailed: slots.failed,
+    slotPreviews: slots.previews,
+    slotAction: slots.act,
     character,
     loadedAt,
     problem,

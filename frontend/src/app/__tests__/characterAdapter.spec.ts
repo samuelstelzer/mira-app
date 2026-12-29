@@ -24,6 +24,47 @@ describe("characterAdapter", () => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
   });
+  it.each([
+    [202, "ready"],
+    [204, "confirmed"],
+    [409, "rejected"],
+    [503, "uncertain"],
+  ] as const)(
+    "maps receipt status %i after the authorized read",
+    async (status, result) => {
+      localStorage.setItem("mira:access", session);
+      const work = {
+        id: "original",
+        rank: 1,
+        remaining: 2,
+        version: "version",
+        operation: "evening",
+        state: "pending" as const,
+      };
+      try {
+        await read(characterResponse());
+        const slots = characterAdapter.slots;
+        expect(slots?.replace(undefined, work)).toBe(true);
+        const send = vi.fn(async () => new Response(null, { status }));
+        vi.stubGlobal("fetch", send);
+        expect(
+          await slots?.submit(work, true, new AbortController().signal),
+        ).toBe(result);
+        expect(send).toHaveBeenCalledWith(
+          "/api/play",
+          expect.objectContaining({
+            headers: expect.objectContaining({
+              "X-Mira-Request": "check-slot",
+              "X-Mira-Start": "evening",
+            }),
+          }),
+        );
+        expect(slots?.replace(work, undefined)).toBe(true);
+      } finally {
+        localStorage.clear();
+      }
+    },
+  );
   it("resolves a named pact source and keeps a stored zero", async () => {
     const dto = characterResponse();
     const result = await read({

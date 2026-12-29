@@ -1,8 +1,8 @@
-param([ValidateSet('T02','T03','T04','T14','E1','E2','E3','STR9','missing','Nera','invalidSpell','slots','refresh','own','return','play','sign-in','registration')][string]$Case)
+param([ValidateSet('T02','T03','T04','T14','E1','E2','E3','STR9','missing','Nera','invalidSpell','slots','spend','refresh','own','return','play','sign-in','registration')][string]$Case)
 $ErrorActionPreference = 'Stop'
 $secrets = 'MIRA_DB_ADMIN_PASSWORD','MIRA_DB_IMPORTER_PASSWORD','MIRA_DB_MIGRATOR_PASSWORD','MIRA_DB_PASSWORD'
 
-function Invoke-IsolatedTask([string]$Login, [string[]]$Arguments) {
+function Invoke-IsolatedTask([string]$Login, [string[]]$Arguments, [int]$TimeoutMs = 150000) {
     $start = [Diagnostics.ProcessStartInfo]::new('mise')
     $start.CreateNoWindow = $true
     foreach ($name in $secrets) {
@@ -12,7 +12,7 @@ function Invoke-IsolatedTask([string]$Login, [string[]]$Arguments) {
     foreach ($argument in $Arguments) { $start.ArgumentList.Add($argument) }
     $child = [Diagnostics.Process]::Start($start)
     try {
-        if (!$child.WaitForExit(150000)) {
+        if (!$child.WaitForExit($TimeoutMs)) {
             $child.Kill($true)
             throw "Zeitüberschreitung bei $Arguments"
         }
@@ -27,14 +27,14 @@ function Get-SeedSnapshot {
     if ($LASTEXITCODE) { throw 'Seed-Prüfung fehlgeschlagen' }
 }
 
-$cases = if ($Case) { $Case } else { 'registration','sign-in','own','return','play','T02','E1','E2','E3','STR9','T03','T04','missing','T14','Nera','invalidSpell','slots','refresh' }
+$cases = if ($Case) { $Case } else { 'registration','sign-in','own','return','play','T02','E1','E2','E3','STR9','T03','T04','missing','T14','Nera','invalidSpell','slots','spend','refresh' }
 foreach ($name in $secrets) { [Environment]::SetEnvironmentVariable($name, [guid]::NewGuid().ToString()) }
 $env:MIRA_DB_PORT = '0'
 $port = '0'
 if ($Case -notin 'sign-in','registration') {
     Invoke-IsolatedTask '' @('run','builder:build','C')
 }
-if ('slots' -in $cases) { Invoke-IsolatedTask '' @('run','builder:build','arcana') }
+if ('slots' -in $cases -or 'spend' -in $cases) { Invoke-IsolatedTask '' @('run','builder:build','arcana') }
 if ('Nera' -in $cases -or 'invalidSpell' -in $cases) { Invoke-IsolatedTask '' @('run','builder:build','trail') }
 foreach ($scenario in $cases) {
     $project = "mira-app-test-$([guid]::NewGuid().ToString('N'))"
@@ -88,12 +88,23 @@ RETURNING name
 '@
                 if ($LASTEXITCODE -or $changed -cne 'Nera') { throw 'Ungültige Zauberauswahl fehlt' }
             }
-        } elseif ($scenario -eq 'slots') {
+        } elseif ($scenario -in 'slots','spend') {
             Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/arcana-A.json')
             Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character','slots')
             $seeded = @(Get-SeedSnapshot)
             Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character','slots')
             if (Compare-Object $seeded @(Get-SeedSnapshot) -CaseSensitive) { throw 'Wiederholung verändert Zauberplätze' }
+            if ($scenario -eq 'spend') {
+                $env:MIRA_TEST_PROJECT = $project
+                $env:MIRA_TEST_CLOCK = [IO.Path]::GetTempFileName()
+                try {
+                    Invoke-IsolatedTask 'MIRA_DB_PASSWORD' @('exec','--','pnpm','--dir','frontend','exec','playwright','test','-c','e2e/app.config.ts') -TimeoutMs 600000
+                } finally {
+                    Remove-Item -LiteralPath $env:MIRA_TEST_CLOCK
+                    Remove-Item Env:MIRA_TEST_PROJECT,Env:MIRA_TEST_CLOCK
+                }
+                continue
+            }
             $env:MIRA_TEST_PROJECT = $project
             $env:MIRA_TEST_SNAPSHOT = $snapshot
         } elseif ($scenario -eq 'refresh') {

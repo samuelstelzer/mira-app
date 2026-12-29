@@ -31,6 +31,12 @@ export function requireCurrent(nonce: string | null) {
     throw Error("Session changed");
 }
 
+export function slotPrefix(session: string, target?: string) {
+  return (
+    prefix(session) + "slots:" + (target === undefined ? "" : target + ":")
+  );
+}
+
 export function playKey(session: string, reference: string) {
   return prefix(session) + "play:" + reference;
 }
@@ -46,6 +52,16 @@ export function submittedPlay(session: string) {
 
 // Only a server-confirmed return to the same account can carry a submitted play operation.
 export function restorePlay(previous: string, current: string) {
+  for (const key of personalKeys(previous)) {
+    if (key.startsWith(slotPrefix(previous))) {
+      const stored = localStorage.getItem(key);
+      if (stored)
+        localStorage.setItem(
+          prefix(current) + key.slice(prefix(previous).length),
+          stored,
+        );
+    }
+  }
   for (const [key, operation] of submittedPlay(previous)) {
     if (operation)
       localStorage.setItem(

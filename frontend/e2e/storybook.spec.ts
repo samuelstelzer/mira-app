@@ -570,3 +570,22 @@ test("confirms a game session with keyboard focus in both layouts", async ({
     fullPage: true,
   });
 });
+
+test("shows the selected pact rank on both views", async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto(
+    "/iframe.html?id=spielansicht--platz-ausgeben&viewMode=story",
+  );
+  const slots = page.getByRole("region", { name: /Zauberplätze|Spell slots/ });
+  await expect(slots.getByText("Danach übrig: 0")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await slots.screenshot({ path: info.outputPath("spend-de.png") });
+  await page.getByRole("button", { name: /Zauber/ }).press("Enter");
+  await page.getByRole("button", { name: "English" }).tap();
+  await page.getByRole("switch").tap();
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await expect(slots.getByText("Remaining afterwards: 0")).toBeVisible();
+  await slots.screenshot({ path: info.outputPath("spend-en.png") });
+});

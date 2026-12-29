@@ -1,3 +1,4 @@
+import type { SlotSpend } from "./spend-slot.ts";
 export interface Proposal {
   number: number;
   operation: string;
@@ -7,6 +8,7 @@ export interface StartedPlay extends Proposal {
   lastActivityAt: number;
 }
 export interface OpenPlay extends StartedPlay, ReturnType<typeof playTiming> {
+  slotVersion?: string;
   position: number;
   transition: string;
   lastTransition: string | undefined;
@@ -34,9 +36,10 @@ export type SavePlay = (request: {
   token: string;
   session: string;
   target: string;
+  spend?: { check: boolean; slot: SlotSpend };
   change?: { action: "pause-play" | "resume-play"; transition: string };
   operation: string;
-}) => Promise<"confirmed" | "conflict" | "denied" | "unauthorized">;
+}) => Promise<"ready" | "confirmed" | "conflict" | "denied" | "unauthorized">;
 
 export function playTiming(
   start: { startedAt: number; lastActivityAt: number },
@@ -76,6 +79,10 @@ export function decideTransition(
     return transition === state.lastTransition
       ? ({ kind: "confirmed" } as const)
       : conflict;
-  if (transition !== state.transition || now < state.since) return conflict;
+  if (
+    transition !== state.transition ||
+    now < Math.max(state.since, state.lastActivityAt)
+  )
+    return conflict;
   return { kind: "append", position: state.position, at: now } as const;
 }

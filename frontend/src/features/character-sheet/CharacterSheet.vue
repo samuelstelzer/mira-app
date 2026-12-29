@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
-import { nextTick, provide, ref, watch } from "vue";
+import { computed, nextTick, provide, ref, watch } from "vue";
 import RefreshValue from "@/shared/RefreshValue.vue";
 import { refreshKey } from "@/shared/refreshKey";
+import SlotAction from "./SlotAction.vue";
+import type { SlotPreview, SlotIntent } from "./slotChoiceViewModel";
 import { SpellSlots } from "@/features/resources/ui";
 import type { SpellSlotViewModel } from "@/features/resources";
 import { SpellList } from "@/features/spells/ui";
@@ -13,7 +15,11 @@ import type { CharacterSheetViewModel } from "@/features/character-sheet/overvie
 import CombatStats from "./CombatStats.vue";
 import AbilityScores from "./AbilityScores.vue";
 
+const emit = defineEmits<{ slotAction: [intent: SlotIntent] }>();
 const props = defineProps<{
+  slotActive?: boolean;
+  slotBlocked?: boolean;
+  previews?: SlotPreview[];
   character: CharacterSheetViewModel & {
     spells: SpellRowViewModel[];
     spellSlots: SpellSlotViewModel[];
@@ -21,6 +27,17 @@ const props = defineProps<{
 }>();
 const { t, locale } = useI18n();
 provide(refreshKey, { snapshot: () => props.character, locale });
+const missingChoices = computed(() =>
+  props.previews?.filter(
+    (choice) =>
+      !props.character.spellSlots.some(
+        (group) =>
+          (group.pool === "pact" ? group.sources[0]?.id : undefined) ===
+            choice.pactSourceId &&
+          group.ranks?.some((row) => row.rank === choice.rank),
+      ),
+  ),
+);
 const showSpells = ref(false);
 const entry = ref<HTMLButtonElement>();
 const back = ref<HTMLButtonElement>();
@@ -39,6 +56,26 @@ watch(
 
 <template>
   <main :class="{ 'spell-page': showSpells }">
+    <section
+      v-for="choice in missingChoices"
+      :key="choice.id"
+      class="missing-slot"
+    >
+      {{
+        t("slotUnavailable", {
+          rank: choice.rank,
+          pool: t(choice.pactSourceId ? "pactMagic" : "sharedSlots"),
+        })
+      }}
+      <SlotAction
+        :rank="choice.rank"
+        :pact-source-id="choice.pactSourceId"
+        :remaining="null"
+        :maximum="0"
+        :previews="[choice]"
+        @action="emit('slotAction', $event)"
+      />
+    </section>
     <div v-if="!showSpells" class="sheet">
       <div v-if="$slots.default" class="session"><slot /></div>
       <CharacterHeader
@@ -59,7 +96,20 @@ watch(
         v-if="character.spellSlots.length"
         class="slots"
         :pools="character.spellSlots"
-      />
+        v-slot="{ rank, remaining, maximum, pactSourceId }"
+      >
+        <SlotAction
+          v-if="slotActive || previews?.length"
+          :rank="rank"
+          :remaining="remaining"
+          :maximum="maximum"
+          :pact-source-id="pactSourceId"
+          :previews="previews ?? []"
+          :active="slotActive"
+          :blocked="slotBlocked"
+          @action="emit('slotAction', $event)"
+        />
+      </SpellSlots>
       <button
         v-if="character.spells.length"
         ref="entry"
@@ -126,7 +176,20 @@ watch(
     <SpellSlots
       v-if="showSpells && character.spellSlots.length"
       :pools="character.spellSlots"
-    />
+      v-slot="{ rank, remaining, maximum, pactSourceId }"
+    >
+      <SlotAction
+        v-if="slotActive || previews?.length"
+        :rank="rank"
+        :remaining="remaining"
+        :maximum="maximum"
+        :pact-source-id="pactSourceId"
+        :previews="previews ?? []"
+        :active="slotActive"
+        :blocked="slotBlocked"
+        @action="emit('slotAction', $event)"
+      />
+    </SpellSlots>
     <SpellList
       v-if="character.spells.length"
       :visible="showSpells"
@@ -136,6 +199,13 @@ watch(
 </template>
 
 <style scoped lang="scss">
+.missing-slot {
+  padding: var(--space-md);
+  background: var(--color-shade);
+  border-radius: var(--radius-control);
+  font: var(--font-control);
+  color: var(--color-warning);
+}
 main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

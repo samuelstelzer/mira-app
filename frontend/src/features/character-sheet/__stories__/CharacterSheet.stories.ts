@@ -77,6 +77,22 @@ export const Zauberplaetze: StoryObj<typeof meta> = {
     },
   },
 };
+export const PlatzAusgeben: StoryObj<typeof meta> = {
+  args: {
+    ...Zauberplaetze.args,
+    slotActive: true,
+    previews: [
+      {
+        id: "draft",
+        state: "draft",
+        rank: 2,
+        pactSourceId: "pact",
+        sameSession: true,
+        remaining: 1,
+      },
+    ],
+  },
+};
 export const OhneBilder: StoryObj<typeof meta> = {
   args: {
     character: buildCharacterSheet({ name: mira.name, input: mira.input }),

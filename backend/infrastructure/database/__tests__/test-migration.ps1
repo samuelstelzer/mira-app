@@ -122,12 +122,18 @@ $forgetReturn = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($jo
 $forgetPlay = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[11].when);"
 $forgetTransitions = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[12].when);"
 $dropTransitions = "DROP TABLE app.play_transitions; $forgetTransitions"
+$forgetSpends = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[13].when);"
+Invoke-OwnerSql $forgetSpends
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[13])',$($journal[13].when)); ALTER TABLE app.slot_spends DISABLE TRIGGER apply_slot_spend"
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "DROP TABLE app.slot_spends; DROP FUNCTION app.apply_slot_spend(); $forgetSpends"
 Invoke-OwnerSql $forgetTransitions
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[12])',$($journal[12].when)); DROP TABLE app.play_transitions"
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql $forgetTransitions
-$dropPlay = "$dropTransitions DROP TABLE app.play_sessions; $forgetPlay"
+$dropPlay = "DROP TABLE app.slot_spends; DROP FUNCTION app.apply_slot_spend(); $forgetSpends $dropTransitions DROP TABLE app.play_sessions; $forgetPlay"
 Invoke-OwnerSql $forgetPlay
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[11])',$($journal[11].when)); DROP TABLE app.play_sessions"
@@ -294,7 +300,14 @@ DO $$ BEGIN
  EXCEPTION WHEN check_violation THEN NULL; END;
 END $$;
 '@
-$allRows = Get-RowSnapshotSql ($tables + 'app.play_transitions' + 'app.play_sessions' + $characterTables + $signInTables + $registrationTables)
+Invoke-OwnerSql @'
+DO $$ BEGIN
+  INSERT INTO app.slot_spends(session,action,proposal,rank,remaining,occurred_at)
+    SELECT operation,gen_random_uuid(),'invalid',10,0,now() FROM app.play_sessions;
+  RAISE EXCEPTION 'Invalid slot rank accepted';
+EXCEPTION WHEN check_violation THEN NULL; END $$;
+'@
+$allRows = Get-RowSnapshotSql ($tables + 'app.slot_spends' + 'app.play_transitions' + 'app.play_sessions' + $characterTables + $signInTables + $registrationTables)
 $beforeRepeat = @(Invoke-OwnerSql $allRows)
 foreach ($table in ($signInTables + $registrationTables)) {
     if (!($beforeRepeat -like "$table|*")) { throw "0006 ohne Testbestand in $table." }
