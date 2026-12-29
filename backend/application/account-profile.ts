@@ -27,11 +27,13 @@ export type AccountProfileAccess = (access: {
   browser: string;
   token: string;
   session: string;
+  operation?: string;
   edit?: Edit;
 }) => Promise<
   | { kind: "unauthorized" | "unavailable" | "foreign" | "invalid" }
   | {
       kind: "profile" | "conflict";
+      receipt?: "applied" | "missing";
       remainingMs: number;
       profile: Profile;
       owner: string;

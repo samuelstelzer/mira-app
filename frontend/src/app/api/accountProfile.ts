@@ -37,17 +37,25 @@ const options = {
 export async function fetchAccountProfile(
   session: string,
   signal: AbortSignal,
+  operation?: string,
 ) {
   const started = Date.now();
   const response = await fetch("/api/account-profile", {
     ...options,
     signal,
-    headers: { "X-Mira-Session": session },
+    headers: {
+      "X-Mira-Session": session,
+      ...(operation ? { "X-Mira-Operation": operation } : {}),
+    },
   });
   if (response.status === 401) return;
   if (response.status !== 200) throw Error("Profilabruf fehlgeschlagen");
+  const receipt = response.headers.get("X-Mira-Receipt");
+  if (operation && receipt !== "applied" && receipt !== "missing")
+    throw new InvalidResponse();
   return {
     ...(await decode(response, started)),
+    receipt,
     draftKey: reference(response, "X-Mira-Draft-Key"),
   };
 }

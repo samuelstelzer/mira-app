@@ -6,6 +6,14 @@ import type {
 import { readCookie } from "./session.ts";
 
 const path = "/api/account-profile";
+function validOperation(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(
+      value,
+    )
+  );
+}
 function reference(value: unknown): value is string {
   return typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 }
@@ -28,10 +36,7 @@ function input(value: unknown): value is Omit<
     "version" in value &&
     reference(value.version) &&
     "operation" in value &&
-    typeof value.operation === "string" &&
-    /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(
-      value.operation,
-    )
+    validOperation(value.operation)
   );
 }
 export function accountProfileApi(
@@ -59,6 +64,9 @@ export function accountProfileApi(
         reply.code(401).send({ code: "session_changed" });
       if (!browser || !token || !reference(session)) return unauthorized();
       const missing = () => reply.code(404).send({ code: "not_found" });
+      const operation = headers["x-mira-operation"];
+      if (operation !== undefined && (writing || !validOperation(operation)))
+        return missing();
       if (
         request.url !== path ||
         headers["x-mira-account"] !== undefined ||
@@ -81,6 +89,7 @@ export function accountProfileApi(
           browser,
           token,
           session,
+          ...(operation ? { operation } : {}),
           ...(edit ? { edit } : {}),
         });
         switch (result.kind) {
@@ -97,6 +106,8 @@ export function accountProfileApi(
         reply.header("X-Mira-Profile", result.owner);
         reply.header("X-Mira-Version", result.profile.version);
         if (!writing) reply.header("X-Mira-Draft-Key", result.draftKey);
+        if (operation && result.receipt)
+          reply.header("X-Mira-Receipt", result.receipt);
         if (result.kind === "conflict") reply.code(409);
         const { displayName, player, dungeonMaster } = result.profile;
         return { displayName, player, dungeonMaster };

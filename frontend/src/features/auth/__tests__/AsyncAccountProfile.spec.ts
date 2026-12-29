@@ -41,6 +41,47 @@ function open(
 }
 
 describe("AsyncAccountProfile", () => {
+  it("only repeats a missing operation on request and keeps its identity", async () => {
+    const reconcile = vi
+      .fn<ProfileSource["reconcile"]>()
+      .mockResolvedValueOnce({ kind: "missing", profile: saved })
+      .mockResolvedValueOnce({
+        kind: "confirmed",
+        profile: { ...saved, displayName: "Ana" },
+      });
+    const save = vi.fn();
+    const view = open(
+      async () => ({
+        ...saved,
+        draft: { ...saved, displayName: "Ana", operation: "original" },
+      }),
+      { reconcile, save },
+    );
+    await vi.waitFor(() =>
+      expect(view.get("button.primary").text()).toBe("Speicherung prüfen"),
+    );
+    expect(reconcile).not.toHaveBeenCalled();
+    await view.get("button.primary").trigger("click");
+    await vi.waitFor(() =>
+      expect(view.get("button.primary").text()).toBe("Speicherung wiederholen"),
+    );
+    expect(reconcile).toHaveBeenCalledWith(
+      "original",
+      false,
+      expect.anything(),
+    );
+    await view.get("button.primary").trigger("click");
+    await vi.waitFor(() =>
+      expect(view.get('[role="status"]').text()).toContain("bestätigt"),
+    );
+    expect(reconcile).toHaveBeenCalledWith("original", true, expect.anything());
+    expect(save).not.toHaveBeenCalled();
+    expect(view.findAll("dd").map((item) => item.text())).toEqual([
+      "Ana",
+      "Keine Rolle ausgewählt",
+    ]);
+    view.unmount();
+  });
   describe("given a restored draft on an older profile", () => {
     const draft = { ...saved, displayName: "Ana", player: true };
     const current = { ...saved, version: "two", dungeonMaster: true };

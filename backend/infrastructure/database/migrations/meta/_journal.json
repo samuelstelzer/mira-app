@@ -99,6 +99,13 @@
       "when": 1798547507341,
       "tag": "0013_profile_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798563383886,
+      "tag": "0014_profile_receipts",
+      "breakpoints": true
     }
   ]
 }

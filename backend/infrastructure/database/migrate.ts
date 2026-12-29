@@ -181,6 +181,14 @@ async function assertMigrationTarget(client: Client) {
       "Zieldatenbank ist nicht leer und die Profiländerungen passen nicht zum Journal",
     );
 
+  if (applied.length >= 13) {
+    const receipt = await client.query(`
+      SELECT has_column_privilege('mira_app','app.profile_changes','operation','SELECT') AS allowed`);
+    if (receipt.rows[0].allowed !== applied.length >= 15)
+      throw Error(
+        "Zieldatenbank ist nicht leer und das Leserecht für Profilvorgänge passt nicht zum Journal",
+      );
+  }
   if (applied.length >= 12) {
     const grants = await client.query(`
       SELECT has_column_privilege('mira_app','app.account_profiles','player','UPDATE') AS player,

@@ -14,6 +14,35 @@ const version = "f".repeat(64);
 const profile = { displayName: "Sam", player: false, dungeonMaster: false };
 
 describe("account profile read", () => {
+  it.each(["applied", "missing"] as const)(
+    "returns the %s receipt with the current profile",
+    async (receipt) => {
+      const operation = crypto.randomUUID();
+      const read = vi.fn(async () => ({
+        kind: "profile" as const,
+        ...metadata,
+        receipt,
+        profile: { ...profile, version },
+        remainingMs: 1200,
+      }));
+      const response = await accountProfileApi(read, origin).inject({
+        url,
+        headers: { ...headers, "x-mira-operation": operation },
+      });
+      expect(read).toHaveBeenCalledWith({ browser, token, session, operation });
+      expect(response.headers["x-mira-receipt"]).toBe(receipt);
+      expect(response.json()).toEqual(profile);
+    },
+  );
+  it("rejects an invalid operation without reading a profile", async () => {
+    const read = vi.fn();
+    const response = await accountProfileApi(read, origin).inject({
+      url,
+      headers: { ...headers, "x-mira-operation": "bad" },
+    });
+    expect(response.statusCode).toBe(404);
+    expect(read).not.toHaveBeenCalled();
+  });
   it("binds the private response to both cookies and the original session", async () => {
     const read = vi.fn(async () => ({
       kind: "profile" as const,

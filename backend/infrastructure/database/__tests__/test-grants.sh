@@ -100,8 +100,8 @@ deny mira_app "UPDATE app.accounts SET id=gen_random_uuid()"
 query mira_app -c 'SELECT account_id,display_name,player,dungeon_master FROM app.account_profiles' >/dev/null
 query mira_app -c "UPDATE app.account_profiles SET display_name='Ana Kim'"
 query mira_app -c "INSERT INTO app.profile_changes(account_id,revision,operation) SELECT account_id,1,gen_random_uuid() FROM app.account_profiles"
-query mira_app -c 'SELECT account_id,revision FROM app.profile_changes' >/dev/null
-deny mira_app 'SELECT operation FROM app.profile_changes'
+query mira_app -c 'SELECT account_id,revision,operation FROM app.profile_changes' >/dev/null
+deny mira_app 'DELETE FROM app.profile_changes'
 deny mira_app 'UPDATE app.profile_changes SET revision=2'
 deny mira_app 'UPDATE app.profile_changes SET operation=gen_random_uuid()'
 deny mira_app "SELECT email_verified_at FROM app.account_profiles"

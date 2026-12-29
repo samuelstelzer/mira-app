@@ -1,9 +1,9 @@
-import type { ProfileSource } from "@/features/auth";
+import { mapProfileReceipt, type ProfileSource } from "@/features/auth";
 import {
   fetchAccountProfile,
   postAccountProfile,
 } from "@/app/api/accountProfile";
-import { profileWork } from "@/app/api/profileWork";
+import { profileWork, withProfileSubmission } from "@/app/api/profileWork";
 import {
   accessKey,
   currentNonce,
@@ -16,17 +16,24 @@ export function createProfileAdapter() {
   const submissions = new Map<string, Promise<unknown>>();
   return (session: string, expired: () => void): ProfileSource => {
     const source = personalProfile(session, expired);
+    async function track<T>(request: Promise<T>) {
+      submissions.set(session, request);
+      try {
+        return await request;
+      } finally {
+        if (submissions.get(session) === request) submissions.delete(session);
+      }
+    }
     return {
       ...source,
-      async save(edit, signal) {
-        const request = source.save(edit, signal);
-        submissions.set(session, request);
-        try {
-          return await request;
-        } finally {
-          if (submissions.get(session) === request) submissions.delete(session);
-        }
-      },
+      save: (edit, signal) =>
+        track(
+          withProfileSubmission(edit.operation, () =>
+            source.save(edit, signal),
+          ),
+        ),
+      reconcile: (operation, repeat, signal) =>
+        track(source.reconcile(operation, repeat, signal)),
       async read(signal) {
         const current = submissions.get(session);
         if (current) await current.catch(() => undefined);
@@ -76,6 +83,66 @@ function personalProfile(session: string, expired: () => void): ProfileSource {
       timeout.throwIfAborted();
       check(nonce, result);
       return { ...result.profile, draft };
+    },
+    async reconcile(operation, repeat, signal) {
+      const unknown = { kind: "unconfirmed" } as const;
+      try {
+        const nonce = currentNonce();
+        const pending = work.pending(operation);
+        const { edit } = pending;
+        const timeout = AbortSignal.any([signal, AbortSignal.timeout(15000)]);
+        async function lookup() {
+          timeout.throwIfAborted();
+          requireCurrent(nonce);
+          verifyAccount();
+          if (!navigator.onLine) throw Error("Offline");
+          const response = await fetchAccountProfile(
+            session,
+            timeout,
+            operation,
+          );
+          timeout.throwIfAborted();
+          const { profile, receipt } = check(nonce, response);
+          return {
+            kind: mapProfileReceipt(edit, profile, receipt),
+            profile,
+          } as const;
+        }
+        let outcome = await lookup();
+        if (repeat && outcome.kind === "missing") {
+          timeout.throwIfAborted();
+          requireCurrent(nonce);
+          if (!navigator.onLine || !pending.current()) return unknown;
+          const response = await postAccountProfile(session, {
+            ...edit,
+            displayName: edit.displayName.trim(),
+          });
+          signal.throwIfAborted();
+          requireCurrent(nonce);
+          verifyAccount();
+          if (!response) {
+            expired();
+            return unknown;
+          }
+          if (response.kind === "saved") {
+            outcome = {
+              kind: "confirmed",
+              profile: check(nonce, response).profile,
+            };
+          } else if (response.kind === "conflict") {
+            // A parallel retry can have committed between the lookup and the write.
+            outcome = await lookup();
+          } else return unknown;
+        }
+        if (outcome.kind === "unconfirmed") return unknown;
+        if (outcome.kind !== "missing")
+          await pending.finish(outcome.kind === "conflict");
+        requireCurrent(nonce);
+        verifyAccount();
+        return { kind: outcome.kind, profile: outcome.profile };
+      } catch {
+        return unknown;
+      }
     },
     async save(edit, signal) {
       const nonce = currentNonce();

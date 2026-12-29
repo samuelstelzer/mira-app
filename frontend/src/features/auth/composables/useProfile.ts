@@ -26,11 +26,15 @@ export function useProfile() {
     | "failed"
     | "conflict"
     | "unconfirmed"
+    | "checking"
+    | "checkFailed"
+    | "missing"
+    | "confirmed"
     | "storage"
   >("idle");
   const offline = ref(!navigator.onLine);
   const blocked = computed(
-    () => state.value === "conflict" || state.value === "unconfirmed",
+    () => state.value === "conflict" || !!draft.value?.operation,
   );
   const saving = computed(() => state.value === "saving");
   const view = new AbortController();
@@ -106,7 +110,7 @@ export function useProfile() {
     protect({ ...draft.value, version: profile.value.version });
   }
   function discardDraft() {
-    if (saving.value || state.value === "unconfirmed") return;
+    if (saving.value || draft.value?.operation) return;
     source.discard();
     draft.value = undefined;
     state.value = "idle";
@@ -143,6 +147,29 @@ export function useProfile() {
     state.value = result.kind;
     if ("profile" in result) profile.value = result.profile;
     if (result.kind === "saved") draft.value = undefined;
+    if (result.kind === "unconfirmed") draft.value = edit;
+  }
+  async function reconcile() {
+    const pending = draft.value;
+    if (
+      !pending?.operation ||
+      offline.value ||
+      (state.value !== "unconfirmed" &&
+        state.value !== "checkFailed" &&
+        state.value !== "missing")
+    )
+      return;
+    const repeat = state.value === "missing";
+    state.value = "checking";
+    const result = await source
+      .reconcile(pending.operation, repeat, view.signal)
+      .catch(() => ({ kind: "unconfirmed" as const }));
+    if (view.signal.aborted) return;
+    state.value = result.kind === "unconfirmed" ? "checkFailed" : result.kind;
+    if ("profile" in result) profile.value = result.profile;
+    if (result.kind === "confirmed") draft.value = undefined;
+    if (result.kind === "conflict")
+      draft.value = { ...pending, operation: undefined };
   }
   return {
     profile,
@@ -159,5 +186,6 @@ export function useProfile() {
     revise,
     discardDraft,
     save,
+    reconcile,
   };
 }

@@ -20,6 +20,7 @@ const {
   revise,
   discardDraft,
   save,
+  reconcile,
 } = useProfile();
 const field = ref<HTMLInputElement>();
 const notice = ref<HTMLParagraphElement>();
@@ -37,6 +38,13 @@ watch(
   state,
   (current) => {
     if (current === "invalid") field.value?.focus();
+    if (
+      current === "missing" ||
+      current === "checkFailed" ||
+      current === "unconfirmed" ||
+      current === "conflict"
+    )
+      notice.value?.focus();
   },
   { flush: "post" },
 );
@@ -61,6 +69,8 @@ const { t } = useI18n({
       saving: "Wird gespeichert …",
       saved: "Profil gespeichert.",
       draft: "Dein Entwurf",
+      submitted: "Deine Änderung",
+      checkFailed: "Speicherung weiterhin unbestätigt. Bitte prüfe sie erneut.",
       current: "Gespeichertes Profil",
       invalid: "Gib 1 bis 64 Zeichen in einer Zeile ein, ohne Steuerzeichen.",
       multiline: "Text nicht eingefügt. Verwende nur eine Zeile.",
@@ -72,7 +82,17 @@ const { t } = useI18n({
       keep: "Gespeichertes Profil behalten",
       revise: "Entwurf überarbeiten",
       unconfirmed:
-        "Speicherung unbestätigt. Dein Profil wurde möglicherweise schon geändert. Mira sendet den Entwurf nicht erneut.",
+        "Speicherung unbestätigt. Prüfe, ob deine Änderung gespeichert wurde.",
+      check: "Speicherung prüfen",
+      checking: "Speicherung wird geprüft …",
+      checkOffline:
+        "Du bist offline. Die Prüfung ist wieder möglich, sobald du online bist.",
+      missing:
+        "Für diese Änderung liegt noch keine Bestätigung vor. Du kannst dieselbe Speicherung sicher wiederholen.",
+      repeat: "Speicherung wiederholen",
+      confirmed:
+        "Die ursprüngliche Speicherung ist bestätigt. Du siehst das aktuelle Profil.",
+      lastKnown: "Zuletzt bekannter Stand",
       storage:
         "Der Browser konnte deine Eingabe nicht sichern. Prüfe den verfügbaren Speicher.",
     },
@@ -94,6 +114,8 @@ const { t } = useI18n({
       saving: "Saving…",
       saved: "Profile saved.",
       draft: "Your draft",
+      submitted: "Your change",
+      checkFailed: "Save still unconfirmed. Please check again.",
       current: "Saved profile",
       invalid:
         "Enter 1 to 64 characters on one line without control characters.",
@@ -104,8 +126,17 @@ const { t } = useI18n({
         "Your profile has changed. Keeping the saved profile discards your draft.",
       keep: "Keep saved profile",
       revise: "Revise draft",
-      unconfirmed:
-        "Save unconfirmed. Your profile may already have changed. Mira won’t send the draft again.",
+      unconfirmed: "Save unconfirmed. Check whether your change was saved.",
+      check: "Check save",
+      checking: "Checking save…",
+      checkOffline:
+        "You’re offline. You can check again when you’re back online.",
+      missing:
+        "There’s no confirmation for this change yet. You can safely retry the same save.",
+      repeat: "Retry save",
+      confirmed:
+        "Your original save is confirmed. This is your current profile.",
+      lastKnown: "Last known profile",
       storage:
         "Your browser couldn’t protect this input. Check your available storage.",
     },
@@ -210,19 +241,42 @@ defineEmits<{ back: [] }>();
           {{ t(state) }}
         </p>
         <p v-if="state === 'saved'" role="status">{{ t("saved") }}</p>
+        <p v-if="state === 'confirmed'" role="status">{{ t("confirmed") }}</p>
+        <p v-if="offline && draft?.operation">{{ t("checkOffline") }}</p>
         <dl v-if="!draft || blocked">
           <template v-if="blocked && draft">
-            <dt>{{ t("draft") }}</dt>
+            <dt>{{ t(draft.operation ? "submitted" : "draft") }}</dt>
             <dd dir="auto">{{ draft.displayName }}</dd>
             <dd>{{ selection(draft) }}</dd>
           </template>
-          <dt>{{ t(blocked ? "current" : "name") }}</dt>
+          <dt>
+            {{
+              t(draft?.operation ? "lastKnown" : blocked ? "current" : "name")
+            }}
+          </dt>
           <dd dir="auto">{{ profile.displayName }}</dd>
           <dt v-if="!blocked">{{ t("roles") }}</dt>
           <dd>{{ selection(profile) }}</dd>
         </dl>
       </template>
       <div v-if="!draft || blocked" class="actions">
+        <button
+          v-if="draft?.operation"
+          type="button"
+          class="primary"
+          :disabled="offline || state === 'checking'"
+          @click="reconcile"
+        >
+          {{
+            t(
+              state === "checking"
+                ? "checking"
+                : state === "missing"
+                  ? "repeat"
+                  : "check",
+            )
+          }}
+        </button>
         <template v-if="state === 'conflict'">
           <button type="button" class="primary" @click="revise">
             {{ t("revise") }}

@@ -14,7 +14,7 @@ export function accountProfileStore(
   clock: () => number,
 ): AccountProfileAccess {
   const db = drizzle(pool);
-  return async ({ browser, token, session, edit }) => {
+  return async ({ browser, token, session, edit, operation }) => {
     let committing = false;
     try {
       return await db.transaction(
@@ -49,6 +49,14 @@ export function accountProfileStore(
                 sql`SELECT revision FROM app.profile_changes WHERE account_id=${account} ORDER BY revision DESC LIMIT 1`,
               )
             ).rows[0]?.revision ?? 0;
+          // A later profile revision cannot tell us whether this particular save committed.
+          let receipt: "applied" | "missing" | undefined;
+          if (operation) {
+            const match = await tx.execute(
+              sql`SELECT 1 FROM app.profile_changes WHERE account_id=${account} AND operation=${operation}`,
+            );
+            receipt = match.rowCount ? "applied" : "missing";
+          }
           const remainingMs = sessionDeadline(current) - clock();
           if (remainingMs <= 0) return { kind: "unauthorized" } as const;
           const snapshot = () => ({
@@ -65,6 +73,7 @@ export function accountProfileStore(
           });
           const result = {
             owner,
+            ...(receipt ? { receipt } : {}),
             remainingMs,
             draftKey: digest("profile-draft:" + browser + ":" + account),
           };

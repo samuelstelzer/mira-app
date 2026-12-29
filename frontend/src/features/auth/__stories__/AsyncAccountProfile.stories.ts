@@ -30,6 +30,19 @@ function scene(read: ProfileSource["read"]): StoryObj<typeof meta> {
           reserve() {},
           async protect() {},
           discard() {},
+          async reconcile(_operation, repeat) {
+            return repeat
+              ? {
+                  kind: "confirmed",
+                  profile: {
+                    ...sam,
+                    displayName: "Léa  Kim",
+                    player: true,
+                    dungeonMaster: true,
+                  },
+                }
+              : { kind: "missing", profile: sam };
+          },
           async save(edit) {
             return {
               kind: "saved",

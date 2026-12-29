@@ -422,8 +422,18 @@ export const openapi = {
       get: {
         operationId: "readAccountProfile",
         description:
-          "Read the active account's saved profile with both cookies and signOutId as X-Mira-Session. No account target or activity update.",
+          "Read the active account's saved profile with both cookies and signOutId as X-Mira-Session. Optionally check one original operation in the same snapshot. No account target or activity update.",
         parameters: [
+          {
+            in: "header",
+            name: "X-Mira-Operation",
+            required: false,
+            schema: {
+              type: "string",
+              pattern:
+                "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$",
+            },
+          },
           {
             in: "header",
             name: "X-Mira-Session",
@@ -443,6 +453,11 @@ export const openapi = {
             ),
             headers: {
               ...profileHeaders,
+              "X-Mira-Receipt": {
+                description:
+                  "Returned only for X-Mira-Operation. Missing means no committed receipt on this account at read time. Other accounts' operations are indistinguishable from unknown operations.",
+                schema: { type: "string", enum: ["applied", "missing"] },
+              },
               "X-Mira-Draft-Key": {
                 required: true,
                 description:

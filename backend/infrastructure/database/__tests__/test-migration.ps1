@@ -124,8 +124,15 @@ $forgetRoles = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($jou
 $dropRoles = "REVOKE SELECT (account_id,display_name) ON app.account_profiles FROM mira_app; ALTER TABLE app.account_profiles DROP COLUMN player, DROP COLUMN dungeon_master; $forgetRoles"
 $forgetChanges = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[12].when);"
 $forgetRoleWrites = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[13].when);"
-$dropRoleWrites = "REVOKE UPDATE(player,dungeon_master) ON app.account_profiles FROM mira_app; $forgetRoleWrites"
+$forgetReceipts = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[14].when);"
+$dropReceipts = "REVOKE SELECT(operation) ON app.profile_changes FROM mira_app; $forgetReceipts"
+$dropRoleWrites = "$dropReceipts REVOKE UPDATE(player,dungeon_master) ON app.account_profiles FROM mira_app; $forgetRoleWrites"
 $dropChanges = "$dropRoleWrites DROP TABLE app.profile_changes; REVOKE UPDATE(display_name) ON app.account_profiles FROM mira_app; $forgetChanges"
+Invoke-OwnerSql "REVOKE SELECT(operation) ON app.profile_changes FROM mira_app"
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "GRANT SELECT(operation) ON app.profile_changes TO mira_app; $forgetReceipts"
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql $dropReceipts
 Invoke-OwnerSql "REVOKE UPDATE(player) ON app.account_profiles FROM mira_app"
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql $forgetRoleWrites
@@ -288,7 +295,7 @@ $existingRecords = Get-RowSnapshotSql ($packageTables + $characterTables + $sign
 $beforeRoleWrites = @(Invoke-OwnerSql $existingRecords)
 Invoke-Migration
 Assert-Journal
-if (Compare-Object $beforeRoleWrites @(Invoke-OwnerSql $existingRecords) -CaseSensitive) { throw '0013 changed existing records.' }
+if (Compare-Object $beforeRoleWrites @(Invoke-OwnerSql $existingRecords) -CaseSensitive) { throw '0013 or 0014 changed existing records.' }
 $beforeRepeat = @(Invoke-OwnerSql $allRows)
 foreach ($table in ($signInTables + $registrationTables)) {
     if (!($beforeRepeat -like "$table|*")) { throw "0006 ohne Testbestand in $table." }

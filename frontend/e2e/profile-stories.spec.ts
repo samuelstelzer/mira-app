@@ -44,6 +44,16 @@ for (const [id, de, en] of [
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(page.getByRole("main")).toContainText(en);
     await page.screenshot({ path: info.outputPath(id + "-en.png") });
+    if (id === "unbestaetigt") {
+      await page.getByRole("button", { name: "Check save" }).press("Enter");
+      await expect(page.getByRole("alert")).toBeFocused();
+      await page.screenshot({ path: info.outputPath("missing-en.png") });
+      await page.getByRole("button", { name: "Retry save" }).press("Enter");
+      await expect(page.getByRole("status")).toContainText(
+        "original save is confirmed",
+      );
+      await page.screenshot({ path: info.outputPath("confirmed-en.png") });
+    }
     if (id === "konflikt") {
       await page.getByRole("button", { name: "Revise draft" }).press("Enter");
       await expect(page.getByRole("textbox")).toBeFocused();

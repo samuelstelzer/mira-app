@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { chromium, test, expect, type Page } from "@playwright/test";
 import { sql } from "./isolatedSql";
 const path = "/api/account-profile";
 const button = (page: Page, name: string) =>
@@ -612,69 +612,315 @@ test("rechecks a revised draft after a role-only change and saves only on reques
   await phone.close();
 });
 
-test("keeps the original unconfirmed operation through restart without the transient cookie", async ({
+test("confirms the original save after browser restart without reverting later phone edits", async ({
+  browser,
+  baseURL,
+}, info) => {
+  const open = () =>
+    chromium.launchPersistentContext(info.outputPath("browser"), {
+      baseURL,
+      locale: "de-DE",
+      reducedMotion: "reduce",
+    });
+  let context = await open();
+  try {
+    const page = await context.newPage();
+    const total = count();
+    await start(page);
+    await edit(page, "Private draft");
+    await dm(page).check();
+    let operation = "";
+    await page.route(
+      "**" + path,
+      async (route) => {
+        operation = route.request().postDataJSON().operation;
+        const response = await route.fetch();
+        expect(response.status()).toBe(200);
+        await route.abort();
+      },
+      { times: 1 },
+    );
+    await button(page, "Speichern").click();
+    await expect(page.getByRole("alert")).toContainText("unbestätigt");
+    expect(rows()).toContain("|Private draft|f|t");
+    expect(count()).toBe(total + 1);
+    expect(operation).toMatch(/^[a-f0-9-]{36}$/);
+    expect(
+      sql(
+        "SELECT count(*) FROM app.profile_changes WHERE operation='" +
+          operation +
+          "'",
+      ),
+    ).toBe("1");
+    const original = await sealed(page);
+    expect(original).toHaveLength(1);
+    expect(original[0]).not.toContain("Private draft");
+    const phone = await browser.newPage({
+      locale: "de-DE",
+      hasTouch: true,
+      viewport: { width: 360, height: 800 },
+    });
+    await start(phone);
+    await edit(phone, "Phone");
+    await player(phone).tap();
+    await dm(phone).tap();
+    await button(phone, "Speichern").tap();
+    await expect(phone.locator("dd")).toHaveText(["Phone", "Spieler"]);
+    const afterPhone = rows();
+    await phone.close();
+    await context.close();
+    context = await open();
+    const fresh = await context.newPage();
+    let posts = 0;
+    fresh.on("request", (r) => {
+      if (r.url().endsWith(path) && r.method() === "POST") posts++;
+    });
+    await start(fresh);
+    await button(fresh, "Kontoprofil").click();
+    await expect(fresh.getByRole("alert")).toContainText("unbestätigt");
+    await expect(button(fresh, "Speichern")).toHaveCount(0);
+    await expect(fresh.locator("dd")).toHaveText([
+      "Private draft",
+      "Spielleitung",
+      "Phone",
+      "Spieler",
+    ]);
+    expect(await sealed(fresh)).toEqual(original);
+    expect(posts).toBe(0);
+    await fresh.screenshot({
+      path: info.outputPath("unknown.png"),
+      fullPage: true,
+    });
+    const check = fresh.waitForResponse(
+      (r) => r.request().headers()["x-mira-operation"] === operation,
+    );
+    await button(fresh, "Speicherung prüfen").press("Enter");
+    expect((await check).headers()["x-mira-receipt"]).toBe("applied");
+    await expect(fresh.getByRole("status")).toContainText(
+      "ursprüngliche Speicherung ist bestätigt",
+    );
+    await expect(fresh.locator("dd")).toHaveText(["Phone", "Spieler"]);
+    await fresh.screenshot({ path: info.outputPath("confirmed.png") });
+    expect(await sealed(fresh)).toEqual([]);
+    expect(posts).toBe(0);
+    expect(count()).toBe(total + 2);
+    expect(rows()).toBe(afterPhone);
+    const other = await browser.newPage({ locale: "de-DE" });
+    await start(other, "Jo");
+    const jo = await binding(other);
+    for (const id of [operation, crypto.randomUUID()]) {
+      const response = await other.request.get(path, {
+        headers: { ...jo.headers, "X-Mira-Operation": id },
+      });
+      expect(response.headers()["x-mira-receipt"]).toBe("missing");
+      expect((await response.json()).displayName).toBe("Léa  Kim");
+    }
+    await other.close();
+  } finally {
+    await context.close();
+  }
+});
+
+test("keeps a live first submission private until its reply is lost, then recovers a lost retry", async ({
   page,
   context,
-  browser,
-}, info) => {
+}) => {
   const total = count();
   await start(page);
-  await edit(page, "Private draft");
-  await dm(page).check();
+  const peer = await context.newPage();
+  await peer.goto("/");
+  await edit(page, "Original");
+  const sent = gate(),
+    release = gate();
   let operation = "";
   await page.route(
     "**" + path,
     async (route) => {
       operation = route.request().postDataJSON().operation;
-      const response = await route.fetch();
-      expect(response.status()).toBe(200);
+      sent.open();
+      await release.wait;
       await route.abort();
     },
     { times: 1 },
   );
   await button(page, "Speichern").click();
+  await sent.wait;
+  try {
+    await button(peer, "Kontoprofil").click();
+    await expect(button(peer, "Profil bearbeiten")).toBeVisible();
+    await expect(peer.locator("dd")).toHaveText([
+      "Sam",
+      "Keine Rolle ausgewählt",
+    ]);
+    await expect(button(peer, "Speicherung prüfen")).toHaveCount(0);
+    await button(peer, "Zurück").click();
+  } finally {
+    release.open();
+  }
   await expect(page.getByRole("alert")).toContainText("unbestätigt");
-  expect(rows()).toContain("|Private draft|f|t");
-  expect(count()).toBe(total + 1);
-  expect(operation).toMatch(/^[a-f0-9-]{36}$/);
-  expect(
-    sql(
-      "SELECT count(*) FROM app.profile_changes WHERE operation='" +
-        operation +
-        "'",
-    ),
-  ).toBe("1");
-  const original = await sealed(page);
-  expect(original).toHaveLength(1);
-  expect(original[0]).not.toContain("Private draft");
-  const saved = await context.storageState();
-  saved.cookies = saved.cookies.filter((c) => c.expires > 0);
-  await page.close();
-  const fresh = await browser.newPage({ locale: "de-DE", storageState: saved });
-  let posts = 0;
-  fresh.on("request", (r) => {
-    if (r.url().endsWith(path) && r.method() === "POST") posts++;
+  await button(peer, "Kontoprofil").click();
+  await button(peer, "Speicherung prüfen").click();
+  await peer.route("**" + path, async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    expect(route.request().postDataJSON().operation).toBe(operation);
+    expect((await route.fetch()).status()).toBe(200);
+    await route.abort();
   });
-  await start(fresh);
-  await button(fresh, "Kontoprofil").click();
-  await expect(fresh.getByRole("alert")).toContainText("unbestätigt");
-  await expect(button(fresh, "Speichern")).toHaveCount(0);
-  await expect(fresh.locator("dd")).toHaveText([
-    "Private draft",
-    "Spielleitung",
-    "Private draft",
-    "Spielleitung",
+  await button(peer, "Speicherung wiederholen").click();
+  await expect(peer.getByRole("alert")).toContainText("weiterhin unbestätigt");
+  await page.close();
+  await peer.reload();
+  await button(peer, "Kontoprofil").click();
+  await button(peer, "Speicherung prüfen").click();
+  await expect(peer.getByRole("status")).toContainText(
+    "ursprüngliche Speicherung ist bestätigt",
+  );
+  expect(await sealed(peer)).toEqual([]);
+  expect(rows()).toContain("|Original|f|f");
+  expect(count()).toBe(total + 1);
+});
+
+test("checks an undelivered save online and serializes parallel retries of the same operation", async ({
+  page,
+  context,
+}, info) => {
+  const total = count();
+  await start(page);
+  await edit(page, "  Ana  ");
+  await player(page).check();
+  const posts: unknown[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith(path) && r.method() === "POST")
+      posts.push(r.postDataJSON());
+  });
+  await page.route("**" + path, (r) => r.abort(), { times: 1 });
+  await button(page, "Speichern").click();
+  await expect(page.getByRole("alert")).toBeFocused();
+  await context.setOffline(true);
+  await expect(button(page, "Speicherung prüfen")).toBeDisabled();
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.screenshot({
+    path: info.outputPath("offline.png"),
+    fullPage: true,
+  });
+  await context.setOffline(false);
+  await page.route("**" + path, (r) => r.abort(), { times: 1 });
+  await button(page, "Speicherung prüfen").tap();
+  await expect(page.getByRole("alert")).toContainText("weiterhin unbestätigt");
+  await page.screenshot({
+    path: info.outputPath("unreachable.png"),
+    fullPage: true,
+  });
+  await button(page, "Speicherung prüfen").tap();
+  await expect(button(page, "Speicherung wiederholen")).toBeEnabled();
+  expect(posts).toHaveLength(1);
+  expect(count()).toBe(total);
+  await button(page, "English").tap();
+  await page.getByRole("switch").tap();
+  await page.screenshot({
+    path: info.outputPath("missing.png"),
+    fullPage: true,
+  });
+  const peer = await context.newPage();
+  await peer.goto("/");
+  await button(peer, "English").click();
+  await button(peer, "Account profile").click();
+  await button(peer, "Check save").click();
+  await expect(button(peer, "Retry save")).toBeEnabled();
+  const both = gate();
+  const retries: unknown[] = [];
+  const statuses: number[] = [];
+  await context.route("**" + path, async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    retries.push(route.request().postDataJSON());
+    if (retries.length === 2) both.open();
+    await both.wait;
+    const response = await route.fetch();
+    statuses.push(response.status());
+    await route.fulfill({ response });
+  });
+  await Promise.all([
+    button(page, "Retry save").tap(),
+    button(peer, "Retry save").click(),
   ]);
-  expect(await sealed(fresh)).toEqual(original);
-  expect(posts).toBe(0);
-  await fresh.screenshot({ path: info.outputPath("unknown.png") });
-  await fresh.close();
+  for (const tab of [page, peer]) {
+    await expect(tab.getByRole("status")).toContainText(
+      "original save is confirmed",
+    );
+    await expect(tab.locator("dd")).toHaveText(["Ana", "Player"]);
+  }
+  expect(statuses.sort()).toEqual([200, 409]);
+  expect(retries).toEqual([posts[0], posts[0]]);
+  expect(rows()).toContain("|Ana|t|f");
+  expect(count()).toBe(total + 1);
+  expect(await sealed(page)).toEqual([]);
+  await page.screenshot({
+    path: info.outputPath("retried.png"),
+    fullPage: true,
+  });
+});
+
+test("refreshes after expiry before checking and protects an intervening phone edit on retry", async ({
+  page,
+  browser,
+}) => {
+  await page.clock.install();
+  await start(page);
+  await edit(page, "Hidden");
+  await dm(page).check();
+  const total = count();
+  const checks: string[] = [];
+  let posts = 0;
+  page.on("request", (r) => {
+    if (!r.url().endsWith(path)) return;
+    if (r.method() === "POST") posts++;
+    const operation = r.headers()["x-mira-operation"];
+    if (operation) checks.push(operation);
+  });
+  await page.route("**" + path, (r) => r.abort(), { times: 1 });
+  await button(page, "Speichern").click();
+  await expect(page.getByRole("alert")).toContainText("unbestätigt");
+  const original = await sealed(page);
+  expire();
+  await page.clock.fastForward(14400001);
+  await expect(account(page)).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("Hidden");
+  await page.route("**" + path, (r) => r.abort(), { times: 1 });
+  await login(page);
+  await expect(page.getByRole("alert")).toContainText("nicht laden");
+  await expect(page.locator("body")).not.toContainText("Hidden");
+  expect(checks).toEqual([]);
+  expect(await sealed(page)).toEqual(original);
+  await button(page, "Erneut versuchen").click();
+  await button(page, "Speicherung prüfen").click();
+  await expect(button(page, "Speicherung wiederholen")).toBeEnabled();
+  const phone = await browser.newPage({ locale: "de-DE" });
+  await start(phone);
+  await edit(phone, "Phone");
+  await player(phone).check();
+  await button(phone, "Speichern").click();
+  await expect(phone.getByRole("status")).toContainText("gespeichert");
+  await phone.close();
+  await button(page, "Speicherung wiederholen").click();
+  await expect(button(page, "Entwurf überarbeiten")).toBeVisible();
+  await expect(page.locator("dd")).toHaveText([
+    "Hidden",
+    "Spielleitung",
+    "Phone",
+    "Spieler",
+  ]);
+  expect(checks).toHaveLength(2);
+  expect(checks[0]).toBe(checks[1]);
+  expect(posts).toBe(1);
+  expect(count()).toBe(total + 1);
+  expect(rows()).toContain("|Phone|t|f");
+  expect((await sealed(page))[0]).toMatch(/^draft:/);
 });
 
 test("never restores or posts an unconfirmed save after switching accounts on expiry", async ({
   page,
   context,
-}) => {
+}, info) => {
   await page.clock.install();
   await start(page);
   await edit(page, "Hidden");
@@ -686,6 +932,25 @@ test("never restores or posts an unconfirmed save after switching accounts on ex
   await page.route("**" + path, (route) => route.abort(), { times: 1 });
   await button(page, "Speichern").click();
   await expect(page.getByRole("alert")).toContainText("unbestätigt");
+  const ready = gate(),
+    release = gate();
+  await page.route(
+    "**" + path,
+    async (route) => {
+      const response = await route.fetch();
+      ready.open();
+      await release.wait;
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
+  await button(page, "Speicherung prüfen").click();
+  await ready.wait;
+  await expect(button(page, "Speicherung wird geprüft …")).toBeDisabled();
+  await page.screenshot({
+    path: info.outputPath("checking.png"),
+    fullPage: true,
+  });
   expire();
   await page.clock.fastForward(14400001);
   await login(page, "Jo");
@@ -693,6 +958,12 @@ test("never restores or posts an unconfirmed save after switching accounts on ex
   expect(await sealed(page)).toEqual([]);
   await context.setOffline(true);
   await context.setOffline(false);
+  const peer = await context.newPage();
+  await peer.goto("/");
+  await expect(button(peer, "Kontoprofil")).toBeVisible();
+  release.open();
+  await page.bringToFront();
+  await peer.close();
   await button(page, "Kontoprofil").click();
   await expect(page.locator("dd")).toHaveText([
     "Léa  Kim",
@@ -853,6 +1124,67 @@ test("warns peers, locks even across restart and discards a late save on sign-ou
   await expect(page.locator("body")).not.toContainText("Secret");
 });
 
+test("resolves only the lost sign-out on restart with an unconfirmed save", async ({
+  page,
+  context,
+  browser,
+}) => {
+  const total = count();
+  await start(page);
+  const session = (await binding(page)).headers["X-Mira-Session"];
+  await edit(page, "Committed");
+  await player(page).check();
+  await page.route(
+    "**" + path,
+    async (route) => {
+      expect((await route.fetch()).status()).toBe(200);
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  await button(page, "Speichern").click();
+  await expect(page.getByRole("alert")).toContainText("unbestätigt");
+  const peer = await context.newPage();
+  await peer.goto("/");
+  await leave(peer).click();
+  await expect(peer.getByText(/automatische Wiederholungen/)).toContainText(
+    "bereits gespeichert",
+  );
+  await peer.route("**/api/session", async (route) => {
+    if (route.request().method() !== "DELETE") return route.continue();
+    expect((await route.fetch()).status()).toBe(204);
+    return route.abort();
+  });
+  await button(peer, "Trotzdem abmelden").click();
+  await expect(button(peer, "Abmeldung erneut versuchen")).toBeEnabled();
+  await expect(
+    page.getByRole("heading", { name: "Browser gesperrt" }),
+  ).toBeVisible();
+  const saved = await context.storageState();
+  saved.cookies = saved.cookies.filter((c) => c.expires > 0);
+  await peer.close();
+  await page.close();
+  const fresh = await browser.newPage({ locale: "de-DE", storageState: saved });
+  const requests: string[] = [];
+  await fresh.route("**/api/**", (route) => {
+    const r = route.request();
+    requests.push(r.method() + " " + new URL(r.url()).pathname);
+    if (r.method() === "DELETE")
+      expect(r.headers()["x-mira-sign-out"]).toBe(session);
+    return route.continue();
+  });
+  await fresh.goto("/");
+  await expect(account(fresh)).toBeVisible();
+  expect(requests.filter((r) => r !== "GET /api/session")).toEqual([
+    "DELETE /api/session",
+  ]);
+  expect(requests[0]).toBe("DELETE /api/session");
+  expect(await sealed(fresh)).toEqual([]);
+  expect(count()).toBe(total + 1);
+  expect(rows()).toContain("|Committed|t|f");
+  await fresh.close();
+});
+
 test("clears every tab when the server revokes an open edit", async ({
   page,
   context,
@@ -868,6 +1200,10 @@ test("clears every tab when the server revokes an open edit", async ({
   await button(page, "Speichern").click();
   for (const tab of [page, peer]) await expect(field(tab)).toHaveCount(0);
   await expect.poll(() => sealed(page)).toEqual([]);
+  await context.setOffline(true);
+  await context.setOffline(false);
+  for (const tab of [page, peer])
+    await expect(tab.locator("body")).not.toContainText(/Private|Original/);
   await page.reload();
   await start(page);
   await button(page, "Kontoprofil").click();

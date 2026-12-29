@@ -14,6 +14,14 @@ export interface ProfileSource {
   reserve(): void;
   protect(draft: ProfileDraft): Promise<void>;
   discard(): void;
+  reconcile(
+    operation: string,
+    repeat: boolean,
+    signal: AbortSignal,
+  ): Promise<
+    | { kind: "confirmed" | "conflict" | "missing"; profile: AccountProfile }
+    | { kind: "unconfirmed" }
+  >;
   save(
     draft: ProfileDraft & { operation: string },
     signal: AbortSignal,
