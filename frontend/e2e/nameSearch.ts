@@ -1,5 +1,18 @@
 import { expect, test, type Page } from "@playwright/test";
 
+async function returnFromRule(page: Page, heading: RegExp, part: string) {
+  const detail = page.getByRole("article");
+  await expect(detail.getByRole("heading", { level: 1 })).toHaveText(heading);
+  await expect(detail).toContainText(part);
+  const back = page.getByRole("button", {
+    name: /Zurück zu den Treffern|Back to results/,
+  });
+  await expect(back).toBeFocused();
+  await back.press("Enter");
+  await expect(
+    page.getByRole("listitem").getByRole("button", { pressed: true }),
+  ).toBeFocused();
+}
 export async function checkSearch(page: Page) {
   const input = page.getByRole("searchbox", {
     name: "Deutscher oder englischer Name",
@@ -29,6 +42,7 @@ export async function checkSearch(page: Page) {
   await expect(status).toHaveText("3 Treffer");
   await expect(input).toBeFocused();
   await items.first().getByRole("button").press("Space");
+  await returnFromRule(page, /Segnen/, "Meersalz");
   await page.getByRole("button", { name: "English" }).click();
   await expect(page.getByRole("button", { pressed: true })).toContainText(
     "Bless",
@@ -60,6 +74,7 @@ export async function checkRecordedNames(page: Page) {
   ]);
   await expect(items.getByText("Lunar Guard")).toHaveAttribute("lang", "en");
   await items.getByRole("button").press("Space");
+  await returnFromRule(page, /Mondschutz/, "2014");
   await page.getByRole("button", { name: "English" }).click();
   await expect(field).toHaveValue("  lunar GUARD ");
   await expect(items.getByRole("button", { pressed: true })).toContainText(
@@ -101,6 +116,7 @@ export async function checkVariants(page: Page) {
     /Mondschutz.*2024.*Hill Almanac/,
   );
   await choices.last().press("Space");
+  await returnFromRule(page, /Mondschutz/, "2024");
   await page.getByRole("button", { name: "English" }).click();
   await expect(field).toHaveValue("Moon Ward");
   await expect(
@@ -118,10 +134,12 @@ export async function checkVariants(page: Page) {
     /Echo.*2024.*Hill Almanac/,
   ]);
   await choices.first().click();
+  await returnFromRule(page, /Echo/, "Salzatlas");
   await expect(groups.getByRole("button", { pressed: true })).toHaveText([
     /Salt Atlas/,
   ]);
   await choices.last().press("Enter");
+  await returnFromRule(page, /Echo/, "Hill Almanac");
   await expect(groups.getByRole("button", { pressed: true })).toHaveText([
     /Hill Almanac/,
   ]);
@@ -140,7 +158,191 @@ export async function checkVariants(page: Page) {
   );
 }
 
+export async function checkPublishedDetail(page: Page) {
+  const field = page.getByRole("searchbox");
+  const article = page.getByRole("article");
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const theme of ["dark", "light"]) {
+      for (const language of ["de", "en"]) {
+        const en = language === "en";
+        await field.fill(en ? "Segnen" : "Bless");
+        const result = page.getByRole("listitem").getByRole("button", {
+          name: en ? /Bless.*German/ : /Segnen.*Englisch/,
+        });
+        await expect(result).toContainText("2024 · Salt Atlas");
+        await result.press("Enter");
+        await expect(article).toContainText(en ? "Sea salt" : "Meersalz");
+        await expect(article).toContainText(en ? "Unknown" : "Unbekannt");
+        await expect(article).toContainText(
+          en ? "tide turns" : "Gezeitenwende",
+        );
+        await expect(article).toContainText(
+          en ? "Salt Atlas (2024)" : "Salzatlas (2024)",
+        );
+        await expect(article).toContainText(
+          en ? "Tides · p. 23" : "Gezeiten · S. 17",
+        );
+        const back = page.getByRole("button", {
+          name: en ? "Back to results" : "Zurück zu den Treffern",
+        });
+        await expect(back).toBeFocused();
+        await expect(back).not.toHaveCSS("outline-style", "none");
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBe(width);
+        await page.screenshot({
+          path: test
+            .info()
+            .outputPath(["detail", width, theme, language].join("-") + ".png"),
+          fullPage: true,
+        });
+        await back.click();
+        await expect(result).toBeFocused();
+        await page
+          .getByRole("button", { name: en ? "Deutsch" : "English" })
+          .click();
+      }
+      await page.getByRole("switch").click();
+    }
+  }
+}
 export function searchTests() {
+  test("reads localized published evidence", async ({ page }) => {
+    await page.goto("/#/search");
+    await checkPublishedDetail(page);
+  });
+  test("restores position, untouched input and the actual variant with no typing history", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 500 });
+    await page.goto("/");
+    await page.getByRole("link", { name: /Namenssuche/ }).click();
+    const field = page.getByRole("searchbox");
+    await field.fill("b");
+    await field.fill(" e ");
+    const items = page.getByRole("listitem");
+    const button = items.getByRole("button", { name: /Zephyr/ });
+    await button.focus();
+    const top = await page.evaluate(() => scrollY);
+    expect(top).toBeGreaterThan(0);
+    const labels = items.locator(".entry");
+    const list = await labels.allTextContents();
+    await button.press("Enter");
+    await expect(page.getByRole("article")).toContainText("Zephyr");
+    await page.goBack();
+    await expect(button).toBeFocused();
+    await expect(field).toHaveValue(" e ");
+    expect(await labels.allTextContents()).toEqual(list);
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    expect(await page.evaluate(() => scrollY)).toBe(top);
+    await page.goForward();
+    await expect(page.getByRole("article")).toContainText("Zephyr");
+    await page.getByRole("button", { name: "Zurück zu den Treffern" }).tap();
+    await expect(button).toBeFocused();
+    await page.goBack();
+    await expect(page.getByRole("link", { name: /Namenssuche/ })).toBeVisible();
+  });
+  test("opens a fresh link with no query and keeps gaps next to known facts", async ({
+    page,
+    context,
+  }) => {
+    await page.goto("/#/search");
+    await page.getByRole("searchbox").fill("Dawn");
+    await page.getByRole("listitem").getByRole("button").tap();
+    await expect(page.getByRole("article")).toContainText("Morgenrot");
+    const direct = await context.newPage();
+    const requests: string[] = [];
+    direct.on("request", (r) => {
+      if (r.url().includes("/api/")) requests.push(r.url());
+    });
+    await direct.goto(page.url());
+    const detail = direct.getByRole("article");
+    for (const part of [
+      "Morgenrot",
+      "Strittig",
+      "eingeschränkt",
+      "Nicht erforderlich",
+      "Text · EN",
+      "daybreak",
+      "Salt Atlas",
+      "Sunrise",
+      "S. 45",
+    ])
+      await expect(detail).toContainText(part);
+    expect(requests).toHaveLength(1);
+    await direct.screenshot({ path: test.info().outputPath("partial.png") });
+    await direct.getByRole("button", { name: "Zur Namenssuche" }).tap();
+    await expect(direct.getByRole("searchbox")).toHaveValue("");
+    await direct.getByRole("searchbox").fill("Beacon");
+    await direct.getByRole("listitem").getByRole("button").tap();
+    await expect(detail).toContainText("Nur Name und Fundstelle");
+    await expect(detail).toContainText("Hill Almanac");
+    await direct.close();
+  });
+  test("keeps denied data out of direct links and restores a changed list without a substitute", async ({
+    page,
+  }) => {
+    const denied = page.waitForResponse("**/api/rules/*");
+    await page.goto("/#/rule/lantern:spell:sealed:2024");
+    expect((await denied).status()).toBe(404);
+    const response = await page.request.get((await denied).url());
+    expect(await response.json()).toEqual({ code: "rule_unavailable" });
+    await expect(page.getByRole("alert")).toHaveText(
+      "Diese Regel ist nicht verfügbar.",
+    );
+    await page.getByRole("button", { name: "Zur Namenssuche" }).tap();
+    const field = page.getByRole("searchbox");
+    await field.fill("Moon Ward");
+    await page.getByRole("button", { name: /Mondschutz.*2014/ }).tap();
+    const detail = page.getByRole("article");
+    await expect(detail).toContainText("2014");
+    await expect(detail).toContainText("Salzatlas");
+    await expect(detail).toContainText("Hill Almanac");
+    await page.route(
+      "**/api/name-search?*",
+      async (route) => {
+        const response = await route.fetch();
+        const rows: { edition: string }[] = await response.json();
+        await route.fulfill({
+          response,
+          json: rows.filter((r) => r.edition !== "2014"),
+        });
+      },
+      { times: 1 },
+    );
+    await page.goBack();
+    await expect(page.getByRole("alert")).toContainText("nicht mehr verfügbar");
+    await expect(
+      page
+        .locator("div[tabindex='-1']")
+        .filter({ has: page.getByRole("list") }),
+    ).toBeFocused();
+    await expect(
+      page.getByRole("listitem").getByRole("button", { pressed: false }),
+    ).toContainText("2024");
+    await field.fill("Pathfinder");
+    await page.getByRole("listitem").getByRole("button").click();
+    await expect(detail).toContainText("Trefferwürfel W10");
+  });
+  test("retries a failed load and keeps the loaded rule readable offline", async ({
+    page,
+    context,
+  }) => {
+    await page.route("**/api/rules/*", (route) => route.abort(), { times: 1 });
+    await page.goto("/#/rule/lantern:spell:bless:2024");
+    await expect(page.getByRole("alert")).toContainText("nicht geladen");
+    await page.getByRole("button", { name: "Erneut versuchen" }).tap();
+    await expect(page.getByRole("article")).toContainText("Meersalz");
+    await context.setOffline(true);
+    await expect(page.getByRole("status")).toContainText(
+      "Verbindung unterbrochen",
+    );
+    await expect(page.getByRole("article")).toContainText("Meersalz");
+    await context.setOffline(false);
+    await expect(page.getByRole("status")).toHaveCount(0);
+  });
+
   test("groups only matching variants without a default edition", async ({
     page,
   }) => {
@@ -212,7 +414,12 @@ export function searchTests() {
       await page.getByRole("searchbox").fill(term);
       expect(await (await response).json()).toEqual([]);
     }
-    expect(new Set(paths)).toEqual(new Set(["/api/name-search"]));
+    expect(new Set(paths)).toEqual(
+      new Set([
+        "/api/name-search",
+        "/api/rules/lantern%3Aspell%3Abless%3A2024",
+      ]),
+    );
     await page.goBack();
     await expect(page.getByRole("link", { name: /Namenssuche/ })).toBeVisible();
   });
@@ -238,22 +445,24 @@ export function searchTests() {
     const input = page.getByRole("searchbox");
     for (const clear of [false, true])
       for (const fail of [false, true]) {
+        let received = () => {};
+        const ready = new Promise<void>((resolve) => {
+          received = resolve;
+        });
         let release = () => {};
         const gate = new Promise<void>((resolve) => {
           release = resolve;
         });
-        await page.route(
-          "**/api/name-search?q=Bless",
-          async (route) => {
-            const response = await route.fetch();
-            await gate;
-            if (fail) await route.abort();
-            else await route.fulfill({ response });
-          },
-          { times: 1 },
-        );
+        await page.route("**/api/name-search?q=Bless", async (route) => {
+          const response = await route.fetch();
+          received();
+          await gate;
+          if (fail) await route.abort();
+          else await route.fulfill({ response });
+        });
         try {
           await input.fill("Bless");
+          await ready;
           await expect(page.getByRole("status")).toContainText("Suche läuft");
           if (clear)
             await page.getByRole("button", { name: "Eingabe löschen" }).tap();
@@ -293,6 +502,7 @@ export function searchTests() {
           const editions = page.getByRole("listitem").getByRole("button");
           await expect(editions).toHaveCount(2);
           await editions.first().tap();
+          await returnFromRule(page, /Moon Ward|Mondschutz/, "2014");
           await expect(editions.first()).toHaveAttribute(
             "aria-pressed",
             "true",
@@ -317,6 +527,7 @@ export function searchTests() {
             en ? "Alternative name" : "Früherer Name",
           );
           await recorded.tap();
+          await returnFromRule(page, /Moon Ward|Mondschutz/, "2014");
           await expect(recorded).toHaveAttribute("aria-pressed", "true");
           await input.press("Tab");
           await page.keyboard.press("Tab");
@@ -342,6 +553,7 @@ export function searchTests() {
           await expect(result).toBeFocused();
           await expect(result).not.toHaveCSS("outline-style", "none");
           await page.keyboard.press("Space");
+          await returnFromRule(page, /Schwur|Oath/, "Hill Almanac");
           await expect(result).toHaveAttribute("aria-pressed", "true");
           expect(
             await page.evaluate(() => document.documentElement.scrollWidth),

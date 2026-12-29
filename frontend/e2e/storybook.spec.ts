@@ -1,6 +1,69 @@
 import { test, expect } from "@playwright/test";
 import { checkPresentation } from "./presentation";
-import { checkRecordedNames, checkSearch, checkVariants } from "./nameSearch";
+import {
+  checkPublishedDetail,
+  checkRecordedNames,
+  checkSearch,
+  checkVariants,
+} from "./nameSearch";
+test("reads localized published evidence", async ({ page }) => {
+  await page.goto("/iframe.html?id=namenssuche--suchen&viewMode=story");
+  await checkPublishedDetail(page);
+});
+test("marks a disputed component with an English-only passage", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/iframe.html?id=namenssuche--suchen&viewMode=story");
+  await page.getByRole("searchbox").fill("Dawn");
+  const button = page.getByRole("listitem").getByRole("button");
+  await expect(button).toContainText("Morgenrot");
+  await button.press("Enter");
+  const article = page.getByRole("article");
+  for (const part of [
+    "Morgenrot",
+    "Strittig",
+    "eingeschränkt",
+    "Nicht erforderlich",
+    "Text · EN",
+    "daybreak",
+    "Salt Atlas",
+    "Sunrise",
+    "S. 45",
+  ])
+    await expect(article).toContainText(part);
+  await page.screenshot({
+    path: test.info().outputPath("partial.png"),
+    fullPage: true,
+  });
+});
+test("retries a failed detail and returns without choosing a replacement after access loss", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/iframe.html?id=namenssuche--detailfehler&viewMode=story");
+  await page.getByRole("searchbox").fill("Moon Ward");
+  const older = page.getByRole("button", { name: /Mondschutz.*2014/ });
+  await older.press("Enter");
+  await expect(page.getByRole("alert")).toContainText("nicht geladen");
+  await page.getByRole("button", { name: "Erneut versuchen" }).click();
+  await expect(page.getByRole("article")).toContainText("2014");
+  const back = page.getByRole("button", { name: "Zurück zu den Treffern" });
+  await back.click();
+  await expect(older).toBeFocused();
+  await page.getByRole("button", { name: /Mondschutz.*2024/ }).click();
+  await expect(page.getByRole("alert")).toContainText("nicht verfügbar");
+  await expect(page.getByRole("article")).toHaveCount(0);
+  await back.click();
+  await expect(page.getByRole("alert")).toContainText("nicht mehr verfügbar");
+  await expect(
+    page.getByRole("listitem").getByRole("button", { pressed: false }),
+  ).toContainText("2014");
+  await page.screenshot({
+    path: test.info().outputPath("lost.png"),
+    fullPage: true,
+  });
+});
 test("groups matching spell variants and separates unrelated names", async ({
   page,
 }) => {

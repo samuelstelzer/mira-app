@@ -97,6 +97,7 @@ describe("AsyncNameSearch", () => {
       ]);
       expect(wrapper.get("li").text()).toContain("Bless");
       await wrapper.get("li button").trigger("click");
+      expect(wrapper.emitted("open")).toEqual([["b", " bLeSs "]]);
       i18n.global.locale.value = "en";
       await vi.waitFor(() =>
         expect(wrapper.get("[aria-pressed=true]").text()).toContain("Bless"),

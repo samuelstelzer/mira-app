@@ -4,6 +4,46 @@ import { registerCatalogue } from "../catalogue.ts";
 
 describe("catalogue routes", () => {
   it.each([
+    ["lantern:spell:sealed:2024", 404, "rule_unavailable"],
+    ["lantern:spell:bless:2024", 500, "invalid_rule"],
+  ] as const)(
+    "protects or reports a broken reference for %s",
+    async (id, status, code) => {
+      const api = Fastify();
+      registerCatalogue(api, async () => [
+        {
+          id,
+          namespace: "lantern",
+          version: "F",
+          type: "spell",
+          de: "Private",
+          en: null,
+          edition: "2024",
+          conceptId: null,
+          publicationId: null,
+          source: null,
+          citations: [
+            {
+              publicationId: "lantern:publication:sea",
+              publication: null,
+              locations: {},
+            },
+          ],
+        },
+      ]);
+      try {
+        const result = await api.inject({
+          url: "/api/rules/" + encodeURIComponent(id),
+        });
+        expect(result.statusCode).toBe(status);
+        expect(result.json()).toEqual({ code });
+        expect(result.headers["cache-control"]).toBe("no-store");
+      } finally {
+        await api.close();
+      }
+    },
+  );
+  it.each([
     "/api/catalogue",
     "/api/catalogue/spell",
     "/api/catalogue/class",
@@ -48,7 +88,7 @@ describe("catalogue routes", () => {
       {
         namespace: "lantern",
         publicationId: "lantern:publication:sea",
-        version: "E",
+        version: "F",
         id,
         edition: "2014",
         conceptId: "ward",
@@ -85,7 +125,7 @@ describe("catalogue routes", () => {
     const row = {
       namespace: "lantern",
       publicationId: "lantern:publication:sea",
-      version: "E",
+      version: "F",
       id: "lantern:spell:bless:2024",
       edition: "2024",
       conceptId: null,

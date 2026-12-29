@@ -1,0 +1,36 @@
+type Gap = "unknown" | "disputed" | "restricted";
+type Requirement = "required" | "notRequired" | Gap;
+type ComponentText = { de: string; en?: string };
+interface SpellComponents {
+  verbal: Requirement;
+  somatic: Requirement;
+  material:
+    | { status: "notRequired" | Gap }
+    | {
+        status: "required";
+        name: ComponentText;
+        minimumValue: { goldPieces: number } | { status: "notRequired" | Gap };
+        consumption: "consumed" | "retained" | Gap;
+      };
+  displayWording?: ComponentText;
+}
+
+export interface PublishedRule {
+  category: "spell" | "class";
+  de: string | null;
+  en: string | null;
+  edition: string;
+  hitDie?: number;
+  rank?: number;
+  components?: SpellComponents;
+  description?: Partial<Record<"de" | "en", string>>;
+  sources: {
+    publication: {
+      year: number;
+      translations: Partial<Record<"de" | "en", { name: string }>>;
+    };
+    locations: Partial<
+      Record<"de" | "en", { page?: number; section?: string; url?: string }>
+    >;
+  }[];
+}

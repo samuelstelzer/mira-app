@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { readCatalogue, searchNames } from "../catalogue.ts";
+import { readCatalogue, searchNames, readPublishedRule } from "../catalogue.ts";
 
 const spell = {
   namespace: "lantern",
@@ -7,7 +7,7 @@ const spell = {
   edition: "2024",
   conceptId: null,
   source: "Salt Atlas",
-  version: "E",
+  version: "F",
   id: "lantern:spell:bless:2024",
   type: "spell",
   de: "Segnen",
@@ -73,7 +73,7 @@ const searchRows = async () => [
     id: "lantern:spell:dawn:2024",
     de: "Morgenrot",
     en: "Dawn",
-    description: "Bless",
+    description: { en: "Bless" },
     source: "Bless",
   },
   {
@@ -257,5 +257,58 @@ describe("searchNames", () => {
         "bless",
       ),
     ).toMatchObject([{ matched: "de", exact: true }]);
+  });
+});
+
+describe("readPublishedRule", () => {
+  const title = { name: "Salt Atlas", abbreviation: "SA" };
+  const citation = {
+    publicationId: spell.publicationId,
+    publication: { year: 2024, translations: { en: title } },
+    locations: { en: { page: 14 } },
+  };
+  const entry = {
+    ...spell,
+    rank: 1,
+    description: { en: "Light" },
+    citations: [citation],
+  };
+  it("reads just the granted variant and public evidence", async () => {
+    const rows = async () => [
+      { ...entry, version: "A", de: "Old" },
+      {
+        ...entry,
+        prepared: true,
+        citations: [citation, { ...citation, publicationId: "private" }],
+      },
+    ];
+    expect(await readPublishedRule(rows, spell.id)).toEqual({
+      id: spell.id,
+      category: "spell",
+      edition: "2024",
+      de: "Segnen",
+      en: "Bless",
+      rank: 1,
+      description: { en: "Light" },
+      sources: [
+        { publication: citation.publication, locations: citation.locations },
+      ],
+    });
+  });
+  it("does not read an ungranted identity", async () => {
+    expect(
+      await readPublishedRule(async () => {
+        throw Error("unexpected read");
+      }, "lantern:spell:sealed:2024"),
+    ).toBeNull();
+  });
+  it("reports a broken mandatory citation without substituting another edition", async () => {
+    const rows = async () => [
+      { ...entry, citations: [{ ...citation, publication: null }] },
+      { ...entry, id: "lantern:spell:moon-ward:2014" },
+    ];
+    await expect(readPublishedRule(rows, spell.id)).rejects.toThrow(
+      "Invalid published rule",
+    );
   });
 });

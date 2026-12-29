@@ -6,10 +6,18 @@ import CatalogueLabel from "./CatalogueLabel.vue";
 import { groupEntries } from "./groupEntries";
 const props = defineProps<{
   entries: Entry[];
+  restoreId?: string;
 }>();
 const { locale } = useI18n();
 const groups = computed(() => groupEntries(props.entries, locale.value));
-const selected = ref<string>();
+const emit = defineEmits<{ open: [id: string] }>();
+const selected = ref(props.restoreId);
+function choose(id: string, search: boolean) {
+  if (search) {
+    selected.value = id;
+    emit("open", id);
+  } else selected.value = selected.value === id ? undefined : id;
+}
 </script>
 <template>
   <ul>
@@ -33,7 +41,7 @@ const selected = ref<string>();
           "
           type="button"
           :aria-pressed="selected === row.id"
-          @click="selected = selected === row.id ? undefined : row.id"
+          @click="choose(row.id, !!row.category)"
         >
           <span class="entry">
             <CatalogueLabel

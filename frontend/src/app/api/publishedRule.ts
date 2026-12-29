@@ -1,0 +1,94 @@
+import { array, integer, InvalidResponse, object, text } from "./validation";
+import { spellComponents } from "./spellComponents";
+
+function label(value: unknown) {
+  const name = text(value);
+  if (!name.trim()) throw new InvalidResponse();
+  return name;
+}
+function localized<T>(value: unknown, parse: (v: unknown) => T) {
+  const fields = object(value, ["de", "en"]);
+  return {
+    ...("de" in fields ? { de: parse(fields.de) } : {}),
+    ...("en" in fields ? { en: parse(fields.en) } : {}),
+  };
+}
+function location(value: unknown) {
+  const place = object(value, ["section", "page", "url"]);
+  return {
+    ...("section" in place ? { section: label(place.section) } : {}),
+    ...("url" in place ? { url: label(place.url) } : {}),
+    ...("page" in place ? { page: integer(place.page, 1) } : {}),
+  };
+}
+function citation(value: unknown) {
+  const row = object(value, ["publication", "locations"]);
+  const publication = object(row.publication, ["year", "translations"]);
+  const translations = localized(publication.translations, (v) => {
+    const title = object(v, ["name", "abbreviation"]);
+    return { name: label(title.name), abbreviation: label(title.abbreviation) };
+  });
+  if (!translations.de && !translations.en) throw new InvalidResponse();
+  return {
+    publication: { year: integer(publication.year, 1), translations },
+    locations: localized(row.locations, location),
+  };
+}
+function publishedRule(value: unknown, id: string) {
+  const row = object(value, [
+    "id",
+    "de",
+    "en",
+    "category",
+    "edition",
+    "rank",
+    "hitDie",
+    "description",
+    "components",
+    "sources",
+  ]);
+  const { category } = row;
+  const de = row.de === null ? null : label(row.de);
+  const en = row.en === null ? null : label(row.en);
+  if (
+    row.id !== id ||
+    (!de && !en) ||
+    (category !== "spell" && category !== "class")
+  )
+    throw new InvalidResponse();
+  const base = {
+    id,
+    edition: label(row.edition),
+    category,
+    de,
+    en,
+    sources: array(row.sources).map(citation),
+  } as const;
+  if (category === "class") {
+    if ("rank" in row || "components" in row || "description" in row)
+      throw new InvalidResponse();
+    return { ...base, hitDie: integer(row.hitDie, 1) };
+  }
+  if ("hitDie" in row || ("rank" in row && integer(row.rank, 0) > 9))
+    throw new InvalidResponse();
+  return {
+    ...base,
+    ...("rank" in row ? { rank: integer(row.rank, 0) } : {}),
+    ...("description" in row
+      ? { description: localized(row.description, label) }
+      : {}),
+    ...("components" in row
+      ? { components: spellComponents(row.components) }
+      : {}),
+  };
+}
+export async function fetchPublishedRule(id: string, signal: AbortSignal) {
+  const response = await fetch("/api/rules/" + encodeURIComponent(id), {
+    signal,
+    cache: "no-store",
+  });
+  if (response.status === 404 || response.status === 500)
+    return response.status;
+  if (response.status !== 200) throw new Error("Read failed");
+  return publishedRule(await response.json(), id);
+}

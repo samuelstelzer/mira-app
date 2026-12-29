@@ -4,6 +4,9 @@ import {
   entries,
   unavailable,
   matches,
+  publishedRule,
+  ruleUnavailable,
+  invalidRule,
   invalidQuery,
 } from "../infrastructure/catalogue-contract.ts";
 function catalogue(
@@ -34,6 +37,31 @@ export const openapi = {
     "/api/catalogue": catalogue("listCategories", categories),
     "/api/catalogue/spell": catalogue("listSpells", entries),
     "/api/catalogue/class": catalogue("listClasses", entries),
+    "/api/rules/{id}": {
+      get: {
+        operationId: "readPublishedRule",
+        description:
+          "Read one exact variant under the same grants as name search, without a character. At least one name is present. Spell rank, components and published descriptions appear only where available. Classes have a hit die. Locations belong to the cited language edition.",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            description: "Opaque variant ID from name search",
+            schema: { type: "string", minLength: 1 },
+          },
+        ],
+        responses: {
+          200: response(
+            "Published variant and permitted evidence",
+            publishedRule,
+          ),
+          404: response("Unknown or unavailable variant", ruleUnavailable),
+          500: response("Inconsistent published material", invalidRule),
+          503: response("Catalogue unavailable", unavailable),
+        },
+      },
+    },
     "/api/name-search": {
       get: {
         operationId: "searchNames",

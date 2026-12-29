@@ -2,7 +2,17 @@
   "rank": 1,
   "sources": [
     {
-      "publicationId": "lantern:publication:sea"
+      "publicationId": "lantern:publication:sea",
+      "translations": {
+        "de": {
+          "section": "Gezeiten",
+          "page": 17
+        },
+        "en": {
+          "section": "Tides",
+          "page": 23
+        }
+      }
     }
   ],
   "translations": {
@@ -11,6 +21,21 @@
     },
     "en": {
       "name": "Bless"
+    }
+  },
+  "components": {
+    "verbal": "required",
+    "somatic": "notRequired",
+    "material": {
+      "status": "required",
+      "name": {
+        "de": "Meersalz",
+        "en": "Sea salt"
+      },
+      "minimumValue": {
+        "status": "unknown"
+      },
+      "consumption": "consumed"
     }
   }
 }
