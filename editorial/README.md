@@ -143,6 +143,22 @@ mise run editorial:check variant v-harbour-signal
 - **O3 · Decide** For each additional member, set `reference` to the concept's reference variant, `subject` to the new variant and `result` to `alternative`. For a demonstrated distinction between concepts, use `separate`. The latter comparison appears at both endpoints without offering a switch. A matching name or similar effect alone establishes neither result.
 - **O4 · Recheck** Set `basis` to `pending` and run `mise run editorial:check`. After reviewing both complete inventories, the applicable corrections and the decision, record the reported digest and rerun. A changed basis withholds the comparison from `comparisons`. A variant whose membership needs review remains retrievable by ID without its concept or alternatives if its own identification still holds. Loss of identity permission also withholds the affected original and its dependent printings. The general check fails until the claims are reconciled.
 
+## Resume an uncertain assignment
+
+The third printing of _Beacon Manual_ uses the original title but gives a shorter duration. Inspect the [saved question](variants.yaml) and the original choice in separate sessions. The third command shows the available evidence for the disputed passage.
+
+```sh
+mise run editorial:check question q-ward-third
+mise run editorial:check variant v-lantern-ward
+mise run editorial:check identity beacon-v1-en-ward ward
+```
+
+- **U1 · Leave the target open** Add one entry to `questions` per disputed passage. Give it a stable ID, the local `scope`, `item`, `name` and `locator`. List the known candidate variant IDs in `candidates`. Explain the competing interpretations in `reason` and the evidence still `needed`. Keep summaries within the local permission. Even a single candidate has no new occurrence, alternative or property support. The variant lookup lists its questions. An `assignment` lookup requires a confirmed occurrence.
+- **U2 · Retain a partial finding** For a translation with a known family but uncertain target, record the same kind of question. To confirm the family alone, add a `concept` record with its `id`, a comparison `ref`, `reason` and `basis`. Start with `pending`. Compare the local evidence to the concept's reference original before accepting the digest from the general check. If this basis changes, the question remains available without the unsupported concept.
+- **U3 · Keep two originals** When both options are established individually, record their pair in `relationships` with `result` set to `open`, the two IDs in `reference` and `subject`, both locations in `ref`, a `reason` and the evidence `needed`. For proposed membership use the concept reference as in O3. Both originals show the question in `openRelationships`. The proposed member remains independently identifiable without a confirmed membership or switch.
+- **U4 · Record a revision** Keep the question. Add the publisher's erratum to the exact printing in [the source assessment](sources.yaml). Check its applicability, compare the corrected meaning and add one occurrence under the existing variant as in P1–P2. Set `printing.fidelity` to `revision`. Cite the `question` ID, local `correction` ID, permitted `observed` difference and scoped `change`. Follow P6. The [synthetic test](../scripts/editorial/variants.test.ts) applies notice E3 to page 40 of the third printing alone. The catalogue keeps that example open for practice.
+- **U5 · Recheck** Follow the `resolution` of a `resolved` question to its occurrence and the variant's `revisions`. A stale comparison returns the question for `review` without the resolution. Check the original, the local evidence and the earlier question before renewing the comparison. The question remains accessible by ID even if its only candidate loses support. Withdrawing identity permission for the disputed passage itself hides the question. The general check reports unsupported records by location. Preserve prior reasons in version control only where permitted.
+
 ## Verify a qualified duration
 
 The [synthetic duration](durations/v-lantern-ward.json) records one [rule property](../specs/features/rule-properties.md) for the confirmed 2024 variant. The first command shows the qualified fact with its evidence. The second checks a specific situation. The third exits with status 1 because the footnote excludes outdoor use.

@@ -923,3 +923,93 @@
         - { kind: spell, id: signal, parent: signals, order: 1, page: "32", locator: First spell below chapter marker, endBefore: Next spell on page 32 }
         - { kind: paragraph, parent: signal, order: 1, page: "32", locator: Lit lantern and selected vessel }
         - { kind: paragraph, parent: signal, order: 2, page: "32", locator: Fog signal and daylight }
+
+- id: beacon-v1-en-ward
+  originalScope: guide-v1-en-lantern
+  publication: Beacon Manual
+  issuer: Lantern Press
+  version: "1"
+  language: en
+  location: Chapter 5, first spell on p. 40
+  rulesEdition: "2024"
+  published: "2025-10-12"
+  revision: Third printing
+  copyRef: Lantern Press archive, BM-1-EN-C, deposit copy
+  termsRef: BM-1-EN-C, simulated insert
+  captures:
+    - id: printed-index
+      from: beacon-v1-en-ward
+      method: Publisher's printed entry index
+      changes: Reduced to titles and page references
+      limits: Cannot establish meaning
+      currency: Third printing
+      reliability: Checked against BM-1-EN-C
+      saves: Browsing chapter 5
+      result: useful
+      reason: Locates the entry on page 40
+  evidence: []
+  terms:
+    - id: inventory-notice
+      effect: permits
+      use: inventory
+      appliesTo: beacon-v1-en-ward
+      version: "1"
+      language: en
+      revision: Third printing
+      ref: BM-1-EN-C, insert on inventory
+      material: Order and structural positions
+      restrictions: Private editorial notes in our own words only
+      credit: Cite Lantern Press, deposit copy and page
+      changes: Mark discrepancies separately
+    - id: identity-notice
+      effect: permits
+      use: identity
+      appliesTo: beacon-v1-en-ward
+      version: "1"
+      language: en
+      revision: Third printing
+      ref: BM-1-EN-C, insert on identity
+      material: Local spell name and comparison of the option
+      restrictions: Private editorial notes in our own words only
+      credit: Cite Lantern Press, deposit copy and page
+      changes: Mark discrepancies separately
+  decisions:
+    - id: record-inventory
+      use: inventory
+      result: usable
+      termsRef: inventory-notice
+      reason: Insert permits private inventory notes on the first spell on page 40
+    - id: record-identity
+      use: identity
+      result: usable
+      termsRef: identity-notice
+      reason: Insert permits private identity notes on the first spell on page 40
+  inventoryScope: { chapter: beacons, item: ward, page: "40" }
+  inventory:
+    appliesTo: beacon-v1-en-ward
+    decision: record-inventory
+    publication: Beacon Manual
+    version: "1"
+    language: en
+    revision: Third printing
+    entries:
+      - { kind: chapter, id: beacons, order: 5, locator: Chapter 5 }
+      - { kind: spell, id: ward, parent: beacons, order: 1, page: "40", locator: First spell below chapter marker, endBefore: Next spell on page 40 }
+      - { kind: paragraph, parent: ward, order: 1, page: "40", locator: Protection and scaling }
+      - { kind: paragraph, parent: ward, order: 2, page: "40", locator: Duration and indoor restriction }
+    comparison:
+      ref: Simulated log BM-1-EN-C, checked through next spell on page 40
+      appliesTo: beacon-v1-en-ward
+      item: ward
+      copyRef: Lantern Press archive, BM-1-EN-C, deposit copy
+      publication: Beacon Manual
+      version: "1"
+      language: en
+      revision: Third printing
+      result: complete
+      gaps: []
+      examined:
+        - { kind: chapter, id: beacons, order: 5, locator: Chapter 5 }
+        - { kind: spell, id: ward, parent: beacons, order: 1, page: "40", locator: First spell below chapter marker, endBefore: Next spell on page 40 }
+        - { kind: paragraph, parent: ward, order: 1, page: "40", locator: Protection and scaling }
+        - { kind: paragraph, parent: ward, order: 2, page: "40", locator: Duration and indoor restriction }

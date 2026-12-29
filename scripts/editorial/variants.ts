@@ -3,6 +3,7 @@ import { digest } from "./evidence-digest.ts";
 import { identityEvidence, type WordingRecords } from "./identity-evidence.ts";
 import { fields, identity, type Fields } from "./record.ts";
 import { compareOptions } from "./option-comparisons.ts";
+import { assignmentQuestions } from "./assignment-questions.ts";
 
 type Occurrence = {
   id: string;
@@ -21,11 +22,13 @@ export type PrintingSelection = Assignments & {
   original: string;
   originalBasis: string;
   discrepancies: Fields[];
+  revisions: Fields[];
 };
 export type Selection = ReturnType<typeof compareOptions>[number];
 
 function comparePrintings(
   assignments: Assignments,
+  questions: Map<string, Fields>,
   paths: Map<string, string>,
   findings: string[],
   withheld: string[],
@@ -55,6 +58,7 @@ function comparePrintings(
     originalBasis,
     occurrences: [],
     discrepancies: [],
+    revisions: [],
   };
   for (const occurrence of occurrences) {
     const { evidence, printing } = occurrence;
@@ -79,8 +83,13 @@ function comparePrintings(
       continue;
     }
     const { correction, observed, change, ...assessment } = printing;
-    if (printing.fidelity !== "earlier" && printing.fidelity !== "matches") {
-      findings.push(at + ".fidelity: expected matches or earlier");
+    const revision = printing.fidelity === "revision";
+    if (
+      !revision &&
+      printing.fidelity !== "earlier" &&
+      printing.fidelity !== "matches"
+    ) {
+      findings.push(at + ".fidelity: expected matches, earlier or revision");
       continue;
     }
     if (
@@ -90,6 +99,8 @@ function comparePrintings(
       findings.push(
         at + ".correction: expected an applicable erratum of the original",
       );
+    if (revision && !evidence.errata.some((e) => e.id === correction))
+      findings.push(at + ".correction: expected an erratum for this printing");
     const localBasis = digest({
       id: occurrence.id,
       variant: variant.id,
@@ -97,6 +108,7 @@ function comparePrintings(
       observations: occurrence.observations,
       fidelity: printing.fidelity,
       reason: printing.reason,
+      question: revision ? questions.get(String(printing.question)) : undefined,
       correction,
       observed,
       change,
@@ -111,7 +123,8 @@ function comparePrintings(
     }
     selection.occurrences.push({ ...occurrence, printing: assessment });
     if (printing.fidelity === "matches") continue;
-    selection.discrepancies.push({
+    const changes = revision ? selection.revisions : selection.discrepancies;
+    changes.push({
       occurrence: occurrence.id,
       original: id,
       correction,
@@ -130,17 +143,23 @@ export function checkVariants(
   const findings: string[] = [];
   const withheld: string[] = [];
   const selections: PrintingSelection[] = [];
-  if (value === undefined) return { findings, withheld, variants: [] };
+  if (value === undefined)
+    return { findings, withheld, variants: [], questions: [] };
 
   const ids = new Map<string, string>();
   const groups = fields(
     value,
     "catalogue",
     [],
-    ["concepts", "variants", "occurrences", "relationships"],
+    ["concepts", "variants", "occurrences", "relationships", "questions"],
     findings,
   );
-  function records(group: string, required: string[], optional: string[] = []) {
+  function records(
+    group: string,
+    required: string[],
+    optional: string[] = [],
+    extra?: (item: Fields) => string[],
+  ) {
     const list = groups[group];
     if (!Array.isArray(list)) {
       findings.push(group + ": expected a list");
@@ -151,7 +170,7 @@ export function checkVariants(
       const record = fields(
         item,
         path,
-        ["id", ...required],
+        ["id", ...required, ...(extra?.(item ?? {}) ?? [])],
         optional,
         findings,
       );
@@ -192,11 +211,23 @@ export function checkVariants(
   }
   const assigned = new Map<string, string>();
   const unavailable = new Set<Assignments>();
-  for (const { id, record, path } of records(
+  const questionRecords =
+    "questions" in groups
+      ? records(
+          "questions",
+          ["scope", "item", "name", "locator", "reason", "needed"],
+          ["candidates", "concept"],
+        )
+      : [];
+  const questionsById = new Map(
+    questionRecords.map(({ id, record }) => [id, record]),
+  );
+  const occurrences = records(
     "occurrences",
     ["scope", "item", "variant", "name"],
     ["comparison", "observations", "printing"],
-  )) {
+  );
+  for (const { id, record, path } of occurrences) {
     const selection = groupsByVariant.find(
       (v) => v.variant.id === record.variant,
     );
@@ -216,8 +247,7 @@ export function checkVariants(
     );
     let printing: Fields | undefined;
     if (report.originalScope) {
-      const earlier =
-        (record.printing as Fields | null)?.fidelity === "earlier";
+      const fidelity = (record.printing as Fields | null)?.fidelity;
       printing = fields(
         record.printing,
         at + ".printing",
@@ -228,11 +258,25 @@ export function checkVariants(
           "localBasis",
           "fidelity",
           "reason",
-          ...(earlier ? ["correction", "observed", "change"] : []),
+          ...(fidelity === "revision" ? ["question"] : []),
+          ...(fidelity === "earlier" || fidelity === "revision"
+            ? ["correction", "observed", "change"]
+            : []),
         ],
         [],
         findings,
       );
+      if (fidelity === "revision") {
+        const question = questionsById.get(String(printing.question));
+        if (
+          !question ||
+          question.scope !== record.scope ||
+          question.item !== record.item
+        )
+          findings.push(
+            at + ".printing.question: expected a question about this printing",
+          );
+      }
     } else if ("printing" in record)
       findings.push(at + ".printing: unexpected comparison on the original");
     const comparison = fields(
@@ -318,19 +362,33 @@ export function checkVariants(
   }
   for (const assignments of groupsByVariant) {
     if (unavailable.has(assignments)) continue;
-    const selection = comparePrintings(assignments, ids, findings, withheld);
+    const selection = comparePrintings(
+      assignments,
+      questionsById,
+      ids,
+      findings,
+      withheld,
+    );
     if (selection) selections.push(selection);
   }
-  const relationships = records("relationships", [
-    "reference",
-    "subject",
-    "result",
-    "ref",
-    "differences",
-    "reason",
-    "counterevidence",
-    "basis",
-  ]);
+  const relationships = records(
+    "relationships",
+    ["reference", "subject", "result", "ref", "reason"],
+    [],
+    (r) =>
+      r.result === "open"
+        ? ["needed"]
+        : ["differences", "counterevidence", "basis"],
+  );
+  const questions = assignmentQuestions(
+    questionRecords,
+    occurrences,
+    groupsByVariant,
+    selections,
+    reports,
+    findings,
+    withheld,
+  );
   const variants = compareOptions(
     groupsByVariant,
     selections,
@@ -339,12 +397,18 @@ export function checkVariants(
     ids,
     findings,
     withheld,
-  );
-  if (!variants.length)
-    return { findings: findings.concat(withheld), withheld: [], variants };
+  ).map((selection) => ({
+    ...selection,
+    questions: questions.filter((q) =>
+      q.candidates.includes(selection.variant.id),
+    ),
+  }));
+  if (!variants.length && !questions.length)
+    findings.push(...withheld.splice(0));
   return {
     findings,
     withheld,
+    questions: findings.length ? [] : questions,
     variants: findings.length ? [] : variants,
   };
 }

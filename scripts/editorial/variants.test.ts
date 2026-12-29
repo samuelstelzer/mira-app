@@ -44,6 +44,319 @@ function workspace(t: TestContext) {
   return { save, run, directory: join(cwd, "editorial") };
 }
 
+const questionId = "q-ward-third";
+const third = "beacon-v1-en-ward";
+
+test("reopens a disputed reprint without treating the only known match as support", (t) => {
+  const { save, run } = workspace(t);
+  const records = originalCatalogue();
+  records.questions = parse(fixture("variants")).questions;
+  save("variants", stringify(records));
+  const audit = run();
+  assert.equal(audit.status, 0, audit.stderr);
+  const first = run("question", questionId);
+  assert.equal(first.status, 0, first.stderr);
+  const question = JSON.parse(first.stdout);
+  assert.equal(question.status, "open");
+  assert.deepEqual(question.candidates, [variant]);
+  assert.match(question.reason, /correction or a separate alternative/);
+  assert.match(question.needed, /publisher notice/);
+  assert.match(question.locator, /page 40/);
+  assert.deepEqual(run("question", questionId), first);
+  const choice = JSON.parse(run("variant", variant).stdout);
+  assert.deepEqual(choice.questions, [question]);
+  assert.deepEqual(choice.alternatives, []);
+  assert.equal(choice.occurrences.length, 1);
+  assert.equal(run("assignment", third, "ward").status, 1);
+});
+
+test("retains a supported concept while the translation target stays open", (t) => {
+  const { save, run } = workspace(t);
+  const records = parse(fixture("variants"));
+  const [german] = records.occurrences.splice(1, 1);
+  const concept = {
+    id: "c-lantern-ward",
+    ref: "German index, p. 12, against FG entry 2.1",
+    reason: "The index identifies the ward family without naming the option.",
+    basis: "pending",
+  };
+  records.questions.push({
+    id: "q-german",
+    scope: german.scope,
+    item: german.item,
+    name: german.name,
+    locator: "Page 12, second paragraph",
+    candidates: [variant, "v-ward-expedition"],
+    reason: "The translated target may be a tent or a door.",
+    needed: "A concordance identifying the protected entrance.",
+    concept,
+  });
+  save("variants", stringify(records));
+  const pending = run();
+  assert.match(pending.stderr, /questions\[1\].*concept.basis/);
+  concept.basis = pending.stderr.match(/concept.basis: .*?([a-f0-9]{64})/)![1];
+  save("variants", stringify(records));
+  const checked = run();
+  assert.equal(checked.status, 0, checked.stderr);
+  const question = JSON.parse(run("question", "q-german").stdout);
+  assert.deepEqual(question.concept, concept);
+  assert.equal(question.status, "open");
+  assert.equal(run("assignment", german.scope, german.item).status, 1);
+  const other = JSON.parse(run("variant", "v-ward-expedition").stdout);
+  assert.deepEqual(other.questions, [question]);
+  assert.equal(other.occurrences.length, 1);
+  records.occurrences[0].comparison.ref += " corrected";
+  save("variants", stringify(records));
+  const stale = run("question", "q-german");
+  assert.match(stale.stderr, /concept.basis/);
+  assert.equal(JSON.parse(stale.stdout).concept, undefined);
+});
+
+test("keeps both originals identifiable when their relationship is open", (t) => {
+  const { save, run } = workspace(t);
+  const records = parse(fixture("variants"));
+  const open = {
+    id: "q-expedition",
+    reference: variant,
+    subject: "v-ward-expedition",
+    result: "open",
+    ref: "FG p. 8 and EA p. 24",
+    reason: "The hook may indicate a different family.",
+    needed: "Publisher family register",
+  };
+  records.relationships[1] = open;
+  save("variants", stringify(records));
+  const audit = run();
+  assert.equal(audit.status, 0, audit.stderr);
+  const first = JSON.parse(run("variant", variant).stdout);
+  const second = JSON.parse(run("variant", open.subject).stdout);
+  assert.deepEqual(first.openRelationships, [open]);
+  assert.deepEqual(second.openRelationships, [open]);
+  assert.equal(second.concept, undefined);
+  assert.equal(second.variant.concept, undefined);
+  assert.equal(second.original, "o-ward-expedition");
+  assert.deepEqual(second.alternatives, []);
+  assert.equal(first.alternatives.length, 1);
+  assert.equal(first.comparisons.length, 2);
+});
+
+function correctedReprint(t: TestContext) {
+  const { save, run } = workspace(t);
+  const records = parse(fixture("variants"));
+  const sources = parse(fixture("sources"));
+  const source = sources.find((s: { id: string }) => s.id === third);
+  source.evidence.push({
+    id: "e3",
+    kind: "erratum",
+    appliesTo: third,
+    ref: "Lantern Press, BM-1-EN-C errata, page 40, paragraph 2",
+    contribution:
+      "Restore the corrected indoor duration of FG 2.1 for this printing only.",
+  });
+  save("sources", stringify(sources));
+  const evidence = JSON.parse(run("identity", third, "ward").stdout);
+  const reprint = structuredClone(records.occurrences[2]);
+  const revision = {
+    ...reprint,
+    id: "o-third",
+    name: "Lantern Ward",
+    scope: third,
+    item: "ward",
+    observations: {
+      ...reprint.observations,
+      publisherRef: "BM-1-EN-C 5.1 to FG 2.1 via E3",
+    },
+    printing: {
+      ...reprint.printing,
+      scope: third,
+      fidelity: "revision",
+      question: questionId,
+      reason: "E3 restores the duration under the original option.",
+      observed: "The third printing gives a shorter duration indoors.",
+      change:
+        "E3 corrects only the second paragraph on page 40 to agree with E1.",
+      correction: "e3",
+      localBasis: "pending",
+    },
+    comparison: {
+      ...reprint.comparison,
+      basis: evidence.basis,
+      copyRef: evidence.copy.copyRef,
+      ref: "Log I8, page 40 with E3 against FG 2.1 with E1",
+      role: "English reprint of the 2024 door ward",
+      differences: "After E3, only the presentation of the timing differs.",
+      reason:
+        "E3 identifies the same door spell, with matching conditions and exceptions.",
+      corrections: ["e3"],
+    },
+  };
+  records.occurrences.push(revision);
+  save("variants", stringify(records));
+  const audit = run();
+  assert.match(audit.stderr, /beacon-v1-en-ward.*printing.localBasis/);
+  revision.printing.localBasis = audit.stderr.match(
+    /printing.localBasis: .*?([a-f0-9]{64})/,
+  )![1];
+  save("variants", stringify(records));
+  return { save, run, records, sources, source, revision };
+}
+
+test("resolves only the disputed printing as a revision and retains its question", (t) => {
+  const { run } = correctedReprint(t);
+  const audit = run();
+  assert.equal(audit.status, 0, audit.stderr);
+  const result = run("question", questionId);
+  const question = JSON.parse(result.stdout);
+  assert.equal(question.status, "resolved");
+  assert.match(question.reason, /separate alternative/);
+  assert.deepEqual(question.resolution, {
+    occurrence: "o-third",
+    variant,
+    correction: "e3",
+    reason: "E3 restores the duration under the original option.",
+  });
+  const selected = run("assignment", third, "ward");
+  assert.deepEqual(run("variant", variant), selected);
+  const choice = JSON.parse(selected.stdout);
+  assert.deepEqual(choice.questions, [question]);
+  assert.equal(choice.occurrences.length, 4);
+  assert.equal(choice.alternatives.length, 2);
+  assert.equal(choice.original, "o-ward-first");
+  assert.equal(choice.discrepancies.length, 1);
+  assert.equal(choice.revisions[0].occurrence, "o-third");
+  assert.match(choice.revisions[0].change, /E3 corrects only/);
+  assert.deepEqual(run("question", questionId), result);
+});
+
+for (const change of ["local evidence", "withdrawal", "reason"]) {
+  test("withholds just the resolved link after a change to " + change, (t) => {
+    const { save, run, sources, records, source, revision } =
+      correctedReprint(t);
+    if (change === "withdrawal")
+      source.decisions.push({
+        id: "withdrawn",
+        use: "identity",
+        result: "excluded",
+        supersedes: "record-identity",
+        reason: "PRIVATE SENTINEL",
+      });
+    if (change === "local evidence")
+      source.evidence[0].contribution = "PRIVATE SENTINEL";
+    if (change === "reason") revision.printing.reason = "PRIVATE SENTINEL";
+    save("sources", stringify(sources));
+    save("variants", stringify(records));
+    const audit = run();
+    assert.equal(audit.status, 1);
+    assert.match(audit.stderr, /occurrences\[6\].*beacon-v1-en-ward/);
+    const independent = run(...assignment);
+    assert.equal(independent.status, 0, independent.stderr);
+    assert.doesNotMatch(
+      independent.stdout + independent.stderr + audit.stderr,
+      /PRIVATE SENTINEL|E3 restores/,
+    );
+    const choice = JSON.parse(independent.stdout);
+    assert.equal(choice.occurrences.length, 3);
+    assert.equal(choice.alternatives.length, 2);
+    assert.deepEqual(choice.revisions, []);
+    if (change === "withdrawal") {
+      assert.deepEqual(choice.questions, []);
+      assert.equal(run("question", questionId).status, 1);
+    } else {
+      assert.equal(choice.questions[0].status, "review");
+      assert.equal(choice.questions[0].resolution, undefined);
+    }
+    assert.equal(run("assignment", third, "ward").status, 1);
+  });
+}
+
+for (const [label, change, reason] of [
+  ["missing evidence request", (q) => delete q.needed, /needed/],
+  ["no candidates", (q) => (q.candidates = []), /candidates/],
+  ["an unknown candidate", (q) => q.candidates.push("absent"), /candidates/],
+  ["a repeated candidate", (q) => q.candidates.push(variant), /candidates/],
+  ["a foreign item", (q) => (q.item = "wacht"), /item.*bounded/],
+  ["a confirmed assignment", (q) => (q.scope = scope), /conflicts/],
+  ["an asserted target", (q) => (q.variant = variant), /unexpected field/],
+] as const satisfies readonly [
+  string,
+  (q: ReturnType<typeof parse>) => unknown,
+  RegExp,
+][]) {
+  test("locates a question with " + label, () => {
+    const records = parse(fixture("variants"));
+    change(records.questions[0]);
+    const { reports } = assess(parse(fixture("sources")));
+    const result = checkVariants(records, reports, () => assert.fail());
+    assert.match(result.findings.join("\n"), /questions\[0\]/);
+    assert.match(result.findings.join("\n"), reason);
+    assert.deepEqual(result.variants, []);
+    assert.deepEqual(result.questions, []);
+  });
+}
+
+test("rejects a foreign correction or question on the revision", (t) => {
+  const { records, sources, revision } = correctedReprint(t);
+  const { reports } = assess(sources);
+  revision.printing.correction = "e1";
+  revision.printing.question = "q-other";
+  const result = checkVariants(records, reports, () => assert.fail());
+  assert.match(
+    result.findings.join("\n"),
+    /occurrences\[6\].*correction.*this printing/,
+  );
+  assert.match(
+    result.findings.join("\n"),
+    /occurrences\[6\].*question.*this printing/,
+  );
+  assert.deepEqual(result.variants, []);
+});
+
+test("rechecks the resolution after a change to the original question", (t) => {
+  const { records, sources } = correctedReprint(t);
+  records.questions[0].reason = "The difference concerns another exception.";
+  const { reports } = assess(sources);
+  const result = checkVariants(records, reports, () => assert.fail());
+  assert.match(result.withheld.join("\n"), /occurrences\[6\].*localBasis/);
+  assert.equal(result.questions[0].status, "review");
+});
+
+for (const change of ["changed erratum", "withdrawn permission"]) {
+  test(
+    "keeps the permitted question when its only candidate loses support through " +
+      change,
+    (t) => {
+      const { save, run } = workspace(t);
+      const records = originalCatalogue();
+      records.questions = parse(fixture("variants")).questions;
+      save("variants", stringify(records));
+      const sources = parse(fixture("sources"));
+      if (change === "changed erratum")
+        sources[0].evidence[0].contribution = "PRIVATE SENTINEL";
+      else
+        sources[0].decisions.push({
+          id: "withdrawn",
+          use: "identity",
+          result: "excluded",
+          supersedes: "identify-spell",
+          reason: "PRIVATE SENTINEL",
+        });
+      save("sources", stringify(sources));
+      const result = run("question", questionId);
+      assert.equal(result.status, 0, result.stderr);
+      assert.deepEqual(JSON.parse(result.stdout), {
+        ...records.questions[0],
+        status: "open",
+      });
+      assert.match(result.stderr, /guide-v1-en-lantern/);
+      assert.doesNotMatch(result.stdout + result.stderr, /PRIVATE SENTINEL/);
+      assert.equal(run(...assignment).status, 1);
+      assert.equal(run("variant", variant).status, 1);
+      assert.equal(run("assignment", third, "ward").status, 1);
+      assert.equal(run().status, 1);
+    },
+  );
+}
+
 test("reopens exactly two related alternatives alongside the corrected original", (t) => {
   const { save, run } = workspace(t);
   save("variants", fixture("variants"));

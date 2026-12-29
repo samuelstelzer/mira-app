@@ -46,6 +46,7 @@ export function compareOptions(
   const declared = new Set<unknown>();
   const pairs = new Set<string>();
   const comparisons: Fields[] = [];
+  const open: Fields[] = [];
   const byId = new Map(selections.map((s) => [s.variant.id, s]));
   for (const { record, path } of relationships) {
     const { basis, ...decision } = record;
@@ -59,6 +60,15 @@ export function compareOptions(
     const pair = [String(reference), String(subject)].sort().join("/");
     if (pairs.has(pair)) findings.push(path + ": duplicate comparison");
     pairs.add(pair);
+    if (result === "open") {
+      if (left.concept === right.concept) {
+        if (left.concept.reference !== reference)
+          findings.push(path + ".reference: expected the concept reference");
+        else declared.add(subject);
+      }
+      if (byId.has(reference) && byId.has(subject)) open.push(record);
+      continue;
+    }
     if (left.concept === right.concept) {
       if (result !== "alternative" || left.concept.reference !== reference) {
         findings.push(
@@ -90,7 +100,14 @@ export function compareOptions(
           ".concept: missing alternative comparison",
       );
   }
-  return choices(selections, comparisons);
+  open.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+  return choices(selections, comparisons).map((choice) => ({
+    ...choice,
+    openRelationships: open.filter(
+      (r) =>
+        r.reference === choice.variant.id || r.subject === choice.variant.id,
+    ),
+  }));
 }
 
 function choices(selections: PrintingSelection[], comparisons: Fields[]) {
