@@ -24,6 +24,8 @@ Use the [source assessment and excerpt approval rules](../specs/features/source-
 
 Run `mise run editorial:check draft <scope-id> <item-id>` to [inspect an independent paragraph](../editorial/README.md#capture-an-independent-paragraph) and its restrictions. For synthetic exercises, `mise run editorial:capture <scope-id> <item-id> <part-id>` accepts wording and a change notice on standard input. The general editorial check validates saved drafts without printing their wording.
 
+For a [complete synthetic spell](../editorial/README.md#compare-a-complete-spell), use `--in-range` on capture for dependent parts. Supply independent source observations to `mise run editorial:compare <scope-id> <item-id>`. Reopen with the draft command to check the comparison against the current wording and evidence.
+
 Keep compendium JSON, optional localized Markdown, schema, builder and Mechanics inside Mira. The backend resolves installed definitions through a port. Mechanics evaluates their parameters. Installation and activation are separate. Existing characters retain their selections. Decide retention for referenced versions before production.
 
 After synthetic fixtures, admit approved excerpts only. Aim for both [SRDs 5.1 and 5.2.1](https://www.dndbeyond.com/srd). Compare editions using Bless / Segnen. Separate stable identities, variants and translations. Record source, version, location, license, attribution and changes. AI-assisted editorial structuring may precede human review. Keep runtime independent of AI. Check references, duplicates, translations, values and reproducible output. Support private additions and links for gaps. Exclude wholesale wiki copies and materials with unclear rights.

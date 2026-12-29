@@ -263,3 +263,40 @@ test("withholds draft capture for an unbound approval even when the part and pag
   assert.equal(result.draft, undefined);
   assert.match(result.findings.join(), /approval.*position/);
 });
+
+test("distinguishes standalone and in-range blockers for a dependent paragraph", () => {
+  const source = permitted();
+  delete source.excerptParts[0].context;
+  const r = report(source);
+  const range = drafts.draftRange(r, "ward", []);
+  assert.ok(typeof range !== "string");
+  assert.deepEqual(range.entries[2].blockers, ["requires surrounding context"]);
+  assert.deepEqual(range.entries[2].inRangeBlockers, []);
+  assert.equal(drafts.capture(r, "ward", "opening", input).draft, undefined);
+  assert.ok(drafts.capture(r, "ward", "opening", input, true).draft);
+});
+
+test("keeps the independent paragraph of a rule available before and after capture", () => {
+  const source = permitted();
+  for (const entries of [
+    source.inventory.entries,
+    source.inventory.comparison.examined,
+  ]) {
+    entries[1].kind = "rule";
+    delete entries[1].endBefore;
+    entries.splice(3);
+  }
+  source.excerptParts = source.excerptParts.slice(0, 1);
+  source.excerptApproval.parts = source.excerptApproval.parts.slice(0, 1);
+  const r = report(source);
+  const draft = drafts.capture(r, "ward", "opening", input).draft;
+  assert.ok(draft);
+  for (const files of [[], [{ scope, part: "opening", value: draft }]]) {
+    const range = drafts.draftRange(r, "ward", files);
+    assert.ok(typeof range !== "string");
+    assert.deepEqual(range.entries[2].blockers, []);
+    assert.deepEqual(range.entries[2].inRangeBlockers, [
+      "outside the selected spell",
+    ]);
+  }
+});

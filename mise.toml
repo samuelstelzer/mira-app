@@ -100,8 +100,11 @@ run = "node scripts/editorial/check.ts"
 [tasks."editorial:capture"]
 run = "node scripts/editorial/capture.ts"
 
+[tasks."editorial:compare"]
+run = "node scripts/editorial/compare.ts"
+
 [tasks."editorial:test"]
-run = ["node --test scripts/editorial/assessment.test.ts scripts/editorial/drafts.test.ts scripts/editorial/check.test.ts", "pnpm exec prettier --check scripts/editorial"]
+run = ["node --test scripts/editorial/assessment.test.ts scripts/editorial/drafts.test.ts scripts/editorial/check.test.ts scripts/editorial/wording.test.ts", "pnpm exec prettier --check scripts/editorial"]
 
 [tasks."schema:test"]
 dir = "compendium/schema"

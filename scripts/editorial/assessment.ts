@@ -116,6 +116,8 @@ function evidenceFor(
     return {
       id,
       kind: record.kind,
+      ref: record.ref,
+      contribution: record.contribution,
       conflictsWith: record.conflictsWith,
       question: record.question,
     };
@@ -189,6 +191,13 @@ export function assess(records: unknown) {
       origin,
       captures,
       basis: [origin, ...corrections],
+      errata: evidence.filter((e) => e.kind === "erratum"),
+      sourceDetails: {
+        location: source.location,
+        rulesEdition: source.rulesEdition,
+        published: source.published,
+        termsRef: source.termsRef,
+      },
       copy: {
         issuer: source.issuer,
         publication: source.publication,
