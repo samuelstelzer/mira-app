@@ -17,8 +17,9 @@ function run([scope, item, ...extra]: string[]) {
   } catch {
     return "expected comparison JSON on standard input";
   }
-  const result = compareWording(report, item, saved.drafts, input);
-  return typeof result === "string" ? result : saveReview(result);
+  const previous = saved.reviews.get(scope);
+  const result = compareWording(report, item, saved.drafts, input, previous);
+  return typeof result === "string" ? result : saveReview(result, previous);
 }
 
 const error = run(process.argv.slice(2));

@@ -1,4 +1,12 @@
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+  renameSync,
+  rmSync,
+} from "node:fs";
+import { isDeepStrictEqual } from "node:util";
 import type { DraftFile, Draft, Report } from "./drafts.ts";
 
 const directory = "editorial/drafts";
@@ -46,22 +54,31 @@ export function readDrafts(reports: Report[]) {
   return { findings, drafts, reviews };
 }
 
-export function saveDraft(draft: Draft) {
-  return save(draft.scope + "." + draft.part, draft);
+export function saveDraft(draft: Draft, previous?: unknown) {
+  return save(draft.scope + "." + draft.part, draft, previous);
 }
 
-export function saveReview(review: { scope: string }) {
-  return save(review.scope, review);
+export function saveReview(review: { scope: string }, previous?: unknown) {
+  return save(review.scope, review, previous);
 }
 
-function save(name: string, value: unknown) {
+function save(name: string, value: unknown, previous: unknown) {
   try {
     mkdirSync(directory, { recursive: true });
-    writeFileSync(
-      directory + "/" + name + ".json",
-      JSON.stringify(value, null, 2) + "\n",
-      { flag: "wx" },
-    );
+    const path = directory + "/" + name + ".json";
+    const json = JSON.stringify(value, null, 2) + "\n";
+    if (previous === undefined)
+      return writeFileSync(path, json, { flag: "wx" });
+    const pending = path + ".tmp";
+    writeFileSync(pending, json, { flag: "wx" });
+    try {
+      if (!isDeepStrictEqual(JSON.parse(readFileSync(path, "utf8")), previous))
+        throw new Error("changed since read");
+      renameSync(pending, path);
+    } catch (error) {
+      rmSync(pending, { force: true });
+      throw error;
+    }
   } catch (error) {
     return (
       name +
