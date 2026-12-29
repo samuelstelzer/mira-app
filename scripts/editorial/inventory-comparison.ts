@@ -63,6 +63,7 @@ export function compareInventory(
   scope: Fields,
   entries: Fields[],
   findings: string[],
+  retained: number[] = [],
 ) {
   const open = {
     item: scope.item,
@@ -100,7 +101,8 @@ export function compareInventory(
     path + ".examined",
     findings,
   );
-  const unexamined = entries.flatMap((_, i) => (checked.has(i) ? [] : [i]));
+  const covered = new Set([...checked, ...retained]);
+  const unexamined = entries.flatMap((_, i) => (covered.has(i) ? [] : [i]));
   const selected = entries.find((entry) => entry.id === scope.item);
   if (!selected) findings.push(path + ".item: missing selected inventory item");
   if (result === "complete") {
@@ -124,6 +126,7 @@ export function compareInventory(
     completeness: result,
     comparison: {
       ...comparison,
+      ref: comparison.ref,
       examined: [...checked],
       unexamined,
       gaps: issues,

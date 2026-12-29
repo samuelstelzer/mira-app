@@ -1,7 +1,7 @@
 import { fields, identity } from "./record.ts";
 import { permissionsFor } from "./permissions.ts";
 import { excerptsFor } from "./excerpts.ts";
-import { inventoryFor } from "./inventory.ts";
+import { inventoriesFor } from "./inventory.ts";
 
 const sourceFields = [
   "id",
@@ -142,7 +142,7 @@ export function assess(records: unknown) {
   if (!Array.isArray(records) || !records.length)
     return { findings: ["sources: expected at least one source"], reports: [] };
   const sources = new Map<string, string>();
-  const reports = records.map((item, index) => {
+  const assessments = records.map((item, index) => {
     const path = "sources[" + index + "]";
     const source = fields(
       item,
@@ -184,13 +184,7 @@ export function assess(records: unknown) {
     const approval = source.excerptApproval as
       { id: string; ref: string } | undefined;
     const permissions = permissionsFor(source, path, ids, findings);
-    const inventory = inventoryFor(
-      source,
-      path,
-      permissions.inventory,
-      findings,
-    );
-    return {
+    const report = {
       purpose: "locate-and-assess",
       origin,
       captures,
@@ -213,17 +207,24 @@ export function assess(records: unknown) {
           conflictsWith ? { id, conflictsWith } : { id },
         ),
       permissions,
-      ...inventory,
+    };
+    return { source, path, ids, corrections, report };
+  });
+  const inventories = inventoriesFor(assessments, findings);
+  const reports = assessments.map(
+    ({ source, path, ids, corrections, report }, index) => ({
+      ...report,
+      ...inventories[index],
       excerpts: excerptsFor(
         source,
         path,
         ids,
         findings,
-        permissions.storage,
+        report.permissions.storage,
         corrections,
-        Boolean(inventory.inventory),
+        Boolean(inventories[index].inventory),
       ),
-    };
-  });
+    }),
+  );
   return { findings, reports: findings.length ? [] : reports };
 }

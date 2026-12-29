@@ -197,6 +197,115 @@ test("returns only applicable inventory facts for the requested scope", (t) => {
 const scope = "guide-v1-en-lantern";
 const spell = ["opening", "scaling", "table", "notes"];
 
+const chapter = "guide-v1-en-chapter-two";
+const nextChapter = "guide-v1-en-chapter-three";
+
+test("reopens the chapter twice with one reviewed spell and separate same-page examples", (t) => {
+  const run = workspace(t);
+  const result = run(fixture, "parts", chapter);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(run(fixture, "parts", chapter), result);
+  const expanded = JSON.parse(result.stdout);
+  const previous = JSON.parse(run(fixture, "range", scope, "ward").stdout);
+  assert.deepEqual(expanded.entries.slice(1, 10), previous.entries.slice(1));
+  assert.equal(expanded.entries.length, 12);
+  assert.deepEqual(expanded.extension.retained, [
+    {
+      scope,
+      item: "ward",
+      ref: previous.comparison.ref,
+      examined: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    },
+  ]);
+  assert.deepEqual(expanded.extension.unexamined, [0, 10, 11]);
+  assert.equal(expanded.entries[10].id, "beacon");
+  assert.equal(run(fixture, "range", chapter, "ch-b").status, 1);
+  const next = JSON.parse(run(fixture, "parts", nextChapter).stdout);
+  assert.deepEqual(
+    [expanded.entries[11], next.entries[1]].map((e) => [
+      e.id,
+      e.label,
+      e.parent,
+      e.page,
+      e.locator,
+    ]),
+    [
+      ["example-b", "Example", "ch-b", "9", "Below the second spell"],
+      ["example-c", "Example", "ch-c", "9", "Below the third chapter marker"],
+    ],
+  );
+});
+
+test("rechecks just the disputed footnote against the saved original without closing the chapter", (t) => {
+  const run = workspace(t);
+  const records = parse(fixture);
+  const [original, expanded] = records;
+  const note = original.inventory.entries.at(-1);
+  const candidate = { ...note, locator: "PRIVATE SENTINEL" };
+  expanded.inventory.entries.push(candidate);
+  const pending = stringify(records);
+  const result = run(pending, "parts", chapter);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(run(pending, "parts", chapter), result);
+  assert.doesNotMatch(result.stdout + result.stderr, /PRIVATE SENTINEL/);
+  const inventory = JSON.parse(result.stdout);
+  assert.deepEqual(inventory.extension.conflicts, [
+    {
+      scope,
+      item: "ward",
+      position: 9,
+      proposed: "sources[1].inventory.entries[3]",
+      changed: ["locator"],
+    },
+  ]);
+  assert.deepEqual(inventory.entries[9], note);
+  const prior = JSON.parse(run(fixture, "range", scope, "ward").stdout);
+  const open = JSON.parse(run(pending, "parts", scope).stdout);
+  assert.deepEqual(open.comparison, prior.comparison);
+  assert.equal(open.recheck.chapterScope, chapter);
+  for (const use of ["range", "draft"]) {
+    const blocked = run(pending, use, scope, "ward");
+    assert.equal(blocked.status, 1);
+    assert.match(blocked.stderr, /range open/);
+  }
+  const other = run(fixture, "parts", nextChapter);
+  assert.deepEqual(run(pending, "parts", nextChapter), other);
+
+  candidate.locator = note.locator;
+  expanded.inventory.comparison = {
+    ...original.inventory.comparison,
+    ref: "Simulated footnote recheck C2, p. 9",
+    appliesTo: chapter,
+    item: "ch-b",
+    result: "open",
+    examined: [{ ...note }],
+    gaps: [
+      {
+        part: "chapter",
+        status: "unexamined",
+        locator: "Chapter 2, pp. 8–9",
+        reason: "Check remaining markers",
+      },
+    ],
+  };
+  const repaired = stringify(records);
+  const rechecked = run(repaired, "parts", chapter);
+  assert.equal(rechecked.status, 0, rechecked.stderr);
+  assert.deepEqual(run(repaired, "parts", chapter), rechecked);
+  const after = JSON.parse(rechecked.stdout);
+  assert.deepEqual(after.extension.conflicts, []);
+  assert.equal(after.comparison.ref, expanded.inventory.comparison.ref);
+  assert.deepEqual(after.comparison.examined, [9]);
+  assert.deepEqual(after.extension.retained, inventory.extension.retained);
+  assert.deepEqual(after.comparison.unexamined, [0, 10, 11]);
+  assert.equal(after.completeness, "open");
+  assert.deepEqual(
+    JSON.parse(run(repaired, "range", scope, "ward").stdout),
+    prior,
+  );
+  assert.deepEqual(run(repaired, "parts", nextChapter), other);
+});
+
 test("keeps a structurally valid inventory unchecked without source comparison", (t) => {
   const run = workspace(t);
   const [source] = parse(fixture);
