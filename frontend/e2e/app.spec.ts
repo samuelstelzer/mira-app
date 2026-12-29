@@ -111,6 +111,23 @@ async function checkImages(page: Page, prefix: string) {
   }
 }
 
+if (scenario === "Spells") {
+  test("reports a missing citation edge without falling back to 2024", async ({
+    page,
+  }) => {
+    const response = page.waitForResponse("**/api/rules/*");
+    await page.goto("/#/rule/lantern:spell:moon-ward:2014");
+    expect((await response).status()).toBe(500);
+    await expect(page.getByRole("alert")).toContainText(
+      "Regelverweis ist ungültig",
+    );
+    await expect(page.getByRole("article")).toHaveCount(0);
+    await page.getByRole("button", { name: "Zur Namenssuche" }).tap();
+    await page.getByRole("searchbox").fill("Moon Ward");
+    await page.getByRole("button", { name: /Mondschutz.*2024/ }).tap();
+    await expect(page.getByRole("article")).toContainText("2024");
+  });
+}
 if (scenario === "Catalogue" || scenario === "Spells") {
   test("browses only released entries without character reads", async ({
     page,
@@ -327,6 +344,16 @@ if (scenario === "Catalogue" || scenario === "Spells") {
     await expect(page.getByRole("heading", { name: "Nera" })).toBeVisible();
     await page.getByRole("link", { name: /Mira/ }).tap();
     await page.getByRole("link", { name: /Namenssuche/ }).tap();
+    const field = page.getByRole("searchbox");
+    await field.fill("Bless");
+    const response = page.waitForResponse("**/api/rules/*");
+    await page.getByRole("button", { name: /Segnen.*Bless/ }).tap();
+    await expect(page.getByRole("article")).toContainText("Meersalz");
+    expect(await (await response).text()).not.toMatch(
+      /Nera|trail|grantKey|prepared|character|campaign/,
+    );
+    await expect(page.getByRole("article").getByRole("button")).toHaveCount(0);
+    await page.goBack();
     await page.getByRole("searchbox").fill("Sternenpfad");
     await expect(page.getByRole("status")).toContainText("Keine Treffer");
   });

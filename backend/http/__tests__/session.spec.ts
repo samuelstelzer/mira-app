@@ -511,16 +511,36 @@ describe("sessionApi", () => {
 });
 
 describe("public reading on the session server", () => {
-  it("permits registered catalogue reads without a session and blocks cross-site access", async () => {
+  it.each([
+    "/api/catalogue",
+    "/api/catalogue/spell",
+    "/api/catalogue/class",
+    "/api/name-search?q=Bless",
+    "/api/rules/opaque?from=catalogue",
+  ])(
+    "permits public reads at %s without a session and blocks cross-site access",
+    async (url) => {
+      const { api } = fixture();
+      api.get(new URL(url, origin).pathname, async () => []);
+      try {
+        expect((await api.inject({ url })).statusCode).toBe(200);
+        expect(
+          (
+            await api.inject({
+              url,
+              headers: { "sec-fetch-site": "cross-site" },
+            })
+          ).statusCode,
+        ).toBe(403);
+      } finally {
+        await api.close();
+      }
+    },
+  );
+  it("keeps the personal path exact", async () => {
     const { api } = fixture();
-    api.get("/api/catalogue", async () => []);
+    api.get("/api/character", async () => []);
     try {
-      const url = "/api/catalogue";
-      expect((await api.inject({ url })).statusCode).toBe(200);
-      expect(
-        (await api.inject({ url, headers: { "sec-fetch-site": "cross-site" } }))
-          .statusCode,
-      ).toBe(403);
       expect(
         (await api.inject({ url: "/api/character?target=other" })).statusCode,
       ).toBe(404);

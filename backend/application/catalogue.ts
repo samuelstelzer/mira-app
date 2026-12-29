@@ -10,7 +10,7 @@ interface Selection {
 const grants: Selection[] = [
   {
     namespace: "lantern",
-    version: "E",
+    version: "F",
     type: "spell",
     publications: ["lantern:publication:sea", "lantern:publication:hill"],
     ids: [
@@ -69,6 +69,15 @@ export interface CatalogueRow {
   edition: string | null;
   source: string | null;
   publicationId: string | null;
+  rank?: number;
+  hitDie?: number;
+  components?: unknown;
+  description?: Partial<Record<"de" | "en", string>>;
+  citations?: {
+    publicationId: string;
+    publication: unknown;
+    locations: unknown;
+  }[];
   recordedNames?: readonly (RecordedName & {
     access: "public" | "restricted";
   })[];
@@ -81,6 +90,7 @@ export interface CatalogueRow {
 }
 export type CatalogueReader = (
   selection: readonly Selection[],
+  detail?: boolean,
 ) => Promise<CatalogueRow[]>;
 async function permittedEntries(
   read: CatalogueReader,
@@ -169,4 +179,56 @@ export async function readCatalogue(
   return grants.flatMap(({ type: id }) =>
     counts.has(id) ? [{ id, count: counts.get(id) }] : [],
   );
+}
+
+export class InvalidPublishedRule extends Error {
+  constructor() {
+    super("Invalid published rule");
+  }
+}
+
+// Permission to read a name does not authorize unpublished wording.
+const publishedContent = new Set([
+  "lantern:spell:bless:2024",
+  "lantern:spell:dawn:2024",
+]);
+
+export async function readPublishedRule(read: CatalogueReader, id: string) {
+  const grant = searchGrants.find((g) => g.ids.includes(id));
+  if (!grant) return null;
+  const rows = (await read([{ ...grant, ids: [id] }], true)).filter(
+    (row) =>
+      row.id === id &&
+      row.type === grant.type &&
+      row.namespace === grant.namespace &&
+      row.version === grant.version,
+  );
+  const row = rows[0];
+  if (!row) return null;
+  if (rows.length !== 1 || !row.edition?.trim() || (!row.de && !row.en))
+    throw new InvalidPublishedRule();
+  const sources = (row.citations ?? []).flatMap(
+    ({ publicationId, publication, locations }) => {
+      if (!grant.publications.includes(publicationId)) return [];
+      if (!publication) throw new InvalidPublishedRule();
+      return [{ publication, locations }];
+    },
+  );
+  const base = {
+    id,
+    de: row.de,
+    en: row.en,
+    edition: row.edition,
+    category: grant.type,
+    sources,
+  };
+  if (grant.type === "class") return { ...base, hitDie: row.hitDie };
+  const content = publishedContent.has(id);
+  if (content && !sources.length) throw new InvalidPublishedRule();
+  return {
+    ...base,
+    ...(row.rank != null ? { rank: row.rank } : {}),
+    ...(content && row.components ? { components: row.components } : {}),
+    ...(content && row.description ? { description: row.description } : {}),
+  };
 }

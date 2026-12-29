@@ -103,6 +103,18 @@ describe("openapi", () => {
     const file = new URL("../../../specs/openapi.json", import.meta.url);
     published = JSON.parse(readFileSync(file, "utf8"));
   });
+  it.each([
+    "/api/catalogue",
+    "/api/catalogue/spell",
+    "/api/catalogue/class",
+    "/api/name-search",
+    "/api/rules/{id}",
+  ])("documents cross-site rejection for %s", (path) => {
+    expect(published).toHaveProperty(
+      ["paths", path, "get", "responses", "403"],
+      openapi.paths["/api/session"].get.responses[403],
+    );
+  });
   it("matches the versioned OpenAPI document", () => {
     expect(published).toEqual(JSON.parse(JSON.stringify(openapi)));
   });

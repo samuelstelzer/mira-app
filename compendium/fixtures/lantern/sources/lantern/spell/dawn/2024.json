@@ -2,7 +2,13 @@
   "rank": 1,
   "sources": [
     {
-      "publicationId": "lantern:publication:sea"
+      "publicationId": "lantern:publication:sea",
+      "translations": {
+        "en": {
+          "section": "Sunrise",
+          "page": 45
+        }
+      }
     }
   ],
   "translations": {
@@ -11,6 +17,13 @@
     },
     "en": {
       "name": "Dawn"
+    }
+  },
+  "components": {
+    "verbal": "disputed",
+    "somatic": "restricted",
+    "material": {
+      "status": "notRequired"
     }
   }
 }

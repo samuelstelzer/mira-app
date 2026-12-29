@@ -1,0 +1,80 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import { useI18n } from "vue-i18n";
+import type { PublishedRule } from "./publishedRuleViewModel";
+const props = defineProps<{
+  source: PublishedRule["sources"][number];
+  language: "de" | "en";
+}>();
+const { t } = useI18n({
+  useScope: "local",
+  messages: {
+    de: { pageNumber: "S. {page}" },
+    en: { pageNumber: "p. {page}" },
+  },
+});
+const citation = computed(() => {
+  const { publication, locations } = props.source;
+  const other = props.language === "de" ? "en" : "de";
+  const hasLocation = (language: "de" | "en") => {
+    const place = locations[language];
+    return place?.section || place?.page || place?.url;
+  };
+  // Page numbers belong to a particular language edition.
+  const locationLanguage =
+    !hasLocation(props.language) && hasLocation(other) ? other : props.language;
+  const titleLanguage = publication.translations[locationLanguage]
+    ? locationLanguage
+    : locationLanguage === "de"
+      ? "en"
+      : "de";
+  return {
+    title: publication.translations[titleLanguage],
+    titleLanguage,
+    location: locations[locationLanguage],
+    locationLanguage,
+  };
+});
+const location = computed(() => citation.value.location);
+</script>
+<template>
+  <p>
+    <span v-if="citation.titleLanguage !== language"
+      >{{ citation.titleLanguage.toUpperCase() }} ·
+    </span>
+    <span :lang="citation.titleLanguage"
+      >{{ citation.title?.name }} ({{ source.publication.year }})</span
+    >
+    <span v-if="location" class="location" :lang="citation.locationLanguage">
+      <template v-if="citation.locationLanguage !== language"
+        >{{ citation.locationLanguage.toUpperCase() }} ·
+      </template>
+      {{
+        [
+          location.section,
+          location.page && t("pageNumber", { page: location.page }),
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      }}
+      <a
+        v-if="location.url && /^https?:\/\//i.test(location.url)"
+        :href="location.url"
+        >{{ location.url }}</a
+      >
+    </span>
+  </p>
+</template>
+<style scoped lang="scss">
+p {
+  margin: var(--space-xs) 0 0;
+}
+.location,
+a {
+  display: block;
+  font: var(--font-control);
+}
+a {
+  color: var(--color-accent);
+}
+</style>

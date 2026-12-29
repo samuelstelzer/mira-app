@@ -4,6 +4,10 @@
     "en": {
       "name": "Salt Atlas",
       "abbreviation": "SA"
+    },
+    "de": {
+      "name": "Salzatlas",
+      "abbreviation": "SA"
     }
   }
 }

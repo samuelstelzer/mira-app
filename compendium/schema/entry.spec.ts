@@ -74,6 +74,36 @@ function citedSpell(source: unknown) {
   return { ...spell, data: { ...spell.data, sources: [source] } };
 }
 
+describe("spell components", () => {
+  it.each(["disputed", "unknown", "notRequired", "restricted"])(
+    "keeps a %s property alongside a known material",
+    (verbal) => {
+      const components = {
+        verbal,
+        somatic: "required",
+        material: {
+          status: "required",
+          name: { de: "Salz" },
+          minimumValue: { status: "unknown" },
+          consumption: "retained",
+        },
+      };
+      expect(isEntry({ ...spell, data: { ...spell.data, components } })).toBe(
+        true,
+      );
+      expect(
+        isEntry({
+          ...spell,
+          data: {
+            ...spell.data,
+            components: { ...components, verbal: "missing" },
+          },
+        }),
+      ).toBe(false);
+    },
+  );
+});
+
 describe("ItemDataSchema", () => {
   describe.each([
     [["moonbeam", "moonbeam"], false],

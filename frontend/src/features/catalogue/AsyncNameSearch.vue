@@ -1,14 +1,24 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useNameSearch } from "@/features/catalogue/composables/useNameSearch";
 import CatalogueList from "./CatalogueList.vue";
 
-const { input, query, data, error, isLoading, retry } = useNameSearch();
+const props = defineProps<{
+  restore?: { id: string; input: string; top: number };
+}>();
+const emit = defineEmits<{ open: [id: string, input: string] }>();
+const pending = ref(props.restore);
+const lost = ref(false);
+const results = ref<HTMLElement>();
+const { input, query, data, error, isLoading, retry } = useNameSearch(
+  props.restore?.input,
+);
 const { t } = useI18n({
   useScope: "local",
   messages: {
     de: {
+      lost: "Der gewählte Treffer ist nicht mehr verfügbar.",
       title: "Namenssuche",
       scope: "Auswahl aus Beispielpublikationen",
       label: "Deutscher oder englischer Name",
@@ -22,6 +32,7 @@ const { t } = useI18n({
       again: "Erneut versuchen",
     },
     en: {
+      lost: "The selected match is no longer available.",
       title: "Name search",
       scope: "Selection from sample publications",
       label: "German or English name",
@@ -38,6 +49,32 @@ const { t } = useI18n({
 });
 const field = ref<HTMLInputElement>();
 onMounted(() => field.value?.focus({ preventScroll: true }));
+watch(input, () => {
+  pending.value = undefined;
+  lost.value = false;
+});
+watch(
+  [data, isLoading],
+  () => {
+    const restore = pending.value;
+    if (!restore || isLoading.value || error.value || !data.value) return;
+    pending.value = undefined;
+    const choice = results.value?.querySelector<HTMLButtonElement>(
+      "button[aria-pressed=true]",
+    );
+    if (choice) {
+      scrollTo(0, restore.top);
+      choice.focus({ preventScroll: true });
+      const bounds = choice.getBoundingClientRect();
+      if (bounds.bottom <= 0 || bounds.top >= innerHeight)
+        choice.scrollIntoView({ block: "center" });
+    } else {
+      lost.value = true;
+      results.value?.focus();
+    }
+  },
+  { flush: "post" },
+);
 function clear() {
   input.value = "";
   field.value?.focus();
@@ -86,7 +123,15 @@ function clear() {
           {{ t("again") }}
         </button>
       </template>
-      <CatalogueList v-else-if="data?.length" :entries="data" />
+      <div v-else-if="data" ref="results" tabindex="-1">
+        <p v-if="lost" role="alert">{{ t("lost") }}</p>
+        <CatalogueList
+          v-if="data.length"
+          :entries="data"
+          :restore-id="pending?.id"
+          @open="emit('open', $event, input)"
+        />
+      </div>
     </template>
   </main>
 </template>

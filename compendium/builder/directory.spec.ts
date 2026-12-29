@@ -31,7 +31,9 @@ describe("buildDirectory", () => {
     expect(artifact).toContain("Lunar Guard");
     expect(artifact).toContain("Silver Shelter");
     expect(artifact).not.toContain("Verhüllter Mond");
-    expect(artifact).not.toContain("restricted");
+    expect(artifact).toContain("Gezeitenwende");
+    expect(artifact).toContain("Meersalz");
+    expect(artifact).not.toContain('"access":"restricted"');
   });
   describe("given the character sources", () => {
     const source = resolve(import.meta.dirname, "../fixtures/c/sources/core");

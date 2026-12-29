@@ -29,6 +29,7 @@ import { createRouter, createWebHashHistory, RouterView } from "vue-router";
 import Home from "./Home.vue";
 import {
   AsyncNameSearch,
+  AsyncPublishedRule,
   AsyncCatalogue,
   catalogueSourceKey,
 } from "@/features/catalogue/ui";
@@ -257,11 +258,40 @@ function startPublic() {
     if (history.state?.fromCatalogue) router.back();
     else void router.replace("/catalogue");
   }
+  function openRule(id: string, input: string) {
+    history.replaceState(
+      { ...history.state, search: { id, input, top: scrollY } },
+      "",
+    );
+    void router.push({
+      name: "rule",
+      params: { id },
+      state: { fromSearch: true },
+    });
+  }
+  function backToSearch() {
+    if (history.state?.fromSearch) router.back();
+    else void router.replace("/search");
+  }
   const router = createRouter({
     history: createWebHashHistory(),
     routes: [
       { path: "/", component: Home },
-      { path: "/search", component: AsyncNameSearch },
+      {
+        path: "/search",
+        component: AsyncNameSearch,
+        props: () => ({ restore: history.state?.search, onOpen: openRule }),
+      },
+      {
+        path: "/rule/:id",
+        name: "rule",
+        component: AsyncPublishedRule,
+        props: (route) => ({
+          id: route.params.id,
+          fromSearch: history.state?.fromSearch,
+          onBack: backToSearch,
+        }),
+      },
       {
         path: "/catalogue",
         component: AsyncCatalogue,
@@ -291,11 +321,19 @@ function startPublic() {
       watchEffect(() => {
         document.documentElement.lang = i18n.global.locale.value;
         const path = current.value.path;
-        document.title = path.startsWith("/catalogue")
+        document.title = path.startsWith("/rule/")
           ? i18n.global.locale.value === "de"
-            ? "Mira · Nachschlagewerk"
-            : "Mira · Compendium"
-          : "Mira";
+            ? "Mira · Regel"
+            : "Mira · Rule"
+          : path === "/search"
+            ? i18n.global.locale.value === "de"
+              ? "Mira · Namenssuche"
+              : "Mira · Name search"
+            : path.startsWith("/catalogue")
+              ? i18n.global.locale.value === "de"
+                ? "Mira · Nachschlagewerk"
+                : "Mira · Compendium"
+              : "Mira";
       });
 
       return () =>

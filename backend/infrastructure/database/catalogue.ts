@@ -10,7 +10,7 @@ export function catalogueReader(
   pool: ReturnType<typeof runtimePool>,
 ): CatalogueReader {
   const db = drizzle(pool);
-  return async (selection) => {
+  return async (selection, detail) => {
     const filters = selection.map(
       ({ namespace, version, ids, type }) =>
         sql`(e.namespace=${namespace} AND e.version=${version} AND i.type=${type} AND e.entry_id IN (${sql.join(
@@ -18,8 +18,29 @@ export function catalogueReader(
           sql`, `,
         )}))`,
     );
+    // Resolve locations, required edges and publication titles in the same snapshot.
+    const fields = detail
+      ? sql`
+      e.data->'rank' AS rank, e.data->'hitDie' AS "hitDie",
+      e.data->'components' AS components,
+      jsonb_strip_nulls(jsonb_build_object(
+        'de',e.data #>> '{translations,de,description}',
+        'en',e.data #>> '{translations,en,description}')) AS description,
+      (SELECT jsonb_agg(jsonb_build_object(
+        'publicationId',s.item->>'publicationId',
+        'locations',coalesce(s.item->'translations','{}'::jsonb),
+        'publication',book.data) ORDER BY s.position)
+       FROM jsonb_array_elements(e.data->'sources') WITH ORDINALITY AS s(item,position)
+       LEFT JOIN compendium.entry_references r ON r.namespace=e.namespace AND r.version=e.version
+        AND r.source_id=e.entry_id AND r.target_id=s.item->>'publicationId'
+        AND r.relationship='citation' AND r.expected_type='publication'
+       LEFT JOIN compendium.entry_identities b ON b.id=r.target_id AND b.type='publication'
+       LEFT JOIN compendium.package_entries book ON book.namespace=e.namespace
+        AND book.version=e.version AND book.entry_id=b.id) AS citations,
+    `
+      : sql``;
     const result = await db.execute<CatalogueRow & Record<string, unknown>>(sql`
- SELECT e.namespace,e.version,i.type,i.id,i.edition,
+ SELECT ${fields} e.namespace,e.version,i.type,i.id,i.edition,
  e.data ->> 'conceptId' AS "conceptId",
  p.entry_id AS "publicationId", p.data #>> '{translations,en,name}' AS source,
  e.data #>> '{translations,de,name}' AS de, e.data #>> '{translations,en,name}' AS en,

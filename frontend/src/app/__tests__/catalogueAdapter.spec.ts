@@ -4,6 +4,35 @@ describe("catalogueAdapter", () => {
   afterEach(() => vi.unstubAllGlobals());
   const signal = new AbortController().signal;
   const entry = { id: "opaque", de: null, en: "Beacon" };
+  const rule = { ...entry, category: "spell", edition: "2024", sources: [] };
+  it("reads a name-only variant without personal values", async () => {
+    vi.stubGlobal("fetch", async () => Response.json(rule));
+    expect(await catalogueAdapter.read({ id: "opaque" }, signal)).toEqual({
+      kind: "rule",
+      rule,
+    });
+  });
+  it.each([
+    { id: "other" },
+    { prepared: true },
+    { rank: 10 },
+    { sources: [{ publication: null }] },
+  ])("refuses a wrong or invalid detail %#", async (change) => {
+    vi.stubGlobal("fetch", async () => Response.json({ ...rule, ...change }));
+    await expect(
+      catalogueAdapter.read({ id: "opaque" }, signal),
+    ).rejects.toMatchObject({ reason: "contract" });
+  });
+  it.each([
+    [404, "unavailable"],
+    [500, "integrity"],
+    [503, "network"],
+  ] as const)("distinguishes detail failure %s", async (status, reason) => {
+    vi.stubGlobal("fetch", async () => new Response(null, { status }));
+    await expect(
+      catalogueAdapter.read({ id: "opaque" }, signal),
+    ).rejects.toMatchObject({ reason });
+  });
   it("retains the English-only name and targets the requested kind", async () => {
     const fetch = vi.fn(async () => Response.json([entry]));
     vi.stubGlobal("fetch", fetch);

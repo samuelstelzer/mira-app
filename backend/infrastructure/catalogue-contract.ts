@@ -68,3 +68,81 @@ export const unavailable = Type.Object(
   { code: Type.Literal("catalogue_unavailable") },
   { additionalProperties: false },
 );
+
+function closed<P extends Type.TProperties>(properties: P) {
+  return Type.Object(properties, { additionalProperties: false });
+}
+const positive = Type.Integer({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER });
+const location = closed({
+  page: Type.Optional(positive),
+  section: Type.Optional(text),
+  url: Type.Optional(text),
+});
+const title = closed({ name: text, abbreviation: text });
+const gap = [
+  Type.Literal("unknown"),
+  Type.Literal("disputed"),
+  Type.Literal("restricted"),
+];
+const requirement = Type.Union([
+  Type.Literal("required"),
+  Type.Literal("notRequired"),
+  ...gap,
+]);
+const withoutValue = closed({
+  status: Type.Union([Type.Literal("notRequired"), ...gap]),
+});
+const componentText = closed({ de: text, en: Type.Optional(text) });
+const spellComponents = closed({
+  verbal: requirement,
+  somatic: requirement,
+  material: Type.Union([
+    withoutValue,
+    closed({
+      status: Type.Literal("required"),
+      name: componentText,
+      minimumValue: Type.Union([
+        withoutValue,
+        closed({ goldPieces: positive }),
+      ]),
+      consumption: Type.Union([
+        Type.Literal("consumed"),
+        Type.Literal("retained"),
+        ...gap,
+      ]),
+    }),
+  ]),
+  displayWording: Type.Optional(componentText),
+});
+
+const source = closed({
+  publication: closed({
+    year: positive,
+    translations: Type.Object(
+      { de: Type.Optional(title), en: Type.Optional(title) },
+      { additionalProperties: false, minProperties: 1 },
+    ),
+  }),
+  locations: closed({
+    de: Type.Optional(location),
+    en: Type.Optional(location),
+  }),
+});
+export const publishedRule = closed({
+  id: text,
+  edition: text,
+  category,
+  de: optionalName,
+  en: optionalName,
+  rank: Type.Optional(Type.Integer({ minimum: 0, maximum: 9 })),
+  hitDie: Type.Optional(positive),
+  components: Type.Optional(spellComponents),
+  description: Type.Optional(
+    closed({ de: Type.Optional(text), en: Type.Optional(text) }),
+  ),
+  sources: Type.Array(source),
+});
+export const ruleUnavailable = closed({
+  code: Type.Literal("rule_unavailable"),
+});
+export const invalidRule = closed({ code: Type.Literal("invalid_rule") });
