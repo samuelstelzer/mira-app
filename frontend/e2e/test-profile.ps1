@@ -40,3 +40,13 @@ Invoke-IsolatedTask 'MIRA_DB_PASSWORD' @('exec','--','pnpm','--dir','frontend','
 Remove-Item Env:MIRA_TEST_PROFILE_VIEW
 if (Compare-Object $profileSnapshot @(Invoke-ProfileSql $snapshotSql) -CaseSensitive) { throw 'Profile changed during sheet reads' }
 if (Compare-Object $before @(Get-SeedSnapshot) -CaseSensitive) { throw 'Character changed' }
+
+# Change the character revision only after the read-only snapshot checks.
+$env:MIRA_TEST_PROFILE_VIEW = 'revision'
+$env:MIRA_TEST_PROJECT = $project
+try {
+    Invoke-IsolatedTask 'MIRA_DB_PASSWORD' @('exec','--','pnpm','--dir','frontend','exec','playwright','test','-c','e2e/app.config.ts','profile-revision')
+} finally {
+    Remove-Item Env:MIRA_TEST_PROFILE_VIEW
+    Remove-Item Env:MIRA_TEST_PROJECT
+}

@@ -480,20 +480,32 @@ test("rejects forged, foreign, malformed and stale writes and serializes indepen
   await peer.close();
 });
 
-test("shows current and draft together on stale submission", async ({
+test("keeps the phone profile without resubmitting the rejected draft", async ({
   page,
   browser,
 }, info) => {
   await start(page);
   await edit(page, "Draft");
   await player(page).check();
-  const phone = await browser.newPage({ locale: "de-DE" });
+  const phone = await browser.newPage({
+    locale: "de-DE",
+    hasTouch: true,
+    viewport: { width: 360, height: 800 },
+  });
   await start(phone);
   await edit(phone, "Phone");
-  await dm(phone).check();
-  await button(phone, "Speichern").click();
+  await dm(phone).tap();
+  await button(phone, "Speichern").tap();
   await expect(phone.locator("dd").first()).toHaveText("Phone");
-  await button(page, "Speichern").click();
+  const stored = rows(),
+    receipts = count();
+  let posts = 0;
+  page.on("request", (r) => {
+    if (r.url().endsWith(path) && r.method() === "POST") posts++;
+  });
+  const response = page.waitForResponse((r) => r.url().endsWith(path));
+  await button(page, "Speichern").press("Enter");
+  expect((await response).status()).toBe(409);
   await expect(page.getByRole("alert")).toContainText("inzwischen geändert");
   await expect(page.locator("dd")).toHaveText([
     "Draft",
@@ -502,8 +514,101 @@ test("shows current and draft together on stale submission", async ({
     "Spielleitung",
   ]);
   await expect(button(page, "Speichern")).toHaveCount(0);
-  await page.screenshot({ path: info.outputPath("conflict.png") });
-  expect(rows()).toContain("|Phone|");
+  await expect(page.getByRole("alert")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(button(page, "Entwurf überarbeiten")).toBeFocused();
+  await page.screenshot({
+    path: info.outputPath("conflict.png"),
+    fullPage: true,
+  });
+  await page.keyboard.press("Tab");
+  await expect(button(page, "Gespeichertes Profil behalten")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(button(page, "Profil bearbeiten")).toBeFocused();
+  await expect(page.locator("dd")).toHaveText(["Phone", "Spielleitung"]);
+  await page.screenshot({ path: info.outputPath("kept.png") });
+  expect(await sealed(page)).toEqual([]);
+  expect(posts).toBe(1);
+  expect(stored).toContain("|Phone|f|t");
+  expect(rows()).toBe(stored);
+  expect(count()).toBe(receipts);
+  await phone.close();
+});
+
+test("rechecks a revised draft after a role-only change and saves only on request", async ({
+  page,
+  browser,
+}, info) => {
+  const phone = await browser.newPage({
+    locale: "de-DE",
+    hasTouch: true,
+    viewport: { width: 360, height: 800 },
+  });
+  const receipts = count();
+  await start(page);
+  await edit(page, "Draft");
+  await player(page).check();
+  await start(phone);
+  await edit(phone, "Phone");
+  await dm(phone).tap();
+  await button(phone, "Speichern").tap();
+  await expect(phone.locator("dd")).toHaveText(["Phone", "Spielleitung"]);
+  const statuses: number[] = [];
+  page.on("response", (r) => {
+    if (r.url().endsWith(path) && r.request().method() === "POST")
+      statuses.push(r.status());
+  });
+  await button(page, "Speichern").click();
+  await button(page, "Entwurf überarbeiten").press("Enter");
+  await expect(field(page)).toBeFocused();
+  await expect(field(page)).toHaveValue("Draft");
+  await expect(player(page)).toBeChecked();
+  await expect(dm(page)).not.toBeChecked();
+  await field(page).fill("Revised");
+  await button(phone, "Profil bearbeiten").tap();
+  await player(phone).tap();
+  await button(phone, "Speichern").tap();
+  await expect(phone.locator("dd")).toHaveText([
+    "Phone",
+    "Spieler und Spielleitung",
+  ]);
+  expect(statuses).toEqual([409]);
+  await field(page).press("Enter");
+  await expect(page.locator("dd")).toHaveText([
+    "Revised",
+    "Spieler",
+    "Phone",
+    "Spieler und Spielleitung",
+  ]);
+  expect(count()).toBe(receipts + 2);
+  await button(page, "English").click();
+  await page.getByRole("switch").click();
+  await page.setViewportSize({ width: 320, height: 760 });
+  await expect(page.locator("dd")).toHaveText([
+    "Revised",
+    "Player",
+    "Phone",
+    "Player and Dungeon Master",
+  ]);
+  await page.screenshot({ path: info.outputPath("again.png"), fullPage: true });
+  await button(page, "Revise draft").tap();
+  await dm(page).tap();
+  await page.screenshot({
+    path: info.outputPath("revise.png"),
+    fullPage: true,
+  });
+  expect(statuses).toEqual([409, 409]);
+  await button(page, "Save").tap();
+  await expect(page.getByRole("status")).toHaveText("Profile saved.");
+  expect(statuses).toEqual([409, 409, 200]);
+  expect(rows()).toContain("|Revised|t|t");
+  expect(count()).toBe(receipts + 3);
+  await button(phone, "Zurück").tap();
+  await button(phone, "Kontoprofil").tap();
+  await expect(phone.locator("dd")).toHaveText([
+    "Revised",
+    "Spieler und Spielleitung",
+  ]);
   await phone.close();
 });
 
@@ -601,7 +706,7 @@ for (const conflict of [false, true])
   test(
     "restores only after verification and a fresh profile, changed base " +
       conflict,
-    async ({ page, context }) => {
+    async ({ page, context, browser }, info) => {
       await page.clock.install();
       await start(page);
       await edit(page, "Hidden");
@@ -609,10 +714,26 @@ for (const conflict of [false, true])
       await expect.poll(async () => (await sealed(page))[0]).toMatch(/^draft:/);
       await context.setOffline(true);
       expire();
-      if (conflict)
-        sql(
-          "UPDATE app.account_profiles SET display_name='Changed' WHERE display_name='Sam'",
-        );
+      let posts = 0;
+      page.on("request", (r) => {
+        if (r.url().endsWith(path) && r.method() === "POST") posts++;
+      });
+      if (conflict) {
+        const phone = await browser.newPage({
+          locale: "de-DE",
+          hasTouch: true,
+          viewport: { width: 360, height: 800 },
+        });
+        await start(phone);
+        await edit(phone, "Changed");
+        await dm(phone).tap();
+        await button(phone, "Speichern").tap();
+        await expect(phone.locator("dd")).toHaveText([
+          "Changed",
+          "Spielleitung",
+        ]);
+        await phone.close();
+      }
       await page.clock.fastForward(14400001);
       await expect(field(page)).toHaveCount(0);
       await expect(page.locator("body")).not.toContainText("Hidden");
@@ -625,19 +746,40 @@ for (const conflict of [false, true])
       await login(page);
       await expect(page.getByRole("alert")).toContainText("nicht laden");
       await expect(field(page)).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(
+        /Hidden|Changed|Entwurf überarbeiten/,
+      );
       await button(page, "Erneut versuchen").click();
-      if (conflict)
+      if (conflict) {
         await expect(page.locator("dd")).toHaveText([
           "Hidden",
           "Spieler",
           "Changed",
-          "Keine Rolle ausgewählt",
+          "Spielleitung",
         ]);
-      else {
+        await expect(button(page, "Entwurf überarbeiten")).toBeVisible();
+        await page.screenshot({
+          path: info.outputPath("returned.png"),
+          fullPage: true,
+        });
+        expire();
+        await page.clock.fastForward(14400001);
+        await login(page, "Jo");
+        await button(page, "Kontoprofil").click();
+        await expect(page.locator("dd")).toHaveText([
+          "Léa  Kim",
+          "Spieler und Spielleitung",
+        ]);
+        expect(await sealed(page)).toEqual([]);
+        await expect(page.locator("body")).not.toContainText(
+          /Hidden|Changed|Entwurf überarbeiten/,
+        );
+      } else {
         await expect(field(page)).toHaveValue("Hidden");
         await expect(player(page)).toBeChecked();
         await expect(dm(page)).not.toBeChecked();
       }
+      expect(posts).toBe(0);
       expect(rows()).not.toContain("Hidden");
     },
   );

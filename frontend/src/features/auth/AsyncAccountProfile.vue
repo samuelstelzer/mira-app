@@ -17,16 +17,19 @@ const {
   offline,
   edit,
   change,
-  cancel,
+  revise,
+  discardDraft,
   save,
 } = useProfile();
 const field = ref<HTMLInputElement>();
+const notice = ref<HTMLParagraphElement>();
+watch(notice, (element) => element?.focus(), { flush: "post" });
 const editButton = ref<HTMLButtonElement>();
 watch(
-  () => Boolean(draft.value),
-  (editing) => {
-    if (editing) field.value?.focus();
-    else editButton.value?.focus();
+  () => (blocked.value ? "blocked" : draft.value ? "editing" : "view"),
+  (mode) => {
+    if (mode === "editing") field.value?.focus();
+    if (mode === "view") editButton.value?.focus();
   },
   { flush: "post" },
 );
@@ -65,7 +68,9 @@ const { t } = useI18n({
       offline:
         "Du bist offline. Sobald du wieder online bist, kannst du speichern.",
       conflict:
-        "Dein Profil wurde inzwischen geändert. Dein Entwurf bleibt erhalten.",
+        "Dein Profil wurde inzwischen geändert. Wenn du das gespeicherte Profil behältst, wird dein Entwurf verworfen.",
+      keep: "Gespeichertes Profil behalten",
+      revise: "Entwurf überarbeiten",
       unconfirmed:
         "Speicherung unbestätigt. Dein Profil wurde möglicherweise schon geändert. Mira sendet den Entwurf nicht erneut.",
       storage:
@@ -95,7 +100,10 @@ const { t } = useI18n({
       multiline: "Text not inserted. Use a single line.",
       failed: "Your profile wasn’t saved. Please try again.",
       offline: "You’re offline. You can save when you’re back online.",
-      conflict: "Your profile has changed. Your draft is still here.",
+      conflict:
+        "Your profile has changed. Keeping the saved profile discards your draft.",
+      keep: "Keep saved profile",
+      revise: "Revise draft",
       unconfirmed:
         "Save unconfirmed. Your profile may already have changed. Mira won’t send the draft again.",
       storage:
@@ -190,7 +198,7 @@ defineEmits<{ back: [] }>();
               type="button"
               :disabled="saving"
               @click="
-                cancel();
+                discardDraft();
                 $emit('back');
               "
             >
@@ -198,7 +206,9 @@ defineEmits<{ back: [] }>();
             </button>
           </div>
         </form>
-        <p v-if="blocked" role="alert">{{ t(state) }}</p>
+        <p v-if="blocked" ref="notice" tabindex="-1" role="alert">
+          {{ t(state) }}
+        </p>
         <p v-if="state === 'saved'" role="status">{{ t("saved") }}</p>
         <dl v-if="!draft || blocked">
           <template v-if="blocked && draft">
@@ -213,6 +223,12 @@ defineEmits<{ back: [] }>();
         </dl>
       </template>
       <div v-if="!draft || blocked" class="actions">
+        <template v-if="state === 'conflict'">
+          <button type="button" class="primary" @click="revise">
+            {{ t("revise") }}
+          </button>
+          <button type="button" @click="discardDraft">{{ t("keep") }}</button>
+        </template>
         <button
           v-if="profile && !blocked"
           ref="editButton"

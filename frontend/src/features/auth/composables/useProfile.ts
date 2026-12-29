@@ -43,12 +43,13 @@ export function useProfile() {
     data,
     (current) => {
       if (!current) return;
-      profile.value = current;
-      draft.value = current.draft;
-      if (current.draft)
-        state.value = current.draft.operation
+      const { draft: restored, ...saved } = current;
+      profile.value = saved;
+      draft.value = restored;
+      if (restored)
+        state.value = restored.operation
           ? "unconfirmed"
-          : current.draft.version !== current.version
+          : restored.version !== saved.version
             ? "conflict"
             : "idle";
     },
@@ -89,17 +90,26 @@ export function useProfile() {
       (state.value !== "invalidRoles" || !("displayName" in update))
     )
       state.value = "idle";
-    draft.value = { ...draft.value, ...update };
+    protect({ ...draft.value, ...update });
+  }
+  function protect(next: ProfileDraft) {
+    draft.value = next;
     const input = draft.value;
     void source.protect(input).catch(() => {
       if (draft.value === input && !saving.value && !blocked.value)
         state.value = "storage";
     });
   }
-  function cancel() {
-    if (saving.value || blocked.value) return;
+  function revise() {
+    if (state.value !== "conflict" || !draft.value || !profile.value) return;
+    state.value = "idle";
+    protect({ ...draft.value, version: profile.value.version });
+  }
+  function discardDraft() {
+    if (saving.value || state.value === "unconfirmed") return;
     source.discard();
     draft.value = undefined;
+    state.value = "idle";
   }
   async function save() {
     const pending = draft.value;
@@ -121,8 +131,7 @@ export function useProfile() {
       pending.player === profile.value.player &&
       pending.dungeonMaster === profile.value.dungeonMaster
     ) {
-      cancel();
-      state.value = "idle";
+      discardDraft();
       return;
     }
     state.value = "saving";
@@ -147,7 +156,8 @@ export function useProfile() {
     offline,
     edit,
     change,
-    cancel,
+    revise,
+    discardDraft,
     save,
   };
 }

@@ -56,6 +56,7 @@ export const Entwurf = scene(async () => ({
 }));
 export const Konflikt = scene(async () => ({
   ...sam,
+  displayName: "É".repeat(64),
   player: true,
   draft: {
     ...sam,

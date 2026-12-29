@@ -17,6 +17,7 @@ export default defineConfig({
       ? [
           "empty-profile.spec.ts",
           "sheet-profile.spec.ts",
+          "profile-revision.spec.ts",
           "display-name.spec.ts",
         ]
       : scenario === "registration"

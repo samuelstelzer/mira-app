@@ -41,6 +41,78 @@ function open(
 }
 
 describe("AsyncAccountProfile", () => {
+  describe("given a restored draft on an older profile", () => {
+    const draft = { ...saved, displayName: "Ana", player: true };
+    const current = { ...saved, version: "two", dungeonMaster: true };
+    const read = async () => ({ ...current, draft });
+
+    it("keeps the saved pair and discards local work without a write", async () => {
+      const discard = vi.fn();
+      const save = vi.fn();
+      const view = open(read, { discard, save });
+      await vi.waitFor(() => expect(view.get("dl").text()).toContain("Ana"));
+      const keep = view
+        .findAll("button")
+        .find((b) => b.text() === "Gespeichertes Profil behalten");
+      expect(keep).toBeDefined();
+      await keep?.trigger("click");
+      expect(discard).toHaveBeenCalledOnce();
+      expect(save).not.toHaveBeenCalled();
+      expect(view.findAll("dd").map((item) => item.text())).toEqual([
+        "Sam  Kim",
+        "Spielleitung",
+      ]);
+      expect(view.find('[role="status"]').exists()).toBe(false);
+      view.unmount();
+    });
+
+    it("protects the draft against the displayed version and checks each explicit save again", async () => {
+      const protect = vi.fn(async () => {});
+      const save = vi
+        .fn<ProfileSource["save"]>()
+        .mockResolvedValueOnce({
+          kind: "conflict",
+          profile: { ...current, displayName: "Kim", version: "three" },
+        })
+        .mockResolvedValueOnce({
+          kind: "saved",
+          profile: { ...draft, displayName: "Anna", version: "four" },
+        });
+      const view = open(read, { protect, save });
+      const revise = async () => {
+        await vi.waitFor(() => expect(view.get("dl").text()).toContain("Ana"));
+        const button = view
+          .findAll("button")
+          .find((b) => b.text() === "Entwurf überarbeiten");
+        expect(button).toBeDefined();
+        await button?.trigger("click");
+      };
+      await revise();
+      expect(protect).toHaveBeenCalledWith({ ...draft, version: "two" });
+      expect(save).not.toHaveBeenCalled();
+      await view.get("form").trigger("submit");
+      await revise();
+      expect(save).toHaveBeenCalledOnce();
+      expect(save.mock.calls[0]?.[0]).toMatchObject({
+        ...draft,
+        version: "two",
+      });
+      await view.get("#profile-name").setValue("Anna");
+      await view.get("form").trigger("submit");
+      await vi.waitFor(() =>
+        expect(view.get('[role="status"]').text()).toContain("gespeichert"),
+      );
+      expect(save.mock.calls[1]?.[0]).toMatchObject({
+        ...draft,
+        displayName: "Anna",
+        version: "three",
+      });
+      expect(save.mock.calls[1]?.[0].operation).not.toBe(
+        save.mock.calls[0]?.[0].operation,
+      );
+      view.unmount();
+    });
+  });
   it("protects and saves role-only changes together with the original name", async () => {
     const protect = vi.fn(async () => {});
     const save = vi.fn().mockResolvedValue({ kind: "invalidRoles" });
@@ -152,6 +224,8 @@ describe("AsyncAccountProfile", () => {
     expect(discard).not.toHaveBeenCalled();
     expect(view.find("form").exists()).toBe(false);
     expect(view.get("dl").text()).toContain("Ana");
+    expect(view.text()).not.toContain("Entwurf überarbeiten");
+    expect(view.text()).not.toContain("Gespeichertes Profil behalten");
     view.unmount();
   });
   it("shows only the confirmed profile after retry", async () => {

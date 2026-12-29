@@ -15,6 +15,13 @@ for (const [id, de, en] of [
       "/iframe.html?id=konto-kontoprofil--" + id + "&viewMode=story",
     );
     await expect(page.getByRole("main")).toContainText(de);
+    if (id === "konflikt") {
+      await expect(page.getByRole("alert")).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(
+        page.getByRole("button", { name: "Entwurf überarbeiten" }),
+      ).toBeFocused();
+    }
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(320);
@@ -37,6 +44,15 @@ for (const [id, de, en] of [
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(page.getByRole("main")).toContainText(en);
     await page.screenshot({ path: info.outputPath(id + "-en.png") });
+    if (id === "konflikt") {
+      await page.getByRole("button", { name: "Revise draft" }).press("Enter");
+      await expect(page.getByRole("textbox")).toBeFocused();
+      await expect(page.getByRole("textbox")).toHaveValue("Léa  Kim");
+      await expect(
+        page.getByRole("checkbox", { name: "Dungeon Master" }),
+      ).toBeChecked();
+      await page.screenshot({ path: info.outputPath("revise-en.png") });
+    }
     if (id === "entwurf") {
       await page.getByRole("button", { name: "Save", exact: true }).click();
       await expect(page.getByRole("definition")).toHaveText([
