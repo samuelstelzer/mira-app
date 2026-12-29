@@ -1,4 +1,4 @@
-import { fields, identity, isIdentifier } from "./record.ts";
+import { fields, identity, isIdentifier, type Fields } from "./record.ts";
 import { permissionsFor } from "./permissions.ts";
 import { excerptsFor } from "./excerpts.ts";
 import { inventoriesFor } from "./inventory.ts";
@@ -33,6 +33,8 @@ const kinds = [
   "erratum",
   "official-translation",
   "official-clarification",
+  "official-schedule",
+  "schedule-erratum",
   "editorial-conclusion",
   "transcript",
   "informal",
@@ -51,6 +53,9 @@ type Evidence = {
   ref: string;
   contribution: string;
   consumptionOf?: string;
+  schedule?: Fields;
+  corrects?: string;
+  revision?: string;
   conflictsWith?: string;
   question?: string;
 };
@@ -122,7 +127,14 @@ function evidenceFor(
       item,
       at,
       evidenceFields,
-      ["conflictsWith", "question", "consumptionOf"],
+      [
+        "conflictsWith",
+        "question",
+        "consumptionOf",
+        "schedule",
+        "corrects",
+        "revision",
+      ],
       findings,
     );
     const id = identity(record.id, at, ids, findings);
@@ -130,6 +142,34 @@ function evidenceFor(
     if (!kind) findings.push(at + ".kind: unknown evidence role");
     if (record.appliesTo !== origin)
       findings.push(at + ".appliesTo: expected this original and scope");
+    const schedule =
+      record.kind === "official-schedule"
+        ? fields(
+            record.schedule,
+            at + ".schedule",
+            ["occurrence", "minimumOf", "revision", "condition"],
+            [],
+            findings,
+          )
+        : undefined;
+    if (!schedule && "schedule" in record)
+      findings.push(at + ".schedule: expected an official schedule");
+    if (
+      schedule &&
+      (!isIdentifier(schedule.occurrence) || !isIdentifier(schedule.minimumOf))
+    )
+      findings.push(at + ".schedule: expected occurrence and material IDs");
+    if (record.kind === "schedule-erratum") {
+      if (
+        !isIdentifier(record.corrects) ||
+        typeof record.revision !== "string" ||
+        !record.revision.trim()
+      )
+        findings.push(
+          at + ": expected a schedule ID and printing for the correction",
+        );
+    } else if ("corrects" in record || "revision" in record)
+      findings.push(at + ": expected a schedule correction");
     if (
       "consumptionOf" in record &&
       (!isIdentifier(record.consumptionOf) ||
@@ -144,22 +184,39 @@ function evidenceFor(
       if (typeof record.question !== "string" || !record.question.trim())
         findings.push(at + ".question: expected an editorial question");
     }
-    const { ref, contribution, consumptionOf, conflictsWith, question } =
-      record;
+    const {
+      ref,
+      contribution,
+      consumptionOf,
+      corrects,
+      revision,
+      conflictsWith,
+      question,
+    } = record;
     if (kind && typeof ref === "string" && typeof contribution === "string")
       evidence.push({
         id,
         kind,
         ref,
         contribution,
+        ...(schedule && { schedule }),
+        ...(typeof corrects === "string" && { corrects }),
+        ...(typeof revision === "string" && { revision }),
         ...(typeof consumptionOf === "string" && { consumptionOf }),
         ...(typeof conflictsWith === "string" && { conflictsWith }),
         ...(typeof question === "string" && { question }),
       });
-    return { id, conflictsWith };
+    return { id, conflictsWith, corrects };
   });
   const targets = new Set([origin, ...links.map((e) => e.id)]);
   for (const [index, item] of links.entries()) {
+    if (
+      item.corrects &&
+      !evidence.some((e) => e.id === item.corrects && e.schedule)
+    )
+      findings.push(
+        path + "[" + index + "].corrects: expected an official schedule",
+      );
     const target = item.conflictsWith;
     if (
       target !== undefined &&
@@ -237,6 +294,10 @@ export function assess(records: unknown) {
       originalScope,
       basis: originalScope ? [] : [origin, ...corrections],
       errata: evidence.filter((e) => e.kind === "erratum"),
+      schedules: evidence.filter((e) => e.schedule),
+      scheduleCorrections: evidence.filter(
+        (e) => e.kind === "schedule-erratum",
+      ),
       consumptionSources:
         permissions.requirements.result === "usable" &&
         Array.isArray(supplements)

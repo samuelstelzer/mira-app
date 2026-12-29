@@ -1,4 +1,5 @@
 import { findingStatus, positive } from "./requirement-finding.ts";
+import { compareMinimum } from "./minimum.ts";
 import { digest } from "./evidence-digest.ts";
 import { verifiedWording } from "./identity-evidence.ts";
 import { fields, type Fields } from "./record.ts";
@@ -47,13 +48,21 @@ export function reviewRequirements(
     const start = issues.length;
     const where = at + "." + (item ? item + "." : "") + part;
     const supplemental = part === "clarification" || part === "conclusion";
-    const { basis, ...claim } = fields(
+    const { basis, comparison, ...claim } = fields(
       raw,
       where,
       ["ref", "basis"],
       supplemental
         ? ["value", "evidence"]
-        : ["order", "value", "qualification", "statement", "reason", "needed"],
+        : [
+            "order",
+            "value",
+            "qualification",
+            "statement",
+            "reason",
+            "needed",
+            ...(part === "minimum" ? ["comparison"] : []),
+          ],
       issues,
     );
     const entry = supplemental ? undefined : position(claim.order, "paragraph");
@@ -114,13 +123,24 @@ export function reviewRequirements(
       );
       return { status: "unverified" };
     }
-    return {
+    const finding = {
       status,
       ...claim,
       position: entry,
       qualification,
       source: supplement,
     };
+    return part === "minimum" && item
+      ? compareMinimum(
+          finding,
+          comparison,
+          item,
+          context,
+          expected,
+          where + ".comparison",
+          issues,
+        )
+      : finding;
   }
   function checkComponents(raw: unknown) {
     const path = at + ".components";
