@@ -20,7 +20,7 @@ function openSheet(
   read: CharacterSource["read"],
   i18n: ReturnType<typeof createSheetI18n>,
   scope?: string[],
-  start?: CharacterSource["start"],
+  savePlay?: CharacterSource["savePlay"],
 ) {
   return mount(
     {
@@ -32,7 +32,7 @@ function openSheet(
     {
       global: {
         plugins: [createPinia(), PiniaColada, i18n],
-        provide: { [characterSourceKey]: { read, scope, start } },
+        provide: { [characterSourceKey]: { read, scope, savePlay } },
       },
     },
   );
@@ -81,6 +81,119 @@ describe("AsyncCharacterSheet", () => {
   });
   afterEach(() => sheet.unmount());
 
+  it.each([
+    ["active", "Pause gespeichert"],
+    ["paused", "Fortsetzung gespeichert"],
+  ] as const)(
+    "shows the confirmed change from %s when refreshing fails",
+    async (status, message) => {
+      sheet.unmount();
+      vi.useFakeTimers();
+      try {
+        const time = new Date();
+        const play = {
+          number: 1,
+          operation: "start",
+          pending: false,
+          timing: {
+            startedAt: time,
+            lastActivityAt: time,
+            since: time,
+            playedMs: 3600000,
+            status,
+            transition: "next",
+          },
+        };
+        const save = vi.fn(async () => "confirmed" as const);
+        sheet = openSheet(
+          async () => {
+            if (save.mock.calls.length)
+              throw new CharacterReadError("unavailable");
+            return { ...mira, play };
+          },
+          i18n,
+          undefined,
+          save,
+        );
+        await vi.advanceTimersByTimeAsync(0);
+        await sheet.get(".play button").trigger("click");
+        await vi.advanceTimersByTimeAsync(61000);
+        expect(sheet.get('[role="alert"]').text()).toContain("vorübergehend");
+        expect(sheet.get(".play").text()).toContain(message);
+        expect(sheet.get(".play").text()).not.toContain("Spielzeit");
+        expect(sheet.get(".play").text()).not.toContain("Zuletzt bestätigt");
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+  it("ignores the second click even when the new action is already visible", async () => {
+    sheet.unmount();
+    const time = new Date();
+    const save = vi.fn(async () => "confirmed" as const);
+    sheet = openSheet(
+      async () => ({
+        ...mira,
+        play: {
+          number: 1,
+          operation: "start",
+          pending: false,
+          timing: {
+            startedAt: time,
+            lastActivityAt: time,
+            since: time,
+            playedMs: 3600000,
+            status: save.mock.calls.length ? "paused" : "active",
+            transition: save.mock.calls.length ? "resume" : "pause",
+          },
+        },
+      }),
+      i18n,
+      undefined,
+      save,
+    );
+    const button = await waitFor(".play button");
+    await button.trigger("click", { detail: 1 });
+    await vi.waitFor(() =>
+      expect(sheet.get(".play button").text()).toContain("Fortsetzen"),
+    );
+    await sheet.get(".play button").trigger("click", { detail: 2 });
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(button.element).not.toBe(sheet.get(".play button").element);
+  });
+  it("keeps the confirmed paused sheet while a resume is uncertain", async () => {
+    sheet.unmount();
+    const save = vi.fn(async () => "uncertain" as const);
+    const time = new Date();
+    const play = {
+      number: 1,
+      operation: "start",
+      pending: false,
+      timing: {
+        startedAt: time,
+        lastActivityAt: time,
+        since: time,
+        playedMs: 3600000,
+        status: "paused" as const,
+        transition: "resume",
+      },
+    };
+    sheet = openSheet(async () => ({ ...mira, play }), i18n, undefined, save);
+    const resume = await waitFor(".play button");
+    expect(resume.text()).toContain("Fortsetzen");
+    await resume.trigger("click");
+    await vi.waitFor(() =>
+      expect(sheet.text()).toContain("Änderung unbestätigt"),
+    );
+    expect(sheet.text()).toContain("Zuletzt bestätigt · Pausiert");
+    expect(sheet.text()).toContain("1 Std. 00 Min.");
+    expect(save).toHaveBeenCalledExactlyOnceWith(
+      "start",
+      expect.any(AbortSignal),
+      false,
+      play.timing,
+    );
+  });
   it("checks a lost start by reading before allowing a repeat", async () => {
     sheet.unmount();
     const start = vi.fn(async () => "uncertain" as const);
@@ -103,6 +216,7 @@ describe("AsyncCharacterSheet", () => {
       "original",
       expect.any(AbortSignal),
       false,
+      undefined,
     );
   });
   it("automatically retries only the submitted proposal after a fresh read", async () => {
@@ -122,6 +236,7 @@ describe("AsyncCharacterSheet", () => {
         "original",
         expect.any(AbortSignal),
         true,
+        undefined,
       );
     } finally {
       vi.useRealTimers();
@@ -259,7 +374,14 @@ describe("AsyncCharacterSheet", () => {
         number: 4,
         pending: false,
         operation: "saved",
-        timing: { startedAt: time, lastActivityAt: time },
+        timing: {
+          startedAt: time,
+          lastActivityAt: time,
+          status: "active",
+          since: time,
+          playedMs: 0,
+          transition: "pause",
+        },
       },
     });
     await waitFor("nav button");

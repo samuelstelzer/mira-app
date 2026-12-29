@@ -21,29 +21,62 @@ function playState(headers: Headers) {
     throw new InvalidResponse();
   const started = headers.get("X-Mira-Started"),
     activity = headers.get("X-Mira-Last-Activity");
-  if (started === null && activity === null) return { operation, number };
+  const status = headers.get("X-Mira-Play-Status");
+  const since = headers.get("X-Mira-Play-Since");
+  const duration = headers.get("X-Mira-Played-Ms");
+  const transition = headers.get("X-Mira-Transition");
+  const lastTransition = headers.get("X-Mira-Last-Transition");
   if (
+    [
+      started,
+      activity,
+      status,
+      since,
+      duration,
+      transition,
+      lastTransition,
+    ].every((value) => value === null)
+  )
+    return { operation, number };
+  if (
+    (status !== "active" && status !== "paused") ||
+    !transition ||
+    !/^[a-f0-9]{64}$/.test(transition) ||
+    (lastTransition !== null && !/^[a-f0-9]{64}$/.test(lastTransition)) ||
+    (status === "paused" && !lastTransition) ||
+    !duration ||
+    !/^\d+$/.test(duration) ||
+    !Number.isSafeInteger(Number(duration)) ||
+    !since ||
+    !Number.isFinite(Date.parse(since)) ||
     !started ||
     !activity ||
     !Number.isFinite(Date.parse(started)) ||
     !Number.isFinite(Date.parse(activity)) ||
+    Date.parse(since) < Date.parse(activity) ||
     Date.parse(activity) < Date.parse(started)
   )
     throw new InvalidResponse();
   return {
     operation,
     number,
+    lastTransition,
     timing: {
+      status,
+      since: new Date(since),
+      playedMs: Number(duration),
+      transition,
       startedAt: new Date(started),
       lastActivityAt: new Date(activity),
     },
-  };
+  } as const;
 }
 
-export async function postStart(
+export async function postPlay(
   session: string,
   target: string,
   operation: string,
+  change: { status: "active" | "paused"; transition: string } | undefined,
   signal: AbortSignal,
 ) {
   const response = await fetch("/api/play", {
@@ -55,7 +88,12 @@ export async function postStart(
     headers: {
       "X-Mira-Session": session,
       "X-Mira-Character": target,
-      "X-Mira-Request": "start-play",
+      "X-Mira-Request": change
+        ? change.status === "active"
+          ? "pause-play"
+          : "resume-play"
+        : "start-play",
+      ...(change ? { "X-Mira-Transition": change.transition } : {}),
       "X-Mira-Start": operation,
     },
   });

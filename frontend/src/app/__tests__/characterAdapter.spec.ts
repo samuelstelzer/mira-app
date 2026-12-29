@@ -60,7 +60,7 @@ describe("characterAdapter", () => {
       localStorage.removeItem(key);
       const send = vi.fn(async () => new Response(null, { status: 204 }));
       vi.stubGlobal("fetch", send);
-      await characterAdapter.start?.(
+      await characterAdapter.savePlay?.(
         operation,
         new AbortController().signal,
         true,
@@ -71,6 +71,47 @@ describe("characterAdapter", () => {
       localStorage.removeItem("mira:access");
     }
   });
+  it.each([
+    ["d", true, false],
+    ["e", false, false],
+    ["f", false, true],
+  ] as const)(
+    "reconciles the recorded operation %s against the paused session",
+    async (marker, pending, changed) => {
+      const key =
+        "mira:personal:" + session + ":play:" + headers["X-Mira-Character"];
+      localStorage.setItem(key, marker.repeat(64));
+      try {
+        vi.stubGlobal("fetch", async () =>
+          Response.json(characterResponse(), {
+            headers: {
+              ...headers,
+              "X-Mira-Started": "2026-12-29T19:00:00Z",
+              "X-Mira-Last-Activity": "2026-12-29T19:00:00Z",
+              "X-Mira-Play-Since": "2026-12-29T20:00:00Z",
+              "X-Mira-Play-Status": "paused",
+              "X-Mira-Played-Ms": "3600000",
+              "X-Mira-Transition": "d".repeat(64),
+              "X-Mira-Last-Transition": "e".repeat(64),
+            },
+          }),
+        );
+        const play = (await characterAdapter.read(new AbortController().signal))
+          .play;
+        expect(play?.timing).toMatchObject({
+          status: "paused",
+          playedMs: 3600000,
+        });
+        expect(play?.pending).toBe(pending);
+        expect(!!play?.changed).toBe(changed);
+        expect(localStorage.getItem(key)).toBe(
+          pending ? marker.repeat(64) : null,
+        );
+      } finally {
+        localStorage.removeItem(key);
+      }
+    },
+  );
   it("rejects incomplete active timing", async () => {
     vi.stubGlobal("fetch", async () =>
       Response.json(characterResponse(), {

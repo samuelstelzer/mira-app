@@ -4,7 +4,14 @@ export interface CharacterData {
   play?: {
     operation: string;
     number: number;
-    timing?: { startedAt: Date; lastActivityAt: Date };
+    timing?: {
+      startedAt: Date;
+      lastActivityAt: Date;
+      since: Date;
+      playedMs: number;
+      status: "active" | "paused";
+      transition: string;
+    };
     pending: boolean;
     changed?: boolean;
   };
@@ -26,10 +33,11 @@ export interface CharacterData {
 
 export interface CharacterSource {
   scope?: string[];
-  start?(
+  savePlay?(
     operation: string,
     signal: AbortSignal,
     retry: boolean,
+    change?: { status: "active" | "paused"; transition: string },
   ): Promise<"confirmed" | "rejected" | "uncertain">;
   read(signal: AbortSignal): Promise<CharacterData>;
 }

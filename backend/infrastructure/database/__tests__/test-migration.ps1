@@ -120,7 +120,14 @@ $forgetOwnership = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$(
 $forgetProfiles = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[9].when);"
 $forgetReturn = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[10].when);"
 $forgetPlay = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[11].when);"
-$dropPlay = "DROP TABLE app.play_sessions; $forgetPlay"
+$forgetTransitions = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[12].when);"
+$dropTransitions = "DROP TABLE app.play_transitions; $forgetTransitions"
+Invoke-OwnerSql $forgetTransitions
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[12])',$($journal[12].when)); DROP TABLE app.play_transitions"
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql $forgetTransitions
+$dropPlay = "$dropTransitions DROP TABLE app.play_sessions; $forgetPlay"
 Invoke-OwnerSql $forgetPlay
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[11])',$($journal[11].when)); DROP TABLE app.play_sessions"
@@ -274,7 +281,20 @@ DO $$ BEGIN
  EXCEPTION WHEN unique_violation THEN NULL; END;
 END $$;
 '@
-$allRows = Get-RowSnapshotSql ($tables + 'app.play_sessions' + $characterTables + $signInTables + $registrationTables)
+Invoke-OwnerSql @'
+INSERT INTO app.play_transitions SELECT operation,1,'pause',now() FROM app.play_sessions;
+DO $$ BEGIN
+ BEGIN
+  INSERT INTO app.play_transitions SELECT operation,1,'other',now() FROM app.play_sessions;
+  RAISE EXCEPTION 'Doppelter Wechsel';
+ EXCEPTION WHEN unique_violation THEN NULL; END;
+ BEGIN
+  INSERT INTO app.play_transitions SELECT operation,0,'zero',now() FROM app.play_sessions;
+  RAISE EXCEPTION 'Ungültige Position';
+ EXCEPTION WHEN check_violation THEN NULL; END;
+END $$;
+'@
+$allRows = Get-RowSnapshotSql ($tables + 'app.play_transitions' + 'app.play_sessions' + $characterTables + $signInTables + $registrationTables)
 $beforeRepeat = @(Invoke-OwnerSql $allRows)
 foreach ($table in ($signInTables + $registrationTables)) {
     if (!($beforeRepeat -like "$table|*")) { throw "0006 ohne Testbestand in $table." }

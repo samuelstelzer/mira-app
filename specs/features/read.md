@@ -18,9 +18,15 @@ As views expand, include creation rules, decisions and acquisitions, ordered lev
 
 ## Starting personal play
 
-A successful sheet response includes `X-Mira-Number` and `X-Mira-Start` for the [unassigned evening](../../docs/adr/0050-play.md). An active evening also returns both `X-Mira-Started` and `X-Mira-Last-Activity` as UTC timestamps. The sheet overview with these details is the initial play overview. Keep an open spell detail in place on refresh.
+A successful sheet response includes `X-Mira-Number` and `X-Mira-Start` for the [unassigned evening](../../docs/adr/0050-play.md). An active or paused evening also returns both `X-Mira-Started` and `X-Mira-Last-Activity` as UTC timestamps. The sheet overview with these details is the initial play overview. Keep an open spell detail in place on refresh.
 
 Send `POST /api/play` without a body using both cookies, the configured `Origin`, `X-Mira-Request: start-play`, the verified `X-Mira-Session`, original `X-Mira-Character` and displayed `X-Mira-Start`. Only 204 confirms the operation. Refresh the authorized sheet to display it. Protect access on 401 or 404. Treat 400, 403 and 409 as rejections. A changed proposal requires fresh confirmation. On an uncertain outcome reconcile the original operation through the sheet before retrying.
+
+### Pausing and resuming
+
+For an open session read `X-Mira-Play-Status` (active or paused), `X-Mira-Play-Since` (UTC time of the last status change), `X-Mira-Played-Ms` (active time at the read) and `X-Mira-Transition` (next operation). A paused session opens the sheet with **Resume**. An active session shows the play overview with **Pause**. Display elapsed minutes from the confirmed duration while active. Refresh from the server on return. Passive reads, closing Mira, connectivity changes and sign-out never change play status.
+
+Use the same POST and start reference with `X-Mira-Request` set to `pause-play` or `resume-play` and the original `X-Mira-Transition`. Only send the transition header for these two actions. After losing a reply compare the submitted reference with `X-Mira-Last-Transition` (present after the first change). A match confirms the operation. Only retry if the original proposal is still current. Otherwise display the current state and require a new decision. Manual checks and retries never extend sign-in. If the operation is confirmed but the following read fails, name the saved action and hide the outdated timer until a fresh read succeeds.
 
 ## Personal entry
 

@@ -4,7 +4,7 @@ import {
 } from "@/features/character-sheet";
 import {
   fetchCharacter,
-  postStart,
+  postPlay,
   InvalidResponse,
   InvalidCharacter,
   InvalidJson,
@@ -13,8 +13,8 @@ import {
 } from "@/app/api/character";
 import {
   accessKey,
-  startKey,
-  submittedStarts,
+  playKey,
+  submittedPlay,
   currentNonce,
   requireCurrent,
 } from "@/app/api/browserSignOut";
@@ -156,8 +156,8 @@ type Access =
   | { kind: "expired" | "denied" }
   | { kind: "empty" | "multiple"; deadline: number }
   | { kind: "sheet"; reference: string; deadline: number };
-export function discardStart(session: string, reference: string) {
-  localStorage.removeItem(startKey(session, reference));
+export function discardPlay(session: string, reference: string) {
+  localStorage.removeItem(playKey(session, reference));
 }
 
 export function personalCharacter({
@@ -170,22 +170,24 @@ export function personalCharacter({
   notify: (result: Access) => void;
 }): CharacterSource {
   return {
-    async start(operation, signal, retry) {
+    async savePlay(start, signal, retry, change) {
+      const operation = change?.transition ?? start;
       if (!target || localStorage.getItem(accessKey) !== session) {
         notify({ kind: "expired" });
         return "rejected";
       }
       const nonce = currentNonce();
-      const key = startKey(session, target);
+      const key = playKey(session, target);
       signal.throwIfAborted();
       const pending = localStorage.getItem(key);
       if (retry || pending !== null) {
         if (pending !== operation) return "uncertain";
       } else localStorage.setItem(key, operation);
-      const outcome = await postStart(
+      const outcome = await postPlay(
         session,
         target,
-        operation,
+        start,
+        change,
         AbortSignal.any([signal, AbortSignal.timeout(15000)]),
       );
       signal.throwIfAborted();
@@ -208,7 +210,7 @@ export function personalCharacter({
           notify({ kind: "expired" });
           throw new CharacterReadError("missing");
         }
-        const observed = submittedStarts(session);
+        const observed = submittedPlay(session);
         const result = await fetchCharacter(signal, session, target);
         signal.throwIfAborted();
         requireCurrent(nonce);
@@ -221,11 +223,11 @@ export function personalCharacter({
         if (result.deadline !== undefined && result.deadline <= Date.now())
           throw new CharacterReadError("unavailable");
         if (result.kind !== "sheet") {
-          if (target && result.kind === "denied") discardStart(session, target);
+          if (target && result.kind === "denied") discardPlay(session, target);
           notify(result);
           throw new CharacterReadError("missing");
         }
-        const key = startKey(session, result.reference);
+        const key = playKey(session, result.reference);
         const pending = observed.get(key) ?? null;
         // A peer submitted or resolved work after this read began. Recheck before reconciling.
         if (localStorage.getItem(key) !== pending)
@@ -233,19 +235,17 @@ export function personalCharacter({
         target = result.reference;
         const character = mapCharacter(result.dto);
         notify({ kind: "sheet", reference: target, deadline: result.deadline });
-        if (
-          pending &&
-          (result.play.timing || pending !== result.play.operation)
-        )
-          localStorage.removeItem(key);
+        const { operation, timing, lastTransition } = result.play;
+        const repeat = pending === (timing?.transition ?? operation);
+        const saved =
+          timing && (pending === operation || pending === lastTransition);
+        if (pending && !repeat) localStorage.removeItem(key);
         return {
           ...character,
           play: {
             ...result.play,
-            ...(pending && pending !== result.play.operation
-              ? { changed: true }
-              : {}),
-            pending: !result.play.timing && pending === result.play.operation,
+            ...(pending && !repeat && !saved ? { changed: true } : {}),
+            pending: repeat,
           },
         };
       } catch (error) {

@@ -10,7 +10,7 @@ import type { SessionSource } from "@/features/auth";
 import {
   accessKey,
   clearPersonal,
-  restoreStarts,
+  restorePlay,
   browserSignOut,
   currentNonce,
   reserveSignOut,
@@ -89,7 +89,7 @@ export function createSessionAdapter(
             previous !== state.expired
           ) {
             if (state.session && state.returnFrom === previous)
-              restoreStarts(previous, state.session);
+              restorePlay(previous, state.session);
             await clearPersonal(previous);
             requireCurrent(nonce);
             timeout.throwIfAborted();

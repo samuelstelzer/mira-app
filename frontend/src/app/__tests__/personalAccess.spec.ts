@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect } from "vitest";
-import { discardStart } from "@/app/characterAdapter";
+import { discardPlay } from "@/app/characterAdapter";
 import { personalAccess } from "@/app/personalAccess";
 describe("personalAccess", () => {
   let channel: BroadcastChannel;
@@ -7,8 +7,8 @@ describe("personalAccess", () => {
   let peer: ReturnType<typeof personalAccess>;
   beforeEach(() => {
     channel = new BroadcastChannel("mira-access");
-    first = personalAccess(discardStart, undefined, channel);
-    peer = personalAccess(discardStart, "nera");
+    first = personalAccess(discardPlay, undefined, channel);
+    peer = personalAccess(discardPlay, "nera");
   });
   afterEach(() => {
     localStorage.clear();

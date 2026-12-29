@@ -139,6 +139,9 @@ describe("playApi", () => {
     { origin: "https://other.test" },
     { "x-mira-start": "bad" },
     { "x-mira-request": "activity" },
+    { "x-mira-request": "pause-play" },
+    { "x-mira-request": "resume-play", "x-mira-transition": "bad" },
+    { "x-mira-transition": reference },
     { cookie: "" },
   ])("rejects forged headers %o before storage", async (change) => {
     const api = characterApi(async () => ({ kind: "unauthorized" }));

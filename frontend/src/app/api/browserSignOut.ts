@@ -31,22 +31,22 @@ export function requireCurrent(nonce: string | null) {
     throw Error("Session changed");
 }
 
-export function startKey(session: string, reference: string) {
+export function playKey(session: string, reference: string) {
   return prefix(session) + "play:" + reference;
 }
 
-export function submittedStarts(session: string) {
-  const starts = new Map<string, string | null>();
+export function submittedPlay(session: string) {
+  const submissions = new Map<string, string | null>();
   for (const key of personalKeys(session)) {
-    if (key.startsWith(startKey(session, "")))
-      starts.set(key, localStorage.getItem(key));
+    if (key.startsWith(playKey(session, "")))
+      submissions.set(key, localStorage.getItem(key));
   }
-  return starts;
+  return submissions;
 }
 
-// Only a server-confirmed return to the same account can carry a submitted start.
-export function restoreStarts(previous: string, current: string) {
-  for (const [key, operation] of submittedStarts(previous)) {
+// Only a server-confirmed return to the same account can carry a submitted play operation.
+export function restorePlay(previous: string, current: string) {
+  for (const [key, operation] of submittedPlay(previous)) {
     if (operation)
       localStorage.setItem(
         prefix(current) + key.slice(prefix(previous).length),

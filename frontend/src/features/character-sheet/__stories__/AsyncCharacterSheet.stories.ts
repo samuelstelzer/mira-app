@@ -122,7 +122,7 @@ export const NeuerVersuch = scene(() => {
 });
 
 export const Spielabend = scene(() => {
-  let active = false;
+  let status: "active" | "paused" | undefined;
   const time = new Date("2026-12-29T19:00:00Z");
   return {
     async read() {
@@ -133,14 +133,21 @@ export const Spielabend = scene(() => {
           number: 47,
           operation: "start",
           pending: false,
-          timing: active
-            ? { startedAt: time, lastActivityAt: time }
+          timing: status
+            ? {
+                startedAt: time,
+                lastActivityAt: time,
+                status,
+                since: time,
+                playedMs: 3600000,
+                transition: status === "active" ? "pause" : "resume",
+              }
             : undefined,
         },
       };
     },
-    async start() {
-      active = true;
+    async savePlay() {
+      status = status === "active" ? "paused" : "active";
       return "confirmed";
     },
   };

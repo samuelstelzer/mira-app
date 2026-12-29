@@ -3,7 +3,7 @@ import { ref } from "vue";
 export type EntryState = "empty" | "multiple" | "denied" | "expired";
 
 export function personalAccess(
-  discardStart: (session: string, target: string) => void,
+  discardPlay: (session: string, target: string) => void,
   destination?: string,
   channel = new BroadcastChannel("mira-access"),
 ) {
@@ -25,7 +25,7 @@ export function personalAccess(
     generation++;
     loaded.value = false;
     state.value = reason;
-    if (reason === "denied" && session && target) discardStart(session, target);
+    if (reason === "denied" && session && target) discardPlay(session, target);
     if (reason === "denied" || forget) target = undefined;
     if (reason === "expired") {
       clearTimeout(timer);
@@ -68,7 +68,7 @@ export function personalAccess(
     if (data.reason === "denied" && typeof data.target === "string") {
       if (target === undefined) {
         denied.add(data.target);
-        discardStart(session, data.target);
+        discardPlay(session, data.target);
       }
       if (target === data.target) protect("denied");
     }

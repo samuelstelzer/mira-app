@@ -1,4 +1,4 @@
-import type { StartPlay } from "../application/play.ts";
+import type { SavePlay } from "../application/play.ts";
 import { readCookie } from "./session.ts";
 import Fastify from "fastify";
 import {
@@ -51,6 +51,15 @@ export function characterApi(
           reply.header("X-Mira-Start", play.operation);
           reply.header("X-Mira-Number", play.number);
           if ("startedAt" in play) {
+            reply.header("X-Mira-Play-Status", play.status);
+            reply.header(
+              "X-Mira-Play-Since",
+              new Date(play.since).toISOString(),
+            );
+            reply.header("X-Mira-Played-Ms", play.playedMs);
+            reply.header("X-Mira-Transition", play.transition);
+            if (play.lastTransition)
+              reply.header("X-Mira-Last-Transition", play.lastTransition);
             reply.header(
               "X-Mira-Started",
               new Date(play.startedAt).toISOString(),
@@ -74,12 +83,19 @@ export function characterApi(
 export function playApi(
   api: ReturnType<typeof characterApi>,
   origin: string,
-  start: StartPlay,
+  save: SavePlay,
 ) {
   api.post("/api/play", async (request, reply) => {
     const h = request.headers;
     reply.header("Cache-Control", "no-store");
-    if (h.origin !== origin || h["x-mira-request"] !== "start-play")
+    const action = h["x-mira-request"];
+    const transition = h["x-mira-transition"];
+    if (
+      h.origin !== origin ||
+      (action !== "start-play" &&
+        action !== "pause-play" &&
+        action !== "resume-play")
+    )
       return reply.code(403).send({ code: "forbidden" });
     const browser = readCookie(h.cookie, "__Host-mira-browser");
     const token = readCookie(h.cookie, "__Host-mira-session");
@@ -98,8 +114,14 @@ export function playApi(
       h["x-mira-item"] !== undefined
     )
       return reply.code(400).send({ code: "invalid_request" });
+    if (action === "start-play" ? transition !== undefined : !valid(transition))
+      return reply.code(400).send({ code: "invalid_request" });
     try {
-      const result = await start({
+      const result = await save({
+        change:
+          action !== "start-play" && valid(transition)
+            ? { action, transition }
+            : undefined,
         browser,
         token,
         session,

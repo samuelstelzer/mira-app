@@ -1,8 +1,10 @@
 import {
   decideStart,
+  decideTransition,
+  playTiming,
   preview,
   type Play,
-  type StartPlay,
+  type SavePlay,
 } from "../../application/play.ts";
 import { readSession } from "./sign-in.ts";
 import { digest } from "../session-secrets.ts";
@@ -75,6 +77,7 @@ async function playContext(
   tx: Query,
   owner: string,
   id: string,
+  clock: () => number,
   snapshot: NonNullable<Awaited<ReturnType<typeof readSnapshot>>>,
 ) {
   const {
@@ -97,23 +100,56 @@ async function playContext(
   if (!row) throw new InvalidSnapshot();
   const revisions = { character: row.revision, items: row.inventory };
   const number = preview(row.highest);
-  const play: Play =
-    row.operation &&
-    row.number &&
-    row.started_at !== null &&
-    row.last_activity_at !== null
-      ? {
-          operation: row.operation,
-          number: row.number,
-          startedAt: row.started_at,
-          lastActivityAt: row.last_activity_at,
-        }
-      : {
-          number,
-          operation: digest(
-            JSON.stringify(["start", owner, id, number, revisions, snapshot]),
-          ),
-        };
+  if (
+    !row.operation ||
+    !row.number ||
+    row.started_at === null ||
+    row.last_activity_at === null
+  ) {
+    return {
+      play: {
+        number,
+        operation: digest(
+          JSON.stringify(["start", owner, id, number, revisions, snapshot]),
+        ),
+      },
+      revisions,
+    };
+  }
+  const { rows } = await tx.execute<{
+    position: number;
+    operation: string;
+    at: number;
+  }>(sql`
+    SELECT position,operation,(extract(epoch from occurred_at)*1000)::float8 AS at
+    FROM app.play_transitions WHERE session=${row.operation} ORDER BY position`);
+  if (rows.some((change, index) => change.position !== index + 1))
+    throw new InvalidSnapshot();
+  const position = rows.length + 1;
+  const timing = playTiming(
+    { startedAt: row.started_at, lastActivityAt: row.last_activity_at },
+    rows.map((change) => change.at),
+    clock(),
+  );
+  const play: Play = {
+    operation: row.operation,
+    number: row.number,
+    startedAt: row.started_at,
+    ...timing,
+    position,
+    lastTransition: rows.at(-1)?.operation,
+    transition: digest(
+      JSON.stringify([
+        timing.status,
+        owner,
+        id,
+        row.operation,
+        position,
+        revisions,
+        snapshot,
+      ]),
+    ),
+  };
   return { play, revisions };
 }
 
@@ -158,7 +194,7 @@ async function load(
   try {
     const snapshot = await readSnapshot(tx, id, owner);
     if (!snapshot) throw new InvalidSnapshot();
-    const details = await playContext(tx, owner, id, snapshot);
+    const details = await playContext(tx, owner, id, clock, snapshot);
     if (!sessionActive(current, clock()))
       return { kind: "unauthorized" } as const;
     return {
@@ -202,12 +238,12 @@ export function characterStore(
   };
 }
 
-class ExpiredDuringStart extends Error {}
+class ExpiredDuringSave extends Error {}
 
 export function playStore(
   pool: ReturnType<typeof runtimePool>,
   clock: () => number,
-): StartPlay {
+): SavePlay {
   const db = drizzle(pool);
   return async (request) => {
     for (let attempt = 0; ; attempt++) {
@@ -217,30 +253,46 @@ export function playStore(
             const result = await load(tx, request, clock, true);
             if (result.kind === "unauthorized") return "unauthorized" as const;
             if (result.kind !== "sheet") return "denied" as const;
-            const decision = decideStart(
-              result.play,
-              request.operation,
-              clock(),
-            );
-            if (decision.kind !== "insert") return decision.kind;
-            const { operation, number, startedAt, lastActivityAt } =
-              decision.play;
-            const startingState = {
-              ...result.snapshot,
-              revisions: result.revisions,
-            };
-            await tx.execute(sql`
+            if (request.change) {
+              if (result.play.operation !== request.operation)
+                return "conflict" as const;
+              const { action, transition } = request.change;
+              const change = decideTransition(
+                result.play,
+                action,
+                transition,
+                clock(),
+              );
+              if (change.kind !== "append") return change.kind;
+              await tx.execute(sql`
+                INSERT INTO app.play_transitions(session,position,operation,occurred_at)
+                VALUES (${request.operation},${change.position},${transition},${new Date(change.at)})`);
+            } else {
+              const decision = decideStart(
+                result.play,
+                request.operation,
+                clock(),
+              );
+              if (decision.kind !== "insert") return decision.kind;
+              const { operation, number, startedAt, lastActivityAt } =
+                decision.play;
+              const startingState = {
+                ...result.snapshot,
+                revisions: result.revisions,
+              };
+              await tx.execute(sql`
  INSERT INTO app.play_sessions(owner_id,character_id,operation,number,started_at,last_activity_at,starting_state)
  VALUES (${result.owner},${result.id},${operation},${number},${new Date(startedAt)},${new Date(lastActivityAt)},${JSON.stringify(startingState)}::jsonb)`);
+            }
             if (!sessionActive(result.current, clock()))
-              throw new ExpiredDuringStart();
+              throw new ExpiredDuringSave();
             return "confirmed" as const;
           },
           { isolationLevel: "repeatable read" },
         );
       } catch (error) {
-        if (error instanceof ExpiredDuringStart) return "unauthorized";
-        // A competing start or sign-in update requires a fresh authorized snapshot.
+        if (error instanceof ExpiredDuringSave) return "unauthorized";
+        // A competing save or sign-in update requires a fresh authorized snapshot.
         const cause = error instanceof DrizzleQueryError ? error.cause : error;
         if (
           attempt < 2 &&

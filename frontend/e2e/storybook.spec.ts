@@ -509,9 +509,25 @@ test("confirms a game session with keyboard focus in both layouts", async ({
     path: info.outputPath("playing.png"),
     fullPage: true,
   });
+  await page.getByRole("button", { name: "Pausieren" }).press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Spielabend 47" }),
+  ).toBeFocused();
+  await expect(page.getByText("Pausiert · Gespeichert")).toBeVisible();
+  await expect(page.getByText("1 Std. 00 Min.")).toBeVisible();
+  await page.screenshot({
+    path: info.outputPath("paused.png"),
+    fullPage: true,
+  });
   await page.getByRole("switch").tap();
   await page.getByRole("button", { name: "English" }).tap();
   await page.setViewportSize({ width: 1280, height: 840 });
+  await expect(page.getByText("Paused · Saved")).toBeVisible();
+  await page.screenshot({
+    path: info.outputPath("paused-en.png"),
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Resume" }).tap();
   await expect(page.getByText("Active · Saved")).toBeVisible();
   await page.screenshot({
     path: info.outputPath("playing-en.png"),

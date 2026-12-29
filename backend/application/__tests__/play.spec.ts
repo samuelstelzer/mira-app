@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { preview, decideStart } from "../play.ts";
+import { preview, decideStart, playTiming, decideTransition } from "../play.ts";
 
 describe("preview", () => {
   it("starts at one in the player's empty sequence", () => {
@@ -23,5 +23,77 @@ describe("decideStart", () => {
   });
   it.each([proposal, active])("rejects a stale operation for %o", (state) => {
     expect(decideStart(state, "other", 100)).toEqual({ kind: "conflict" });
+  });
+});
+
+describe("playTiming", () => {
+  const started = { startedAt: 0, lastActivityAt: 0 };
+  const hour = 3600000;
+  it("counts a full hour without interaction", () => {
+    expect(playTiming(started, [], hour)).toMatchObject({
+      status: "active",
+      playedMs: hour,
+    });
+  });
+  it("freezes play but keeps the last activity on pause", () => {
+    expect(playTiming(started, [hour], hour * 2)).toMatchObject({
+      status: "paused",
+      playedMs: hour,
+      lastActivityAt: 0,
+    });
+  });
+  it("excludes every break and records the last resume", () => {
+    expect(
+      playTiming(started, [hour, hour + 900000, hour * 2, hour * 3], hour * 4),
+    ).toMatchObject({
+      status: "active",
+      playedMs: hour * 3 - 900000,
+      lastActivityAt: hour * 3,
+    });
+  });
+});
+
+describe("decideTransition", () => {
+  const active = {
+    operation: "start",
+    number: 3,
+    startedAt: 1,
+    lastActivityAt: 1,
+    status: "active",
+    since: 1,
+    playedMs: 4,
+    transition: "pause",
+    lastTransition: undefined,
+    position: 1,
+  } as const;
+  const paused = {
+    ...active,
+    status: "paused",
+    since: 5,
+    transition: "resume",
+    lastTransition: "pause",
+    position: 2,
+  } as const;
+  it("appends only the expected change", () => {
+    expect(decideTransition(active, "pause-play", "pause", 5)).toEqual({
+      kind: "append",
+      position: 1,
+      at: 5,
+    });
+  });
+  it("acknowledges a lost pause without appending", () => {
+    expect(decideTransition(paused, "pause-play", "pause", 6)).toEqual({
+      kind: "confirmed",
+    });
+  });
+  it.each([
+    ["pause-play", "resume", 6],
+    ["resume-play", "pause", 6],
+    ["resume-play", "resume", 4],
+    ["resume-play", "stale", 6],
+  ] as const)("rejects %s with %s at %i", (action, operation, now) => {
+    expect(decideTransition(paused, action, operation, now)).toEqual({
+      kind: "conflict",
+    });
   });
 });

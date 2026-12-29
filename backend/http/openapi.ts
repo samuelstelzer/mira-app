@@ -328,9 +328,9 @@ export const openapi = {
     },
     "/api/play": {
       post: {
-        operationId: "startPlay",
+        operationId: "savePlay",
         description:
-          "Confirm the original sheet proposal using both cookies. No body. Read the protected sheet again to reconcile a lost reply. A matching active operation is idempotent.",
+          "Confirm start, pause or resume with both cookies. No body. Read the protected sheet again after saving or losing a reply. A matching operation is idempotent.",
         parameters: [
           {
             in: "header",
@@ -342,7 +342,13 @@ export const openapi = {
             in: "header",
             name: "X-Mira-Request",
             required: true,
-            schema: { const: "start-play" },
+            schema: { enum: ["start-play", "pause-play", "resume-play"] },
+          },
+          {
+            in: "header",
+            name: "X-Mira-Transition",
+            schema: signOutId,
+            description: "Required for pause or resume, forbidden for start.",
           },
           ...["X-Mira-Session", "X-Mira-Character", "X-Mira-Start"].map(
             (name) => ({
@@ -354,7 +360,7 @@ export const openapi = {
           ),
         ],
         responses: {
-          204: { description: "Start confirmed" },
+          204: { description: "Session change confirmed" },
           400: error("invalid_request"),
           401: error("session_changed"),
           403: forbidden,
@@ -405,7 +411,25 @@ export const openapi = {
               "X-Mira-Started": {
                 schema: { type: "string", format: "date-time" },
                 description:
-                  "Only when active, together with X-Mira-Last-Activity.",
+                  "Present for active and paused sessions, together with last activity, status, duration and next transition.",
+              },
+              "X-Mira-Play-Status": { schema: { enum: ["active", "paused"] } },
+              "X-Mira-Play-Since": {
+                schema: { type: "string", format: "date-time" },
+                description: "Server time of the start or latest transition.",
+              },
+              "X-Mira-Played-Ms": {
+                schema: { type: "integer", minimum: 0 },
+                description:
+                  "Real play duration at read time, excluding pauses.",
+              },
+              "X-Mira-Transition": {
+                schema: signOutId,
+                description: "Next pause when active or resume when paused.",
+              },
+              "X-Mira-Last-Transition": {
+                schema: signOutId,
+                description: "Most recently saved pause or resume, if any.",
               },
               "X-Mira-Last-Activity": {
                 schema: { type: "string", format: "date-time" },

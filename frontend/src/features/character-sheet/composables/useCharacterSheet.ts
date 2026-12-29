@@ -25,36 +25,38 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
   const character = computed(() => data.value && data.value.sheet);
   const play = computed(() => data.value?.character.play);
   const outcome = ref<"sending" | "uncertain" | "rejected" | "confirmed">();
-  const startState = computed(() =>
-    play.value?.timing
-      ? undefined
-      : (outcome.value ??
-        (play.value?.changed
-          ? "rejected"
-          : play.value?.pending
-            ? "pending"
-            : undefined)),
+  const submittedAction = ref<"start" | "pause" | "resume">();
+  const savedAction = computed(() =>
+    outcome.value === "confirmed" ? submittedAction.value : undefined,
+  );
+  const saveState = computed(
+    () =>
+      outcome.value ??
+      (play.value?.changed
+        ? "rejected"
+        : play.value?.pending
+          ? "pending"
+          : undefined),
   );
   const pending = computed(() =>
-    ["sending", "uncertain", "pending"].includes(startState.value ?? ""),
+    ["sending", "uncertain", "pending"].includes(saveState.value ?? ""),
   );
   let submission: AbortController | undefined;
-  function cancelStart() {
+  function cancelSave() {
     submission?.abort();
     outcome.value = undefined;
   }
-  watch(covered, cancelStart);
+  watch(covered, cancelSave);
   watch(data, (value) => {
-    if (!value) cancelStart();
-    else if (value.character.play?.timing || outcome.value === "uncertain")
+    if (!value) cancelSave();
+    else if (outcome.value === "confirmed" || outcome.value === "uncertain")
       outcome.value = undefined;
   });
-  async function confirmStart() {
+  async function confirmPlay() {
     const current = play.value;
     if (
       !current ||
-      current.timing ||
-      !source?.start ||
+      !source?.savePlay ||
       covered() ||
       problem.value ||
       isLoading.value ||
@@ -68,9 +70,14 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
     }
     submission = new AbortController();
     const { signal } = submission;
+    submittedAction.value = !current.timing
+      ? "start"
+      : current.timing.status === "active"
+        ? "pause"
+        : "resume";
     outcome.value = "sending";
     const result = await source
-      .start(current.operation, signal, current.pending)
+      .savePlay(current.operation, signal, current.pending, current.timing)
       .catch(() => "uncertain" as const);
     if (signal.aborted || covered()) return;
     outcome.value = result;
@@ -104,7 +111,7 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
   }
   watch(covered, forgetRead, { flush: "post" });
   onUnmounted(() => {
-    cancelStart();
+    cancelSave();
     removeEventListener("offline", disconnect);
     forgetRead();
   });
@@ -125,7 +132,7 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
   // Only an authorized read can turn an unknown result into a retryable proposal.
   let checkDelay = 2000;
   watch(
-    [startState, isLoading, problem, covered],
+    [saveState, isLoading, problem, covered],
     ([state, loading, failure, hidden], _, onCleanup) => {
       if (!state || state === "rejected" || state === "confirmed")
         checkDelay = 2000;
@@ -140,7 +147,7 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
         () => {
           if (state === "uncertain")
             checkDelay = Math.min(checkDelay * 2, 60000);
-          void confirmStart();
+          if (saveState.value === state) void confirmPlay();
         },
         state === "uncertain" ? checkDelay : 1500,
       );
@@ -167,8 +174,9 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
   });
   return {
     play,
-    startState,
-    confirmStart,
+    saveState,
+    savedAction,
+    confirmPlay,
     pending,
     character,
     loadedAt,

@@ -65,6 +65,13 @@ deny mira_app 'INSERT INTO app.play_sessions(hidden) VALUES (NULL)'
 deny mira_app "UPDATE app.play_sessions SET starting_state='{}'"
 deny mira_app 'DELETE FROM app.play_sessions'
 deny mira_importer 'SELECT number FROM app.play_sessions'
+query mira_migrator -c 'SET ROLE mira_owner' -c 'ALTER TABLE app.play_transitions ADD COLUMN hidden text'
+query mira_app -c 'SELECT session,position,operation,occurred_at FROM app.play_transitions' >/dev/null
+deny mira_app 'SELECT hidden FROM app.play_transitions'
+deny mira_app 'INSERT INTO app.play_transitions(hidden) VALUES (NULL)'
+deny mira_app 'UPDATE app.play_transitions SET occurred_at=now()'
+deny mira_app 'DELETE FROM app.play_transitions'
+deny mira_importer 'SELECT position FROM app.play_transitions'
 echo 'Charakter-, Sitzungs- und Inventarrechte geprüft'
 deny mira_app 'SELECT created_at FROM app.rule_contexts'
 deny mira_app 'SELECT updated_at FROM app.rule_contexts'

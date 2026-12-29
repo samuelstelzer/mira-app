@@ -322,3 +322,19 @@ export const playSessions = app.table(
     check("play_time", sql`${t.lastActivityAt}>=${t.startedAt}`),
   ],
 );
+
+export const playTransitions = app.table(
+  "play_transitions",
+  {
+    session: text()
+      .notNull()
+      .references(() => playSessions.operation),
+    position: integer().notNull(),
+    operation: text().notNull().unique(),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.session, t.position] }),
+    check("positive_position", sql`${t.position}>0`),
+  ],
+);

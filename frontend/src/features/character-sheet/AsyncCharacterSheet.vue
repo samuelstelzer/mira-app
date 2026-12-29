@@ -7,8 +7,9 @@ import { useCharacterSheet } from "@/features/character-sheet/composables/useCha
 const props = defineProps<{ covered?: boolean }>();
 const {
   play,
-  startState,
-  confirmStart,
+  saveState,
+  savedAction,
+  confirmPlay,
   pending,
   character,
   loadedAt,
@@ -50,7 +51,7 @@ const { t, locale } = useI18n();
   <ConnectionStatus
     v-if="!covered && character && loadedAt"
     :pending="pending"
-    :saved-at="play?.timing?.startedAt"
+    :saved-at="savedAction ? undefined : play?.timing?.since"
     :loaded-at="loadedAt"
     :refreshing="isLoading"
     :connection="
@@ -67,10 +68,12 @@ const { t, locale } = useI18n();
       <PlaySession
         v-if="play"
         :number="play.number"
-        :timing="play.timing"
+        :timing="savedAction ? undefined : play.timing"
+        :saved-action="savedAction"
+        :loaded-at="loadedAt"
         :disabled="isLoading || !!problem"
-        :state="startState"
-        @confirm="confirmStart"
+        :state="saveState"
+        @confirm="confirmPlay"
       />
     </CharacterSheet>
   </KeepAlive>

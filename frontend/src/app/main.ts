@@ -11,7 +11,7 @@ import {
 } from "vue";
 import PlayFrame from "./PlayFrame.vue";
 import AccountEntry from "./AccountEntry.vue";
-import { personalCharacter, discardStart } from "./characterAdapter";
+import { personalCharacter, discardPlay } from "./characterAdapter";
 import { personalAccess } from "./personalAccess";
 import {
   AsyncCharacterSheet,
@@ -66,7 +66,7 @@ function start() {
   const match = location.hash.match(/^#character=(.*)$/);
   if (match) history.replaceState(null, "", "/");
   const access = personalAccess(
-    discardStart,
+    discardPlay,
     match
       ? /^[a-f0-9]{64}$/.test(match[1] ?? "")
         ? match[1]
@@ -126,7 +126,7 @@ function start() {
           !(
             e.target instanceof Element &&
             e.target.closest(
-              ".masthead button, main:not(.request-state) button",
+              ".masthead button, main:not(.request-state) button:not([data-session-retry])",
             )
           )
         )
