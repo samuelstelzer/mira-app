@@ -29,6 +29,8 @@ describe("buildDirectory", () => {
       ]),
     );
     expect(artifact).toContain("Lunar Guard");
+    expect(artifact).toContain("Ein silberner Kreis");
+    expect(artifact).toContain("A pale ring");
     expect(artifact).toContain("Silver Shelter");
     expect(artifact).not.toContain("Verhüllter Mond");
     expect(artifact).toContain("Gezeitenwende");

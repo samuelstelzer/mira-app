@@ -129,6 +129,18 @@ const source = closed({
   }),
 });
 export const publishedRule = closed({
+  related: Type.Optional(
+    Type.Array(
+      closed({
+        id: text,
+        edition: text,
+        de: optionalName,
+        en: optionalName,
+        source: optionalName,
+      }),
+    ),
+  ),
+  editorialCredit: Type.Optional(text),
   id: text,
   edition: text,
   category,

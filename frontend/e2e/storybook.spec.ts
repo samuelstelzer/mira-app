@@ -5,10 +5,37 @@ import { checkConnection } from "./connection";
 import { presentation } from "./damage";
 import {
   checkPublishedDetail,
+  checkRelated,
+  checkReadingLanguages,
   checkRecordedNames,
   checkSearch,
   checkVariants,
 } from "./nameSearch";
+test("retries the same variant and restores reading position", async ({
+  page,
+}) => {
+  await page.goto(
+    "/iframe.html?id=namenssuche--variantenwechsel&viewMode=story",
+  );
+  await checkRelated(page, false);
+});
+test.describe("touch reading", () => {
+  test.use({ hasTouch: true });
+  test("changes reading language independently", async ({ page }) => {
+    await page.goto("/iframe.html?id=namenssuche--suchen&viewMode=story");
+    await checkReadingLanguages(page);
+  });
+});
+test("keeps the previous detail for a broken variant", async ({ page }) => {
+  await page.goto("/iframe.html?id=namenssuche--verweisfehler&viewMode=story");
+  await page.getByRole("searchbox").fill("Moon Ward");
+  await page.getByRole("listitem").getByRole("button").last().click();
+  await page.getByRole("navigation").getByRole("button").click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Regelverweis ist ungültig",
+  );
+  await expect(page.getByRole("article")).toContainText("Ein silberner Kreis");
+});
 test("reads localized published evidence", async ({ page }) => {
   await page.goto("/iframe.html?id=namenssuche--suchen&viewMode=story");
   await checkPublishedDetail(page);

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, watchEffect } from "vue";
 import { useI18n } from "vue-i18n";
 import type { PublishedRule } from "./publishedRuleViewModel";
 
@@ -7,7 +7,8 @@ const props = defineProps<{
   components: NonNullable<PublishedRule["components"]>;
   language: "de" | "en";
 }>();
-const { t } = useI18n({
+const { t, locale } = useI18n({
+  inheritLocale: false,
   useScope: "local",
   messages: {
     de: {
@@ -44,6 +45,9 @@ const { t } = useI18n({
 });
 const material = computed(() => props.components.material);
 const wording = computed(() => props.components.displayWording);
+watchEffect(() => {
+  locale.value = props.language;
+});
 </script>
 <template>
   <dl>

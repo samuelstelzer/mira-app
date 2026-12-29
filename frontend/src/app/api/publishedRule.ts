@@ -34,6 +34,24 @@ function citation(value: unknown) {
     locations: localized(row.locations, location),
   };
 }
+function relatedVariants(value: unknown, id: string) {
+  const seen = new Set([id]);
+  return array(value).map((item) => {
+    const row = object(item, ["id", "de", "en", "source", "edition"]);
+    const target = label(row.id);
+    const de = row.de === null ? null : label(row.de);
+    const en = row.en === null ? null : label(row.en);
+    if (seen.has(target) || (!de && !en)) throw new InvalidResponse();
+    seen.add(target);
+    return {
+      id: target,
+      de,
+      en,
+      edition: label(row.edition),
+      source: row.source === null ? null : label(row.source),
+    };
+  });
+}
 function publishedRule(value: unknown, id: string) {
   const row = object(value, [
     "id",
@@ -44,6 +62,8 @@ function publishedRule(value: unknown, id: string) {
     "rank",
     "hitDie",
     "description",
+    "editorialCredit",
+    "related",
     "components",
     "sources",
   ]);
@@ -65,18 +85,29 @@ function publishedRule(value: unknown, id: string) {
     sources: array(row.sources).map(citation),
   } as const;
   if (category === "class") {
-    if ("rank" in row || "components" in row || "description" in row)
+    if (
+      "rank" in row ||
+      "components" in row ||
+      "description" in row ||
+      "editorialCredit" in row ||
+      "related" in row
+    )
       throw new InvalidResponse();
     return { ...base, hitDie: integer(row.hitDie, 1) };
   }
   if ("hitDie" in row || ("rank" in row && integer(row.rank, 0) > 9))
     throw new InvalidResponse();
+  const description =
+    "description" in row ? localized(row.description, label) : undefined;
+  if ("editorialCredit" in row && !description?.de) throw new InvalidResponse();
   return {
     ...base,
     ...("rank" in row ? { rank: integer(row.rank, 0) } : {}),
-    ...("description" in row
-      ? { description: localized(row.description, label) }
+    ...(description ? { description } : {}),
+    ...("editorialCredit" in row
+      ? { editorialCredit: label(row.editorialCredit) }
       : {}),
+    ...("related" in row ? { related: relatedVariants(row.related, id) } : {}),
     ...("components" in row
       ? { components: spellComponents(row.components) }
       : {}),

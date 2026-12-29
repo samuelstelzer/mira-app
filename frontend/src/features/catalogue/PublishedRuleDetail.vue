@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, watchEffect } from "vue";
 import { useI18n } from "vue-i18n";
 import type { PublishedRule } from "./publishedRuleViewModel";
 import PublishedComponents from "./PublishedComponents.vue";
 import PublishedCitation from "./PublishedCitation.vue";
 
-const props = defineProps<{ rule: PublishedRule }>();
+const props = defineProps<{ rule: PublishedRule; language: "de" | "en" }>();
 const { locale, t } = useI18n({
+  inheritLocale: false,
   useScope: "local",
   messages: {
     de: {
@@ -16,6 +17,7 @@ const { locale, t } = useI18n({
       unknown: "Rang unbekannt",
       die: "Trefferwürfel W{die}",
       wording: "Veröffentlichter Text",
+      editorial: "Redaktionelle Übersetzung · {credit}",
       sources: "Fundstellen",
       missing: "Keine Fundstelle erfasst.",
       components: "Komponenten",
@@ -28,6 +30,7 @@ const { locale, t } = useI18n({
       unknown: "Rank unknown",
       die: "Hit die d{die}",
       wording: "Published text",
+      editorial: "Editorial translation · {credit}",
       sources: "Sources",
       missing: "No citation recorded.",
       components: "Components",
@@ -35,7 +38,10 @@ const { locale, t } = useI18n({
     },
   },
 });
-const language = computed(() => (locale.value === "en" ? "en" : "de"));
+watchEffect(() => {
+  locale.value = props.language;
+});
+const language = computed(() => props.language);
 const other = computed(() => (language.value === "en" ? "de" : "en"));
 const name = computed(() =>
   props.rule[language.value] ? language.value : other.value,
@@ -45,7 +51,7 @@ const wording = computed(() =>
 );
 </script>
 <template>
-  <article aria-labelledby="rule-name">
+  <article aria-labelledby="rule-name" :lang="language">
     <header>
       <p>{{ t(rule.category) }} · {{ rule.edition }}</p>
       <h1 id="rule-name">
@@ -79,7 +85,10 @@ const wording = computed(() =>
     </section>
     <section v-if="rule.description?.[wording]">
       <h2>
-        {{ t("wording")
+        {{
+          wording === "de" && rule.editorialCredit
+            ? t("editorial", { credit: rule.editorialCredit })
+            : t("wording")
         }}<template v-if="wording !== language">
           · {{ wording.toUpperCase() }}</template
         >

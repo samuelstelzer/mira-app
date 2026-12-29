@@ -1,9 +1,14 @@
 {
   "conceptId": "lantern:concept:moon-ward",
   "rank": 1,
+  "reviewedTranslation": {
+    "text": "Ein silberner Kreis zeichnet sich auf dem Boden ab. Tritt jemand über die Linie, erklingt ein leiser Glockenton.",
+    "credit": "Mira"
+  },
   "sources": [
     {
-      "publicationId": "lantern:publication:hill"
+      "publicationId": "lantern:publication:hill",
+      "translations": { "en": { "section": "Silver paths", "page": 71 } }
     }
   ],
   "translations": {

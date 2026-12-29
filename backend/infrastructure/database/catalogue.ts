@@ -10,7 +10,7 @@ export function catalogueReader(
   pool: ReturnType<typeof runtimePool>,
 ): CatalogueReader {
   const db = drizzle(pool);
-  return async (selection, detail) => {
+  return async (selection, detailId) => {
     const filters = selection.map(
       ({ namespace, version, ids, type }) =>
         sql`(e.namespace=${namespace} AND e.version=${version} AND i.type=${type} AND e.entry_id IN (${sql.join(
@@ -19,8 +19,9 @@ export function catalogueReader(
         )}))`,
     );
     // Resolve locations, required edges and publication titles in the same snapshot.
-    const fields = detail
+    const fields = detailId
       ? sql`
+      e.data->'reviewedTranslation' AS "reviewedTranslation",
       e.data->'rank' AS rank, e.data->'hitDie' AS "hitDie",
       e.data->'components' AS components,
       jsonb_strip_nulls(jsonb_build_object(
@@ -49,7 +50,15 @@ export function catalogueReader(
  JOIN compendium.entry_identities i ON i.id=e.entry_id
  LEFT JOIN compendium.package_entries p ON p.namespace=e.namespace AND p.version=e.version
  AND p.entry_id=e.data #>> '{sources,0,publicationId}'
- WHERE ${sql.join(filters, sql` OR `)}`);
+ WHERE (${sql.join(filters, sql` OR `)})
+ ${
+   detailId
+     ? sql`AND (e.entry_id=${detailId} OR e.data->>'conceptId'=(
+   SELECT origin.data->>'conceptId' FROM compendium.package_entries origin
+   WHERE origin.namespace=e.namespace AND origin.version=e.version AND origin.entry_id=${detailId}
+ ))`
+     : sql``
+ }`);
     return result.rows;
   };
 }

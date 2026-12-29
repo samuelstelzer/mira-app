@@ -126,6 +126,18 @@ if (scenario === "Spells") {
     await page.getByRole("searchbox").fill("Moon Ward");
     await page.getByRole("button", { name: /Mondschutz.*2024/ }).tap();
     await expect(page.getByRole("article")).toContainText("2024");
+    const current = page.url();
+    await page
+      .getByRole("navigation")
+      .getByRole("button", { name: /2014/ })
+      .tap();
+    await expect(page.getByRole("alert")).toContainText(
+      "Regelverweis ist ungültig",
+    );
+    await expect(page.getByRole("article")).toContainText(
+      "Ein silberner Kreis",
+    );
+    expect(page.url()).toBe(current);
   });
 }
 if (scenario === "Catalogue" || scenario === "Spells") {

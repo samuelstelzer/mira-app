@@ -79,13 +79,13 @@ SELECT count(*)>0 FROM app.sign_in_failures WHERE cardinality(failures)=5;
         }
         if ($scenario -in 'Catalogue','Spells') {
             Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/lantern-A.json')
-            Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/lantern-F.json')
+            Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/lantern-G.json')
             if ($scenario -eq 'Catalogue') {
                 Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/trail-A.json')
             }
             if ($scenario -eq 'Spells') {
                 $removed = docker @compose exec -T db sh /migrator-psql.sh -qAt -c 'SET ROLE mira_owner' -c @'
-DELETE FROM compendium.entry_references WHERE namespace='lantern' AND version='F'
+DELETE FROM compendium.entry_references WHERE namespace='lantern' AND version='G'
 AND source_id='lantern:spell:moon-ward:2014' AND relationship='citation'
 AND target_id='lantern:publication:hill' RETURNING target_id
 '@
@@ -95,7 +95,7 @@ AND target_id='lantern:publication:hill' RETURNING target_id
         } elseif ($scenario -in 'Nera','invalidSpell') {
             Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/trail-A.json')
             if ($scenario -eq 'Nera') {
-                Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/lantern-F.json')
+                Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/lantern-G.json')
             }
             Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character','Nera')
             $seeded = @(Get-SeedSnapshot)

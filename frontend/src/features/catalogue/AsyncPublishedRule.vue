@@ -1,12 +1,26 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { usePublishedRule } from "@/features/catalogue/composables/usePublishedRule";
 import PublishedRuleDetail from "./PublishedRuleDetail.vue";
 
-const props = defineProps<{ id: string; fromSearch?: boolean }>();
-defineEmits<{ back: [] }>();
-const { data, error, failure, isLoading, retry } = usePublishedRule(props.id);
+const props = defineProps<{
+  id: string;
+  fromSearch?: boolean;
+  previousVariant?: boolean;
+  readingTop?: number;
+}>();
+const emit = defineEmits<{ back: []; variant: [id: string, top: number] }>();
+let readingTop = 0;
+function switchTo(id: string) {
+  if (!switching.value || target.value !== id) readingTop = scrollY;
+  choose(id);
+}
+const { data, error, failure, isLoading, retry, switching, choose, target } =
+  usePublishedRule(
+    () => props.id,
+    (id) => emit("variant", id, readingTop),
+  );
 
 const back = ref<HTMLButtonElement>();
 const offline = ref(!navigator.onLine);
@@ -22,11 +36,15 @@ onUnmounted(() => {
   removeEventListener("offline", connection);
   removeEventListener("online", connection);
 });
-const { t } = useI18n({
+const { t, locale } = useI18n({
   useScope: "local",
   messages: {
     de: {
       back: "Zurück zu den Treffern",
+      previous: "Zurück zur vorigen Variante",
+      language: "Lesesprache",
+      variants: "Weitere Varianten",
+      changeFailed: "Wechsel zu {name} ({edition}) fehlgeschlagen.",
       start: "Zur Namenssuche",
       loading: "Regel wird geladen …",
       network: "Die Regel konnte nicht geladen werden.",
@@ -35,9 +53,15 @@ const { t } = useI18n({
       unavailable: "Diese Regel ist nicht verfügbar.",
       retry: "Erneut versuchen",
       offline: "Verbindung unterbrochen. Die geladene Regel bleibt lesbar.",
+      cached:
+        "Aktualisierung fehlgeschlagen. Du siehst die zuletzt geladene Fassung.",
     },
     en: {
       back: "Back to results",
+      previous: "Back to previous variant",
+      language: "Reading language",
+      variants: "Related variants",
+      changeFailed: "Could not switch to {name} ({edition}).",
       start: "Go to name search",
       loading: "Loading rule …",
       network: "Could not load this rule.",
@@ -46,25 +70,106 @@ const { t } = useI18n({
       unavailable: "This rule is unavailable.",
       retry: "Try again",
       offline: "Connection lost. You can still read the loaded rule.",
+      cached:
+        "Could not refresh this rule. You’re reading the last loaded version.",
     },
   },
 });
+const language = ref<"de" | "en">(locale.value === "en" ? "en" : "de");
+const candidate = computed(() =>
+  data.value?.related?.find((item) => item.id === target.value),
+);
+const navigation = ref<HTMLElement>();
+watch(
+  [data, isLoading],
+  ([rule, loading]) => {
+    if (!rule || loading || switching.value) return;
+    if (props.readingTop !== undefined) {
+      navigation.value?.querySelector("button")?.focus({ preventScroll: true });
+      scrollTo(0, props.readingTop);
+    } else back.value?.focus({ preventScroll: true });
+  },
+  { flush: "post" },
+);
 </script>
 <template>
   <main>
     <button ref="back" class="back" type="button" @click="$emit('back')">
-      <span aria-hidden="true">←</span> {{ t(fromSearch ? "back" : "start") }}
+      <span aria-hidden="true">←</span>
+      {{ t(previousVariant ? "previous" : fromSearch ? "back" : "start") }}
     </button>
-    <p v-if="isLoading" role="status">{{ t("loading") }}</p>
-    <template v-else-if="error">
-      <p role="alert">{{ t(failure) }}</p>
+    <template v-if="data">
+      <p v-if="offline && (switching || !error)" role="status">
+        {{ t("offline") }}
+      </p>
+      <div class="language" role="group" :aria-label="t('language')">
+        <span>{{ t("language") }}</span>
+        <button
+          v-for="code in ['de', 'en'] as const"
+          :key="code"
+          type="button"
+          :lang="code"
+          :aria-pressed="language === code"
+          @click="language = code"
+        >
+          {{ code === "de" ? "Deutsch" : "English" }}
+        </button>
+      </div>
+      <PublishedRuleDetail :rule="data" :language="language" />
+      <nav
+        v-if="data.related?.length"
+        ref="navigation"
+        aria-labelledby="related"
+      >
+        <h2 id="related">{{ t("variants") }}</h2>
+        <button
+          v-for="variant in data.related"
+          :key="variant.id"
+          type="button"
+          class="variant"
+          :disabled="isLoading"
+          @click="switchTo(variant.id)"
+        >
+          <span>
+            <span v-if="variant[language]" :lang="language">{{
+              variant[language]
+            }}</span>
+            <span v-else-if="variant.de" lang="de">DE · {{ variant.de }}</span>
+            <span v-else lang="en">EN · {{ variant.en }}</span>
+            <small
+              >{{ variant.edition
+              }}<template v-if="variant.source">
+                · <span lang="en">{{ variant.source }}</span></template
+              ></small
+            >
+          </span>
+          <span aria-hidden="true">→</span>
+        </button>
+        <p v-if="switching && isLoading" role="status">{{ t("loading") }}</p>
+        <template v-else-if="error && candidate">
+          <p role="alert">
+            {{
+              t("changeFailed", {
+                name: candidate[language] ?? candidate.de ?? candidate.en,
+                edition: candidate.edition,
+              })
+            }}
+            {{ t(failure) }}
+          </p>
+          <button v-if="failure !== 'unavailable'" type="button" @click="retry">
+            {{ t("retry") }}
+          </button>
+        </template>
+      </nav>
+    </template>
+    <p v-if="!switching && isLoading" role="status">{{ t("loading") }}</p>
+    <template v-else-if="!switching && error">
+      <p role="alert">
+        {{ t(data ? "cached" : failure) }}
+      </p>
       <button v-if="failure !== 'unavailable'" type="button" @click="retry">
         {{ t("retry") }}
       </button>
-    </template>
-    <template v-else-if="data">
-      <p v-if="offline" role="status">{{ t("offline") }}</p>
-      <PublishedRuleDetail :rule="data" />
     </template>
   </main>
 </template>
@@ -84,6 +189,48 @@ main {
   padding: 0;
 }
 .back span {
+  font-size: 1.4rem;
+}
+.language,
+.variant {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.language {
+  flex-wrap: wrap;
+  font: var(--font-control);
+  margin-bottom: var(--space-md);
+}
+.language span {
+  margin-right: auto;
+}
+.language button {
+  padding: 0 var(--space-sm);
+}
+.language [aria-pressed="true"] {
+  background: var(--panel-background);
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+h2 {
+  font: var(--font-label);
+  color: var(--color-accent);
+  margin: var(--space-lg) 0 var(--space-sm);
+}
+.variant {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  border: var(--panel-border);
+  background: var(--panel-background);
+  padding: var(--space-sm) var(--space-md);
+}
+.variant small {
+  display: block;
+  font: var(--font-control);
+  color: var(--color-accent);
+}
+.variant > span:last-child {
   font-size: 1.4rem;
 }
 [role="alert"] {

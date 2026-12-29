@@ -269,8 +269,17 @@ function startPublic() {
       state: { fromSearch: true },
     });
   }
-  function backToSearch() {
-    if (history.state?.fromSearch) router.back();
+  function openVariant(id: string, readingTop: number) {
+    history.replaceState({ ...history.state, readingTop }, "");
+    void router.push({
+      name: "rule",
+      params: { id },
+      state: { previousVariant: true },
+    });
+  }
+  function backFromRule() {
+    if (history.state?.fromSearch || history.state?.previousVariant)
+      router.back();
     else void router.replace("/search");
   }
   const router = createRouter({
@@ -289,7 +298,10 @@ function startPublic() {
         props: (route) => ({
           id: route.params.id,
           fromSearch: history.state?.fromSearch,
-          onBack: backToSearch,
+          previousVariant: history.state?.previousVariant,
+          readingTop: history.state?.readingTop,
+          onVariant: openVariant,
+          onBack: backFromRule,
         }),
       },
       {
@@ -307,7 +319,10 @@ function startPublic() {
       })),
       { path: "/:pathMatch(.*)*", redirect: "/" },
     ],
-    scrollBehavior: () => ({ top: 0 }),
+    scrollBehavior: (to) =>
+      to.name === "rule" && history.state?.readingTop !== undefined
+        ? false
+        : { top: 0 },
   });
   const current = router.currentRoute;
   app = createApp({
@@ -338,7 +353,9 @@ function startPublic() {
 
       return () =>
         h(PlayFrame, { home: current.value.path !== "/" }, () =>
-          h(RouterView, { key: current.value.path }),
+          h(RouterView, {
+            key: current.value.name === "rule" ? "rule" : current.value.path,
+          }),
         );
     },
   })

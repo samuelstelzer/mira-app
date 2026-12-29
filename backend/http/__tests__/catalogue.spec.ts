@@ -3,6 +3,66 @@ import Fastify from "fastify";
 import { registerCatalogue } from "../catalogue.ts";
 
 describe("catalogue routes", () => {
+  it("returns the selected wording and only the permitted related identity", async () => {
+    const api = Fastify();
+    const current = {
+      namespace: "lantern",
+      version: "G",
+      type: "spell",
+      id: "lantern:spell:moon-ward:2024",
+      de: "Mondschutz",
+      en: "Moon Ward",
+      edition: "2024",
+      conceptId: "ward",
+      source: "Hill Almanac",
+      publicationId: "lantern:publication:hill",
+      citations: [
+        {
+          publicationId: "lantern:publication:hill",
+          publication: {
+            year: 2024,
+            translations: { en: { name: "Hill Almanac", abbreviation: "HA" } },
+          },
+          locations: {},
+        },
+      ],
+      reviewedTranslation: { text: "Kreis", credit: "Mira" },
+      description: { en: "Circle" },
+    };
+    const previous = {
+      ...current,
+      id: "lantern:spell:moon-ward:2014",
+      edition: "2014",
+      publicationId: "private",
+      source: "Hidden",
+    };
+    registerCatalogue(api, async () => [
+      current,
+      previous,
+      { ...previous, id: "lantern:spell:sealed:2024" },
+    ]);
+    try {
+      const response = await api.inject({
+        url: "/api/rules/" + encodeURIComponent(current.id),
+      });
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({
+        description: { de: "Kreis", en: "Circle" },
+        editorialCredit: "Mira",
+      });
+      expect(response.json().related).toEqual([
+        {
+          id: previous.id,
+          edition: "2014",
+          de: "Mondschutz",
+          en: "Moon Ward",
+          source: null,
+        },
+      ]);
+    } finally {
+      await api.close();
+    }
+  });
   it.each([
     ["lantern:spell:sealed:2024", 404, "rule_unavailable"],
     ["lantern:spell:bless:2024", 500, "invalid_rule"],
@@ -14,7 +74,7 @@ describe("catalogue routes", () => {
         {
           id,
           namespace: "lantern",
-          version: "F",
+          version: "G",
           type: "spell",
           de: "Private",
           en: null,
@@ -88,7 +148,7 @@ describe("catalogue routes", () => {
       {
         namespace: "lantern",
         publicationId: "lantern:publication:sea",
-        version: "F",
+        version: "G",
         id,
         edition: "2014",
         conceptId: "ward",
@@ -125,7 +185,7 @@ describe("catalogue routes", () => {
     const row = {
       namespace: "lantern",
       publicationId: "lantern:publication:sea",
-      version: "F",
+      version: "G",
       id: "lantern:spell:bless:2024",
       edition: "2024",
       conceptId: null,
