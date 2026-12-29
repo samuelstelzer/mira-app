@@ -218,6 +218,16 @@ mise run editorial:check requirements v-lantern-ward en
 - **M13 · Discrepancy** The German printing on page 12 retains the 9 GP threshold from the insert before S1a. Compare its paragraph and date of preparation with the notice and the original. Record the German occurrence, observation ID, reference and reason under `minimum.comparison.translation`. After checking the assignment and corrected schedule, renew this comparison's own `basis` as in M2. This example covers a single unconditional minimum. S1a changes the English insert only.
 - **M14 · Reopen** Select `de` or `en` for the spell name in `reading`. The original name and language serve as fallback. Inspect the same `components.materials.lens.minimum.value` in both views. Follow `discrepancy.observation` to the German copy and `correction.source` to S1a. A changed assignment requires a fresh comparison. The permitted local observation and independently supported original remain available. Run the general check after review.
 
+## Close a material review
+
+Run `mise run editorial:check material-review signal-kit` to reopen the [saved selection](material-review.yaml). This read-only command checks the [current findings](requirements.yaml) for one question per spell variant. Which materials does the spell require, in what quantities, at what minimum value and with what explicit consumption rule?
+
+- **M15 · Select** Give the pass an `id`, a `status` of `open` and a nonempty list of `entries`. List each confirmed spell `variant` once. To leave a variant for later, add `deferred` with a `reason` and a concrete next step in `needed`. This applies even when another pass has checked that spell.
+- **M16 · Examine** Follow M1–M10. Each examined entry needs checked component evidence or an explicit use restriction. A missing record cannot establish absence. Remove withdrawn facts and retain the permission decision. The report gives a safe reason and next action for a restriction. Follow `gaps` for every outstanding part. Silence about consumption stays open even when a separate source offers an interpretation.
+- **M17 · Close** Read the evidence and actions before setting `status` to `closed`. Run the command again and then `mise run editorial:check`. The selection stores no counts or copies of facts. Only confirmed values, confirmed absences and established inapplicability settle required parts. A changed comparison needs a fresh check. Closing this pass changes no transcription, other property, collection coverage or application support.
+
+The [synthetic example](../specs/features/rule-properties.md#acceptance-criteria) selects four variants, examines three and settles two. Coastal Flare requires one lens worth at least 7 GP and expressly keeps it after use. The harbour signal requires no material. The expedition spell and insert H disagree on the brass hook minimum. The Field Guide ward awaits a clearer copy in this pass. Extra citations leave the counts unchanged.
+
 ## Check equipment weight
 
 The [synthetic observations](weight.yaml) cover the [equipment exception](../specs/features/rule-properties.md#acceptance-criteria). In the English _Field Guide_ on page 16, four signal rods form one set. The set weighs 2 lb without its case and 3 lb with it. The next cell provides no weight for the whistle.

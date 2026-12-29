@@ -9,6 +9,9 @@ concepts:
   - id: c-signal-rods
     kind: equipment
     reference: v-signal-rods
+  - id: c-coastal-flare
+    kind: spell
+    reference: v-coastal-flare
 variants:
   - id: v-lantern-ward
     concept: c-lantern-ward
@@ -35,6 +38,11 @@ variants:
     kind: equipment
     rulesEdition: "2024"
     label: Signal rods
+  - id: v-coastal-flare
+    concept: c-coastal-flare
+    kind: spell
+    rulesEdition: "2024"
+    label: Coastal Flare
 relationships:
   - id: r-ward-legacy
     reference: v-lantern-ward
@@ -237,3 +245,24 @@ occurrences:
       meaning: The optional case changes the configuration of the same equipment.
       differences: The adjacent whistle has its own entry.
       reason: The register gives the rods one designation covering both configurations.
+  - id: o-coastal-flare
+    name: Coastal Flare
+    scope: optics-v1-en-flare
+    item: flare
+    variant: v-coastal-flare
+    observations:
+      publisherRef: Tide Press, CO-1-EN-A optics register 5.1
+      requirements: Aim a lens at the horizon.
+      effects: Emit a flash.
+      conditions: Cast from shore.
+      exceptions: Daylight masks the flash.
+    comparison:
+      ref: Simulated log I9, first entry on p. 36 through the daylight exception
+      decision: record-identity
+      copyRef: Tide Press archive, CO-1-EN-A, deposit copy
+      corrections: []
+      basis: 7dea7a0379974aba4018efd32d49cc555ac49ddf8858800cd6fed66e188d4600
+      role: Original 2024 coastal spell in the optics register.
+      meaning: The lens produces a flash from shore unless daylight masks it.
+      differences: The adjacent entry describes a different optical effect.
+      reason: The register assigns the flash and its exception to one spell.

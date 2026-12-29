@@ -6,8 +6,9 @@ import { reviewRequirements } from "./requirements.ts";
 import type { Selection } from "./variants.ts";
 import { reviewWeight } from "./weight.ts";
 
-type Context = {
+export type Context = {
   observations: MaterialObservation[];
+  materialOnly?: boolean;
   language?: string;
   variants: Selection[];
   reports: Report[];
@@ -109,6 +110,7 @@ export function checkProperties(
       },
       at,
       issues,
+      context.materialOnly,
     );
     if (requested && answer) {
       const { language } = context;

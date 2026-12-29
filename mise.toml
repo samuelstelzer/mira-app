@@ -107,7 +107,7 @@ run = "node scripts/editorial/compare.ts"
 run = "node scripts/editorial/review-duration.ts"
 
 [tasks."editorial:test"]
-run = ["node --test scripts/editorial/assessment.test.ts scripts/editorial/drafts.test.ts scripts/editorial/check.test.ts scripts/editorial/wording.test.ts scripts/editorial/variants.test.ts scripts/editorial/duration.test.ts scripts/editorial/requirements.test.ts scripts/editorial/minimum.test.ts scripts/editorial/material-evidence.test.ts scripts/editorial/weight.test.ts", "pnpm exec prettier --check scripts/editorial"]
+run = ["node --test scripts/editorial/assessment.test.ts scripts/editorial/drafts.test.ts scripts/editorial/check.test.ts scripts/editorial/wording.test.ts scripts/editorial/variants.test.ts scripts/editorial/duration.test.ts scripts/editorial/requirements.test.ts scripts/editorial/minimum.test.ts scripts/editorial/material-evidence.test.ts scripts/editorial/material-review.test.ts scripts/editorial/weight.test.ts", "pnpm exec prettier --check scripts/editorial"]
 
 [tasks."schema:test"]
 dir = "compendium/schema"

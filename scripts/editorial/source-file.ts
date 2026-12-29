@@ -5,6 +5,7 @@ import { assess } from "./assessment.ts";
 export const file = "editorial/sources.yaml";
 export const variantFile = "editorial/variants.yaml";
 export const observationFile = "editorial/material-observations.yaml";
+export const materialReviewFile = "editorial/material-review.yaml";
 export const propertyFiles = {
   requirements: "editorial/requirements.yaml",
   weight: "editorial/weight.yaml",
@@ -25,6 +26,7 @@ export function readEditorialFile(path: string): {
   } catch (error) {
     if (
       (path === variantFile ||
+        path === materialReviewFile ||
         path === observationFile ||
         Object.values(propertyFiles).includes(path)) &&
       (error as NodeJS.ErrnoException).code === "ENOENT"
