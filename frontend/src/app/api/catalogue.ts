@@ -26,9 +26,26 @@ function names(row: Record<string, unknown>) {
   return { id, de, en };
 }
 function match(value: unknown) {
-  const row = object(value, ["id", "de", "en", "category", "matched", "exact"]);
+  const row = object(value, [
+    "id",
+    "de",
+    "en",
+    "category",
+    "matched",
+    "exact",
+    "edition",
+    "conceptId",
+    "source",
+  ]);
   const { category, matched, exact } = row;
-  const entry = names(row);
+  const edition = label(row.edition);
+  if (!edition) throw new InvalidResponse();
+  const entry = {
+    ...names(row),
+    edition,
+    conceptId: label(row.conceptId),
+    source: label(row.source),
+  };
   if (
     (category !== "class" && category !== "spell") ||
     typeof exact !== "boolean"

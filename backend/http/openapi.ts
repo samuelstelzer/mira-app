@@ -357,7 +357,7 @@ export const openapi = {
       get: {
         operationId: "searchNames",
         description:
-          "Search permitted German and English names. Each identity appears once. matched identifies the current language(s) or gives the recorded alternative or historical name, language and kind. Exact matches precede substrings in strength. Ties favor current names, then citation order.",
+          "Search permitted German and English names. Each identity appears once with its rules edition and an optional public source title (null if unavailable). Group only matches of the same category with the same non-null conceptId. matched identifies the current language(s) or gives the recorded alternative or historical name, language and kind. Exact matches precede substrings in strength. Ties favor current names, then citation order.",
         parameters: [
           {
             name: "q",

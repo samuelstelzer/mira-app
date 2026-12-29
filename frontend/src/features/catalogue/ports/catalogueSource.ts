@@ -5,6 +5,9 @@ export type CatalogueData =
       entries: {
         id: string;
         category: Category;
+        edition: string;
+        conceptId: string | null;
+        source: string | null;
         de: string | null;
         en: string | null;
         matched:

@@ -96,6 +96,18 @@ describe("ItemDataSchema", () => {
 });
 
 describe("isEntry", () => {
+  it.each([
+    ["moon-ward", true],
+    ["  ", false],
+    [42, false],
+  ] as const)(
+    "checks explicit spell concept membership %#",
+    (conceptId, valid) => {
+      expect(isEntry({ ...spell, data: { ...spell.data, conceptId } })).toBe(
+        valid,
+      );
+    },
+  );
   const name = {
     name: "Lunar Guard",
     kind: "alternative",

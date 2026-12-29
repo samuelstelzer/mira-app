@@ -1,5 +1,8 @@
 export interface Entry {
   id: string;
+  edition?: string;
+  source?: string | null;
+  conceptId?: string | null;
   de: string | null;
   en: string | null;
   matched?:
@@ -35,6 +38,9 @@ export function displayEntries(entries: readonly Entry[], locale: string) {
             : undefined;
       return {
         id: entry.id,
+        edition: entry.edition,
+        conceptId: entry.conceptId,
+        source: entry.source,
         name,
         language,
         reason,

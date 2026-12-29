@@ -3,7 +3,11 @@ import { readCatalogue, searchNames } from "../catalogue.ts";
 
 const spell = {
   namespace: "lantern",
-  version: "D",
+  publicationId: "lantern:publication:sea",
+  edition: "2024",
+  conceptId: null,
+  source: "Salt Atlas",
+  version: "E",
   id: "lantern:spell:bless:2024",
   type: "spell",
   de: "Segnen",
@@ -11,6 +15,10 @@ const spell = {
 };
 const other = {
   namespace: "trail",
+  publicationId: null,
+  edition: "2024",
+  conceptId: null,
+  source: null,
   version: "A",
   type: "class",
   id: "trail:class:pathfinder:2024",
@@ -70,6 +78,10 @@ const searchRows = async () => [
   },
   {
     namespace: "trail",
+    publicationId: null,
+    edition: "2024",
+    conceptId: null,
+    source: null,
     version: "A",
     type: "class",
     id: "trail:class:pathfinder:2024",
@@ -78,6 +90,17 @@ const searchRows = async () => [
   },
 ];
 describe("searchNames", () => {
+  it("omits a title without a grant for its publication", async () => {
+    const row = { ...spell, publicationId: "unlisted", source: "Private" };
+    expect(await searchNames(async () => [row], "Bless")).toMatchObject([
+      { source: null },
+    ]);
+  });
+  it("rejects a matching row without a rules edition", async () => {
+    await expect(
+      searchNames(async () => [{ ...spell, edition: null }], "Bless"),
+    ).rejects.toThrow("Missing search edition");
+  });
   const alternative = {
     name: "Lunar Guard",
     language: "en",
@@ -91,6 +114,8 @@ describe("searchNames", () => {
   const ward = {
     ...spell,
     id: "lantern:spell:moon-ward:2014",
+    edition: "2014",
+    conceptId: "ward",
     de: "Mondschutz",
     en: "Moon Ward",
     recordedNames: [alternative, former, alternative].map((record) => ({
@@ -98,6 +123,26 @@ describe("searchNames", () => {
       access: "public" as const,
     })),
   };
+  it("projects only permitted matches with their explicit concept and edition", async () => {
+    const next = {
+      ...ward,
+      id: "lantern:spell:moon-ward:2024",
+      edition: "2024",
+      recordedNames: [],
+    };
+    const rows = async () => [
+      ward,
+      next,
+      { ...ward, id: "lantern:spell:sealed:2024" },
+    ];
+    expect(await searchNames(rows, "Moon Ward")).toMatchObject([
+      { id: ward.id, conceptId: "ward", edition: "2014" },
+      { id: next.id, conceptId: "ward", edition: "2024" },
+    ]);
+    expect(await searchNames(rows, "Silver Shelter")).toMatchObject([
+      { id: ward.id, matched: former },
+    ]);
+  });
   it.each([
     [" lunar GUARD ", alternative],
     ["shelter", former],
@@ -109,6 +154,9 @@ describe("searchNames", () => {
       ).toEqual([
         {
           id: ward.id,
+          edition: "2014",
+          conceptId: "ward",
+          source: "Salt Atlas",
           de: ward.de,
           en: ward.en,
           category: "spell",
@@ -158,6 +206,9 @@ describe("searchNames", () => {
       expect(await searchNames(searchRows, q)).toEqual([
         {
           id: spell.id,
+          edition: "2024",
+          conceptId: null,
+          source: "Salt Atlas",
           category: "spell",
           de: "Segnen",
           en: "Bless",
@@ -166,6 +217,9 @@ describe("searchNames", () => {
         },
         {
           id: blessing.id,
+          edition: "2024",
+          conceptId: null,
+          source: "Salt Atlas",
           category: "spell",
           de: "Ein Segen",
           en: "A Blessing",
@@ -186,6 +240,9 @@ describe("searchNames", () => {
       {
         id: "trail:class:pathfinder:2024",
         category: "class",
+        edition: "2024",
+        conceptId: null,
+        source: null,
         de: "Pfadfinderin",
         en: "Pathfinder",
         matched: "both",

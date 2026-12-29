@@ -4,13 +4,15 @@ interface Selection {
   version: string;
   type: Category;
   ids: readonly string[];
+  publications: readonly string[];
 }
 // Synthetic public reading grants. Installation never adds a grant.
 const grants: Selection[] = [
   {
     namespace: "lantern",
-    version: "D",
+    version: "E",
     type: "spell",
+    publications: ["lantern:publication:sea", "lantern:publication:hill"],
     ids: [
       "lantern:spell:bless:2024",
       "lantern:spell:blessing:2024",
@@ -36,9 +38,25 @@ const grants: Selection[] = [
     namespace: "trail",
     version: "A",
     type: "class",
+    publications: [],
     ids: ["trail:class:pathfinder:2024"],
   },
 ];
+
+// Additional synthetic examples released for name search only.
+const searchGrants = grants.map((grant) =>
+  grant.namespace === "lantern"
+    ? {
+        ...grant,
+        ids: [
+          ...grant.ids,
+          "lantern:spell:moon-ward:2024",
+          "lantern:spell:mist-veil:2014",
+          "lantern:spell:coastal-echo:2024",
+        ],
+      }
+    : grant,
+);
 
 interface RecordedName {
   language: "de" | "en";
@@ -47,6 +65,10 @@ interface RecordedName {
 }
 
 export interface CatalogueRow {
+  conceptId: string | null;
+  edition: string | null;
+  source: string | null;
+  publicationId: string | null;
   recordedNames?: readonly (RecordedName & {
     access: "public" | "restricted";
   })[];
@@ -60,10 +82,10 @@ export interface CatalogueRow {
 export type CatalogueReader = (
   selection: readonly Selection[],
 ) => Promise<CatalogueRow[]>;
-async function permittedEntries(read: CatalogueReader, category?: Category) {
-  const selection = grants.filter(
-    (g) => category === undefined || g.type === category,
-  );
+async function permittedEntries(
+  read: CatalogueReader,
+  selection: readonly Selection[],
+) {
   const rows = await read(selection);
   const seen = new Set<string>();
 
@@ -77,14 +99,27 @@ async function permittedEntries(read: CatalogueReader, category?: Category) {
         g.ids.includes(row.id),
     );
     if (!grant) continue;
-    const { id, de, en } = row;
+    const { id, de, en, edition, conceptId, publicationId } = row;
+    const source =
+      publicationId && grant.publications.includes(publicationId)
+        ? row.source
+        : null;
     if (seen.has(id) || (!de && !en))
       throw new Error("Invalid catalogue entry");
     seen.add(id);
     const recordedNames = (row.recordedNames ?? [])
       .filter((record) => record.access === "public")
       .map(({ name, language, kind }) => ({ name, language, kind }));
-    entries.push({ id, de, en, category: grant.type, recordedNames });
+    entries.push({
+      id,
+      de,
+      en,
+      edition,
+      conceptId,
+      source,
+      category: grant.type,
+      recordedNames,
+    });
   }
   return entries;
 }
@@ -92,7 +127,7 @@ async function permittedEntries(read: CatalogueReader, category?: Category) {
 export async function searchNames(read: CatalogueReader, query: string) {
   const term = query.trim().toLowerCase();
   if (!term) return [];
-  const entries = await permittedEntries(read);
+  const entries = await permittedEntries(read, searchGrants);
   return entries.flatMap(({ recordedNames, ...entry }) => {
     // At equal strength prefer the current name, then the first published reason.
     for (const exact of [true, false]) {
@@ -110,7 +145,10 @@ export async function searchNames(read: CatalogueReader, query: string) {
             : english
               ? "en"
               : recordedNames.find((record) => matches(record.name));
-      if (matched) return [{ ...entry, matched, exact }];
+      if (matched) {
+        if (!entry.edition?.trim()) throw new Error("Missing search edition");
+        return [{ ...entry, edition: entry.edition, matched, exact }];
+      }
     }
     return [];
   });
@@ -120,7 +158,10 @@ export async function readCatalogue(
   read: CatalogueReader,
   category?: Category,
 ) {
-  const entries = await permittedEntries(read, category);
+  const entries = await permittedEntries(
+    read,
+    grants.filter((g) => category === undefined || g.type === category),
+  );
   if (category) return entries.map(({ id, de, en }) => ({ id, de, en }));
   const counts = new Map<Category, number>();
   for (const entry of entries)

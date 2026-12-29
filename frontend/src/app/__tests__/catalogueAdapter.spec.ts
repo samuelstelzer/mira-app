@@ -34,7 +34,15 @@ describe("catalogueAdapter", () => {
       catalogueAdapter.read(undefined, signal),
     ).rejects.toMatchObject({ reason: "contract" });
   });
-  const match = { ...entry, category: "spell", matched: "en", exact: true };
+  const match = {
+    ...entry,
+    conceptId: "ward",
+    edition: "2014",
+    source: "Salt Atlas",
+    category: "spell",
+    matched: "en",
+    exact: true,
+  };
   it("retains a recorded German name without a current German translation", async () => {
     const row = {
       ...match,
@@ -76,6 +84,9 @@ describe("catalogueAdapter", () => {
         access: "public",
       },
     },
+    { ...match, conceptId: " " },
+    { ...match, edition: null },
+    { ...match, source: "" },
     { ...match, category: "unknown" },
     { ...match, exact: 1 },
     { ...match, matched: "de" },

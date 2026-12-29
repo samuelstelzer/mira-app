@@ -17,6 +17,9 @@ const found: CatalogueData = {
     {
       id: "b",
       category: "spell",
+      edition: "2024",
+      conceptId: null,
+      source: "Salt Atlas",
       de: "Segnen",
       en: "Bless",
       matched: "en",
@@ -35,6 +38,46 @@ function setup(read: CatalogueSource["read"]) {
   return { wrapper, input: wrapper.get("input"), i18n };
 }
 describe("AsyncNameSearch", () => {
+  it("offers both editions under one name without selecting a default", async () => {
+    const { wrapper, input } = setup(async () => ({
+      kind: "matches",
+      entries: ["2024", "2014"].map((edition) => ({
+        id: "ward-" + edition,
+        category: "spell",
+        conceptId: "ward",
+        edition,
+        source: "Atlas",
+        de: "Mondschutz",
+        en: "Moon Ward",
+        matched: "en",
+        exact: true,
+      })),
+    }));
+    try {
+      await input.setValue("Moon Ward");
+      await vi.waitFor(() => wrapper.get("li button"));
+      expect(wrapper.findAll("li")).toHaveLength(1);
+      expect(
+        wrapper
+          .get("li")
+          .text()
+          .match(/Mondschutz/g),
+      ).toHaveLength(1);
+      expect(
+        wrapper
+          .get("li")
+          .text()
+          .match(/Moon Ward/g),
+      ).toHaveLength(1);
+      const buttons = wrapper.findAll("li button[aria-pressed=false]");
+      expect(buttons.map((button) => button.text())).toEqual([
+        expect.stringContaining("2014"),
+        expect.stringContaining("2024"),
+      ]);
+    } finally {
+      wrapper.unmount();
+    }
+  });
   it("preserves input, retries and keeps the selected identity when changing languages", async () => {
     const read = vi
       .fn<CatalogueSource["read"]>()
