@@ -1,0 +1,17 @@
+# Local minimums from simulated copies, independent of any variant assignment.
+- id: third-lens
+  scope: beacon-v1-en-ward
+  decision: record-components
+  order: 1
+  material: lens
+  value: { comparison: at-least, amount: 7, currency: GP }
+  ref: B1, BM-1-EN-C, first paragraph, lens minimum beside the protection condition
+  basis: 875aa9bd889cb3f7f321b290bee33db2ebd44b3b95d362e5671bab3a77a3df6e
+- id: german-lens
+  scope: guide-v1-de-wacht
+  decision: record-components
+  order: 1
+  material: lens
+  value: { comparison: at-least, amount: 9, currency: GP }
+  ref: G1, FG-1-DE-A, first paragraph, lens minimum beside the protection condition
+  basis: d745d1c1f85494fbfb56ee405704e906522ee23fb208af06a44bc6e8eaf990f6

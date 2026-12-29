@@ -3,9 +3,15 @@ import {
   readSources,
   readEditorialFile,
   variantFile,
+  observationFile,
   propertyFiles,
 } from "./source-file.ts";
 import { checkProperties } from "./properties.ts";
+import {
+  materialObservations,
+  type MaterialObservation,
+} from "./material-observations.ts";
+import type { Fields } from "./record.ts";
 import { checkVariants } from "./variants.ts";
 import { checkDurations, directory } from "./duration-files.ts";
 import { readDrafts } from "./draft-files.ts";
@@ -32,6 +38,7 @@ function check([use, scope, ...requested]: string[]) {
     use === undefined ||
     use === "assignment" ||
     use === "question" ||
+    use === "observation" ||
     use === "variant" ||
     use === "duration" ||
     use === "requirements" ||
@@ -53,16 +60,54 @@ function check([use, scope, ...requested]: string[]) {
       process.exitCode = 1;
       return;
     }
+    let observations: MaterialObservation[] = [];
+    if (!use || use === "observation" || use === "requirements") {
+      const saved = readEditorialFile(observationFile);
+      observations = materialObservations(saved.value, reports, saved.findings);
+      if (saved.findings.length) {
+        for (const issue of saved.findings)
+          console.error(observationFile + ":" + issue);
+        if (!use) {
+          process.exitCode = 1;
+          return;
+        }
+      }
+      if (use === "observation") {
+        const observation = observations.find(
+          (o) => o.id === scope && !requested.length,
+        );
+        if (!observation)
+          return reject("expected an available observation <id>");
+        const question = questions.find(
+          (q: Fields) => q.scope === observation.origin,
+        );
+        console.log(JSON.stringify({ observation, question }, null, 2));
+        return;
+      }
+    }
     for (const property of ["requirements", "weight"] as const) {
       if (use !== undefined && use !== property) continue;
-      if (use && (!scope || requested.length))
-        return reject("expected " + property + " <variant>");
+      const language = requested[0];
+      if (
+        use &&
+        (!scope ||
+          (requested.length &&
+            (property !== "requirements" ||
+              requested.length !== 1 ||
+              (language !== "de" && language !== "en"))))
+      )
+        return reject(
+          "expected " +
+            property +
+            " <variant>" +
+            (property === "requirements" ? " [en|de]" : ""),
+        );
       const path = propertyFiles[property];
       const saved = readEditorialFile(path);
       const { issues, result } = checkProperties(
         property,
         saved.value,
-        { variants, reports, drafts },
+        { variants, reports, drafts, observations, language },
         scope,
       );
       for (const issue of [...saved.findings, ...issues]) {
@@ -210,7 +255,7 @@ function check([use, scope, ...requested]: string[]) {
   }
   if (use !== "excerpt")
     return reject(
-      "expected identity <scope> <item>, assignment <scope> <item>, variant <id>, question <id>, duration <variant>, requirements <variant>, weight <variant>, draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
+      "expected identity <scope> <item>, assignment <scope> <item>, variant <id>, question <id>, observation <id>, duration <variant>, requirements <variant> [en|de], weight <variant>, draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
     );
   if (!report) return reject("excerpt: missing or unknown scope");
   if (!requested.length)
