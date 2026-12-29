@@ -47,6 +47,17 @@
           order: 1
           value: { comparison: at-least, amount: 7, currency: GP }
           basis: fb2f07637686ddb3b03c053b3a5ee7d57fb98806d41879dcb70c8b6a10e565cb
+          comparison:
+            ref: R19, S1a checked against insert S1 row 2.1 and copy 17 page 8
+            decision: record-schedule
+            evidence: lens-schedule
+            value: { comparison: at-least, amount: 9, currency: GP }
+            correction:
+              evidence: lens-fix
+              from: { comparison: at-least, amount: 9, currency: GP }
+              to: { comparison: at-least, amount: 7, currency: GP }
+            reason: S1a replaces the first printing insert threshold only. The corrected row agrees with the spell.
+            basis: 1d15be29ba3d8f008123d7e38026a5ba3f3d699b8923a1fc898f63f66e346b38
         consumption:
           ref: R10, complete spell checked for lens expenditure
           order: 1

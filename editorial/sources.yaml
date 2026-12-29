@@ -91,6 +91,19 @@
       consumptionOf: lens
       ref: Simulated editorial log C3, FG-1-EN-A 2.1 and component rule 4
       contribution: Earlier independent review of the material rule for this lens
+    - id: lens-schedule
+      kind: official-schedule
+      appliesTo: guide-v1-en-lantern
+      ref: Lantern Press, FG-1-EN-A, compulsory components insert S1, p. 1, row 2.1, lens minimum
+      contribution: Independent binding requirement issued with the spell for the same casting conditions
+      schedule: { occurrence: o-ward-first, minimumOf: lens, revision: First printing, condition: any }
+    - id: lens-fix
+      kind: schedule-erratum
+      appliesTo: guide-v1-en-lantern
+      corrects: lens-schedule
+      revision: First printing
+      ref: Lantern Press, FG-1-EN-A notice S1a, schedule S1, row 2.1
+      contribution: Corrects only the inserted lens threshold for this printing
   terms:
     - id: lookup-notice
       effect: permits
@@ -192,6 +205,19 @@
       restrictions: Private editorial storage of normalized facts only
       credit: Cite Lantern Press, the print copy and page
       changes: Distinguish supplemental findings and gaps
+    - id: schedule-notice
+      effect: permits
+      use: material-schedule
+      supplements: [lens-schedule, lens-fix]
+      appliesTo: guide-v1-en-lantern
+      version: "1"
+      language: en
+      revision: First printing
+      ref: Lantern Press, FG-1-EN-A, simulated notice S1, reverse
+      material: Lens threshold in row 2.1 and publisher correction S1a
+      restrictions: Private editorial storage of normalized facts only
+      credit: Cite the insert and corresponding printing
+      changes: Retain the original observation alongside any correction
   decisions:
     - id: find-pages
       use: lookup
@@ -235,6 +261,11 @@
       result: usable
       termsRef: requirements-notice
       reason: R1 permits private review of the requirements and their listed supplements
+    - id: record-schedule
+      use: material-schedule
+      result: usable
+      termsRef: schedule-notice
+      reason: S1 permits checking the insert and its correction independently of the spell wording
   excerptParts:
     - id: opening
       appliesTo: guide-v1-en-lantern

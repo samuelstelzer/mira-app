@@ -33,6 +33,8 @@ const kinds = [
   "erratum",
   "official-translation",
   "official-clarification",
+  "official-schedule",
+  "schedule-erratum",
   "editorial-conclusion",
   "transcript",
   "informal",
@@ -102,7 +104,14 @@ function evidenceFor(
       item,
       at,
       evidenceFields,
-      ["conflictsWith", "question", "consumptionOf"],
+      [
+        "conflictsWith",
+        "question",
+        "consumptionOf",
+        "schedule",
+        "corrects",
+        "revision",
+      ],
       findings,
     );
     const id = identity(record.id, at, ids, findings);
@@ -110,6 +119,34 @@ function evidenceFor(
       findings.push(at + ".kind: unknown evidence role");
     if (record.appliesTo !== origin)
       findings.push(at + ".appliesTo: expected this original and scope");
+    const schedule =
+      record.kind === "official-schedule"
+        ? fields(
+            record.schedule,
+            at + ".schedule",
+            ["occurrence", "minimumOf", "revision", "condition"],
+            [],
+            findings,
+          )
+        : undefined;
+    if (!schedule && "schedule" in record)
+      findings.push(at + ".schedule: expected an official schedule");
+    if (
+      schedule &&
+      (!isIdentifier(schedule.occurrence) || !isIdentifier(schedule.minimumOf))
+    )
+      findings.push(at + ".schedule: expected occurrence and material IDs");
+    if (record.kind === "schedule-erratum") {
+      if (
+        !isIdentifier(record.corrects) ||
+        typeof record.revision !== "string" ||
+        !record.revision.trim()
+      )
+        findings.push(
+          at + ": expected a schedule ID and printing for the correction",
+        );
+    } else if ("corrects" in record || "revision" in record)
+      findings.push(at + ": expected a schedule correction");
     if (
       "consumptionOf" in record &&
       (!isIdentifier(record.consumptionOf) ||
@@ -130,12 +167,22 @@ function evidenceFor(
       ref: record.ref,
       contribution: record.contribution,
       consumptionOf: record.consumptionOf,
+      schedule,
+      corrects: record.corrects,
+      revision: record.revision,
       conflictsWith: record.conflictsWith,
       question: record.question,
     };
   });
   const targets = new Set([origin, ...evidence.map((e) => e.id)]);
   for (const [index, item] of evidence.entries()) {
+    if (
+      item.corrects &&
+      !evidence.some((e) => e.id === item.corrects && e.schedule)
+    )
+      findings.push(
+        path + "[" + index + "].corrects: expected an official schedule",
+      );
     const target = item.conflictsWith;
     if (
       target !== undefined &&
@@ -213,6 +260,10 @@ export function assess(records: unknown) {
       originalScope,
       basis: originalScope ? [] : [origin, ...corrections],
       errata: evidence.filter((e) => e.kind === "erratum"),
+      schedules: evidence.filter((e) => e.schedule),
+      scheduleCorrections: evidence.filter(
+        (e) => e.kind === "schedule-erratum",
+      ),
       consumptionSources:
         permissions.requirements.result === "usable" &&
         Array.isArray(supplements)

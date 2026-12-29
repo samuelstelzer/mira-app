@@ -6,6 +6,7 @@ const uses = [
   "identity",
   "duration",
   "requirements",
+  "material-schedule",
   "weight",
   "storage",
   "translation",
@@ -67,14 +68,17 @@ function termsFor(
           at +
             ".requirementScope: expected components or targets-and-components",
         );
-      if (
-        "supplements" in record &&
-        (!Array.isArray(record.supplements) ||
-          !record.supplements.every(isIdentifier))
-      )
-        findings.push(at + ".supplements: expected evidence IDs");
-    } else if ("requirementScope" in record || "supplements" in record)
+    } else if ("requirementScope" in record)
       findings.push(at + ": unexpected requirement scope");
+    if (
+      "supplements" in record &&
+      ((record.use !== "requirements" && record.use !== "material-schedule") ||
+        !Array.isArray(record.supplements) ||
+        !record.supplements.every(isIdentifier))
+    )
+      findings.push(
+        at + ".supplements: expected requirement or schedule evidence IDs",
+      );
     if (record.use === "duration" || record.use === "weight") {
       for (const key of ["table", "cell"]) {
         if (typeof record[key] !== "string" || !record[key].trim())
