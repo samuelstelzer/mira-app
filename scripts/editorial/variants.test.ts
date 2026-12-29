@@ -930,7 +930,7 @@ test("withdraws only the unsupported printing and reports it without its content
     /PRIVATE SENTINEL|Laternenwacht|two rounds/,
   );
   german.decisions.push({
-    ...german.decisions.at(-2),
+    ...german.decisions.find((d: { id: string }) => d.id === "record-identity"),
     id: "reinstated",
     supersedes: "withdrawn",
   });

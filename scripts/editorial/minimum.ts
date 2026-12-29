@@ -2,6 +2,7 @@ import { digest } from "./evidence-digest.ts";
 import type { PropertyContext } from "./properties.ts";
 import { fields, type Fields } from "./record.ts";
 import { findingStatus } from "./requirement-finding.ts";
+import { compareTranslation } from "./material-observations.ts";
 
 function threshold(value: unknown, at: string, issues: string[]) {
   findingStatus("minimum", { value }, at, issues);
@@ -12,11 +13,12 @@ export function compareMinimum(
   original: Fields,
   raw: unknown,
   item: string,
-  { source, original: occurrence }: PropertyContext,
+  context: PropertyContext,
   paragraphBasis: string,
   at: string,
   issues: string[],
 ) {
+  const { source, original: occurrence } = context;
   const schedules = source.schedules.filter(
     (e) => e.schedule?.minimumOf === item,
   );
@@ -24,11 +26,11 @@ export function compareMinimum(
     return original;
   const unverified = { status: "unverified" };
   const start = issues.length;
-  const { basis, ...review } = fields(
+  const { basis, translation, ...review } = fields(
     raw,
     at,
     ["ref", "decision", "evidence", "reason", "basis"],
-    ["value", "needed", "originalCondition", "correction"],
+    ["value", "needed", "originalCondition", "correction", "translation"],
     issues,
   );
   const permission = source.permissions["material-schedule"];
@@ -140,6 +142,24 @@ export function compareMinimum(
     reason: review.reason,
     decision: permission.id,
   };
+  let discrepancy;
+  if (translation !== undefined) {
+    if (!correction || disputed || first !== "any" || second !== "any")
+      issues.push(
+        at +
+          ".translation: expected a settled correction without location limits",
+      );
+    else
+      discrepancy = compareTranslation(
+        translation,
+        context,
+        item,
+        expected,
+        amount,
+        at + ".translation",
+        issues,
+      );
+  }
   if (disputed)
     return { status: "disputed", ...comparison, needed: review.needed };
   if (first !== second)
@@ -154,6 +174,7 @@ export function compareMinimum(
   return {
     status: "confirmed",
     ...comparison,
+    discrepancy,
     condition: first,
     value: original.value,
   };

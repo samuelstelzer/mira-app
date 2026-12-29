@@ -201,6 +201,23 @@ Run `mise run editorial:check requirements v-lantern-ward` and inspect `componen
 - **M9 · Dispute** The paragraph requires at least 7 GP and the insert requires at least 9 GP. Until the publisher resolves this disagreement, record the missing evidence in `needed` and omit `correction`. Set `comparison.basis` to `pending`. After comparing both locations, record the digest reported by the command. A documented dispute returns `disputed` with no single value.
 - **M10 · Recheck** Record S1a as a `schedule-erratum` with the exact `corrects` ID and printing. It amends only that row. The original duration correction E1 remains separate. Cite S1a under `comparison.correction` with both thresholds in `from` and `to`. Retain the observed 9 GP. Renew the comparison reference, reason and digest after checking the corrected row against page 8. Remove `needed` once they agree. Reopen the result and check for one confirmed 7 GP threshold, then run `mise run editorial:check`.
 
+## Trace material evidence across printings
+
+The [local observations](material-observations.yaml) record what each copy says. The [requirements](requirements.yaml) hold the governing answer once per variant. Reopen these synthetic cases with the following commands.
+
+```sh
+mise run editorial:check requirements v-ward-legacy
+mise run editorial:check observation third-lens
+mise run editorial:check observation german-lens
+mise run editorial:check requirements v-lantern-ward de
+mise run editorial:check requirements v-lantern-ward en
+```
+
+- **M11 · Separate variants** The 2014 oil lamp on page 16 and the 2024 lens on page 8 both require at least 7 GP. Verify each against its own original and inventory. Neither the name nor the amount identifies the option.
+- **M12 · Local observation** Check the printing's own `requirements` permission, then record a unique ID, source `scope`, decision, paragraph order, material, minimum and review reference. Use the review procedure in M2. The third Beacon Manual printing has a reading on page 40 and an [open question](#resume-an-uncertain-assignment). Its only candidate gains no evidence. Keep observations free of variant IDs.
+- **M13 · Discrepancy** The German printing on page 12 retains the 9 GP threshold from the insert before S1a. Compare its paragraph and date of preparation with the notice and the original. Record the German occurrence, observation ID, reference and reason under `minimum.comparison.translation`. After checking the assignment and corrected schedule, renew this comparison's own `basis` as in M2. This example covers a single unconditional minimum. S1a changes the English insert only.
+- **M14 · Reopen** Select `de` or `en` for the spell name in `reading`. The original name and language serve as fallback. Inspect the same `components.materials.lens.minimum.value` in both views. Follow `discrepancy.observation` to the German copy and `correction.source` to S1a. A changed assignment requires a fresh comparison. The permitted local observation and independently supported original remain available. Run the general check after review.
+
 ## Check equipment weight
 
 The [synthetic observations](weight.yaml) cover the [equipment exception](../specs/features/rule-properties.md#acceptance-criteria). In the English _Field Guide_ on page 16, four signal rods form one set. The set weighs 2 lb without its case and 3 lb with it. The next cell provides no weight for the whistle.

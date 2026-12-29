@@ -578,6 +578,19 @@
       restrictions: Private editorial notes in our own words only
       credit: Cite Lantern Press, deposit copy and page
       changes: Mark discrepancies separately
+    - id: components-notice
+      effect: permits
+      use: requirements
+      requirementScope: components
+      appliesTo: guide-v1-de-wacht
+      version: "1"
+      language: de
+      revision: First German printing
+      ref: FG-1-DE-A, simulated components notice
+      material: Component facts of the first spell on page 12
+      restrictions: Private editorial notes in our own words only
+      credit: Cite Lantern Press, deposit copy and page
+      changes: Mark discrepancies separately
   decisions:
     - id: record-inventory
       use: inventory
@@ -589,6 +602,11 @@
       result: usable
       termsRef: identity-notice
       reason: Insert permits private identity notes on the first spell on page 12
+    - id: record-components
+      use: requirements
+      result: usable
+      termsRef: components-notice
+      reason: Private comparison of component facts on page 12 is permitted
   inventoryScope: { chapter: kap-b, item: wacht, page: "12" }
   inventory:
     appliesTo: guide-v1-de-wacht
@@ -767,6 +785,19 @@
       restrictions: Private editorial notes in our own words only
       credit: Cite Lantern Press, deposit copy and page
       changes: Mark discrepancies separately
+    - id: components-notice
+      effect: permits
+      use: requirements
+      requirementScope: components
+      appliesTo: threshold-v1-en-ward
+      version: "1"
+      language: en
+      revision: First printing
+      ref: TH-1-EN-A, simulated components notice
+      material: Component facts of the first spell on page 16
+      restrictions: Private editorial notes in our own words only
+      credit: Cite Lantern Press, deposit copy and page
+      changes: Mark discrepancies separately
   decisions:
     - id: record-inventory
       use: inventory
@@ -778,6 +809,11 @@
       result: usable
       termsRef: identity-notice
       reason: Insert permits private identity notes on the first spell on page 16
+    - id: record-components
+      use: requirements
+      result: usable
+      termsRef: components-notice
+      reason: Private comparison of component facts on page 16 is permitted
   inventoryScope: { chapter: thresholds, item: old-ward, page: "16" }
   inventory:
     appliesTo: threshold-v1-en-ward
@@ -1053,6 +1089,19 @@
       restrictions: Private editorial notes in our own words only
       credit: Cite Lantern Press, deposit copy and page
       changes: Mark discrepancies separately
+    - id: components-notice
+      effect: permits
+      use: requirements
+      requirementScope: components
+      appliesTo: beacon-v1-en-ward
+      version: "1"
+      language: en
+      revision: Third printing
+      ref: BM-1-EN-C, simulated components notice
+      material: Component facts of the first spell on page 40
+      restrictions: Private editorial notes in our own words only
+      credit: Cite Lantern Press, deposit copy and page
+      changes: Mark discrepancies separately
   decisions:
     - id: record-inventory
       use: inventory
@@ -1064,6 +1113,11 @@
       result: usable
       termsRef: identity-notice
       reason: Insert permits private identity notes on the first spell on page 40
+    - id: record-components
+      use: requirements
+      result: usable
+      termsRef: components-notice
+      reason: Private comparison of component facts on page 40 is permitted
   inventoryScope: { chapter: beacons, item: ward, page: "40" }
   inventory:
     appliesTo: beacon-v1-en-ward

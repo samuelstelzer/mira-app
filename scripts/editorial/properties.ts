@@ -1,4 +1,5 @@
 import type { Report } from "./drafts.ts";
+import type { MaterialObservation } from "./material-observations.ts";
 import type { WordingRecords } from "./identity-evidence.ts";
 import { fields, isIdentifier } from "./record.ts";
 import { reviewRequirements } from "./requirements.ts";
@@ -6,12 +7,15 @@ import type { Selection } from "./variants.ts";
 import { reviewWeight } from "./weight.ts";
 
 type Context = {
+  observations: MaterialObservation[];
+  language?: string;
   variants: Selection[];
   reports: Report[];
   drafts: () => WordingRecords;
 };
 
 export type PropertyContext = {
+  observations: MaterialObservation[];
   selection: Selection;
   original: Selection["occurrences"][number];
   source: Report;
@@ -97,6 +101,7 @@ export function checkProperties(
       record,
       {
         selection,
+        observations: context.observations,
         original,
         source,
         inventory: source.inventory,
@@ -105,7 +110,20 @@ export function checkProperties(
       at,
       issues,
     );
-    if (requested) result = answer;
+    if (requested && answer) {
+      const { language } = context;
+      const local =
+        language === "de"
+          ? selection.occurrences.find(
+              (o) => o.evidence.copy.language === language,
+            )
+          : undefined;
+      const reading = language && {
+        language: local?.evidence.copy.language ?? source.copy.language,
+        name: local?.name ?? original.name,
+      };
+      result = { ...answer, reading };
+    }
   }
   if (requested && !seen.has(requested))
     issues.push("missing " + property + " for this variant");

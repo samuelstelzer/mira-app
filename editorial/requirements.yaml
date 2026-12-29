@@ -58,6 +58,12 @@
               to: { comparison: at-least, amount: 7, currency: GP }
             reason: S1a replaces the first printing insert threshold only. The corrected row agrees with the spell.
             basis: 1d15be29ba3d8f008123d7e38026a5ba3f3d699b8923a1fc898f63f66e346b38
+            translation:
+              occurrence: o-ward-german
+              observation: german-lens
+              ref: G2, FG-1-DE-A p. 12 against FG-1-EN-A p. 8 and insert S1 row 2.1
+              reason: The German printing follows S1 before notice S1a. Only the English insert was corrected.
+              basis: 1e77ebb50d96594c5aaa9a7b04d0a4ae42583ddbd3e3a94b563d77759e88566c
         consumption:
           ref: R10, complete spell checked for lens expenditure
           order: 1
@@ -110,3 +116,39 @@
       order: 1
       statement: no-material
       basis: 1016d64bbda7f14d343a0d72da36cabc2e2ee11e73663ebe024b99a4a207e9ed
+- variant: v-ward-legacy
+  occurrence: o-ward-legacy
+  decision: record-components
+  components:
+    verbal:
+      ref: L1, threshold ward voice requirement
+      order: 1
+      value: required
+      basis: 3907c68e52616b1898caa9a2c8a24729a2ac1038cab495112cf89b55d16ea693
+    somatic:
+      ref: L2, threshold ward gesture requirement
+      order: 1
+      value: required
+      basis: c44ae9537bfb3d0b18a626553f84eacb0ba9ad14323587d235db621f3ac06bf0
+    material:
+      ref: L3, TH-1-EN-A entry 5.1, oil lamp required
+      order: 1
+      value: [oil-lamp]
+      basis: b0bd0dbbab37da6cf0d6ca52cd6c0e6fdfaf0e0b329aff2cc9cea31f1e533bc4
+    materials:
+      oil-lamp:
+        quantity:
+          ref: L4, one lamp
+          order: 1
+          value: { comparison: exactly, amount: 1, unit: piece }
+          basis: eefdaa3ffd6e7108d1ecb17ee42ffe3dd729e7478f828744c7c4d2f6afc58e34
+        minimum:
+          ref: L5, lamp threshold in gold pieces
+          order: 1
+          value: { comparison: at-least, amount: 7, currency: GP }
+          basis: ca6db296515ecd3c1df618b79fc064ba66f2d81249d96e4976e8168790594471
+        consumption:
+          ref: L6, complete threshold ward checked for expenditure
+          order: 1
+          statement: no-consumption-clause
+          basis: c8302d9e96749730daf068e1db4947adb11c33fa5697160f241d964f5f54402c
