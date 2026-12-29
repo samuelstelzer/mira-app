@@ -19,7 +19,12 @@ import {
   createSheetI18n,
 } from "@/features/character-sheet/ui";
 import { AsyncSignIn, sessionSourceKey } from "@/features/auth/ui";
-import { createSessionAdapter, recordActivity } from "./sessionAdapter";
+import {
+  createSessionAdapter,
+  entryWarning,
+  recordActivity,
+} from "./sessionAdapter";
+import type { CharacterDraftViewModel } from "@/features/character-sheet";
 import ConnectionNotice from "./ConnectionNotice.vue";
 import "./theme.scss";
 
@@ -63,6 +68,18 @@ function reset() {
   start();
 }
 function start() {
+  const draft = shallowRef<CharacterDraftViewModel>();
+  const storageError = shallowRef(false);
+  const warning = entryWarning();
+  function discard() {
+    draft.value = undefined;
+    storageError.value = false;
+    try {
+      warning.clear();
+    } catch {
+      // An unreadable marker still triggers the conservative sign-out warning.
+    }
+  }
   const match = location.hash.match(/^#character=(.*)$/);
   if (match) history.replaceState(null, "", "/");
   const access = personalAccess(
@@ -71,6 +88,8 @@ function start() {
         ? match[1]
         : "invalid"
       : undefined,
+    undefined,
+    discard,
   );
   const Account = {
     props: {
@@ -90,7 +109,12 @@ function start() {
         },
       );
       function navigation(e: Event) {
-        if (props.covered || !e.isTrusted || !access.loaded.value) return;
+        if (
+          props.covered ||
+          !e.isTrusted ||
+          (!access.loaded.value && access.state.value !== "empty")
+        )
+          return;
         if (
           e.type === "input" &&
           !(e.target instanceof HTMLInputElement && e.target.closest("main"))
@@ -157,18 +181,33 @@ function start() {
           );
         viewing.value = false;
       });
-      return () =>
+      function edit(next: CharacterDraftViewModel) {
+        if (props.covered || access.state.value !== "empty") return;
+        try {
+          warning.update(props.session, Object.values(next).some(Boolean));
+          storageError.value = false;
+          draft.value = next;
+        } catch {
+          storageError.value = true;
+        }
+      }
+      return () => [
+        !props.covered &&
+        access.interrupted.value &&
+        (access.loaded.value || access.state.value === "empty")
+          ? h(ConnectionNotice)
+          : null,
         access.state.value
           ? h(AccountEntry, {
               state: access.state.value,
+              draft: access.state.value === "empty" ? draft.value : undefined,
+              storageError: storageError.value,
+              onEdit: edit,
+              onDiscard: discard,
               onBack: access.state.value === "expired" ? props.recheck : reset,
             })
-          : [
-              !props.covered && access.interrupted.value && access.loaded.value
-                ? h(ConnectionNotice)
-                : null,
-              h(AsyncCharacterSheet, { covered: props.covered }),
-            ];
+          : h(AsyncCharacterSheet, { covered: props.covered }),
+      ];
     },
   };
   app = createApp({

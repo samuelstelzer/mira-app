@@ -30,7 +30,8 @@ export interface SessionSource {
   exit: {
     pending(): string | null;
     hasWork(id: string): boolean;
-    lock(id: string): void;
+    // A peer may have signed in again while the warning was open.
+    lock(id: string): void | "stale";
     // Only the tab that cleared the shared lock should reset itself.
     finish(id: string): Promise<boolean>;
     observe(onLock: (id: string) => void, reset: () => void): () => void;

@@ -2,6 +2,11 @@ import { test, expect } from "@playwright/test";
 import { checkPresentation } from "./presentation";
 import { checkWarning, pauseClock } from "./recovery";
 import { checkConnection } from "./connection";
+import { checkCharacterEntry } from "./character-entry";
+test("enters and discards a character", async ({ page }, info) => {
+  await page.goto("/iframe.html?id=konto-einstieg--leer&viewMode=story");
+  await checkCharacterEntry(page, info);
+});
 test("explains an unconfirmed activity", async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 780 });
   await page.goto(

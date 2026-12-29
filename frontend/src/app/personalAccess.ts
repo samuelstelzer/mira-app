@@ -5,6 +5,7 @@ export type EntryState = "empty" | "multiple" | "denied" | "expired";
 export function personalAccess(
   destination?: string,
   channel = new BroadcastChannel("mira-access"),
+  discardEntry: () => void = () => {},
 ) {
   const state = ref<EntryState>();
   // The sheet reports network loss. This notice covers a lost activity response.
@@ -18,13 +19,23 @@ export function personalAccess(
   let deadline = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let disposed = false;
+  // Cancelling the warning remounts the account too, even when offline.
+  // Only a backgrounded entry needs a fresh read within the same session.
+  let entryHidden = false;
+  function visibility() {
+    if (document.hidden && state.value === "empty") entryHidden = true;
+  }
+  document.addEventListener("visibilitychange", visibility);
   let replacement: { id: string; from?: string; until?: number } | undefined;
 
   function protect(reason: "expired" | "denied", forget = false) {
     generation++;
     loaded.value = false;
     state.value = reason;
-    if (reason === "denied" || forget) target = undefined;
+    if (reason === "denied" || forget) {
+      target = undefined;
+      discardEntry();
+    }
     if (reason === "expired") {
       clearTimeout(timer);
       deadline = 0;
@@ -70,7 +81,10 @@ export function personalAccess(
   };
   function select(id: string, from?: string) {
     if (session === id) return;
-    if (session && session !== from) target = undefined;
+    if (session && session !== from) {
+      target = undefined;
+      discardEntry();
+    }
     generation++;
     loaded.value = false;
     denied.clear();
@@ -119,7 +133,7 @@ export function personalAccess(
     if (confirmed?.until) schedule(confirmed.until);
     const bound = ++generation;
     loaded.value = false;
-    if (state.value === "empty" || state.value === "multiple")
+    if ((state.value === "empty" && entryHidden) || state.value === "multiple")
       state.value = undefined;
     return {
       session: id,
@@ -139,13 +153,17 @@ export function personalAccess(
           return revoke(result.kind);
         if (!result.deadline || result.deadline <= Date.now()) return;
         schedule(result.deadline);
+        if (result.kind !== "empty") discardEntry();
         if (result.kind === "sheet" && result.reference) {
           if (denied.has(result.reference)) return protect("denied");
           target = result.reference;
           interrupted.value = false;
           loaded.value = true;
           denied.clear();
-        } else if (result.kind !== "sheet") state.value = result.kind;
+        } else if (result.kind !== "sheet") {
+          entryHidden = document.hidden;
+          state.value = result.kind;
+        }
       },
     };
   }
@@ -187,6 +205,8 @@ export function personalAccess(
     checked,
     interact,
     dispose() {
+      document.removeEventListener("visibilitychange", visibility);
+      discardEntry();
       disposed = true;
       generation++;
       clearTimeout(timer);

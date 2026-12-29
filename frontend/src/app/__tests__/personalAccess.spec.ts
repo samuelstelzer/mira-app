@@ -1,14 +1,44 @@
-import { afterEach, beforeEach, describe, it, expect } from "vitest";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { personalAccess } from "@/app/personalAccess";
 describe("personalAccess", () => {
   let channel: BroadcastChannel;
   let first: ReturnType<typeof personalAccess>;
   let peer: ReturnType<typeof personalAccess>;
+  const discard = vi.fn();
   beforeEach(() => {
     channel = new BroadcastChannel("mira-access");
-    first = personalAccess(undefined, channel);
+    discard.mockClear();
+    first = personalAccess(undefined, channel, discard);
     peer = personalAccess("nera");
   });
+  it("keeps the confirmed entry when cancelling sign-out without leaving the tab", () => {
+    first.bind("sam").notify({ kind: "empty", deadline: Date.now() + 10000 });
+    first.bind("sam");
+    expect(first.state.value).toBe("empty");
+  });
+  it("keeps an expired draft hidden until an authorised return confirms an empty account", () => {
+    const empty = { kind: "empty", deadline: Date.now() + 10000 } as const;
+    const old = first.bind("old");
+    old.notify(empty);
+    first.checked(false, undefined, "old");
+    first.checked("new", "old");
+    const current = first.bind("new");
+    old.notify(empty);
+    expect(first.state.value).toBeUndefined();
+    current.notify(empty);
+    expect(first.state.value).toBe("empty");
+    expect(discard).not.toHaveBeenCalled();
+    first.bind("new").notify({ kind: "multiple", deadline: empty.deadline });
+    expect(discard).toHaveBeenCalled();
+  });
+  it.each([false, "other"] as const)(
+    "forgets input on a verified loss of access (%s)",
+    (current) => {
+      first.bind("old").notify({ kind: "empty", deadline: Date.now() + 10000 });
+      first.checked(current);
+      expect(discard).toHaveBeenCalled();
+    },
+  );
   afterEach(() => {
     first.dispose();
     peer.dispose();

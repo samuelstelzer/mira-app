@@ -1,3 +1,4 @@
+export type { CharacterDraftViewModel } from "./characterDraftViewModel";
 export {
   CharacterReadError,
   type CharacterSource,

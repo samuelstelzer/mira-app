@@ -31,7 +31,28 @@ export function requireCurrent(nonce: string | null) {
     throw Error("Session changed");
 }
 
-export async function clearPersonal(id: string) {
+const entryPrefix = (id: string) => prefix(id) + "entry:";
+export function entryWarning() {
+  const tab = crypto.randomUUID();
+  return {
+    update(session: string, dirty: boolean) {
+      currentNonce();
+      if (localStorage.getItem(accessKey) !== session)
+        throw Error("Session changed");
+      // Reserve the byte before editing. No field value leaves this tab.
+      localStorage.setItem(entryPrefix(session) + tab, dirty ? "1" : "0");
+    },
+    clear() {
+      // A peer may already have moved the marker to a replacement session.
+      for (const key of Object.keys(localStorage)) {
+        if (key.startsWith("mira:personal:") && key.endsWith(":entry:" + tab))
+          localStorage.removeItem(key);
+      }
+    },
+  };
+}
+
+export async function clearPersonal(id: string, successor?: string) {
   if ("caches" in window) {
     const names = await caches.keys();
     await Promise.all(
@@ -40,17 +61,39 @@ export async function clearPersonal(id: string) {
         .map((name) => caches.delete(name)),
     );
   }
-  for (const key of personalKeys(id)) localStorage.removeItem(key);
+  for (const key of personalKeys(id)) {
+    if (successor && key.startsWith(entryPrefix(id))) {
+      const marker = localStorage.getItem(key);
+      if (marker === null) continue;
+      // Reuse the old reservation even if the storage quota is exhausted.
+      localStorage.removeItem(key);
+      try {
+        localStorage.setItem(
+          entryPrefix(successor) + key.slice(entryPrefix(id).length),
+          marker,
+        );
+      } catch (error) {
+        localStorage.setItem(key, marker);
+        throw error;
+      }
+      continue;
+    }
+    localStorage.removeItem(key);
+  }
 }
 export const browserSignOut = {
   pending,
   hasWork(id: string) {
     // Unknown records also require a warning. A cache alone can be discarded.
     return personalKeys(id).some(
-      (key) => !key.startsWith(prefix(id) + "cache:"),
+      (key) =>
+        !key.startsWith(prefix(id) + "cache:") &&
+        !(key.startsWith(entryPrefix(id)) && localStorage.getItem(key) === "0"),
     );
   },
   lock(id: string) {
+    const active = localStorage.getItem(accessKey);
+    if (active !== null && active !== id) return "stale" as const;
     const existing = pending();
     if (existing && existing !== id) throw Error("Sign-out already pending");
     localStorage.setItem(pendingKey, id);

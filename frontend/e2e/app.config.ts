@@ -20,7 +20,7 @@ export default defineConfig({
         : scenario === "own"
           ? "own-sheet.spec.ts"
           : scenario === "return"
-            ? "session-return.spec.ts"
+            ? ["session-return.spec.ts", "character-entry.spec.ts"]
             : "app.spec.ts",
   outputDir: "../test-results/app/" + scenario,
   workers: 1,

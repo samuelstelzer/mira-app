@@ -20,4 +20,6 @@ Reserve space at `mira:sign-out` with a non-secret nonce before sign-in or displ
 
 ## Consequences
 
-The [browser tests](../../frontend/e2e/sign-out.spec.ts) use opaque synthetic records. Personal input protection and reconciliation belong to the later editing and recovery steps. The lock persists independently of the app shell. A fully disconnected browser needs connectivity to load the site again. No offline sheet or action replay is provided. Looking up the derived identifier scans session rows. Revisit indexing with session retention before scaling beyond the private group.
+Before locking, compare the sign-out reference with the browser's current verified session. A tab still showing an older session must recheck access instead of ending the replacement session or discarding its drafts. Cancelling the warning in an uninterrupted session keeps the active editor usable during an outage. When moving a warning flag to a verified successor, reuse the space reserved for the previous flag.
+
+The [browser tests](../../frontend/e2e/sign-out.spec.ts) use opaque synthetic records. The [first entry tests](../../frontend/e2e/character-entry.spec.ts) exercise [tab-local drafts](0047-session-return.md) and their shared warning flags. The lock persists independently of the app shell. A fully disconnected browser needs connectivity to load the site again. No offline sheet or action replay is provided. Looking up the derived identifier scans session rows. Revisit indexing with session retention before scaling beyond the private group.

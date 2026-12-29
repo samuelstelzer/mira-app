@@ -31,13 +31,19 @@ END $$;
 $env:MIRA_TEST_TARGET = Invoke-AccessSql "SELECT encode(sha256(convert_to('character:'||id::text,'UTF8')),'hex') FROM app.characters WHERE name='Ash'"
 $env:MIRA_TEST_NERA = Invoke-AccessSql "SELECT encode(sha256(convert_to('character:'||id::text,'UTF8')),'hex') FROM app.characters WHERE name='Nera'"
 if ($scenario -eq 'return') {
+    Invoke-AccessSql @'
+INSERT INTO app.accounts(id,email,password_hash)
+ SELECT gen_random_uuid(),label,password_hash FROM app.accounts CROSS JOIN (VALUES ('Empty@example.test'), ('Second@example.test')) AS names(label)
+ WHERE email='Jo@example.test';
+'@
     $env:MIRA_TEST_PROJECT = $project
+    $env:MIRA_TEST_SNAPSHOT = $snapshot
     $env:MIRA_TEST_CLOCK = [IO.Path]::GetTempFileName()
     try {
         Invoke-IsolatedTask 'MIRA_DB_PASSWORD' @('exec','--','pnpm','--dir','frontend','exec','playwright','test','-c','e2e/app.config.ts')
     } finally {
         Remove-Item -LiteralPath $env:MIRA_TEST_CLOCK
-        Remove-Item Env:MIRA_TEST_PROJECT,Env:MIRA_TEST_CLOCK,Env:MIRA_TEST_TARGET,Env:MIRA_TEST_NERA
+        Remove-Item Env:MIRA_TEST_PROJECT,Env:MIRA_TEST_CLOCK,Env:MIRA_TEST_TARGET,Env:MIRA_TEST_NERA,Env:MIRA_TEST_SNAPSHOT
     }
     return
 }

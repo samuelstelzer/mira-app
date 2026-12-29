@@ -17,6 +17,7 @@ import {
 } from "@/app/api/browserSignOut";
 
 const lockName = "mira-session";
+export { entryWarning } from "@/app/api/browserSignOut";
 export async function recordActivity(session: string, target?: string) {
   const nonce = currentNonce();
   if (localStorage.getItem(accessKey) !== session) return "expired" as const;
@@ -87,7 +88,12 @@ export function createSessionAdapter(
             previous !== state.session &&
             previous !== state.expired
           ) {
-            await clearPersonal(previous);
+            await clearPersonal(
+              previous,
+              state.returnFrom === previous && state.session
+                ? state.session
+                : undefined,
+            );
             requireCurrent(nonce);
             timeout.throwIfAborted();
             localStorage.removeItem(accessKey);
