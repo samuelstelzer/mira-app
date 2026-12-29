@@ -140,6 +140,18 @@
       restrictions: No redistribution
       credit: No exception for credited copies
       changes: No exception for edited copies
+    - id: identity-notice
+      effect: permits
+      use: identity
+      appliesTo: guide-v1-en-lantern
+      version: "1"
+      language: en
+      revision: First printing
+      ref: FG-1-EN-A, identity notice I1, including E1
+      material: Identity of the spell on pages 8–9 and the applicable duration correction E1
+      restrictions: Private editorial comparisons in our own words only
+      credit: Cite Lantern Press, the print copy and correction
+      changes: Distinguish the printed observation from the correction
   decisions:
     - id: find-pages
       use: lookup
@@ -168,6 +180,11 @@
       result: excluded
       termsRef: distribution-notice
       reason: Notice A prohibits sharing copies with others
+    - id: identify-spell
+      use: identity
+      result: usable
+      termsRef: identity-notice
+      reason: I1 covers identification against copy 17 with E1 applied
   excerptParts:
     - id: opening
       appliesTo: guide-v1-en-lantern

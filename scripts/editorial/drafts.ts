@@ -6,10 +6,11 @@ import type { InventoryPart } from "./inventory.ts";
 export type Report = ReturnType<typeof assess>["reports"][number];
 type Part = Report["excerpts"][number];
 
-function locate(report: Report, part: Part) {
-  const { entry, page, context } = part;
-  const blockers = [...part.blockers];
-  const match = report.inventory?.entries.find(
+export function inventoryPosition(
+  report: Report,
+  { entry, page }: Pick<Part, "entry" | "page">,
+) {
+  return report.inventory?.entries.find(
     (e) =>
       entry &&
       e.parent === entry.parent &&
@@ -21,6 +22,12 @@ function locate(report: Report, part: Part) {
       e.page === page &&
       ((e.pageTo ?? page) === page || e.kind === "spell" || e.kind === "table"),
   );
+}
+
+function locate(report: Report, part: Part) {
+  const { context } = part;
+  const blockers = [...part.blockers];
+  const match = inventoryPosition(report, part);
   if (!match) blockers.push("no matching inventory location");
   const inRangeBlockers = [...blockers];
   if (match) {
