@@ -56,6 +56,8 @@ New characters start with full resources. Use the ordinary [session actions](b-s
 | [MIR-23](../../planning/Features/MIR-23-spell-preparation.md)  | Spell preparation  | Prepare spells with source-specific limits, permanent grants and warnings about excess selections. Allow individual exceptions.                   |
 | [MIR-24](../../planning/Features/MIR-24-personal-resources.md) | Personal resources | Use built-in resources or configure named counters with current and maximum uses, short or long rest recovery and links to abilities or items.    |
 
+[Possessions (MIR-21)](../../specs/features/possessions.md) tracks what I own and how much remains. [Equipment (MIR-22)](../../specs/features/equipment.md) follows the effects of wearing or attuning a particular copy.
+
 [Session mode](b-session-mode.md#online-play) covers spending resources, using items and resting. Custom shared pools, dynamic limits and unusual recovery rules belong to the longer-term vision. Built-in resources can already follow their own rules.
 
 ### After 1.0.0 · Editing and progression
