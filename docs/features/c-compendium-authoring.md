@@ -6,6 +6,8 @@
 
 The first [editorial specifications](../../specs/README.md#compendium-authoring) cover [source assessment (MIR-116)](../../specs/features/source-assessment.md), [publication inventory (MIR-121)](../../specs/features/publication-inventory.md) and [source texts (MIR-122)](../../specs/features/source-texts.md). One bounded section in one language is enough to complete this workflow.
 
+Use [Language alignment (MIR-123)](../../specs/features/language-alignment.md) to compare corresponding passages in official language versions and trace discrepancies to both sources.
+
 Use [Concepts and variants (MIR-124)](../../specs/features/concepts-and-variants.md) to establish which occurrences describe the same rule and when an apparent match must stay open.
 
 | Feature                                                                 | Name                      | Editorial outcome                                                                                                                                                                         |
