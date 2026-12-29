@@ -27,7 +27,11 @@ import {
 import ConnectionNotice from "./ConnectionNotice.vue";
 import { createRouter, createWebHashHistory, RouterView } from "vue-router";
 import Home from "./Home.vue";
-import { AsyncCatalogue, catalogueSourceKey } from "@/features/catalogue/ui";
+import {
+  AsyncNameSearch,
+  AsyncCatalogue,
+  catalogueSourceKey,
+} from "@/features/catalogue/ui";
 import type { Category } from "@/features/catalogue";
 import { catalogueAdapter } from "./catalogueAdapter";
 import "./theme.scss";
@@ -257,6 +261,7 @@ function startPublic() {
     history: createWebHashHistory(),
     routes: [
       { path: "/", component: Home },
+      { path: "/search", component: AsyncNameSearch },
       {
         path: "/catalogue",
         component: AsyncCatalogue,

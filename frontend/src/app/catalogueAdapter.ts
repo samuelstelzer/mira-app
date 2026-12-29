@@ -5,6 +5,7 @@ export const catalogueAdapter: CatalogueSource = {
   async read(target, signal) {
     try {
       const result = await fetchCatalogue(target, signal);
+      if (result.matches) return { kind: "matches", entries: result.matches };
       if (result.entries) return { kind: "entries", entries: result.entries };
       return { kind: "categories", categories: result.categories };
     } catch (error) {

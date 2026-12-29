@@ -54,7 +54,9 @@ export function sessionApi(
       request.url !== previewPath &&
       !(
         request.method === "GET" &&
-        /^\/api\/catalogue(?:\/(?:spell|class))?(?:\?|$)/.test(request.url)
+        /^\/api\/(?:catalogue(?:\/(?:spell|class))?|name-search)(?:\?|$)/.test(
+          request.url,
+        )
       )
     )
       return reply.code(404).send({ code: "not_found" });

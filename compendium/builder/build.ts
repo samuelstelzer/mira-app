@@ -25,7 +25,7 @@ const dist = resolve(import.meta.dirname, "../dist");
 mkdirSync(dist, { recursive: true });
 const artifactName =
   stand === "lantern"
-    ? "lantern-B"
+    ? "lantern-C"
     : stand === "lantern-old"
       ? "lantern-A"
       : stand === "trail"

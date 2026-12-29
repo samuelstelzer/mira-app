@@ -3,6 +3,76 @@ import { checkPresentation } from "./presentation";
 import { checkWarning, pauseClock } from "./recovery";
 import { checkConnection } from "./connection";
 import { presentation } from "./damage";
+import { checkSearch } from "./nameSearch";
+test("searches in both languages and keeps focus on clearing", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/iframe.html?id=namenssuche--suchen&viewMode=story");
+  await checkSearch(page);
+  await page.getByRole("searchbox").fill("Bless");
+  await expect(page.getByRole("status")).toHaveText("2 Treffer");
+  await page.screenshot({ path: test.info().outputPath("matches.png") });
+});
+for (const state of ["laden", "wiederholen"]) {
+  test("name search " + state, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto(
+      "/iframe.html?id=namenssuche--" + state + "&viewMode=story",
+    );
+    const input = page.getByRole("searchbox");
+    await input.fill("Bless");
+    if (state === "laden")
+      await expect(page.getByRole("status")).toHaveText("Suche läuft …");
+    else await expect(page.getByRole("alert")).toBeVisible();
+    await expect(input).toBeFocused();
+    await page.screenshot({ path: test.info().outputPath(state + ".png") });
+    if (state === "wiederholen") {
+      await page
+        .getByRole("button", { name: "Erneut versuchen" })
+        .press("Enter");
+      await expect(page.getByRole("status")).toHaveText("2 Treffer");
+    }
+  });
+}
+for (const [id, message] of [
+  ["laden", "Einträge werden geladen …"],
+  ["leer", "Noch keine Kategorien verfügbar."],
+] as const) {
+  test("catalogue " + id, async ({ page }) => {
+    await page.goto("/iframe.html?id=katalog--" + id + "&viewMode=story");
+    await expect(page.getByRole("status")).toHaveText(message, {
+      timeout: 15000,
+    });
+    await page.screenshot({ path: test.info().outputPath(id + ".png") });
+  });
+}
+test("returns to the same category after retry or an empty list", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 600 });
+  await page.goto("/iframe.html?id=katalog--wiederholen&viewMode=story");
+  const spells = page.getByRole("button", { name: "Zauber 3" });
+  await spells.press("Enter");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath("retry.png") });
+  await page.getByRole("button", { name: "Erneut versuchen" }).press("Enter");
+  await page.getByRole("button", { name: "Segnen" }).press("Space");
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(page.getByRole("button", { name: "Bless" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("button", { name: "All categories" }).click();
+  await expect(page.getByRole("button", { name: "Spells 3" })).toBeFocused();
+  await page.getByRole("button", { name: "Classes 0" }).click();
+  await expect(page.getByRole("status")).toHaveText(
+    "No entries available in this category.",
+  );
+  await page.screenshot({ path: test.info().outputPath("empty-category.png") });
+  await page.getByRole("button", { name: "All categories" }).click();
+  await expect(page.getByRole("button", { name: "Classes 0" })).toBeFocused();
+});
 test("reviews unsent damage in both themes and languages", async ({ page }) => {
   await page.goto("/iframe.html?id=spielansicht-abruf--schaden&viewMode=story");
   await presentation(page);
@@ -143,44 +213,6 @@ for (const [id, values, bloodied] of [
     }
   });
 }
-for (const [id, message] of [
-  ["laden", "Einträge werden geladen …"],
-  ["leer", "Noch keine Kategorien verfügbar."],
-] as const) {
-  test("catalogue " + id, async ({ page }) => {
-    await page.goto("/iframe.html?id=katalog--" + id + "&viewMode=story");
-    await expect(page.getByRole("status")).toHaveText(message, {
-      timeout: 15000,
-    });
-    await page.screenshot({ path: test.info().outputPath(id + ".png") });
-  });
-}
-test("returns to the same category after retry or an empty list", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 320, height: 600 });
-  await page.goto("/iframe.html?id=katalog--wiederholen&viewMode=story");
-  const spells = page.getByRole("button", { name: "Zauber 3" });
-  await spells.press("Enter");
-  await expect(page.getByRole("alert")).toBeVisible();
-  await page.screenshot({ path: test.info().outputPath("retry.png") });
-  await page.getByRole("button", { name: "Erneut versuchen" }).press("Enter");
-  await page.getByRole("button", { name: "Segnen" }).press("Space");
-  await page.getByRole("button", { name: "English" }).click();
-  await expect(page.getByRole("button", { name: "Bless" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await page.getByRole("button", { name: "All categories" }).click();
-  await expect(page.getByRole("button", { name: "Spells 3" })).toBeFocused();
-  await page.getByRole("button", { name: "Classes 0" }).click();
-  await expect(page.getByRole("status")).toHaveText(
-    "No entries available in this category.",
-  );
-  await page.screenshot({ path: test.info().outputPath("empty-category.png") });
-  await page.getByRole("button", { name: "All categories" }).click();
-  await expect(page.getByRole("button", { name: "Classes 0" })).toBeFocused();
-});
 test("Mira Story", async ({ page }) => {
   await page.goto("/iframe.html?id=spielansicht--mira&viewMode=story");
   await expect(page.getByText("Mira Thalwind", { exact: true })).toBeVisible({

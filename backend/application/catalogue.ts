@@ -9,10 +9,11 @@ interface Selection {
 const grants: Selection[] = [
   {
     namespace: "lantern",
-    version: "B",
+    version: "C",
     type: "spell",
     ids: [
       "lantern:spell:bless:2024",
+      "lantern:spell:blessing:2024",
       "lantern:spell:beacon:2024",
       "lantern:spell:dawn:2024",
       "lantern:spell:ember:2024",
@@ -49,16 +50,13 @@ export interface CatalogueRow {
 export type CatalogueReader = (
   selection: readonly Selection[],
 ) => Promise<CatalogueRow[]>;
-export async function readCatalogue(
-  read: CatalogueReader,
-  category?: Category,
-) {
+async function permittedEntries(read: CatalogueReader, category?: Category) {
   const selection = grants.filter(
     (g) => category === undefined || g.type === category,
   );
   const rows = await read(selection);
   const seen = new Set<string>();
-  const counts = new Map<Category, number>();
+
   const entries = [];
   for (const row of rows) {
     const grant = selection.find(
@@ -73,11 +71,37 @@ export async function readCatalogue(
     if (seen.has(id) || (!de && !en))
       throw new Error("Invalid catalogue entry");
     seen.add(id);
-    counts.set(grant.type, (counts.get(grant.type) ?? 0) + 1);
-    entries.push({ id, de, en });
+    entries.push({ id, de, en, category: grant.type });
   }
-  if (category) return entries;
-  return selection.flatMap(({ type: id }) =>
+  return entries;
+}
+
+export async function searchNames(read: CatalogueReader, query: string) {
+  const term = query.trim().toLowerCase();
+  if (!term) return [];
+  const entries = await permittedEntries(read);
+  return entries.flatMap((entry) => {
+    const de = entry.de?.toLowerCase(),
+      en = entry.en?.toLowerCase();
+    const exact = de === term || en === term;
+    const german = exact ? de === term : de?.includes(term);
+    const english = exact ? en === term : en?.includes(term);
+    if (!german && !english) return [];
+    const matched = german && english ? "both" : german ? "de" : "en";
+    return [{ ...entry, matched, exact }];
+  });
+}
+
+export async function readCatalogue(
+  read: CatalogueReader,
+  category?: Category,
+) {
+  const entries = await permittedEntries(read, category);
+  if (category) return entries.map(({ id, de, en }) => ({ id, de, en }));
+  const counts = new Map<Category, number>();
+  for (const entry of entries)
+    counts.set(entry.category, (counts.get(entry.category) ?? 0) + 1);
+  return grants.flatMap(({ type: id }) =>
     counts.has(id) ? [{ id, count: counts.get(id) }] : [],
   );
 }

@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { readCatalogue } from "../catalogue.ts";
+import { readCatalogue, searchNames } from "../catalogue.ts";
 
 const spell = {
   namespace: "lantern",
-  version: "B",
+  version: "C",
   id: "lantern:spell:bless:2024",
   type: "spell",
   de: "Segnen",
@@ -46,5 +46,89 @@ describe("readCatalogue", () => {
     await expect(
       readCatalogue(async () => [spell, spell], "spell"),
     ).rejects.toThrow();
+  });
+});
+
+const blessing = {
+  ...spell,
+  id: "lantern:spell:blessing:2024",
+  de: "Ein Segen",
+  en: "A Blessing",
+};
+const searchRows = async () => [
+  spell,
+  blessing,
+  { ...spell, version: "A" },
+  { ...spell, id: "lantern:spell:sealed:2024" },
+  {
+    ...spell,
+    id: "lantern:spell:dawn:2024",
+    de: "Morgenrot",
+    en: "Dawn",
+    description: "Bless",
+    source: "Bless",
+  },
+  {
+    namespace: "trail",
+    version: "A",
+    type: "class",
+    id: "trail:class:pathfinder:2024",
+    de: "Pfadfinderin",
+    en: "Pathfinder",
+  },
+];
+describe("searchNames", () => {
+  it.each([
+    ["l", false],
+    ["less", false],
+    [" bLeSs ", true],
+  ] as const)(
+    "matches one contiguous part of each permitted name for %s",
+    async (q, exact) => {
+      expect(await searchNames(searchRows, q)).toEqual([
+        {
+          id: spell.id,
+          category: "spell",
+          de: "Segnen",
+          en: "Bless",
+          matched: "en",
+          exact,
+        },
+        {
+          id: blessing.id,
+          category: "spell",
+          de: "Ein Segen",
+          en: "A Blessing",
+          matched: "en",
+          exact: false,
+        },
+      ]);
+    },
+  );
+  it.each(["   ", "nbl", "ble ss", "lantern", "%", "_"])(
+    "excludes non-name matches for %s",
+    async (q) => {
+      expect(await searchNames(searchRows, q)).toEqual([]);
+    },
+  );
+  it("finds another kind only once across both names", async () => {
+    expect(await searchNames(searchRows, "find")).toEqual([
+      {
+        id: "trail:class:pathfinder:2024",
+        category: "class",
+        de: "Pfadfinderin",
+        en: "Pathfinder",
+        matched: "both",
+        exact: false,
+      },
+    ]);
+  });
+  it("retains the strongest language when both names match", async () => {
+    expect(
+      await searchNames(
+        async () => [{ ...spell, de: "Bless", en: "A Blessing" }],
+        "bless",
+      ),
+    ).toMatchObject([{ matched: "de", exact: true }]);
   });
 });

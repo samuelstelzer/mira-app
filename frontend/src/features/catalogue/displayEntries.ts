@@ -1,7 +1,10 @@
-interface Entry {
+export interface Entry {
   id: string;
   de: string | null;
   en: string | null;
+  matched?: "de" | "en" | "both";
+  category?: "spell" | "class";
+  exact?: boolean;
 }
 export function displayEntries(entries: readonly Entry[], locale: string) {
   const preferred = locale === "en" ? "en" : "de";
@@ -15,10 +18,23 @@ export function displayEntries(entries: readonly Entry[], locale: string) {
           : "en";
       const name = entry[language];
       if (!name) throw new Error("Missing catalogue name");
-      return { id: entry.id, name, language };
+      const matched = entry.matched;
+      const reason =
+        matched && matched !== "both" && matched !== language
+          ? { name: entry[matched], language: matched }
+          : undefined;
+      return {
+        id: entry.id,
+        name,
+        language,
+        reason,
+        category: entry.category,
+        exact: entry.exact ?? false,
+      };
     })
     .sort(
       (a, b) =>
+        Number(b.exact) - Number(a.exact) ||
         compare.compare(a.name, b.name) ||
         (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
     );

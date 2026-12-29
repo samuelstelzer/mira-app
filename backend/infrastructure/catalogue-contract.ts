@@ -19,6 +19,28 @@ export const entries = Type.Array(
     ),
   ]),
 );
+const result = { id: text, category, exact: Type.Boolean() };
+const optionalName = Type.Union([text, Type.Null()]);
+export const matches = Type.Array(
+  Type.Union([
+    Type.Object(
+      { ...result, de: text, en: optionalName, matched: Type.Literal("de") },
+      { additionalProperties: false },
+    ),
+    Type.Object(
+      { ...result, de: optionalName, en: text, matched: Type.Literal("en") },
+      { additionalProperties: false },
+    ),
+    Type.Object(
+      { ...result, de: text, en: text, matched: Type.Literal("both") },
+      { additionalProperties: false },
+    ),
+  ]),
+);
+export const invalidQuery = Type.Object(
+  { code: Type.Literal("invalid_query") },
+  { additionalProperties: false },
+);
 export const unavailable = Type.Object(
   { code: Type.Literal("catalogue_unavailable") },
   { additionalProperties: false },
