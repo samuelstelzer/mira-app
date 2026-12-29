@@ -46,6 +46,121 @@ function setup(read: CatalogueSource["read"]) {
   });
 }
 describe("AsyncPublishedRule", () => {
+  it("recovers a visited variant when Back selects the already failed switch target", async () => {
+    const read = vi
+      .fn<CatalogueSource["read"]>()
+      .mockResolvedValueOnce({ kind: "rule", rule })
+      .mockResolvedValueOnce({
+        kind: "rule",
+        rule: {
+          ...rule,
+          id: "new",
+          edition: "2024",
+          de: "Neu",
+          related: [
+            {
+              id: rule.id,
+              edition: rule.edition,
+              de: rule.de,
+              en: rule.en,
+              source: null,
+            },
+          ],
+        },
+      })
+      .mockRejectedValue(new CatalogueReadError("network"));
+    const wrapper = setup(read);
+    try {
+      await vi.waitFor(() =>
+        expect(wrapper.get("h1").text()).toBe("Mondschutz"),
+      );
+      await wrapper.setProps({ id: "new" });
+      await vi.waitFor(() => expect(wrapper.get("h1").text()).toBe("Neu"));
+      await wrapper.get("nav button").trigger("click");
+      await vi.waitFor(() =>
+        expect(wrapper.get("[role=alert]").text()).toContain("Wechsel"),
+      );
+      expect(wrapper.get("h1").text()).toBe("Neu");
+      await wrapper.setProps({ id: "ward" });
+      expect(wrapper.get("h1").text()).toBe("Mondschutz");
+      expect(wrapper.get("[role=alert]").text()).toContain(
+        "zuletzt geladene Fassung",
+      );
+    } finally {
+      wrapper.unmount();
+    }
+  });
+  it.each(["network", "unavailable", "integrity", "contract"] as const)(
+    "returns to an already read detail on %s only if still permitted",
+    async (reason) => {
+      const read = vi
+        .fn<CatalogueSource["read"]>()
+        .mockResolvedValueOnce({ kind: "rule", rule })
+        .mockResolvedValueOnce({
+          kind: "rule",
+          rule: { ...rule, id: "new", edition: "2024", de: "Neu" },
+        })
+        .mockRejectedValueOnce(new CatalogueReadError(reason));
+      const wrapper = setup(read);
+      try {
+        await vi.waitFor(() =>
+          expect(wrapper.get("h1").text()).toBe("Mondschutz"),
+        );
+        await wrapper.setProps({ id: "new" });
+        await vi.waitFor(() => expect(wrapper.get("h1").text()).toBe("Neu"));
+        await wrapper.setProps({ id: "ward" });
+        await vi.waitFor(() => wrapper.get("[role=alert]"));
+        if (reason === "network")
+          expect(wrapper.get("h1").text()).toBe("Mondschutz");
+        else expect(wrapper.find("article").exists()).toBe(false);
+      } finally {
+        wrapper.unmount();
+      }
+    },
+  );
+  it("keeps the chosen language and current rule until the selected variant succeeds", async () => {
+    const next = { ...rule, id: "new", edition: "2024", en: "New Ward" };
+    const read = vi
+      .fn<CatalogueSource["read"]>()
+      .mockResolvedValueOnce({
+        kind: "rule",
+        rule: {
+          ...rule,
+          related: [
+            {
+              id: "new",
+              edition: "2024",
+              de: "Neuer Schutz",
+              en: "New Ward",
+              source: null,
+            },
+          ],
+        },
+      })
+      .mockRejectedValueOnce(new CatalogueReadError("network"))
+      .mockResolvedValue({ kind: "rule", rule: next });
+    const wrapper = setup(read);
+    try {
+      await vi.waitFor(() => wrapper.get("article"));
+      await wrapper.get("button[lang=en]").trigger("click");
+      expect(wrapper.get("h1").text()).toBe("Moon Ward");
+      await wrapper.get("nav button").trigger("click");
+      await vi.waitFor(() => wrapper.get("[role=alert]"));
+      expect(wrapper.get("h1").text()).toBe("Moon Ward");
+      expect(wrapper.emitted("variant")).toBeUndefined();
+      await wrapper.get("[role=alert] + button").trigger("click");
+      await vi.waitFor(() =>
+        expect(wrapper.emitted("variant")).toEqual([["new", 0]]),
+      );
+      expect(read.mock.calls.map(([target]) => target)).toEqual([
+        { id: "ward" },
+        { id: "new" },
+        { id: "new" },
+      ]);
+    } finally {
+      wrapper.unmount();
+    }
+  });
   it("keeps the German name and uses the English citation for an English-only location after retry", async () => {
     const read = vi
       .fn<CatalogueSource["read"]>()

@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, watchEffect } from "vue";
 import { useI18n } from "vue-i18n";
 import type { PublishedRule } from "./publishedRuleViewModel";
 const props = defineProps<{
   source: PublishedRule["sources"][number];
   language: "de" | "en";
 }>();
-const { t } = useI18n({
+const { t, locale } = useI18n({
+  inheritLocale: false,
   useScope: "local",
   messages: {
     de: { pageNumber: "S. {page}" },
@@ -36,6 +37,9 @@ const citation = computed(() => {
   };
 });
 const location = computed(() => citation.value.location);
+watchEffect(() => {
+  locale.value = props.language;
+});
 </script>
 <template>
   <p>

@@ -207,7 +207,178 @@ export async function checkPublishedDetail(page: Page) {
     }
   }
 }
+export async function checkRelated(page: Page, app: boolean) {
+  await page.setViewportSize({ width: 320, height: 450 });
+  await page.getByRole("searchbox").fill("Silver Shelter");
+  await page.getByRole("listitem").getByRole("button").press("Enter");
+  const article = page.getByRole("article");
+  const reading = page.getByRole("group", { name: "Lesesprache" });
+  const variant = page.getByRole("navigation").getByRole("button");
+  await expect(article).toContainText("Ein blasser Ring");
+  const original = page.url();
+  const size = () => page.evaluate(() => history.length);
+  const initial = await size();
+  await expect(article).not.toContainText("Redaktion");
+  await expect(variant).toHaveCount(1);
+  await reading.getByRole("button", { name: "English" }).press("Enter");
+  await expect(article).toContainText("A pale ring");
+  await expect(article).toContainText("Night watch · p. 34");
+  await expect(variant).toHaveAccessibleName(/Moon Ward.*2024.*Hill Almanac/);
+  if (app)
+    await page.route(
+      "**/api/rules/*2024",
+      async (route) => {
+        await page.context().setOffline(true);
+        await route.continue();
+      },
+      { times: 1 },
+    );
+  await variant.focus();
+  const top = await page.evaluate(() => scrollY);
+  expect(top).toBeGreaterThan(0);
+  try {
+    await variant.press("Enter");
+    if (app)
+      await expect(
+        page.getByRole("status").filter({ hasText: "Verbindung unterbrochen" }),
+      ).toBeVisible();
+    await expect(page.getByRole("alert")).toContainText("Moon Ward (2024)");
+    await expect(article).toContainText("A pale ring");
+    expect(page.url()).toBe(original);
+    expect(await size()).toBe(initial);
+    await page.screenshot({
+      path: test.info().outputPath("retry.png"),
+      fullPage: true,
+    });
+  } finally {
+    if (app) await page.context().setOffline(false);
+  }
+  await page.getByRole("button", { name: "Erneut versuchen" }).click();
+  await expect(article).toContainText("A silver circle");
+  await expect(article).toContainText("Silver paths · p. 71");
+  await expect(article).not.toContainText("Salt Atlas");
+  if (app) {
+    expect(page.url()).toContain("2024");
+    expect(await size()).toBe(initial + 1);
+    await page.context().setOffline(true);
+    await page.goBack();
+  } else
+    await page
+      .getByRole("button", { name: "Zurück zur vorigen Variante" })
+      .click();
+  await expect(article).toContainText("A pale ring");
+  await expect(variant).toBeFocused();
+  expect(page.url()).toBe(original);
+  expect(await page.evaluate(() => scrollY)).toBe(top);
+  if (app) {
+    await expect(page.getByRole("alert")).toContainText(
+      "zuletzt geladene Fassung",
+    );
+    await page.screenshot({
+      path: test.info().outputPath("offline-back.png"),
+      fullPage: true,
+    });
+    await page.context().setOffline(false);
+    await page.getByRole("button", { name: "Erneut versuchen" }).click();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(article).toContainText("A pale ring");
+  }
+}
+export async function checkReadingLanguages(page: Page) {
+  const field = page.getByRole("searchbox");
+  const article = page.getByRole("article");
+  const reading = page.getByRole("group", {
+    name: /Lesesprache|Reading language/,
+  });
+  const result = page.getByRole("listitem").getByRole("button");
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const theme of ["dark", "light"]) {
+      for (const lang of ["de", "en"]) {
+        const de = lang === "de";
+        await field.fill("Moon Ward");
+        await result.last().tap();
+        await expect(article).toHaveAttribute("lang", lang);
+        await expect(article).toContainText(
+          de ? "Redaktionelle Übersetzung · Mira" : "A silver circle",
+        );
+        await expect(article).toContainText(
+          de ? "EN · Silver paths" : "Silver paths · p. 71",
+        );
+        const button = reading.getByRole("button", {
+          name: de ? "English" : "Deutsch",
+        });
+        await button.press("Enter");
+        await expect(button).toBeFocused();
+        await expect(button).not.toHaveCSS("outline-style", "none");
+        await expect(article).toContainText(
+          de ? "A silver circle" : "Redaktionelle Übersetzung · Mira",
+        );
+        await expect(article).not.toContainText(
+          de ? "Mira" : "A silver circle",
+        );
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBe(width);
+        await page.screenshot({
+          path: test.info().outputPath([width, theme, lang].join("-") + ".png"),
+          fullPage: true,
+        });
+        await page
+          .getByRole("button", {
+            name: de ? "Zurück zu den Treffern" : "Back to results",
+          })
+          .tap();
+        await expect(field).toHaveValue("Moon Ward");
+        await page
+          .getByRole("button", {
+            name: de ? "English" : "Deutsch",
+            exact: true,
+          })
+          .click();
+      }
+      await page.getByRole("switch").click();
+    }
+  }
+  await field.fill("Abendnebel");
+  await result.click();
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: /Nebel.*2024/ })
+    .click();
+  await expect(article.getByRole("heading", { level: 1 })).toHaveText("Nebel");
+  await expect(article).toContainText("Salzatlas");
+}
 export function searchTests() {
+  test("goes Back offline after a failed switch to the previous variant", async ({
+    page,
+    context,
+  }) => {
+    await page.goto("/#/rule/lantern:spell:moon-ward:2014");
+    const variant = page.getByRole("navigation").getByRole("button");
+    const article = page.getByRole("article");
+    await variant.click();
+    await expect(article).toContainText("Ein silberner Kreis");
+    await context.setOffline(true);
+    await variant.click();
+    await expect(page.getByRole("alert")).toContainText("Mondschutz (2014)");
+    await expect(article).toContainText("Ein silberner Kreis");
+    await page.goBack();
+    await expect(article).toContainText("Ein blasser Ring");
+    await expect(page.getByRole("alert")).toContainText(
+      "zuletzt geladene Fassung",
+    );
+  });
+  test("retries the same variant and restores reading position", async ({
+    page,
+  }) => {
+    await page.goto("/#/search");
+    await checkRelated(page, true);
+  });
+  test("changes reading language independently", async ({ page }) => {
+    await page.goto("/#/search");
+    await checkReadingLanguages(page);
+  });
   test("reads localized published evidence", async ({ page }) => {
     await page.goto("/#/search");
     await checkPublishedDetail(page);

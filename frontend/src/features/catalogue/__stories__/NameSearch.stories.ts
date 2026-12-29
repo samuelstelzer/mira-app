@@ -105,6 +105,23 @@ const names = [
   },
 ] as const;
 function properties(id: string) {
+  if (id === "ward")
+    return {
+      rank: 1,
+      description: {
+        de: "Ein blasser Ring umgibt dein Lager. Überquert eine Kreatur den Ring, leuchten die Steine am Rand bis zum nächsten Sonnenaufgang.",
+        en: "A pale ring surrounds your camp. When a creature crosses it, the stones along the edge glow until the next sunrise.",
+      },
+    };
+  if (id === "ward-new")
+    return {
+      rank: 1,
+      editorialCredit: "Mira",
+      description: {
+        de: "Ein silberner Kreis zeichnet sich auf dem Boden ab. Tritt jemand über die Linie, erklingt ein leiser Glockenton.",
+        en: "A silver circle appears on the ground. When someone steps across the line, a soft bell rings.",
+      },
+    };
   if (id === "bless")
     return {
       rank: 1,
@@ -138,19 +155,30 @@ function properties(id: string) {
   return { rank: 1 };
 }
 function scene(
-  mode: "ready" | "loading" | "retry" | "detail",
+  mode: "ready" | "loading" | "retry" | "detail" | "variant" | "broken",
 ): StoryObj<typeof meta> {
   return {
     render: () => ({
       setup() {
         const restore = ref<{ id: string; input: string; top: number }>();
         const active = ref<string>();
+        const previous = ref<{ id: string; top: number }[]>([]);
+        const readingTop = ref<number>();
         let failed = false;
         let withdrawn: string | undefined;
         const source: CatalogueSource = {
           async read(target) {
             if (typeof target !== "object") throw new Error("Expected a query");
             if ("id" in target) {
+              if (
+                active.value !== target.id &&
+                (mode === "broken" || (mode === "variant" && !failed))
+              ) {
+                failed = true;
+                throw new CatalogueReadError(
+                  mode === "broken" ? "integrity" : "network",
+                );
+              }
               if (mode === "detail" && target.id === "ward-new") {
                 withdrawn = target.id;
                 throw new CatalogueReadError("unavailable");
@@ -169,6 +197,30 @@ function scene(
               const bless = entry.id === "bless";
               const dawn = entry.id === "dawn";
               const sea = entry.source === "Salt Atlas";
+              const hill = {
+                year: 2024,
+                translations: {
+                  en: { name: "Hill Almanac", abbreviation: "HA" },
+                },
+              };
+              const related = names.flatMap((item) => {
+                if (
+                  !("conceptId" in sample) ||
+                  !("conceptId" in item) ||
+                  item.conceptId !== sample.conceptId ||
+                  item.id === sample.id
+                )
+                  return [];
+                return [
+                  {
+                    id: item.id,
+                    de: item.de,
+                    en: item.en,
+                    edition: "edition" in item ? item.edition : "2024",
+                    source: "source" in item ? item.source : "Hill Almanac",
+                  },
+                ];
+              });
               return {
                 kind: "rule",
                 rule: {
@@ -177,36 +229,43 @@ function scene(
                   en: entry.en,
                   edition: entry.edition,
                   category: entry.category,
+                  related,
                   ...properties(entry.id),
                   sources: entry.source
                     ? [
                         {
-                          publication: {
-                            year: 2024,
-                            translations: sea
-                              ? {
+                          publication: sea
+                            ? {
+                                year: 2024,
+                                translations: {
                                   de: { name: "Salzatlas", abbreviation: "SA" },
                                   en: {
                                     name: "Salt Atlas",
                                     abbreviation: "SA",
                                   },
-                                }
-                              : {
-                                  en: {
-                                    name: "Hill Almanac",
-                                    abbreviation: "HA",
-                                  },
                                 },
-                          },
-                          locations: bless
-                            ? {
-                                de: { section: "Gezeiten", page: 17 },
-                                en: { section: "Tides", page: 23 },
                               }
-                            : dawn
-                              ? { en: { section: "Sunrise", page: 45 } }
-                              : {},
+                            : hill,
+                          locations:
+                            entry.id === "ward-new"
+                              ? { en: { section: "Silver paths", page: 71 } }
+                              : entry.id === "ward"
+                                ? {
+                                    de: { section: "Nachtwache", page: 28 },
+                                    en: { section: "Night watch", page: 34 },
+                                  }
+                                : bless
+                                  ? {
+                                      de: { section: "Gezeiten", page: 17 },
+                                      en: { section: "Tides", page: 23 },
+                                    }
+                                  : dawn
+                                    ? { en: { section: "Sunrise", page: 45 } }
+                                    : {},
                         },
+                        ...(entry.id === "ward"
+                          ? [{ publication: hill, locations: {} }]
+                          : []),
                       ]
                     : [],
                 },
@@ -268,8 +327,19 @@ function scene(
             ? h(AsyncPublishedRule, {
                 id: active.value,
                 fromSearch: true,
+                previousVariant: previous.value.length > 0,
+                readingTop: readingTop.value,
+                onVariant: (id: string, top: number) => {
+                  if (active.value)
+                    previous.value.push({ id: active.value, top });
+                  readingTop.value = undefined;
+                  active.value = id;
+                  window.scrollTo(0, 0);
+                },
                 onBack: () => {
-                  active.value = undefined;
+                  const prior = previous.value.pop();
+                  readingTop.value = prior?.top;
+                  active.value = prior?.id;
                 },
               })
             : h(AsyncNameSearch, {
@@ -288,3 +358,5 @@ export const Suchen = scene("ready");
 export const Laden = scene("loading");
 export const Wiederholen = scene("retry");
 export const Detailfehler = scene("detail");
+export const Variantenwechsel = scene("variant");
+export const Verweisfehler = scene("broken");

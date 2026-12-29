@@ -10,7 +10,7 @@ interface Selection {
 const grants: Selection[] = [
   {
     namespace: "lantern",
-    version: "F",
+    version: "G",
     type: "spell",
     publications: ["lantern:publication:sea", "lantern:publication:hill"],
     ids: [
@@ -73,6 +73,7 @@ export interface CatalogueRow {
   hitDie?: number;
   components?: unknown;
   description?: Partial<Record<"de" | "en", string>>;
+  reviewedTranslation?: { text: string; credit: string };
   citations?: {
     publicationId: string;
     publication: unknown;
@@ -90,7 +91,7 @@ export interface CatalogueRow {
 }
 export type CatalogueReader = (
   selection: readonly Selection[],
-  detail?: boolean,
+  detailId?: string,
 ) => Promise<CatalogueRow[]>;
 async function permittedEntries(
   read: CatalogueReader,
@@ -191,18 +192,21 @@ export class InvalidPublishedRule extends Error {
 const publishedContent = new Set([
   "lantern:spell:bless:2024",
   "lantern:spell:dawn:2024",
+  "lantern:spell:moon-ward:2014",
+  "lantern:spell:moon-ward:2024",
 ]);
 
 export async function readPublishedRule(read: CatalogueReader, id: string) {
   const grant = searchGrants.find((g) => g.ids.includes(id));
   if (!grant) return null;
-  const rows = (await read([{ ...grant, ids: [id] }], true)).filter(
+  const permitted = (await read([grant], id)).filter(
     (row) =>
-      row.id === id &&
+      grant.ids.includes(row.id) &&
       row.type === grant.type &&
       row.namespace === grant.namespace &&
       row.version === grant.version,
   );
+  const rows = permitted.filter((row) => row.id === id);
   const row = rows[0];
   if (!row) return null;
   if (rows.length !== 1 || !row.edition?.trim() || (!row.de && !row.en))
@@ -225,10 +229,37 @@ export async function readPublishedRule(read: CatalogueReader, id: string) {
   if (grant.type === "class") return { ...base, hitDie: row.hitDie };
   const content = publishedContent.has(id);
   if (content && !sources.length) throw new InvalidPublishedRule();
+  const related = permitted
+    .flatMap((candidate) => {
+      if (
+        !row.conceptId ||
+        candidate.conceptId !== row.conceptId ||
+        candidate.id === id
+      )
+        return [];
+      const { id: target, edition, de, en, publicationId } = candidate;
+      if (!edition?.trim() || (!de && !en)) throw new InvalidPublishedRule();
+      const source =
+        publicationId && grant.publications.includes(publicationId)
+          ? candidate.source
+          : null;
+      return [{ id: target, edition, de, en, source }];
+    })
+    .sort((a, b) => a.id.localeCompare(b.id));
+  const editorial =
+    content && !row.description?.de ? row.reviewedTranslation : undefined;
   return {
     ...base,
+    ...(related.length ? { related } : {}),
     ...(row.rank != null ? { rank: row.rank } : {}),
     ...(content && row.components ? { components: row.components } : {}),
-    ...(content && row.description ? { description: row.description } : {}),
+    ...(editorial
+      ? {
+          description: { ...row.description, de: editorial.text },
+          editorialCredit: editorial.credit,
+        }
+      : content && row.description
+        ? { description: row.description }
+        : {}),
   };
 }

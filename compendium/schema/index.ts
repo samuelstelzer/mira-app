@@ -196,6 +196,12 @@ const SpellEntrySchema = closedObject({
   type: Type.Literal("spell"),
   data: closedObject({
     components: Type.Optional(spellComponents),
+    reviewedTranslation: Type.Optional(
+      closedObject({
+        text: Type.String({ pattern: "\\S" }),
+        credit: Type.String({ pattern: "\\S" }),
+      }),
+    ),
     conceptId: Type.Optional(Type.String({ pattern: "\\S" })),
     rank: Type.Optional(Type.Number({ minimum: 0, maximum: 9, multipleOf: 1 })),
     sources: Type.Optional(Type.Array(citation)),

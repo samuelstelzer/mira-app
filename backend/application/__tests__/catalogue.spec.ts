@@ -7,7 +7,7 @@ const spell = {
   edition: "2024",
   conceptId: null,
   source: "Salt Atlas",
-  version: "F",
+  version: "G",
   id: "lantern:spell:bless:2024",
   type: "spell",
   de: "Segnen",
@@ -273,6 +273,71 @@ describe("readPublishedRule", () => {
     description: { en: "Light" },
     citations: [citation],
   };
+  it("offers only explicitly related permitted variants in the selected revision", async () => {
+    const ward = {
+      ...entry,
+      conceptId: "ward",
+      id: "lantern:spell:moon-ward:2014",
+      edition: "2014",
+    };
+    const next = {
+      ...ward,
+      id: "lantern:spell:moon-ward:2024",
+      edition: "2024",
+      de: "Mondschutz",
+      en: "Moon Ward",
+    };
+    const result = await readPublishedRule(
+      async () => [
+        ward,
+        next,
+        { ...next, version: "A" },
+        { ...next, id: "lantern:spell:sealed:2024" },
+        { ...next, id: spell.id, conceptId: null },
+      ],
+      ward.id,
+    );
+    expect(result).toMatchObject({
+      related: [
+        {
+          id: next.id,
+          edition: "2024",
+          de: "Mondschutz",
+          en: "Moon Ward",
+          source: "Salt Atlas",
+        },
+      ],
+    });
+  });
+  it.each([
+    ["Licht", "Licht", undefined],
+    [undefined, "Glanz", "Lektorat"],
+  ])(
+    "prefers the permitted official wording %s before a reviewed translation",
+    async (official, expected, credit) => {
+      const result = await readPublishedRule(
+        async () => [
+          {
+            ...entry,
+            description: {
+              ...entry.description,
+              ...(official ? { de: official } : {}),
+            },
+            reviewedTranslation: { text: "Glanz", credit: "Lektorat" },
+          },
+        ],
+        spell.id,
+      );
+      expect(result).toMatchObject({
+        description: { de: expected, en: "Light" },
+      });
+      expect(
+        result && "editorialCredit" in result
+          ? result.editorialCredit
+          : undefined,
+      ).toBe(credit);
+    },
+  );
   it("reads just the granted variant and public evidence", async () => {
     const rows = async () => [
       { ...entry, version: "A", de: "Old" },
@@ -301,6 +366,22 @@ describe("readPublishedRule", () => {
         throw Error("unexpected read");
       }, "lantern:spell:sealed:2024"),
     ).toBeNull();
+  });
+  it("does not turn a name grant into permission to read either wording", async () => {
+    const id = "lantern:spell:beacon:2024";
+    const result = await readPublishedRule(
+      async () => [
+        {
+          ...entry,
+          id,
+          reviewedTranslation: { text: "Restricted", credit: "Internal" },
+        },
+      ],
+      id,
+    );
+    expect(result).not.toBeNull();
+    expect(result).not.toHaveProperty("description");
+    expect(result).not.toHaveProperty("editorialCredit");
   });
   it("reports a broken mandatory citation without substituting another edition", async () => {
     const rows = async () => [

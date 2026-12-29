@@ -24,6 +24,14 @@ export interface PublishedRule {
   rank?: number;
   components?: SpellComponents;
   description?: Partial<Record<"de" | "en", string>>;
+  editorialCredit?: string;
+  related?: {
+    id: string;
+    edition: string;
+    de: string | null;
+    en: string | null;
+    source: string | null;
+  }[];
   sources: {
     publication: {
       year: number;

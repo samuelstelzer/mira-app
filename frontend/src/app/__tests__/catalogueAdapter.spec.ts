@@ -5,6 +5,19 @@ describe("catalogueAdapter", () => {
   const signal = new AbortController().signal;
   const entry = { id: "opaque", de: null, en: "Beacon" };
   const rule = { ...entry, category: "spell", edition: "2024", sources: [] };
+  it("keeps the translation credit and the precise related variant", async () => {
+    const data = {
+      ...rule,
+      description: { de: "Licht" },
+      editorialCredit: "Redaktion",
+      related: [{ ...entry, id: "new", edition: "2014", source: null }],
+    };
+    vi.stubGlobal("fetch", async () => Response.json(data));
+    expect(await catalogueAdapter.read({ id: "opaque" }, signal)).toEqual({
+      kind: "rule",
+      rule: data,
+    });
+  });
   it("reads a name-only variant without personal values", async () => {
     vi.stubGlobal("fetch", async () => Response.json(rule));
     expect(await catalogueAdapter.read({ id: "opaque" }, signal)).toEqual({
@@ -15,6 +28,13 @@ describe("catalogueAdapter", () => {
   it.each([
     { id: "other" },
     { prepared: true },
+    { editorialCredit: "Mira" },
+    { related: [{ ...entry, edition: "2014", source: null }] },
+    {
+      related: [
+        { id: "next", edition: "2024", source: null, de: null, en: null },
+      ],
+    },
     { rank: 10 },
     { sources: [{ publication: null }] },
   ])("refuses a wrong or invalid detail %#", async (change) => {

@@ -52,6 +52,18 @@ const shield = {
   type: "item",
   data: { spells: [{ key: "moonbeam", spellId: spell.id }] },
 };
+it.each([
+  [{ text: "Nebel", credit: "Lektorat" }, true],
+  [{ text: " ", credit: "Lektorat" }, false],
+  [{ text: "Nebel" }, false],
+] as const)(
+  "checks the reviewed German translation %#",
+  (reviewedTranslation, valid) => {
+    expect(
+      isEntry({ ...spell, data: { ...spell.data, reviewedTranslation } }),
+    ).toBe(valid);
+  },
+);
 const publication = {
   id: "volume",
   type: "publication",

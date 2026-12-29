@@ -1,9 +1,14 @@
 {
   "conceptId": "lantern:concept:moon-ward",
   "rank": 1,
+  "reviewedTranslation": { "text": "Eine blasse Linie umgibt den Rastplatz.", "credit": "Mira" },
   "sources": [
     {
       "publicationId": "lantern:publication:sea",
+      "translations": {
+        "de": { "section": "Nachtwache", "page": 28 },
+        "en": { "section": "Night watch", "page": 34 }
+      },
       "recordedNames": [
         {
           "name": "Lunar Guard",
