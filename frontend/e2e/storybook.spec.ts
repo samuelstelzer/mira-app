@@ -1,3 +1,74 @@
+test("selects the rule set while leaving an empty name", async ({ page }) => {
+  await page.goto("/iframe.html?id=konto-einstieg--leer&viewMode=story");
+  await page.getByRole("button", { name: "Figur erfassen" }).click();
+  await page.getByRole("checkbox", { name: /Standard 2024/ }).check();
+  await expect(page.getByRole("alert")).toContainText("Namen");
+  await expect(
+    page.getByRole("button", { name: "Figur speichern" }),
+  ).toBeDisabled();
+  await page.getByLabel("Name der Figur").fill("Nera");
+  await expect(
+    page.getByRole("button", { name: "Figur speichern" }),
+  ).toBeEnabled();
+});
+for (const [id, de, en] of [
+  ["nebenan", "anderer Auftrag", "Another request"],
+  ["aktualisierung", "Kontoprüfung", "Keep editing"],
+  ["konflikt", "bereits eine Figur", "already saved"],
+  ["unbestaetigt", "unbestätigt", "unconfirmed"],
+  ["abgelehnt", "nicht verfügbar", "unavailable"],
+] as const) {
+  test("shows first save state " + id, async ({ page }, info) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(
+      "/iframe.html?id=konto-einstieg--" + id + "&viewMode=story",
+    );
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: 820 });
+      for (const light of [false, true]) {
+        const theme = page.getByRole("switch");
+        if ((await theme.isChecked()) === light) await theme.tap();
+        for (const english of [false, true]) {
+          const change = page.getByRole("button", {
+            name: english ? "English" : "Deutsch",
+          });
+          if (await change.isVisible()) await change.tap();
+          await expect(page.getByText(english ? en : de)).toBeVisible();
+          if (id === "konflikt") {
+            await expect(
+              page.getByText(english ? "Dexterity 9" : "Geschicklichkeit 9", {
+                exact: true,
+              }),
+            ).toBeVisible();
+          }
+          const save = page.getByRole("button", {
+            name: english ? "Save character" : "Figur speichern",
+          });
+          if (id === "abgelehnt") await expect(save).toBeEnabled();
+          else await expect(save).toBeDisabled();
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth),
+          ).toBe(width);
+          await page.screenshot({
+            path: info.outputPath(
+              [id, width, light ? "light" : "dark", english ? "en" : "de"].join(
+                "-",
+              ) + ".png",
+            ),
+            fullPage: true,
+          });
+        }
+      }
+    }
+  });
+}
+import { checkPartialSheet } from "./partial-sheet";
+test("shows only known results on a partial sheet", async ({ page }, info) => {
+  await page.goto(
+    "/iframe.html?id=spielansicht-teilstand--nera&viewMode=story",
+  );
+  await checkPartialSheet(page, info);
+});
 import { test, expect } from "@playwright/test";
 import { checkPresentation } from "./presentation";
 import { checkWarning, pauseClock } from "./recovery";

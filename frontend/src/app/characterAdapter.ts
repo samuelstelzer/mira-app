@@ -1,9 +1,12 @@
 import {
   CharacterReadError,
   type CharacterSource,
+  type FirstSaveInput,
+  type SavedEntryViewModel,
 } from "@/features/character-sheet";
 import {
   fetchCharacter,
+  postCharacter,
   InvalidResponse,
   InvalidCharacter,
   InvalidJson,
@@ -12,6 +15,8 @@ import {
 } from "@/app/api/character";
 import {
   accessKey,
+  hasCreation,
+  reserveCreation,
   currentNonce,
   requireCurrent,
 } from "@/app/api/browserSignOut";
@@ -19,24 +24,15 @@ import portrait from "@mondwacht/mira.png";
 import illustration from "@mondwacht/reise.png";
 
 function mapCharacter({ character, items, definitions }: CharacterDto) {
-  const { origin, levels, baseAbilities } = character;
   const index = new Map(definitions.map((entry) => [entry.id, entry]));
   const used = new Set<string>();
   function lookup(id: string) {
     used.add(id);
     return index.get(id);
   }
-  const species = lookup(origin.species.speciesId);
-  const background = lookup(origin.background.backgroundId);
   const sets = definitions.filter((entry) => entry.type === "rule-set");
   const [set] = sets;
-  if (
-    species?.type !== "species" ||
-    background?.type !== "background" ||
-    sets.length !== 1 ||
-    !set
-  )
-    throw new InvalidResponse();
+  if (sets.length !== 1 || !set) throw new InvalidResponse();
   used.add(set.id);
   const links = set.data.rules;
   const maximum = lookup(links.abilityScoreMaximum);
@@ -53,6 +49,19 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
     initiative?.type !== "rule" ||
     initiative.data.mechanic !== "initiative"
   )
+    throw new InvalidResponse();
+  if (character.kind === "partial") {
+    if (items.length || used.size !== index.size) throw new InvalidResponse();
+    return {
+      ...character,
+      initiative: initiative.data.ability,
+      edition: set.edition,
+    };
+  }
+  const { origin, levels, baseAbilities } = character;
+  const species = lookup(origin.species.speciesId);
+  const background = lookup(origin.background.backgroundId);
+  if (species?.type !== "species" || background?.type !== "background")
     throw new InvalidResponse();
   function level({ id, classId, selections }: (typeof levels)[number]) {
     if (lookup(classId)?.type !== "class") throw new InvalidResponse();
@@ -152,7 +161,12 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
 type Access =
   | { kind: "expired" | "denied" }
   | { kind: "empty" | "multiple"; deadline: number }
-  | { kind: "sheet"; reference: string; deadline: number };
+  | {
+      kind: "sheet";
+      reference: string;
+      deadline: number;
+      saved: SavedEntryViewModel;
+    };
 export function personalCharacter({
   session,
   target,
@@ -189,7 +203,18 @@ export function personalCharacter({
         }
         target = result.reference;
         const character = mapCharacter(result.dto);
-        notify({ kind: "sheet", reference: target, deadline: result.deadline });
+        notify({
+          kind: "sheet",
+          reference: target,
+          deadline: result.deadline,
+          saved: {
+            name: character.name,
+            baseAbilities:
+              "kind" in character
+                ? character.baseAbilities
+                : character.input.baseAbilities,
+          },
+        });
         return character;
       } catch (error) {
         if (
@@ -211,4 +236,29 @@ export function personalCharacter({
       }
     },
   };
+}
+
+export { hasCreation };
+export async function saveCharacter(session: string, input: FirstSaveInput) {
+  const request = { ...input, operation: crypto.randomUUID() };
+  let clear;
+  try {
+    clear = await reserveCreation(session, JSON.stringify(request));
+  } catch {
+    return "storage" as const;
+  }
+  if (!clear) return "pending" as const;
+  try {
+    currentNonce();
+    if (localStorage.getItem(accessKey) !== session) return "unknown" as const;
+    if (!navigator.onLine) {
+      clear();
+      return "offline" as const;
+    }
+    const result = await postCharacter(session, request);
+    clear();
+    return result;
+  } catch {
+    return "unknown" as const;
+  }
 }

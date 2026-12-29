@@ -1,13 +1,22 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import type { CharacterDraftViewModel } from "./characterDraftViewModel";
+import type {
+  CharacterDraftViewModel,
+  SavedEntryViewModel,
+  SaveStateViewModel,
+} from "./characterDraftViewModel";
 import { abilityNames } from "@/features/character-sheet/overview/characterSheetViewModel";
 
-const props = defineProps<{ draft: CharacterDraftViewModel }>();
+const props = defineProps<{
+  draft: CharacterDraftViewModel;
+  state?: SaveStateViewModel;
+  comparison?: SavedEntryViewModel;
+}>();
 const emit = defineEmits<{
   edit: [draft: CharacterDraftViewModel];
   discard: [];
+  save: [];
 }>();
 const { t } = useI18n({
   useScope: "local",
@@ -22,6 +31,27 @@ const { t } = useI18n({
       status:
         "Dieser Entwurf bleibt nur in diesem Tab. Beim Neuladen oder Schließen geht er verloren.",
       discard: "Entwurf verwerfen",
+      save: "Figur speichern",
+      selection: "Standard 2024 verwenden",
+      source: "Regelsatz · Testpaket C",
+      saving: "{name} wird angelegt. Die Bestätigung steht noch aus.",
+      unknown:
+        "Speicherung unbestätigt. Der Auftrag bleibt gesichert. Eine weitere Anlage ist gesperrt.",
+      conflict:
+        "In deinem Konto wurde bereits eine Figur gespeichert. Dieser Entwurf bleibt zum Vergleich erhalten und kann die Figur nicht überschreiben.",
+      rules:
+        "Der gewählte Regelsatz ist nicht verfügbar. Es wurde nichts gespeichert.",
+      invalid:
+        "Prüfe den Namen und die Grundwerte. Es wurde nichts gespeichert.",
+      invalidScore: "Gib eine positive ganze Zahl ein oder lass das Feld leer.",
+      peer: "Ein anderer Auftrag ist noch offen. Du kannst erst danach speichern. Dieser Entwurf bleibt nur in diesem Tab und geht beim Neuladen verloren.",
+      refreshing:
+        "Du kannst weiter eingeben. Speichern ist nach der Kontoprüfung möglich.",
+      saved: "Gespeichert für {name}",
+      noScores: "Keine Grundwerte eingetragen",
+      offline: "Zum Speichern brauchst du eine Verbindung.",
+      storage:
+        "Der Auftrag konnte im Browser nicht gesichert werden. Es wurde nichts gesendet.",
     },
     en: {
       title: "Enter character",
@@ -33,14 +63,53 @@ const { t } = useI18n({
       status:
         "This draft stays in this tab only. Reloading or closing the tab discards it.",
       discard: "Discard draft",
+      save: "Save character",
+      selection: "Use Standard 2024",
+      source: "Rule set · Test package C",
+      saving: "Creating {name}. Awaiting confirmation.",
+      unknown:
+        "Save unconfirmed. Your request is stored. Creating another character is blocked.",
+      conflict:
+        "A character was already saved in this account. Your draft is available for comparison and cannot overwrite it.",
+      rules: "The selected rule set is unavailable. Nothing was saved.",
+      invalid: "Check the name and base scores. Nothing was saved.",
+      invalidScore: "Enter a positive whole number or leave the field blank.",
+      peer: "Another request is pending. You can save once it’s resolved. This draft stays in this tab only and is lost on reload.",
+      refreshing:
+        "Keep editing while we check the account. Saving will be available after the check.",
+      saved: "Saved for {name}",
+      noScores: "No base scores recorded",
+      offline: "Connect to save your character.",
+      storage: "The browser could not store your request. Nothing was sent.",
     },
   },
 });
+const locked = computed(
+  () => props.state === "saving" || props.state === "unknown",
+);
+const invalid = computed(() =>
+  abilityNames.filter((key) => {
+    const value = props.draft[key]?.trim();
+    return (
+      value &&
+      (!/^\d+$/.test(value) ||
+        !Number.isSafeInteger(Number(value)) ||
+        Number(value) < 1)
+    );
+  }),
+);
 const name = ref<HTMLInputElement>();
 const touched = ref(false);
 const missing = computed(() => touched.value && !props.draft.name?.trim());
 onMounted(() => name.value?.focus());
-function edit(field: keyof CharacterDraftViewModel, event: Event) {
+function choose(event: Event) {
+  if (event.target instanceof HTMLInputElement)
+    emit("edit", { ...props.draft, rules: event.target.checked });
+}
+function edit(
+  field: Exclude<keyof CharacterDraftViewModel, "rules">,
+  event: Event,
+) {
   if (event.target instanceof HTMLInputElement)
     emit("edit", { ...props.draft, [field]: event.target.value });
 }
@@ -55,6 +124,7 @@ function edit(field: keyof CharacterDraftViewModel, event: Event) {
       >
       <input
         ref="name"
+        :disabled="locked"
         id="character-name"
         autocomplete="off"
         required
@@ -65,7 +135,13 @@ function edit(field: keyof CharacterDraftViewModel, event: Event) {
         @blur="touched = true"
         @keydown.enter="touched = true"
       />
-      <p v-if="missing" id="name-error" role="alert">{{ t("missing") }}</p>
+      <p
+        id="name-error"
+        :class="{ reserved: !missing }"
+        :role="missing ? 'alert' : undefined"
+      >
+        {{ t("missing") }}
+      </p>
       <h2 id="base-scores">{{ t("scores") }}</h2>
       <p id="score-help">{{ t("hint") }}</p>
       <div
@@ -79,15 +155,61 @@ function edit(field: keyof CharacterDraftViewModel, event: Event) {
           <input
             autocomplete="off"
             inputmode="numeric"
+            :aria-invalid="invalid.includes(ability)"
+            :disabled="locked"
             :value="draft[ability]"
             @input="edit(ability, $event)"
           />
         </label>
       </div>
+      <p v-if="invalid.length" role="alert">{{ t("invalidScore") }}</p>
+      <label class="choice"
+        ><input
+          type="checkbox"
+          :checked="draft.rules"
+          :disabled="locked"
+          @change="choose"
+        />
+        <span
+          >{{ t("selection") }}<small>{{ t("source") }}</small></span
+        ></label
+      >
       <footer>
-        <p>{{ t("status") }}</p>
-        <button type="button" @click="$emit('discard')">
+        <p v-if="state" :role="locked ? 'status' : 'alert'">
+          {{ t(state, { name: draft.name }) }}
+        </p>
+        <p v-else>{{ t("status") }}</p>
+        <div v-if="state === 'conflict' && comparison" class="comparison">
+          <h2>{{ t("saved", { name: comparison.name }) }}</h2>
+          <p v-if="!Object.keys(comparison.baseAbilities).length">
+            {{ t("noScores") }}
+          </p>
+          <template v-for="key in abilityNames" :key="key">
+            <p v-if="comparison.baseAbilities[key] !== undefined">
+              {{ t("ability." + key + ".label") }}
+              {{ comparison.baseAbilities[key] }}
+            </p>
+          </template>
+        </div>
+        <button type="button" :disabled="locked" @click="$emit('discard')">
           {{ t("discard") }}
+        </button>
+        <button
+          type="button"
+          class="save"
+          :disabled="
+            locked ||
+            state === 'conflict' ||
+            state === 'peer' ||
+            state === 'refreshing' ||
+            state === 'offline' ||
+            !draft.name?.trim() ||
+            !draft.rules ||
+            invalid.length > 0
+          "
+          @click="$emit('save')"
+        >
+          {{ t("save") }}
         </button>
       </footer>
     </section>
@@ -146,6 +268,14 @@ input {
 [aria-invalid="true"] {
   border-color: var(--color-error);
 }
+/* A blur error must not move the control under the pointer. */
+.reserved {
+  visibility: hidden;
+}
+#base-scores {
+  margin-top: var(--space-xs);
+}
+#name-error,
 [role="alert"] {
   margin-top: var(--space-xs);
   color: var(--color-error);
@@ -180,13 +310,59 @@ footer {
   gap: var(--space-md);
   align-items: center;
 }
+.comparison {
+  flex: 1 1 100%;
+}
+.comparison h2 {
+  margin-top: 0;
+}
 footer p {
-  flex: 1 1 14rem;
+  flex: 1 1 100%;
   font: var(--font-small);
 }
 button {
   padding: var(--space-sm) var(--space-md);
   border: 1px solid currentColor;
   overflow-wrap: anywhere;
+}
+.choice {
+  margin-top: var(--space-md);
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: var(--control-height);
+  cursor: pointer;
+}
+.choice input {
+  width: 1.2rem;
+  height: 1.2rem;
+  min-height: 0;
+  flex: none;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+.choice span {
+  margin: 0;
+  font: var(--font-control);
+  color: inherit;
+}
+small {
+  display: block;
+  color: var(--color-primary);
+  font: var(--font-small);
+}
+.save {
+  background: var(--color-primary);
+  color: var(--color-background);
+  border-color: transparent;
+  margin-left: auto;
+}
+button:disabled {
+  opacity: 0.6;
+}
+@media (max-width: 32rem) {
+  button {
+    width: 100%;
+  }
 }
 </style>

@@ -11,6 +11,10 @@ This is the manual path for [entering a character at any level (REQ-003)](../../
 - **R03 · Continue** Return to the ordinary editor from the sheet, including during play. Show the recorded inputs and their sources. Keep the same character and evening on return, including a pause. A saved character can enter play with gaps. Explain each gap where it matters and disable only actions that need the missing information.
 - **R04 · Initial state** Start known resources full. Leave an unknown capacity and its unknown remainder unset. Use [play actions](../../docs/features/b-session-mode.md#online-play) to reflect prior expenditure. Editing an unrelated choice never restores spent uses, heals damage or resets an evening.
 
+### First save API
+
+Send `POST /api/character` with both session cookies, the exact origin, `X-Mira-Session` and `X-Mira-Request: create-character`. The [request](../openapi.json) carries `operation` (UUID), `name`, `baseAbilities`, `ruleSet` and `version`. Explicit selection of `core:rule-set:standard:2024` from core C is supported for synthetic use. There is no implicit selection. The server verifies the [context](../domains/context.md) and returns the owner-bound reference. Read it through the ordinary sheet endpoint. Handle invalid input, changed sessions, occupied accounts and unavailable rules separately. Treat missing or uninterpretable confirmation as unresolved.
+
 ## Enter what the paper sheet says
 
 - **R05 · Scores and origin** Enter the six base ability scores. Keep increases with their granting choices. Select creation rules, species, background and their decisions under [RULE-070](../domains/characters.md#identity-and-origin). Distinguish creation rules from the general rule set and the mechanical background from biography. A paper total alone cannot establish the base or its increases.

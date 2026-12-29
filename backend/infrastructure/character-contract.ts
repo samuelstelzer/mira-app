@@ -85,10 +85,26 @@ const character = closed({
     [Type.Static<typeof first>, ...Type.Static<typeof subsequent>[]]
   >(Type.Array(subsequent, { prefixItems: [first], minItems: 1 })),
 });
-export function parseCharacter(value: unknown) {
-  if (!Value.Check(character, value))
-    throw new Error("Ungültiges Charakterdokument");
-  return value;
+const partialFields = {
+  name: Type.String({ pattern: "\\S" }),
+  baseAbilities: Type.Partial(closed(abilities), {
+    additionalProperties: false,
+  }),
+};
+const partial = closed({ kind: Type.Literal("partial"), ...partialFields });
+export const creation = closed({
+  ...partialFields,
+  operation: uuid,
+  ruleSet: text,
+  version: text,
+});
+export function parseCreation(value: unknown) {
+  if (Value.Check(creation, value)) return value;
+}
+export function parseCharacter(value: unknown, version = 1) {
+  if (version === 2 && Value.Check(partial, value)) return value;
+  if (version === 1 && Value.Check(character, value)) return value;
+  throw new Error("Ungültiges Charakterdokument");
 }
 
 const item = closed({
@@ -184,7 +200,7 @@ const definition = Type.Union([
   }),
 ]);
 export const overview = closed({
-  character,
+  character: Type.Union([character, partial]),
   items: Type.Array(item),
   definitions: Type.Array(definition, { minItems: 1 }),
 });

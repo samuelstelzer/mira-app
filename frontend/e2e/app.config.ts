@@ -5,7 +5,7 @@ const scenario = process.env.MIRA_TEST_CASE;
 const signIn = scenario === "sign-in" || scenario === "registration";
 if (
   !scenario ||
-  !/^(T0[234]|T14|E[123]|STR9|missing|Nera|invalidSpell|refresh|own|return|sign-in|registration)$/.test(
+  !/^(T0[234]|T14|E[123]|STR9|missing|Nera|invalidSpell|refresh|own|return|first|sign-in|registration)$/.test(
     scenario,
   )
 )
@@ -19,16 +19,18 @@ export default defineConfig({
         ? ["sign-in.spec.ts", "sign-out.spec.ts"]
         : scenario === "own"
           ? "own-sheet.spec.ts"
-          : scenario === "return"
-            ? ["session-return.spec.ts", "character-entry.spec.ts"]
-            : "app.spec.ts",
+          : scenario === "first"
+            ? "first-save.spec.ts"
+            : scenario === "return"
+              ? ["session-return.spec.ts", "character-entry.spec.ts"]
+              : "app.spec.ts",
   outputDir: "../test-results/app/" + scenario,
   workers: 1,
   timeout: 45000,
   webServer: [
     {
       command:
-        scenario === "return"
+        scenario === "return" || scenario === "first"
           ? "mise exec -- node backend/app/__tests__/session-clock.ts"
           : "mise run backend:dev",
       cwd: "../..",

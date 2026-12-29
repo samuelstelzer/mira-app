@@ -260,12 +260,19 @@ export const characters = app.table(
       .notNull()
       .unique()
       .references(() => ruleContexts.id),
+    creationId: uuid("creation_id"),
+    creationDigest: text("creation_digest"),
     name: text().notNull(),
     data: jsonb().notNull(),
     schemaVersion: integer("schema_version").notNull(),
   },
   (t) => [
     check("positive_revision", sql`${t.revision}>0`),
+    unique("owner_creation").on(t.ownerId, t.creationId),
+    check(
+      "creation_pair",
+      sql`(${t.creationId} IS NULL) = (${t.creationDigest} IS NULL)`,
+    ),
     check("positive_schema_version", sql`${t.schemaVersion}>0`),
   ],
 );

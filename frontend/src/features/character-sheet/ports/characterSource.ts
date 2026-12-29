@@ -17,9 +17,23 @@ export interface CharacterData {
   illustrationUrl?: string;
 }
 
+export interface PartialCharacterData {
+  kind: "partial";
+  name: string;
+  baseAbilities: Partial<CharacterInput["baseAbilities"]>;
+  initiative: CharacterInput["rules"]["initiative"]["ability"];
+  edition: string;
+}
+export interface FirstSaveInput {
+  name: string;
+  baseAbilities: Partial<CharacterInput["baseAbilities"]>;
+  ruleSet: string;
+  version: string;
+}
 export interface CharacterSource {
+  create?: (input: FirstSaveInput) => Promise<void>;
   scope?: string[];
-  read(signal: AbortSignal): Promise<CharacterData>;
+  read(signal: AbortSignal): Promise<CharacterData | PartialCharacterData>;
 }
 
 export class CharacterReadError extends Error {

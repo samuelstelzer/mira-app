@@ -1,3 +1,4 @@
+import { buildPartialSheet } from "@/features/character-sheet/application/buildPartialSheet";
 import { computed, inject, onUnmounted, ref, watch } from "vue";
 import { useQuery, useQueryCache } from "@pinia/colada";
 import { characterQuery } from "@/features/character-sheet/characterQuery";
@@ -15,7 +16,10 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
     signal.throwIfAborted();
     return {
       character,
-      sheet: buildCharacterSheet(character),
+      sheet:
+        "kind" in character
+          ? buildPartialSheet(character)
+          : buildCharacterSheet(character),
       loadedAt: new Date(),
     };
   }, scope);

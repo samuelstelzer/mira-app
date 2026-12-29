@@ -1,17 +1,20 @@
-import { ref } from "vue";
+import { ref, shallowRef } from "vue";
 
 export type EntryState = "empty" | "multiple" | "denied" | "expired";
 
-export function personalAccess(
+export function personalAccess<SavedEntry>(
   destination?: string,
   channel = new BroadcastChannel("mira-access"),
   discardEntry: () => void = () => {},
+  retainDraft: () => boolean = () => false,
 ) {
   const state = ref<EntryState>();
   // The sheet reports network loss. This notice covers a lost activity response.
   const interrupted = ref(false);
   const loaded = ref(false);
   const revision = ref(0);
+  const entryRefresh = ref<"session" | "account">();
+  const comparison = shallowRef<{ reference: string; saved: SavedEntry }>();
   const denied = new Set<string>();
   let session: string | undefined;
   let target = destination;
@@ -22,6 +25,17 @@ export function personalAccess(
   // Cancelling the warning remounts the account too, even when offline.
   // Only a backgrounded entry needs a fresh read within the same session.
   let entryHidden = false;
+  function reconnect() {
+    if (state.value !== "empty") return;
+    generation++;
+    entryRefresh.value = "session";
+  }
+  function refreshEntry(id: string) {
+    if (disposed || id !== session || state.value !== "empty") return;
+    generation++;
+    entryRefresh.value = "account";
+    revision.value++;
+  }
   function visibility() {
     if (document.hidden && state.value === "empty") entryHidden = true;
   }
@@ -32,6 +46,8 @@ export function personalAccess(
     generation++;
     loaded.value = false;
     state.value = reason;
+    comparison.value = undefined;
+    entryRefresh.value = undefined;
     if (reason === "denied" || forget) {
       target = undefined;
       discardEntry();
@@ -76,6 +92,8 @@ export function personalAccess(
       schedule(Math.min(data.deadline, Date.now() + 14400000));
     if (data.reason === "denied" && typeof data.target === "string") {
       if (target === undefined) denied.add(data.target);
+      if (comparison.value?.reference === data.target)
+        comparison.value = undefined;
       if (target === data.target) protect("denied");
     }
   };
@@ -92,6 +110,8 @@ export function personalAccess(
     deadline = 0;
     state.value = undefined;
     session = id;
+    comparison.value = undefined;
+    entryRefresh.value = undefined;
   }
   function checked(
     current: string | false,
@@ -125,6 +145,7 @@ export function personalAccess(
       state.value = undefined;
     }
     if (until) schedule(until);
+    if (entryRefresh.value === "session") refreshEntry(current);
   }
   function bind(id: string) {
     const confirmed = replacement?.id === id ? replacement : undefined;
@@ -142,6 +163,7 @@ export function personalAccess(
         kind: EntryState | "sheet";
         deadline?: number;
         reference?: string;
+        saved?: SavedEntry;
       }) {
         if (
           bound !== generation ||
@@ -153,6 +175,23 @@ export function personalAccess(
           return revoke(result.kind);
         if (!result.deadline || result.deadline <= Date.now()) return;
         schedule(result.deadline);
+        entryRefresh.value = undefined;
+        comparison.value = undefined;
+        if (result.kind !== "empty" && retainDraft()) {
+          if (
+            result.kind === "sheet" &&
+            result.reference &&
+            !denied.has(result.reference) &&
+            result.saved !== undefined
+          )
+            comparison.value = {
+              reference: result.reference,
+              saved: result.saved,
+            };
+          entryHidden = document.hidden;
+          state.value = "empty";
+          return;
+        }
         if (result.kind !== "empty") discardEntry();
         if (result.kind === "sheet" && result.reference) {
           if (denied.has(result.reference)) return protect("denied");
@@ -197,6 +236,36 @@ export function personalAccess(
     }
   }
   return {
+    comparison,
+    reconnect,
+    entryRefresh,
+    refreshEntry,
+    canSave(id: string) {
+      return (
+        !disposed &&
+        session === id &&
+        state.value === "empty" &&
+        !entryRefresh.value &&
+        deadline > Date.now() &&
+        !document.hidden
+      );
+    },
+    open(id: string, reference?: string) {
+      if (disposed || session !== id || state.value === "denied") return;
+      if (reference && denied.has(reference)) return protect("denied");
+      // A late save can supersede an entry refresh, never a session lock.
+      generation++;
+      entryRefresh.value = undefined;
+      comparison.value = undefined;
+      target = reference;
+      discardEntry();
+      if (state.value === "expired") return;
+      state.value = undefined;
+      revision.value++;
+    },
+    expire(id: string) {
+      if (session === id && !disposed) revoke("expired");
+    },
     state,
     revision,
     loaded,
@@ -207,6 +276,7 @@ export function personalAccess(
     dispose() {
       document.removeEventListener("visibilitychange", visibility);
       discardEntry();
+      comparison.value = undefined;
       disposed = true;
       generation++;
       clearTimeout(timer);

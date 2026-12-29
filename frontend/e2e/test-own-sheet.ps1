@@ -30,12 +30,19 @@ END $$;
 '@
 $env:MIRA_TEST_TARGET = Invoke-AccessSql "SELECT encode(sha256(convert_to('character:'||id::text,'UTF8')),'hex') FROM app.characters WHERE name='Ash'"
 $env:MIRA_TEST_NERA = Invoke-AccessSql "SELECT encode(sha256(convert_to('character:'||id::text,'UTF8')),'hex') FROM app.characters WHERE name='Nera'"
-if ($scenario -eq 'return') {
+if ($scenario -in 'return','first') {
     Invoke-AccessSql @'
 INSERT INTO app.accounts(id,email,password_hash)
  SELECT gen_random_uuid(),label,password_hash FROM app.accounts CROSS JOIN (VALUES ('Empty@example.test'), ('Second@example.test')) AS names(label)
  WHERE email='Jo@example.test';
 '@
+    if ($scenario -eq 'first') {
+        Invoke-AccessSql @'
+INSERT INTO app.accounts(id,email,password_hash)
+ SELECT gen_random_uuid(),label,password_hash FROM app.accounts CROSS JOIN (VALUES ('Refresh@example.test'), ('Race@example.test'), ('Later@example.test'), ('Double@example.test'), ('Broken@example.test'), ('Before@example.test'), ('After@example.test')) AS names(label)
+ WHERE email='Jo@example.test';
+'@
+    }
     $env:MIRA_TEST_PROJECT = $project
     $env:MIRA_TEST_SNAPSHOT = $snapshot
     $env:MIRA_TEST_CLOCK = [IO.Path]::GetTempFileName()

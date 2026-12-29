@@ -26,7 +26,9 @@ describe("AccountEntry", () => {
       global: { plugins: [createSheetI18n("de")] },
     });
     try {
-      const inputs = entry.findAll("input");
+      const inputs = entry.findAll<HTMLInputElement>(
+        'input:not([type="checkbox"])',
+      );
       expect(inputs.map((input) => input.element.value)).toEqual([
         "  ",
         "13",

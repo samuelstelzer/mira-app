@@ -25,3 +25,29 @@ export const Verweigert: Story = {
   args: { state: "denied" },
 };
 export const Abgelaufen: Story = { args: { state: "expired" } };
+
+const draft = {
+  name: "Nera " + "Morgenstern".repeat(12),
+  dexterity: "16",
+  rules: true,
+};
+export const Konflikt: Story = {
+  args: {
+    state: "empty",
+    draft,
+    saveState: "conflict",
+    comparison: { name: draft.name, baseAbilities: { dexterity: 9 } },
+  },
+};
+export const Nebenan: Story = {
+  args: { state: "empty", draft, saveState: "peer", pending: true },
+};
+export const Aktualisierung: Story = {
+  args: { state: "empty", draft, saveState: "refreshing" },
+};
+export const Unbestaetigt: Story = {
+  args: { state: "empty", draft, saveState: "unknown" },
+};
+export const Abgelehnt: Story = {
+  args: { state: "empty", draft, saveState: "rules" },
+};

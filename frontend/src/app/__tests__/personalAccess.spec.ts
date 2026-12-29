@@ -11,6 +11,37 @@ describe("personalAccess", () => {
     first = personalAccess(undefined, channel, discard);
     peer = personalAccess("nera");
   });
+  it("requires a fresh session and account after reconnection", () => {
+    const empty = { kind: "empty", deadline: Date.now() + 10000 } as const;
+    const previous = first.bind("sam");
+    previous.notify(empty);
+    first.reconnect();
+    expect(first.canSave("sam")).toBe(false);
+    first.checked("sam");
+    previous.notify(empty);
+    expect(first.canSave("sam")).toBe(false);
+    first.bind("sam").notify(empty);
+    expect(first.canSave("sam")).toBe(true);
+  });
+  it("pins a confirmed creation even if the empty account is being refreshed", () => {
+    const initial = first.bind("sam");
+    initial.notify({ kind: "empty", deadline: Date.now() + 10000 });
+    expect(first.canSave("sam")).toBe(true);
+    first.state.value = undefined;
+    first.open("sam", "star");
+    initial.notify({ kind: "empty", deadline: Date.now() + 10000 });
+    expect(first.bind("sam").target).toBe("star");
+    expect(first.state.value).toBeUndefined();
+  });
+  it("hides a late confirmation through expiry and rechecks on return", () => {
+    first.bind("sam").notify({ kind: "empty", deadline: Date.now() + 10000 });
+    first.expire("sam");
+    first.open("sam", "star");
+    expect(first.state.value).toBe("expired");
+    expect(discard).toHaveBeenCalled();
+    first.checked("new", "sam");
+    expect(first.bind("new").target).toBe("star");
+  });
   it("keeps the confirmed entry when cancelling sign-out without leaving the tab", () => {
     first.bind("sam").notify({ kind: "empty", deadline: Date.now() + 10000 });
     first.bind("sam");
@@ -57,6 +88,38 @@ describe("personalAccess", () => {
     });
     expect(first.state.value).toBe("denied");
   });
+  it.each(["before", "after", "empty"])(
+    "protects the comparison when access changes %s",
+    async (when) => {
+      first.dispose();
+      discard.mockClear();
+      channel = new BroadcastChannel("mira-access");
+      first = personalAccess(undefined, channel, discard, () => true);
+      const read = first.bind("sam");
+      const deadline = Date.now() + 10000;
+      async function deny() {
+        const delivered = new Promise<void>((resolve) =>
+          channel.addEventListener("message", () => resolve(), { once: true }),
+        );
+        peer.bind("sam").notify({ kind: "denied" });
+        await delivered;
+      }
+      if (when === "before") await deny();
+      read.notify({
+        kind: "sheet",
+        reference: "nera",
+        deadline,
+        saved: "Nera",
+      });
+      if (when !== "before") expect(first.comparison.value?.saved).toBe("Nera");
+      if (when === "after") await deny();
+      if (when === "empty")
+        first.bind("sam").notify({ kind: "empty", deadline });
+      expect(first.comparison.value).toBeUndefined();
+      expect(first.state.value).toBe("empty");
+      expect(discard).not.toHaveBeenCalled();
+    },
+  );
   it("keeps a different session independent", () => {
     const previous = first.bind("sam");
     const next = first.bind("jo");

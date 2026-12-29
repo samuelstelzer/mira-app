@@ -32,6 +32,30 @@ export function requireCurrent(nonce: string | null) {
 }
 
 const entryPrefix = (id: string) => prefix(id) + "entry:";
+// The same-account return moves the request together with the draft markers.
+const creationKey = (session: string) => entryPrefix(session) + "creation";
+export function hasCreation(session: string) {
+  return localStorage.getItem(creationKey(session)) !== null;
+}
+export async function reserveCreation(session: string, request: string) {
+  return navigator.locks.request("mira-sign-out-cleanup", {}, () => {
+    const nonce = currentNonce();
+    if (localStorage.getItem(accessKey) !== session)
+      throw Error("Session changed");
+    if (hasCreation(session)) return;
+    localStorage.setItem(creationKey(session), request);
+    return () => {
+      requireCurrent(nonce);
+      const key = creationKey(session);
+      if (
+        localStorage.getItem(accessKey) !== session ||
+        localStorage.getItem(key) !== request
+      )
+        throw Error("Session changed");
+      localStorage.removeItem(key);
+    };
+  });
+}
 export function entryWarning() {
   const tab = crypto.randomUUID();
   return {

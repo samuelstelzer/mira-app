@@ -1,17 +1,25 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 import { ref, watch } from "vue";
-import type { CharacterDraftViewModel } from "@/features/character-sheet";
+import type {
+  SaveStateViewModel,
+  SavedEntryViewModel,
+  CharacterDraftViewModel,
+} from "@/features/character-sheet";
 import { CharacterEditor } from "@/features/character-sheet/ui";
 const props = defineProps<{
   state: "empty" | "multiple" | "denied" | "expired";
   draft?: CharacterDraftViewModel;
   storageError?: boolean;
+  saveState?: SaveStateViewModel;
+  pending?: boolean;
+  comparison?: SavedEntryViewModel;
 }>();
 defineEmits<{
   back: [];
   edit: [draft: CharacterDraftViewModel];
   discard: [];
+  save: [draft: CharacterDraftViewModel];
 }>();
 const enter = ref<HTMLButtonElement>();
 watch(
@@ -27,8 +35,9 @@ const { t } = useI18n({
     de: {
       empty: "Noch keine Figur",
       emptyBody:
-        "Du kannst den Namen und die Grundwerte deiner Figur eintragen und den Entwurf wieder verwerfen.",
+        "Für deinen ersten Bogen genügt ein Name. Grundwerte kannst du offenlassen.",
       enter: "Figur erfassen",
+      pending: "Speicherung unbestätigt. Eine weitere Anlage ist gesperrt.",
       storage:
         "Erlaube den Zugriff auf den Browserspeicher, damit Mira beim Abmelden vor offenen Eingaben warnen kann.",
       multiple: "Mehrere Figuren",
@@ -44,8 +53,9 @@ const { t } = useI18n({
     en: {
       empty: "No characters yet",
       emptyBody:
-        "You can enter your character’s name and base scores, then discard the draft.",
+        "A name is enough for your first sheet. You can leave base scores blank.",
       enter: "Enter character",
+      pending: "Save unconfirmed. Creating another character is blocked.",
       storage:
         "Allow browser storage so Mira can warn you about unfinished input when signing out.",
       multiple: "Multiple characters",
@@ -65,6 +75,9 @@ const { t } = useI18n({
   <CharacterEditor
     v-if="state === 'empty' && draft && !storageError"
     :draft="draft"
+    :state="saveState"
+    :comparison="comparison"
+    @save="$emit('save', draft)"
     @edit="$emit('edit', $event)"
     @discard="$emit('discard')"
   />
@@ -86,12 +99,14 @@ const { t } = useI18n({
         />
       </svg>
       <h1>{{ t(state) }}</h1>
-      <p role="status">{{ t(state + "Body") }}</p>
+      <p role="status">
+        {{ t(state === "empty" && pending ? "pending" : state + "Body") }}
+      </p>
       <p v-if="state === 'empty' && storageError" role="alert">
         {{ t("storage") }}
       </p>
       <button
-        v-if="state === 'empty'"
+        v-if="state === 'empty' && !pending"
         ref="enter"
         type="button"
         @click="$emit('edit', draft ?? {})"

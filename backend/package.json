@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@mira/character-mechanics": "workspace:*",
     "drizzle-orm": "catalog:",
     "@mira/compendium-schema": "workspace:*",
     "fastify": "catalog:",

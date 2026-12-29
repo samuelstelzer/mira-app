@@ -1,5 +1,21 @@
+describe("calculatePartialCharacter", () => {
+  it("derives only independent results for known base scores", () => {
+    expect(
+      calculatePartialCharacter({ dexterity: 16, strength: 9 }, "dexterity"),
+    ).toEqual({
+      modifiers: { dexterity: 3, strength: -1 },
+      initiativeBonus: 3,
+    });
+  });
+  it("leaves initiative unknown without its selected ability", () => {
+    expect(
+      calculatePartialCharacter({ dexterity: 16 }, "wisdom").initiativeBonus,
+    ).toBeUndefined();
+  });
+});
 import { beforeEach, describe, it, expect } from "vitest";
 import {
+  calculatePartialCharacter,
   calculateCharacter,
   type CharacterInput,
   type CharacterResult,

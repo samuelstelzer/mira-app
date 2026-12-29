@@ -1,3 +1,4 @@
+import { firstCharacter } from "../infrastructure/database/create-character.ts";
 import { characterApi } from "../http/character.ts";
 import { characterStore } from "../infrastructure/database/character.ts";
 import { sessions } from "../application/sign-in.ts";
@@ -34,7 +35,10 @@ export async function startServer(clock: () => number) {
     origin,
     registration,
   );
-  characterApi(characterStore(pool, clock), api);
+  characterApi(characterStore(pool, clock), api, {
+    origin,
+    save: firstCharacter(pool, clock),
+  });
   api.addHook("onClose", async () => {
     await registration.drain();
     await pool.end();

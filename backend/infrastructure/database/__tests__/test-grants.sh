@@ -39,9 +39,14 @@ for relation in app.registration_approvals app.characters app.items app.rule_con
         writable=$(query "$role" -c "SELECT has_any_column_privilege(c.oid, 'INSERT,UPDATE')
             FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
             WHERE n.nspname='$schema' AND c.relname='$table'")
+        case "$role:$table" in
+            mira_app:characters|mira_app:rule_contexts|mira_app:rule_context_packages|mira_app:rule_context_rule_sets)
+                deny "$role" "INSERT INTO $relation(hidden) VALUES ('x')"
+                writable=$(query "$role" -c "SELECT has_any_column_privilege('$relation','UPDATE')") ;;
+            *) deny "$role" "INSERT INTO $relation DEFAULT VALUES" ;;
+        esac
         [ "$writable" = f ] || { echo "$role: Schreibrecht auf Spalten von $relation" >&2; exit 1; }
         deny "$role" "SELECT hidden FROM $relation"
-        deny "$role" "INSERT INTO $relation DEFAULT VALUES"
         deny "$role" "UPDATE $relation SET $key=NULL"
         deny "$role" "DELETE FROM $relation"
         deny "$role" "TRUNCATE $relation"
@@ -49,6 +54,8 @@ for relation in app.registration_approvals app.characters app.items app.rule_con
 done
 query mira_app -c 'SELECT id,owner_id,rule_context_id,name,data,schema_version FROM app.characters' \
     -c 'SELECT id,character_id,compendium_entry_id,homebrew_entry_id,quantity,equipped,attuned FROM app.items' >/dev/null
+deny mira_app 'INSERT INTO app.characters(revision) VALUES (9)'
+deny mira_app 'INSERT INTO app.rule_contexts(revision) VALUES (9)'
 deny mira_app 'UPDATE app.characters SET owner_id=gen_random_uuid()'
 deny mira_importer 'SELECT owner_id FROM app.characters'
 for relation in app.items app.characters; do

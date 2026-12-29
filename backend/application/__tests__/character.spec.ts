@@ -98,6 +98,30 @@ function reader(overrides: Partial<CharacterReader> = {}): CharacterReader {
     ...overrides,
   };
 }
+describe("reading a partial character", () => {
+  const partial = {
+    kind: "partial" as const,
+    name: "Nera",
+    baseAbilities: { dexterity: 16 },
+  };
+  const character = async () => ({ ...partial, contextId: "ctx" });
+  it("returns only the input and the selected rules", async () => {
+    const snapshot = await readCharacter(reader({ character }));
+    expect(snapshot?.character).toEqual(partial);
+    expect(snapshot?.definitions.map((d) => d.id)).toEqual([
+      "set",
+      "max",
+      "hp",
+      "ac",
+      "init",
+    ]);
+  });
+  it("still requires the selected set", async () => {
+    await expect(
+      readCharacter(reader({ character, selected: async () => undefined })),
+    ).rejects.toThrow("Regelsatz fehlt");
+  });
+});
 describe("readCharacter with class spells", () => {
   const choice = { grantKey: "dawn", spellId: "light", prepared: true };
   function withSpells(second = "dusk", spellId = "light") {
@@ -105,7 +129,7 @@ describe("readCharacter with class spells", () => {
     return reader({
       async character() {
         const row = await base.character();
-        if (!row) throw Error();
+        if (!row || !("levels" in row)) throw Error();
         return {
           ...row,
           levels: row.levels.map((level, index) => ({
@@ -151,7 +175,8 @@ describe("readCharacter with class spells", () => {
         },
       },
     ]);
-    expect(result?.character.levels.map((l) => l.selections?.spells)).toEqual([
+    if (!result || !("levels" in result.character)) throw Error();
+    expect(result.character.levels.map((l) => l.selections?.spells)).toEqual([
       [choice],
       [{ ...choice, grantKey: "dusk", prepared: false }],
     ]);
@@ -227,7 +252,7 @@ it("rejects an incomplete rule set", async () => {
 });
 it("rejects duplicate levels", async () => {
   const c = await reader().character();
-  if (!c?.levels[1]) throw Error();
+  if (!c || !("levels" in c) || !c.levels[1]) throw Error();
   c.levels[1].id = "1";
   await expect(
     readCharacter(reader({ character: async () => c })),

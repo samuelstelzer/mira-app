@@ -63,7 +63,33 @@ export default [
           ],
         },
       },
-      { from: character, allow: { to: [homebrew, rules] } },
+      {
+        from: character,
+        allow: {
+          to: [
+            homebrew,
+            rules,
+            {
+              element: { type: "character", fileInternalPath: "index.ts" },
+              dependency: { source: "@mira/character-mechanics" },
+            },
+          ],
+        },
+      },
+      {
+        from: backend("infrastructure/database/create-character.ts"),
+        allow: {
+          to: [
+            database,
+            characterReader,
+            character,
+            runtimePool,
+            sessionStore,
+            signIn,
+            sessionSecrets,
+          ],
+        },
+      },
       {
         from: backend("application/__tests__/character.spec.ts"),
         allow: { to: [character, external("vitest")] },
@@ -114,6 +140,7 @@ export default [
             signIn,
             route,
             characterReader,
+            backend("infrastructure/database/create-character.ts"),
             sessionApi,
             sessionStore,
             sessionSecrets,
@@ -303,4 +330,13 @@ export default [
       },
     ],
   }),
+  {
+    files: ["application/character.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: ["**/mechanics/character/index.ts"] },
+      ],
+    },
+  },
 ];
