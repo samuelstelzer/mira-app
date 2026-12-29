@@ -4,6 +4,7 @@ const uses = [
   "lookup",
   "inventory",
   "identity",
+  "duration",
   "storage",
   "translation",
   "redistribution",
@@ -54,7 +55,16 @@ function termsFor(
   const terms = new Map<string, Terms>();
   for (const [index, item] of list(source.terms, path, findings).entries()) {
     const at = path + "[" + index + "]";
-    const record = fields(item, at, termFields, [], findings);
+    const record = fields(item, at, termFields, ["table", "cell"], findings);
+    if (record.use === "duration") {
+      for (const key of ["table", "cell"]) {
+        if (typeof record[key] !== "string" || !record[key].trim())
+          findings.push(
+            at + "." + key + ": expected the assessed duration location",
+          );
+      }
+    } else if ("table" in record || "cell" in record)
+      findings.push(at + ": unexpected duration location");
     const id = identity(record.id, at, ids, findings);
     const use = uses.find((purpose) => purpose === record.use);
     const { effect } = record;

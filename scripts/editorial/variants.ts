@@ -7,7 +7,7 @@ type Occurrence = {
   evidence: Exclude<ReturnType<typeof identityEvidence>, string>;
   comparison: Fields;
 };
-type Selection = {
+export type Selection = {
   concept: Fields;
   variant: Fields;
   occurrences: Occurrence[];

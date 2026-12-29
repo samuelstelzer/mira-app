@@ -498,6 +498,8 @@ function workspace(t: TestContext) {
       }),
     compare: (input: unknown = original) =>
       run("compare", [scope, "ward"], input),
+    reviewDuration: (input: unknown) =>
+      run("review-duration", ["v-lantern-ward"], input),
     resume: () => run("check", ["resume", scope, "ward"]),
     read: () => run("check", ["draft", scope, "ward"]),
     check: (...args: string[]) => run("check", args),
@@ -849,6 +851,51 @@ function isolatedBuilder(cwd: string) {
   };
 }
 
+function durationInput() {
+  const { fact, review } = JSON.parse(
+    readFileSync(
+      new URL("../../editorial/durations/v-lantern-ward.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  return { fact, review: { ...review, wordingRef: original.ref } };
+}
+
+test("rechecks the duration after a note revision without invalidating the direct assignment or opening", (t) => {
+  const w = workspace(t);
+  cpSync(
+    new URL("../../editorial/variants.yaml", import.meta.url),
+    join(w.directory, "variants.yaml"),
+  );
+  const read = () => w.check("duration", "v-lantern-ward");
+  const comparison = durationInput();
+  for (const { part, wording } of original.examined)
+    assert.equal(w.take(part, wording).status, 0);
+  assert.equal(w.compare().status, 0);
+  assert.equal(w.reviewDuration(comparison).status, 0);
+  const first = read();
+  assert.equal(first.status, 0, first.stderr);
+  assert.doesNotMatch(first.stdout, /Indoors only/);
+  const note = { ...original.examined[8], wording: "* Only indoors." };
+  assert.equal(w.revise("notes", note.wording).status, 0);
+  const stale = read();
+  assert.equal(stale.stdout, "");
+  assert.match(stale.stderr, /notes.*changed/);
+  assert.doesNotMatch(stale.stderr, /Only indoors/);
+  assert.equal(w.check("variant", "v-lantern-ward").status, 0);
+  assert.equal(JSON.parse(w.resume().stdout).entries[2].status, "verified");
+  assert.equal(
+    w.compare({ ...original, ref: "W2", examined: [note] }).status,
+    0,
+  );
+  assert.match(read().stderr, /wordingRef/);
+  comparison.review.wordingRef = "W2";
+  comparison.review.ref = "D3";
+  const renewed = w.reviewDuration(comparison);
+  assert.equal(renewed.status, 0, renewed.stderr);
+  assert.equal(JSON.parse(read().stdout).fact.amount, 3);
+});
+
 test("reopens the credited English spell after one approval and leaves package A byte-identical", (t) => {
   const w = workspace(t);
   const build = isolatedBuilder(w.cwd);
@@ -905,6 +952,12 @@ test("reopens the credited English spell after one approval and leaves package A
     original.ref,
   );
   assert.doesNotMatch(assigned.stdout, /Indoors only/);
+  const durationReview = w.reviewDuration(durationInput());
+  assert.equal(durationReview.status, 0, durationReview.stderr);
+  assert.equal(
+    JSON.parse(w.check("duration", "v-lantern-ward").stdout).fact.amount,
+    3,
+  );
   const general = w.check();
   assert.equal(general.status, 0, general.stderr);
   assert.doesNotMatch(general.stdout, /Indoors only/);

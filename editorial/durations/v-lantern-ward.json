@@ -1,0 +1,22 @@
+{
+  "fact": {
+    "amount": 3,
+    "unit": "round",
+    "signal": "steady-light",
+    "environment": "indoors"
+  },
+  "review": {
+    "ref": "Simulated editorial log D2, cell, column unit, row and note checked against copy 17 with E1",
+    "occurrence": "o-ward-first",
+    "decision": "record-duration",
+    "copyRef": "Lantern Press archive, FG-1-EN-A, print copy 17",
+    "revision": "First printing",
+    "table": "progression",
+    "cell": "r1c2",
+    "correction": "e1"
+  },
+  "basis": "97f9404ba20bf2e59312a2940dec875dd3a11cf4c7b77277770a857074950b7d",
+  "references": [
+    "02800da247d210ef1021495c9eb98da240a4a622c98dce004895cbd4cd20e543"
+  ]
+}

@@ -140,6 +140,20 @@
       restrictions: No redistribution
       credit: No exception for credited copies
       changes: No exception for edited copies
+    - id: duration-notice
+      effect: permits
+      use: duration
+      appliesTo: guide-v1-en-lantern
+      version: "1"
+      language: en
+      revision: First printing
+      table: progression
+      cell: r1c2
+      ref: FG-1-EN-A, simulated notice D1, p. 9
+      material: Corrected duration fact with its qualifications for the specified cell
+      restrictions: Private editorial storage of normalized facts only
+      credit: Cite Lantern Press, the print copy and page
+      changes: Identify the applicable correction
     - id: identity-notice
       effect: permits
       use: identity
@@ -180,6 +194,11 @@
       result: excluded
       termsRef: distribution-notice
       reason: Notice A prohibits sharing copies with others
+    - id: record-duration
+      use: duration
+      result: usable
+      termsRef: duration-notice
+      reason: D1 allows the qualified fact checked against copy 17 and E1
     - id: identify-spell
       use: identity
       result: usable
