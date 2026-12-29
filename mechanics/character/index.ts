@@ -13,9 +13,39 @@ export type { CharacterInput } from "./input.ts";
 export type { Calculation, Step, Source } from "./results.ts";
 export type CharacterResult = ReturnType<typeof calculateCharacter>;
 
-export function calculateCharacter(input: CharacterInput) {
-  const { levels, classes, rules } = input;
+type HealthInput = Omit<CharacterInput, "rules"> & {
+  rules: Pick<CharacterInput["rules"], "hitPoints" | "abilityScoreMaximum">;
+};
+export function calculateHealth(input: HealthInput) {
+  const { levels, classes, rules, health } = input;
   const abilities = calculateAbilities(input);
+  const points = calculateHitPoints(
+    levels,
+    classes,
+    rules.hitPoints,
+    abilities[rules.hitPoints.ability].modifier,
+    input.hitPointBonus,
+  );
+  const maximum = points.maxHitPoints?.value;
+  const { current, temporary } = health ?? {};
+  for (const value of [maximum, current, temporary]) {
+    if (value !== undefined && (!Number.isSafeInteger(value) || value < 0))
+      throw new RangeError("Invalid hit points");
+  }
+  if (current !== undefined && maximum !== undefined && current > maximum)
+    throw new RangeError("Current hit points exceed maximum");
+  return {
+    abilities,
+    ...points,
+    bloodied:
+      current !== undefined && maximum !== undefined && current < maximum / 2,
+  };
+}
+
+export function calculateCharacter(input: CharacterInput) {
+  const { levels, rules } = input;
+  const health = calculateHealth(input);
+  const { abilities } = health;
   const modifiers = mapAbilities(
     (ability) => abilities[ability].modifier.value,
   );
@@ -30,13 +60,7 @@ export function calculateCharacter(input: CharacterInput) {
         source: { levelId: id, definitionId: classId },
       })),
     ),
-    abilities,
-    ...calculateHitPoints(
-      levels,
-      classes,
-      rules.hitPoints,
-      abilities[rules.hitPoints.ability].modifier,
-    ),
+    ...health,
     ...calculateEquipment(input, modifiers),
     initiativeBonus: result("initiativeBonus", initiative.value, [
       {

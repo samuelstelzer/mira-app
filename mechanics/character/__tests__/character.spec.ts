@@ -22,7 +22,7 @@ const expected = {
 function overview(result: CharacterResult) {
   return {
     level: result.level.value,
-    maxHitPoints: result.maxHitPoints.value,
+    maxHitPoints: result.maxHitPoints?.value,
     armorClass: result.armorClass.value,
     initiativeBonus: result.initiativeBonus.value,
     speedFeet: result.speedFeet.value,
@@ -84,7 +84,7 @@ describe("calculateCharacter", () => {
       };
     }
     it("accepts each class maximum", () => {
-      expect(calculateCharacter(multiclass(6)).maxHitPoints.value).toBe(32);
+      expect(calculateCharacter(multiclass(6)).maxHitPoints?.value).toBe(32);
     });
     it("rejects a seven on the d6 level", () => {
       expect(() => calculateCharacter(multiclass(7))).toThrow(
@@ -262,7 +262,7 @@ describe("calculateCharacter", () => {
   ])(
     "given a second roll of %i and historical adjustment %i",
     (hitPointRoll, hitPointRollAdjustment) => {
-      let totals: number[];
+      let totals: (number | undefined)[];
       let input: CharacterInput;
       let original: CharacterInput;
       beforeEach(() => {
@@ -286,7 +286,7 @@ describe("calculateCharacter", () => {
           baseAbilities: { ...input.baseAbilities, constitution: 10 },
         };
         totals = [input, raised, raised].map(
-          (data) => calculateCharacter(data).maxHitPoints.value,
+          (data) => calculateCharacter(data).maxHitPoints?.value,
         );
       });
       it("keeps the original adjustment through repeated calculations", () => {

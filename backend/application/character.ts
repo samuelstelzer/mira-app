@@ -18,6 +18,12 @@ interface Increase {
 interface Character {
   contextId: string;
   name: string;
+  health?: {
+    current?: number;
+    temporary?: number;
+    temporaryExpiry?: "shortRest" | "longRest";
+  };
+  hitPointBonus?: { once?: number; perLevel?: number };
   baseAbilities: Record<string, number>;
   portraitId?: string;
   illustrationId?: string;
@@ -29,8 +35,8 @@ interface Character {
   levels: {
     id: string;
     classId: string;
-    hitPointRoll?: number;
-    hitPointRollAdjustment?: number;
+    hitPointRoll?: number | "unknown";
+    hitPointRollAdjustment?: number | "unknown";
     selections?: {
       feat?: { id: string; featId: string; selections: Increase };
       spells?: { grantKey: string; spellId: string; prepared: boolean }[];
@@ -139,6 +145,7 @@ export async function readCharacter(reader: CharacterReader) {
     const levelClass = definitions.get(level.classId)?.data;
     if (
       level.hitPointRoll !== undefined &&
+      level.hitPointRoll !== "unknown" &&
       (typeof levelClass?.hitDie !== "number" ||
         level.hitPointRoll > levelClass.hitDie)
     )

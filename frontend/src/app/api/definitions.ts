@@ -59,9 +59,14 @@ function itemData(value: unknown) {
     "spells",
     "armorClass",
     "armorClassBonus",
+    "constitutionBonus",
     "speedBonusFeet",
   ]);
   if (array(data.spells).length) throw new InvalidResponse();
+  if ("constitutionBonus" in data) {
+    object(data, ["spells", "constitutionBonus"]);
+    return { constitutionBonus: integer(data.constitutionBonus, 1) };
+  }
   if ("speedBonusFeet" in data) {
     if ("armorClass" in data || "armorClassBonus" in data)
       throw new InvalidResponse();

@@ -167,6 +167,7 @@ export const ItemDataSchema = closedObject({
   armorClass: Type.Optional(armorClass),
   armorClassBonus: Type.Optional(integer),
   speedBonusFeet: Type.Optional(integer),
+  constitutionBonus: Type.Optional(positive),
   spells: Type.Refine(
     Type.Array(SpellGrantSchema),
     (grants) =>

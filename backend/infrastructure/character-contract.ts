@@ -1,3 +1,4 @@
+import { calculateHealth } from "@mira/character-mechanics";
 import Type from "typebox";
 import { Value } from "typebox/value";
 
@@ -26,7 +27,9 @@ const abilities = {
   charisma: positive,
 };
 const ability = Type.Union(
-  Object.keys(abilities).map((key) => Type.Literal(key)),
+  (Object.keys(abilities) as (keyof typeof abilities)[]).map((key) =>
+    Type.Literal(key),
+  ),
 );
 const selections = closed({
   abilityScoreIncrease: Type.Object(
@@ -66,11 +69,26 @@ const level = {
 const first = closed(level);
 const subsequent = closed({
   ...level,
-  hitPointRoll: positive,
-  hitPointRollAdjustment: nonnegative,
+  hitPointRoll: Type.Union([positive, Type.Literal("unknown")]),
+  hitPointRollAdjustment: Type.Union([nonnegative, Type.Literal("unknown")]),
 });
 
 const character = closed({
+  health: Type.Optional(
+    closed({
+      current: Type.Optional(nonnegative),
+      temporary: Type.Optional(nonnegative),
+      temporaryExpiry: Type.Optional(
+        Type.Union([Type.Literal("longRest"), Type.Literal("shortRest")]),
+      ),
+    }),
+  ),
+  hitPointBonus: Type.Optional(
+    closed({
+      once: Type.Optional(positive),
+      perLevel: Type.Optional(positive),
+    }),
+  ),
   name: text,
   portraitId: Type.Optional(uuid),
   illustrationId: Type.Optional(uuid),
@@ -109,6 +127,10 @@ const increase = closed({
 const published = { id: text, origin: Type.Literal("compendium") };
 const variant = { ...published, edition: text };
 const itemData = Type.Union([
+  closed({
+    spells: Type.Array(text, { maxItems: 0 }),
+    constitutionBonus: positive,
+  }),
   closed({
     spells: Type.Array(text, { maxItems: 0 }),
     armorClass,
@@ -188,9 +210,65 @@ export const overview = closed({
   items: Type.Array(item),
   definitions: Type.Array(definition, { minItems: 1 }),
 });
-export function validateOverview(value: unknown) {
+export function validateOverviewSchema(value: unknown) {
   if (!Value.Check(overview, value))
     throw new Error("Ungültige Berechnungsgrundlagen");
+  return value;
+}
+
+export function validateOverview(value: unknown) {
+  const snapshot = validateOverviewSchema(value);
+  checkHealth(snapshot);
+}
+
+function checkHealth({
+  character,
+  items,
+  definitions,
+}: Type.Static<typeof overview>) {
+  const rules = definitions
+    .filter((d) => d.type === "rule")
+    .map(({ id, data }) => ({ id, ...data }));
+  const hitPoints = rules.find((d) => d.mechanic === "hitPoints");
+  const abilityScoreMaximum = rules.find(
+    (d) => d.mechanic === "abilityScoreMaximum",
+  );
+  const species = definitions.find((d) => d.type === "species");
+  if (!hitPoints || !abilityScoreMaximum || !species)
+    throw new Error("Fehlende Berechnungsgrundlagen");
+  const { origin, levels, baseAbilities, health, hitPointBonus } = character;
+  const [first, ...rest] = levels;
+  function level(row: typeof first) {
+    const feat = row.selections?.feat;
+    return {
+      id: row.id,
+      classId: row.classId,
+      feat: feat && { id: feat.id, featId: feat.featId, ...feat.selections },
+    };
+  }
+  calculateHealth({
+    health,
+    hitPointBonus,
+    baseAbilities,
+    creationRules: origin.creationRules,
+    species: { id: species.id, ...species.data },
+    background: {
+      id: origin.background.backgroundId,
+      ...origin.background.selections,
+    },
+    levels: [level(first), ...rest.map((row) => ({ ...row, ...level(row) }))],
+    classes: definitions
+      .filter((d) => d.type === "class")
+      .map((d) => ({ id: d.id, ...d.data })),
+    rules: {
+      hitPoints,
+      abilityScoreMaximum,
+    },
+    items,
+    itemDefinitions: definitions
+      .filter((d) => d.type === "item")
+      .map((d) => ({ id: d.id, ...d.data })),
+  });
 }
 
 function failure(code: string) {

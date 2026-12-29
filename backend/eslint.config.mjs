@@ -68,6 +68,13 @@ export default [
         from: backend("application/__tests__/character.spec.ts"),
         allow: { to: [character, external("vitest")] },
       },
+      {
+        from: contract,
+        allow: {
+          to: { element: { type: "character", fileInternalPath: "index.ts" } },
+          dependency: { source: "@mira/character-mechanics" },
+        },
+      },
       { from: contract, allow: { to: external("typebox", [null, "value"]) } },
       {
         from: characterReader,

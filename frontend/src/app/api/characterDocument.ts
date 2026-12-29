@@ -67,6 +67,33 @@ function level(source: Record<string, unknown>) {
     },
   };
 }
+function historicalValue(value: unknown, minimum: number) {
+  return value === "unknown" ? ("unknown" as const) : integer(value, minimum);
+}
+function health(value: unknown) {
+  const data = object(value, ["current", "temporary", "temporaryExpiry"]);
+  const expiry = data.temporaryExpiry;
+  if (
+    "temporaryExpiry" in data &&
+    expiry !== "shortRest" &&
+    expiry !== "longRest"
+  )
+    throw new InvalidResponse();
+  return {
+    current: "current" in data ? integer(data.current, 0) : undefined,
+    temporary: "temporary" in data ? integer(data.temporary, 0) : undefined,
+    temporaryExpiry:
+      expiry === "shortRest" || expiry === "longRest" ? expiry : undefined,
+  } as const;
+}
+function hitPointBonus(value: unknown) {
+  const data = object(value, ["once", "perLevel"]);
+  return {
+    once: "once" in data ? integer(data.once, 1) : undefined,
+    perLevel: "perLevel" in data ? integer(data.perLevel, 1) : undefined,
+  };
+}
+
 function levels(value: unknown) {
   const [first, ...later] = array(value);
   const fields = ["id", "classId", "selections"];
@@ -79,8 +106,8 @@ function levels(value: unknown) {
     ]);
     return {
       ...level(data),
-      hitPointRoll: integer(data.hitPointRoll, 1),
-      hitPointRollAdjustment: integer(data.hitPointRollAdjustment, 0),
+      hitPointRoll: historicalValue(data.hitPointRoll, 1),
+      hitPointRollAdjustment: historicalValue(data.hitPointRollAdjustment, 0),
     };
   });
   const entries = [initial, ...rest] as const;
@@ -103,6 +130,8 @@ function levels(value: unknown) {
 export function characterDocument(value: unknown) {
   const data = object(value, [
     "name",
+    "health",
+    "hitPointBonus",
     "portraitId",
     "illustrationId",
     "baseAbilities",
@@ -119,6 +148,9 @@ export function characterDocument(value: unknown) {
   if (origin.creationRules !== "2024") throw new InvalidResponse();
   return {
     name: text(data.name),
+    health: "health" in data ? health(data.health) : undefined,
+    hitPointBonus:
+      "hitPointBonus" in data ? hitPointBonus(data.hitPointBonus) : undefined,
     portraitId: "portraitId" in data ? uuid(data.portraitId) : undefined,
     illustrationId:
       "illustrationId" in data ? uuid(data.illustrationId) : undefined,

@@ -95,6 +95,49 @@ for (const [id, de, en] of [
   });
 }
 
+for (const [id, values, bloodied] of [
+  ["trefferpunkte", ["29", "60", "9"], true],
+  ["luecken", ["0", "Unbekannt", "Unbekannt"], false],
+] as const) {
+  test("health " + id, async ({ page }, info) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(
+      "/iframe.html?id=spielansicht-abruf--" + id + "&viewMode=story",
+    );
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const theme of ["dark", "light"]) {
+        for (const lang of ["de", "en"]) {
+          const header = page.locator("main header");
+          await expect(header.locator("b,strong")).toHaveText(
+            values.map((v) =>
+              v === "Unbekannt" && lang === "en" ? "Unknown" : v,
+            ),
+          );
+          await expect(header.getByText("Bloodied")).toHaveCount(
+            bloodied ? 1 : 0,
+          );
+          await expect(
+            header.getByText(lang === "en" ? "Temporary HP" : "Temporäre TP"),
+          ).toBeVisible();
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth),
+          ).toBe(width);
+          await page.screenshot({
+            path: info.outputPath([id, width, theme, lang].join("-") + ".png"),
+            fullPage: true,
+          });
+          await page
+            .getByRole("button", {
+              name: lang === "de" ? "English" : "Deutsch",
+            })
+            .press("Enter");
+        }
+        await page.getByRole("switch").tap();
+      }
+    }
+  });
+}
 test("Mira Story", async ({ page }) => {
   await page.goto("/iframe.html?id=spielansicht--mira&viewMode=story");
   await expect(page.getByText("Mira Thalwind", { exact: true })).toBeVisible({

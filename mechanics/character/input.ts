@@ -19,10 +19,20 @@ interface ItemDefinition {
   readonly id: string;
   readonly armorClass?: ArmorClassParameters;
   readonly armorClassBonus?: number;
+  readonly constitutionBonus?: number;
   readonly speedBonusFeet?: number;
 }
 
 export interface CharacterInput {
+  readonly health?: {
+    readonly current?: number;
+    readonly temporary?: number;
+    readonly temporaryExpiry?: "shortRest" | "longRest";
+  };
+  readonly hitPointBonus?: {
+    readonly once?: number;
+    readonly perLevel?: number;
+  };
   readonly baseAbilities: AbilityScores;
   readonly creationRules: "2014" | "2024";
   readonly species: {
@@ -40,8 +50,8 @@ export interface CharacterInput {
       readonly hitPointRollAdjustment?: never;
     },
     ...(Level & {
-      readonly hitPointRoll: number;
-      readonly hitPointRollAdjustment: number;
+      readonly hitPointRoll: number | "unknown";
+      readonly hitPointRollAdjustment: number | "unknown";
     })[],
   ];
   readonly classes: readonly { readonly id: string; readonly hitDie: number }[];

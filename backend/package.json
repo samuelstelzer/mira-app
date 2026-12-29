@@ -4,6 +4,7 @@
   "type": "module",
   "dependencies": {
     "drizzle-orm": "catalog:",
+    "@mira/character-mechanics": "workspace:*",
     "@mira/compendium-schema": "workspace:*",
     "fastify": "catalog:",
     "pg": "catalog:",

@@ -13,7 +13,8 @@ interface Overview {
   armorClass: Value;
   initiativeBonus: Value;
   speedFeet: Value;
-  maxHitPoints: Value;
+  maxHitPoints: Value | undefined;
+  bloodied: boolean;
   abilities: Record<Ability, AbilityResult>;
 }
 
@@ -29,12 +30,19 @@ export function mapCharacterSheet(
     initiativeBonus,
     speedFeet,
     maxHitPoints,
+    bloodied,
   }: Overview,
   {
     name,
+    input,
     portraitUrl,
     illustrationUrl,
-  }: { name: string; portraitUrl?: string; illustrationUrl?: string },
+  }: {
+    input: { health?: { current?: number; temporary?: number } };
+    name: string;
+    portraitUrl?: string;
+    illustrationUrl?: string;
+  },
 ): CharacterSheetViewModel {
   return {
     name,
@@ -44,7 +52,10 @@ export function mapCharacterSheet(
     armorClass: armorClass.value,
     initiativeBonus: initiativeBonus.value,
     speedFeet: speedFeet.value,
-    maxHitPoints: maxHitPoints.value,
+    maxHitPoints: maxHitPoints?.value,
+    currentHitPoints: input.health?.current,
+    temporaryHitPoints: input.health?.temporary,
+    bloodied,
     abilities: {
       strength: ability(abilities.strength),
       dexterity: ability(abilities.dexterity),

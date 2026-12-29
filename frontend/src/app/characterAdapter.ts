@@ -59,7 +59,9 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
     const levelClass = lookup(classId);
     if (
       levelClass?.type !== "class" ||
-      ("hitPointRoll" in row && row.hitPointRoll > levelClass.data.hitDie)
+      ("hitPointRoll" in row &&
+        row.hitPointRoll !== "unknown" &&
+        row.hitPointRoll > levelClass.data.hitDie)
     )
       throw new InvalidResponse();
     if (!selections?.feat) return { id, classId };
@@ -114,6 +116,8 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
       ? { illustrationUrl: illustration }
       : {}),
     input: {
+      health: character.health,
+      hitPointBonus: character.hitPointBonus,
       baseAbilities,
       creationRules: origin.creationRules,
       species: { id: species.id, speedFeet: species.data.speedFeet },

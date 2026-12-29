@@ -21,5 +21,8 @@ export interface CharacterSheetViewModel {
   initiativeBonus: number;
   speedFeet: number;
   abilities: Abilities;
-  maxHitPoints: number;
+  maxHitPoints?: number;
+  currentHitPoints?: number;
+  temporaryHitPoints?: number;
+  bloodied: boolean;
 }
