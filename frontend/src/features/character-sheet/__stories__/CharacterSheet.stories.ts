@@ -15,6 +15,34 @@ const meta = {
 export default meta;
 
 export const Mira: StoryObj<typeof meta> = { args: { character: overview } };
+const swords = [
+  "00000000-0000-4000-8000-000000000201",
+  "00000000-0000-4000-8000-000000000202",
+];
+export const Inventar: StoryObj<typeof meta> = {
+  args: {
+    character: buildCharacterSheet({
+      ...mira,
+      inventory: swords.map((id) => ({
+        id,
+        quantity: 1,
+        name: {
+          de: "Langschwert der Wintersturmlichtungswächterin",
+          en: "Longsword of the Winterstorm Glade Warden",
+        },
+      })),
+      input: {
+        ...mira.input,
+        items: swords.map((id) => ({
+          id,
+          definitionId: "blade",
+          equipped: false,
+        })),
+        itemDefinitions: [{ id: "blade" }],
+      },
+    }),
+  },
+};
 export const Nera: StoryObj<typeof meta> = {
   args: { character: buildCharacterSheet(nera) },
 };
@@ -32,7 +60,11 @@ export const LangeZaubernamen: StoryObj<typeof meta> = {
 };
 export const OhneBilder: StoryObj<typeof meta> = {
   args: {
-    character: buildCharacterSheet({ name: mira.name, input: mira.input }),
+    character: buildCharacterSheet({
+      name: mira.name,
+      input: mira.input,
+      inventory: mira.inventory,
+    }),
   },
 };
 export const Light = { ...Mira, parameters: { theme: "light" } };
@@ -40,6 +72,7 @@ export const Slow = {
   args: {
     character: buildCharacterSheet({
       ...mira,
+      inventory: [],
       input: {
         ...mira.input,
         baseAbilities: { ...mira.input.baseAbilities, dexterity: 5 },

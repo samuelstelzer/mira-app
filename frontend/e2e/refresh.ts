@@ -1,30 +1,8 @@
 import { visibility } from "./visibility";
-import { execFileSync } from "node:child_process";
+import { fixture } from "./sheetFixture";
 import { expect, test, type Page } from "@playwright/test";
 import { checkConnection } from "./connection";
 import { pauseClock } from "./recovery";
-
-function fixture(sql: string, detached = false) {
-  const project = process.env.MIRA_TEST_PROJECT;
-  if (!project || !/^mira-app-test-[0-9a-f]{32}$/.test(project))
-    throw new Error("Missing isolated refresh project");
-  return execFileSync(
-    "docker",
-    [
-      "exec",
-      ...(detached ? ["-d"] : []),
-      project + "-db-1",
-      "sh",
-      "/migrator-psql.sh",
-      "-qAt",
-      "-c",
-      "SET ROLE mira_owner",
-      "-c",
-      sql,
-    ],
-    { encoding: "utf8" },
-  ).trim();
-}
 
 export async function checkRefresh(page: Page) {
   const snapshot = process.env.MIRA_TEST_SNAPSHOT;

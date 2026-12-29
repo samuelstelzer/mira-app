@@ -60,6 +60,47 @@ const model = root + "overview/characterSheetViewModel.ts";
 const alias = "@/features/character-sheet";
 const vueScript = (source) => '<script setup lang="ts">' + source + "</script>";
 
+await check(application, 'import {mapInventory} from "@/features/inventory"');
+await check(
+  component,
+  vueScript('import {InventoryList} from "@/features/inventory/ui"'),
+);
+await check(
+  component,
+  vueScript('import {mapInventory} from "@/features/inventory"'),
+  role,
+);
+await check(
+  component,
+  vueScript(
+    'import InventoryList from "@/features/inventory/InventoryList.vue"',
+  ),
+  boundary,
+);
+await check(
+  application,
+  'import {mapInventory} from "@/features/inventory/inventoryMapper"',
+  boundary,
+);
+await check(
+  application,
+  'import type {InventoryRowViewModel} from "../../inventory/inventoryRowViewModel"',
+  boundary,
+  role,
+);
+await check(
+  "src/features/inventory/InventoryList.vue",
+  vueScript('import {LanguageSwitch} from "@/features/character-sheet/ui"'),
+  boundary,
+  "import-x/no-cycle",
+);
+await check(
+  "src/features/inventory/InventoryList.vue",
+  vueScript('import {InventoryList} from "@/features/inventory/ui"'),
+  boundary,
+  "import-x/no-cycle",
+);
+await check(app, 'import {mapInventory} from "@/features/inventory"', boundary);
 await check(application, 'import {mapSpellList} from "@/features/spells"');
 await check(
   component,

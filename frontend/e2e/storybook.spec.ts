@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { checkCopies } from "./inventory";
 import { checkPresentation } from "./presentation";
 import { checkWarning, pauseClock } from "./recovery";
 import { checkConnection } from "./connection";
@@ -75,6 +76,18 @@ for (const [id, de, en] of [
   });
 }
 
+test("distinguishes copies with long names", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/iframe.html?id=spielansicht--inventar&viewMode=story");
+  await checkCopies(page);
+});
+test("shows the empty inventory", async ({ page }) => {
+  await page.goto("/iframe.html?id=spielansicht--slow&viewMode=story");
+  await expect(page.getByText("Das Inventar ist leer.")).toBeVisible();
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(page.getByText("Your inventory is empty.")).toBeVisible();
+});
 test("Mira Story", async ({ page }) => {
   await page.goto("/iframe.html?id=spielansicht--mira&viewMode=story");
   await expect(page.getByText("Mira Thalwind", { exact: true })).toBeVisible({

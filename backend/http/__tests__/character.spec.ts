@@ -216,6 +216,23 @@ describe("validateOverview", () => {
     };
     const boots = { spells: [], speedBonusFeet: 5 };
     describe.each([
+      [
+        "named sword",
+        {
+          ...own,
+          data: { spells: [], translations: { de: { name: "Langschwert" } } },
+        },
+        true,
+      ],
+      ["unnamed plain item", { ...own, data: { spells: [] } }, false],
+      [
+        "empty item translation",
+        {
+          ...published,
+          data: { ...boots, translations: { de: { name: "" } } },
+        },
+        false,
+      ],
       ["homebrew armor", { ...own, data: armor }, true],
       ["published boots", { ...published, data: boots }, true],
       [

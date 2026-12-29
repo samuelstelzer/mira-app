@@ -252,6 +252,18 @@ describe("character entries", () => {
       { rules: { abilityScoreMaximum: "a", initiative: "b" } },
       false,
     ],
+    [
+      "item",
+      {
+        spells: [],
+        translations: {
+          de: { name: "Langschwert" },
+          en: { name: "Longsword" },
+        },
+      },
+      true,
+    ],
+    ["item", { spells: [], translations: { de: { name: "" } } }, false],
     ["item", { spells: [], speedBonusFeet: 5 }, true],
     ["item", { spells: [], speedBonusFeet: 1.5 }, false],
     ["class", { hitDie: 0 }, false],

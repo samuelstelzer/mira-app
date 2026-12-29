@@ -292,6 +292,71 @@ it("rejects a selection with only the ability maximum rule for the overview", as
   });
   await expect(readCharacter(r)).rejects.toThrow("Regelverweis fehlt");
 });
+describe("readCharacter with two copies", () => {
+  const sword = {
+    id: "first",
+    definitionId: "blade",
+    origin: "homebrew",
+    equipped: false,
+    attuned: false,
+    quantity: 1,
+  } as const;
+  const source = reader({
+    items: async () => [sword, { ...sword, id: "second" }],
+    own: async (contextId, id) =>
+      id === "blade"
+        ? {
+            contextId,
+            id,
+            revision: 1,
+            type: "item",
+            references: [],
+            data: { spells: [], translations: { de: { name: "Langschwert" } } },
+          }
+        : undefined,
+  });
+  it("resolves the shared Homebrew definition once", async () => {
+    let calls = 0;
+    const result = await readCharacter({
+      ...source,
+      own: async (ctx, id) => {
+        if (id === "blade") calls++;
+        return source.own(ctx, id);
+      },
+    });
+    expect(result?.items.map((i) => i.id)).toEqual(["first", "second"]);
+    expect(result?.definitions.filter((d) => d.type === "item")).toHaveLength(
+      1,
+    );
+    expect(calls).toBe(1);
+  });
+  it("rejects a conflicting definition identity", async () => {
+    await expect(
+      readCharacter({
+        ...source,
+        own: async (ctx, id) => {
+          const def = await source.own(ctx, id);
+          return def && { ...def, id: "other" };
+        },
+      }),
+    ).rejects.toThrow("Abweichende Definition");
+  });
+  it.each([
+    [{ ...sword, id: "second", origin: "compendium" }, "Falscher Ursprung"],
+    [sword, "Doppelte ID"],
+    [
+      { ...sword, id: "second", definitionId: "missing" },
+      "Pflichtdefinition fehlt",
+    ],
+  ] as const)(
+    "rejects an inconsistent second copy %#",
+    async (other, error) => {
+      await expect(
+        readCharacter({ ...source, items: async () => [sword, other] }),
+      ).rejects.toThrow(error);
+    },
+  );
+});
 describe("equipped armor", () => {
   const leather = {
     id: "armor",

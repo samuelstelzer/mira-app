@@ -2227,6 +2227,59 @@
                                     "type": "object",
                                     "required": [
                                       "spells",
+                                      "translations"
+                                    ],
+                                    "properties": {
+                                      "spells": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "maxItems": 0
+                                      },
+                                      "translations": {
+                                        "type": "object",
+                                        "required": [
+                                          "de"
+                                        ],
+                                        "properties": {
+                                          "de": {
+                                            "type": "object",
+                                            "required": [
+                                              "name"
+                                            ],
+                                            "properties": {
+                                              "name": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          },
+                                          "en": {
+                                            "type": "object",
+                                            "required": [
+                                              "name"
+                                            ],
+                                            "properties": {
+                                              "name": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "spells",
                                       "armorClass"
                                     ],
                                     "properties": {
@@ -2237,6 +2290,41 @@
                                           "minLength": 1
                                         },
                                         "maxItems": 0
+                                      },
+                                      "translations": {
+                                        "type": "object",
+                                        "required": [
+                                          "de"
+                                        ],
+                                        "properties": {
+                                          "de": {
+                                            "type": "object",
+                                            "required": [
+                                              "name"
+                                            ],
+                                            "properties": {
+                                              "name": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          },
+                                          "en": {
+                                            "type": "object",
+                                            "required": [
+                                              "name"
+                                            ],
+                                            "properties": {
+                                              "name": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "additionalProperties": false
                                       },
                                       "armorClass": {
                                         "type": "object",
@@ -2320,6 +2408,41 @@
                                           "minLength": 1
                                         },
                                         "maxItems": 0
+                                      },
+                                      "translations": {
+                                        "type": "object",
+                                        "required": [
+                                          "de"
+                                        ],
+                                        "properties": {
+                                          "de": {
+                                            "type": "object",
+                                            "required": [
+                                              "name"
+                                            ],
+                                            "properties": {
+                                              "name": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          },
+                                          "en": {
+                                            "type": "object",
+                                            "required": [
+                                              "name"
+                                            ],
+                                            "properties": {
+                                              "name": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "additionalProperties": false
                                       },
                                       "speedBonusFeet": {
                                         "type": "integer",
@@ -2361,6 +2484,59 @@
                                     "type": "object",
                                     "required": [
                                       "spells",
+                                      "translations"
+                                    ],
+                                    "properties": {
+                                      "spells": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "maxItems": 0
+                                      },
+                                      "translations": {
+                                        "type": "object",
+                                        "required": [
+                                          "de"
+                                        ],
+                                        "properties": {
+                                          "de": {
+                                            "type": "object",
+                                            "required": [
+                                              "name"
+                                            ],
+                                            "properties": {
+                                              "name": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          },
+                                          "en": {
+                                            "type": "object",
+                                            "required": [
+                                              "name"
+                                            ],
+                                            "properties": {
+                                              "name": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "spells",
                                       "armorClass"
                                     ],
                                     "properties": {
@@ -2371,6 +2547,41 @@
                                           "minLength": 1
                                         },
                                         "maxItems": 0
+                                      },
+                                      "translations": {
+                                        "type": "object",
+                                        "required": [
+                                          "de"
+                                        ],
+                                        "properties": {
+                                          "de": {
+                                            "type": "object",
+                                            "required": [
+                                              "name"
+                                            ],
+                                            "properties": {
+                                              "name": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          },
+                                          "en": {
+                                            "type": "object",
+                                            "required": [
+                                              "name"
+                                            ],
+                                            "properties": {
+                                              "name": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "additionalProperties": false
                                       },
                                       "armorClass": {
                                         "type": "object",
@@ -2454,6 +2665,41 @@
                                           "minLength": 1
                                         },
                                         "maxItems": 0
+                                      },
+                                      "translations": {
+                                        "type": "object",
+                                        "required": [
+                                          "de"
+                                        ],
+                                        "properties": {
+                                          "de": {
+                                            "type": "object",
+                                            "required": [
+                                              "name"
+                                            ],
+                                            "properties": {
+                                              "name": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          },
+                                          "en": {
+                                            "type": "object",
+                                            "required": [
+                                              "name"
+                                            ],
+                                            "properties": {
+                                              "name": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "additionalProperties": false
                                       },
                                       "speedBonusFeet": {
                                         "type": "integer",

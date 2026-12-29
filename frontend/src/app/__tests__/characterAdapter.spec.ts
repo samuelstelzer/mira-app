@@ -59,6 +59,44 @@ describe("characterAdapter", () => {
       expect(notify.mock.calls[0]?.[0].kind).toBe(expected);
     },
   );
+  it("keeps copy identity, names and quantities separate from calculation inputs", async () => {
+    const dto = characterResponse();
+    const definitionId = "sword";
+    const items = ["1", "2"].map((n) => ({
+      id: "00000000-0000-4000-8000-00000000020" + n,
+      origin: "compendium",
+      definitionId,
+      quantity: 1,
+      equipped: false,
+      attuned: false,
+    }));
+    const data = {
+      spells: [],
+      translations: { de: { name: "Langschwert" }, en: { name: "Longsword" } },
+    };
+    const sheet = await read({
+      ...dto,
+      items,
+      definitions: [
+        ...dto.definitions.filter((d) => d.type !== "item"),
+        {
+          id: definitionId,
+          type: "item",
+          origin: "compendium",
+          edition: "2024",
+          data,
+        },
+      ],
+    });
+    expect(sheet.inventory).toEqual(
+      items.map(({ id }) => ({
+        id,
+        quantity: 1,
+        name: { de: "Langschwert", en: "Longsword" },
+      })),
+    );
+    expect(sheet.input.itemDefinitions).toEqual([{ id: "sword" }]);
+  });
   it("rejects two equipped suits even when they share a definition", async () => {
     const dto = characterResponse();
     const [armor] = dto.items;
@@ -288,6 +326,8 @@ describe("characterAdapter", () => {
     ["definitions.7.data.hitDie", "10"],
     ["definitions.8.edition", undefined],
     ["definitions.9.data.armorClass.modifiers.0.maximum", 1.5],
+    ["definitions.10.data", { spells: [] }],
+    ["definitions.10.data", { spells: [], translations: { de: { name: "" } } }],
     ["definitions.10.data.speedBonusFeet", null],
   ] as const)("given an invalid %s (%j)", (path, value) => {
     beforeEach(async () => {

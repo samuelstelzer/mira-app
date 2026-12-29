@@ -12,6 +12,10 @@ describe("buildCharacterSheet", () => {
     it("maps calculated values and media", () => {
       expect(result).toEqual({
         name: "Mira Thalwind",
+        inventory: [
+          { id: "armor", quantity: 1, code: "armor" },
+          { id: "boots", quantity: 1, code: "boots" },
+        ],
         spells: [],
         portraitUrl: mira.portraitUrl,
         illustrationUrl: mira.illustrationUrl,

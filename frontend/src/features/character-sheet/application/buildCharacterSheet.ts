@@ -4,6 +4,7 @@ import {
 } from "@mira/character-mechanics";
 import type { CharacterData } from "@/features/character-sheet/ports/characterSource";
 import { mapCharacterSheet } from "@/features/character-sheet/overview/characterSheetMapper";
+import { mapInventory } from "@/features/inventory";
 import { mapSpellList } from "@/features/spells";
 
 // Each open sheet owns one calculation. The adapter supplies plain JSON values
@@ -16,6 +17,7 @@ export function createSheetBuilder() {
       last = { key, result: calculateCharacter(data.input) };
     return {
       ...mapCharacterSheet(last.result, data),
+      inventory: mapInventory(data.inventory),
       spells: mapSpellList(data.spells ?? []),
     };
   };

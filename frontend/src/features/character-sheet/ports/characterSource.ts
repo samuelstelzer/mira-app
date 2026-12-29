@@ -2,6 +2,11 @@ import type { CharacterInput } from "@mira/character-mechanics";
 
 export interface CharacterData {
   name: string;
+  inventory: {
+    id: string;
+    quantity: number;
+    name?: { de: string; en?: string };
+  }[];
   spells?: {
     classId: string;
     grantKey: string;

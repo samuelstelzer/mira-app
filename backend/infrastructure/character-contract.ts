@@ -108,18 +108,26 @@ const increase = closed({
 });
 const published = { id: text, origin: Type.Literal("compendium") };
 const variant = { ...published, edition: text };
-const itemData = Type.Union([
-  closed({
-    spells: Type.Array(text, { maxItems: 0 }),
-    armorClass,
-    armorClassBonus: Type.Optional(number),
-  }),
-  closed({ spells: Type.Array(text, { maxItems: 0 }), speedBonusFeet: number }),
-]);
 const names = closed({
   de: closed({ name: text }),
   en: Type.Optional(closed({ name: text })),
 });
+const noSpells = Type.Array(text, { maxItems: 0 });
+const itemData = Type.Union([
+  closed({ spells: noSpells, translations: names }),
+  closed({
+    spells: noSpells,
+    translations: Type.Optional(names),
+    armorClass,
+    armorClassBonus: Type.Optional(number),
+  }),
+  closed({
+    spells: noSpells,
+    translations: Type.Optional(names),
+    speedBonusFeet: number,
+  }),
+]);
+
 const definition = Type.Union([
   closed({
     ...variant,

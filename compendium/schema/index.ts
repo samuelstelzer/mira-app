@@ -164,6 +164,12 @@ const SpellGrantSchema = closedObject({
 });
 
 export const ItemDataSchema = closedObject({
+  translations: Type.Optional(
+    closedObject({
+      de: closedObject({ name: nonEmptyString }),
+      en: Type.Optional(closedObject({ name: nonEmptyString })),
+    }),
+  ),
   armorClass: Type.Optional(armorClass),
   armorClassBonus: Type.Optional(integer),
   speedBonusFeet: Type.Optional(integer),

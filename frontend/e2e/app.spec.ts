@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { checkPresentation } from "./presentation";
 import { visibility } from "./visibility";
+import { checkInventory } from "./inventory";
 import { checkRefresh } from "./refresh";
 import { checkWarning, pauseClock } from "./recovery";
 
@@ -50,6 +51,7 @@ async function checkOverview(page: Page, id: string) {
       page.getByRole("heading", { name: "Noch keine Figur" }),
     ).toBeVisible();
     await expect(page.getByText("Mira Thalwind")).toHaveCount(0);
+    await expect(page.getByText("Das Inventar ist leer.")).toHaveCount(0);
     return;
   }
   if (!Object.hasOwn(changes, id)) throw new Error("Unknown seed");
@@ -105,7 +107,22 @@ async function checkImages(page: Page, prefix: string) {
   }
 }
 
-if (scenario === "refresh") {
+if (scenario === "inventory") {
+  test("selects the exact owned copy across refreshes", async ({
+    page,
+    browser,
+  }) => {
+    const other = await browser.newPage({
+      locale: "de-DE",
+      reducedMotion: "reduce",
+    });
+    try {
+      await checkInventory(page, other);
+    } finally {
+      await other.close();
+    }
+  });
+} else if (scenario === "refresh") {
   test("reads changed equipment on immediate return", async ({ page }) => {
     await checkRefresh(page);
   });

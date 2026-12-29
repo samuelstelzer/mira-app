@@ -9,6 +9,13 @@ export function createSheetI18n(language: string) {
       de: {
         title: "Mira · Charakterbogen",
         overview: "Übersicht",
+        inventory: "Inventar",
+        copy: "Exemplar {code}",
+        quantity: "Menge {count}",
+        unnamedItem: "Unbenannter Gegenstand",
+        missingCopy:
+          "Das ausgewählte Exemplar {id} ist nicht mehr im Inventar.",
+        emptyInventory: "Das Inventar ist leer.",
         spells: "Zauber",
         spellSearch: "Zauber suchen",
         preparedOnly: "Nur vorbereitete",
@@ -64,6 +71,12 @@ export function createSheetI18n(language: string) {
       en: {
         title: "Mira · Character Sheet",
         overview: "Overview",
+        inventory: "Inventory",
+        copy: "Copy {code}",
+        quantity: "Quantity {count}",
+        unnamedItem: "Unnamed item",
+        missingCopy: "The selected copy {id} is no longer in your inventory.",
+        emptyInventory: "Your inventory is empty.",
         spells: "Spells",
         spellSearch: "Search spells",
         preparedOnly: "Prepared only",

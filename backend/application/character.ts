@@ -149,8 +149,22 @@ export async function readCharacter(reader: CharacterReader) {
   }
   for (const item of items) {
     if (item.quantity !== 1) throw new Error("Ungültige Menge am Exemplar");
+    const known = definitions.get(item.definitionId);
+    if (known) {
+      if (known.type !== "item") throw new Error("Falscher Definitionstyp");
+      if (known.origin !== item.origin) throw new Error("Falscher Ursprung");
+      continue;
+    }
     if (item.origin === "compendium") {
-      await include(item.definitionId, "item");
+      const entry = await requireDefinition(
+        reader,
+        contextId,
+        item.definitionId,
+        "item",
+      );
+      if (entry.identity.id !== item.definitionId)
+        throw new Error("Abweichende Definition");
+      add(entry);
       continue;
     }
     const { entry } = await readHomebrew(
@@ -159,6 +173,8 @@ export async function readCharacter(reader: CharacterReader) {
       item.definitionId,
       "item",
     );
+    if (entry.id !== item.definitionId)
+      throw new Error("Abweichende Definition");
     definitions.set(entry.id, {
       id: entry.id,
       type: entry.type,

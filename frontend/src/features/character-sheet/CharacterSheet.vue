@@ -3,6 +3,8 @@ import { useI18n } from "vue-i18n";
 import { nextTick, provide, ref, watch } from "vue";
 import RefreshValue from "@/shared/RefreshValue.vue";
 import { refreshKey } from "@/shared/refreshKey";
+import type { InventoryRowViewModel } from "@/features/inventory";
+import { InventoryList } from "@/features/inventory/ui";
 import { SpellList } from "@/features/spells/ui";
 import type { SpellRowViewModel } from "@/features/spells";
 import CharacterHeader from "./CharacterHeader.vue";
@@ -12,7 +14,10 @@ import CombatStats from "./CombatStats.vue";
 import AbilityScores from "./AbilityScores.vue";
 
 const props = defineProps<{
-  character: CharacterSheetViewModel & { spells: SpellRowViewModel[] };
+  character: CharacterSheetViewModel & {
+    spells: SpellRowViewModel[];
+    inventory: InventoryRowViewModel[];
+  };
 }>();
 const { t, locale } = useI18n();
 provide(refreshKey, { snapshot: () => props.character, locale });
@@ -91,6 +96,11 @@ watch(
       :src="character.illustrationUrl"
       :alt="t('journey', { name: character.name })"
     />
+    <InventoryList
+      class="inventory"
+      :visible="!showSpells"
+      :items="character.inventory"
+    />
     <nav v-if="showSpells">
       <button type="button" ref="back" @click="switchView(false)">
         <svg
@@ -130,6 +140,9 @@ main {
   padding: var(--page-gutter);
 }
 
+.inventory {
+  grid-column: 1 / -1;
+}
 .sheet {
   display: grid;
   grid-template-rows: 1fr auto auto;

@@ -90,6 +90,7 @@ describe("AsyncCharacterSheet", () => {
 
     it("waits longer after the second failure and cancels the delay on manual success", async () => {
       expect(sheet.find("h1").exists()).toBe(false);
+      expect(sheet.text()).not.toContain("Das Inventar ist leer.");
       await vi.advanceTimersByTimeAsync(1999);
       expect(attempts).toBe(1);
       await vi.advanceTimersByTimeAsync(1);
@@ -236,6 +237,7 @@ describe("AsyncCharacterSheet", () => {
         second.resolve({
           ...nera,
           name: "Nera Westwind",
+          inventory: [],
           input: { ...nera.input, items: [] },
         });
         await vi.waitFor(() => expect(sheet.text()).toContain("Nera Westwind"));

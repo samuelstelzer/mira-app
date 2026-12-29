@@ -60,18 +60,27 @@ function itemData(value: unknown) {
     "armorClass",
     "armorClassBonus",
     "speedBonusFeet",
+    "translations",
   ]);
   if (array(data.spells).length) throw new InvalidResponse();
+  const name = "translations" in data ? names(data.translations) : undefined;
   if ("speedBonusFeet" in data) {
     if ("armorClass" in data || "armorClassBonus" in data)
       throw new InvalidResponse();
-    return { speedBonusFeet: integer(data.speedBonusFeet) };
+    return { name, effects: { speedBonusFeet: integer(data.speedBonusFeet) } };
+  }
+  if (!("armorClass" in data)) {
+    if (!name || "armorClassBonus" in data) throw new InvalidResponse();
+    return { name, effects: {} };
   }
   return {
-    armorClass: armorClass(data.armorClass),
-    ...("armorClassBonus" in data
-      ? { armorClassBonus: integer(data.armorClassBonus) }
-      : {}),
+    name,
+    effects: {
+      armorClass: armorClass(data.armorClass),
+      ...("armorClassBonus" in data
+        ? { armorClassBonus: integer(data.armorClassBonus) }
+        : {}),
+    },
   };
 }
 

@@ -42,6 +42,7 @@ export const Verbindung: StoryObj<typeof meta> = {
         first = false;
         return {
           ...mira,
+          inventory: [...mira.inventory, { id: "plate", quantity: 1 }],
           input: {
             ...mira.input,
             baseAbilities: { ...mira.input.baseAbilities, dexterity: 15 },

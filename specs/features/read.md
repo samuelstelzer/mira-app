@@ -12,9 +12,11 @@ Validate relational integrity, JSONB references and local identities during seed
 
 **AC-060** For the overview require `character`, `items` and `definitions`. Respect schema minima and safe integer bounds ±9,007,199,254,740,991. Check first and subsequent HP fields under RULE-082. A custom item definition uses a UUID without edition. A package definition uses entry ID and edition. Both support armor with optional bonus or movement bonus and an empty spell list. Reject conflicting armor under RULE-083.
 
+For the [inventory list](possessions.md), return one row of quantity one per owned copy. An item definition may include `translations` with a German name and an optional English name. A plain item without an armor or speed effect requires these names (English remains optional). Use a localized placeholder for older equipment without names. Keep the empty spell list. Reject duplicate copy IDs, missing definitions and conflicting origins. Use the complete item ID for selection and a visible suffix for recognition, expanding colliding suffixes to the full ID.
+
 For the [sheet spell list](lookup-from-the-sheet.md), a granting level may include `selections.spells`. Each selection has a stable camelCase `grantKey`, the exact `spellId` and a boolean `prepared` flag. The level supplies the class ID. Reject duplicate grant keys within a class across levels. Include the class name and one definition per selected spell with its edition, rank and localized names. Multiple grants share that definition. Keep spell descriptions and publication data outside this list response.
 
-As views expand, include creation rules, decisions and acquisitions, ordered level IDs, one copy per personal storage location, item names and direct locations, favorites, costs and shared pools, optional profile fields and structured notes. Use [record boundaries](../domains/persistence.md) and load [images](../domains/media.md) separately. Update OpenAPI and consumers together.
+As views expand, include creation rules, decisions and acquisitions, ordered level IDs, one copy per personal storage location, custom item names and direct locations, favorites, costs and shared pools, optional profile fields and structured notes. Use [record boundaries](../domains/persistence.md) and load [images](../domains/media.md) separately. Update OpenAPI and consumers together.
 
 ## Personal entry
 

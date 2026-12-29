@@ -79,7 +79,20 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
     })),
   ] as const;
   let armored = false;
+  const inventory = items.map(
+    ({ id, definitionId, origin, equipped, quantity }) => {
+      const definition = lookup(definitionId);
+      if (definition?.type !== "item" || definition.origin !== origin)
+        throw new InvalidResponse();
+      if (equipped && "armorClass" in definition.data.effects) {
+        if (armored) throw new InvalidResponse();
+        armored = true;
+      }
+      return { id, quantity, name: definition.data.name };
+    },
+  );
   const result = {
+    inventory,
     name: character.name,
     spells: levels.flatMap(({ classId, selections }) =>
       (selections?.spells ?? []).map((grant) => {
@@ -130,19 +143,14 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
         armorClass: { id: ac.id, unarmored: ac.data.unarmored },
         initiative: { id: initiative.id, ability: initiative.data.ability },
       },
-      items: items.map(({ id, definitionId, origin, equipped }) => {
-        const definition = lookup(definitionId);
-        if (definition?.type !== "item" || definition.origin !== origin)
-          throw new InvalidResponse();
-        if (equipped && "armorClass" in definition.data) {
-          if (armored) throw new InvalidResponse();
-          armored = true;
-        }
-        return { id, definitionId, equipped };
-      }),
+      items: items.map(({ id, definitionId, equipped }) => ({
+        id,
+        definitionId,
+        equipped,
+      })),
       itemDefinitions: definitions
         .filter((d) => d.type === "item")
-        .map((d) => ({ id: d.id, ...d.data })),
+        .map((d) => ({ id: d.id, ...d.data.effects })),
     },
   };
   if (used.size !== index.size) throw new InvalidResponse();
