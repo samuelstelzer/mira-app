@@ -25,7 +25,65 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
   const character = computed(() => data.value && data.value.sheet);
   const play = computed(() => data.value?.character.play);
   const outcome = ref<"sending" | "uncertain" | "rejected" | "confirmed">();
-  const submittedAction = ref<"start" | "pause" | "resume">();
+  const submittedAction = ref<"start" | "pause" | "resume" | "finish">();
+  const finishDraft = ref<{
+    operation: string;
+    transition: string;
+    end: number;
+  }>();
+  const finishing = computed(() =>
+    finishDraft.value?.operation === play.value?.operation
+      ? finishDraft.value
+      : undefined,
+  );
+  function editFinish(end: number) {
+    if (finishing.value) finishing.value.end = end;
+  }
+  async function acceptRecordedFinish() {
+    const marker = play.value?.finishConflict;
+    if (!marker || covered() || isLoading.value) return;
+    source?.discardConflict?.(marker);
+    await retry();
+  }
+  async function prepareFinish() {
+    const original = play.value;
+    if (
+      !original?.timing ||
+      pending.value ||
+      savedAction.value ||
+      isLoading.value ||
+      problem.value ||
+      covered()
+    )
+      return;
+    outcome.value = undefined;
+    await retry();
+    const current = play.value;
+    const timing = current?.timing;
+    if (
+      !current ||
+      current.operation !== original.operation ||
+      !timing?.timeline ||
+      saveState.value ||
+      problem.value ||
+      covered()
+    )
+      return;
+    finishDraft.value = {
+      operation: current.operation,
+      transition: timing.transition,
+      end:
+        timing.status === "paused"
+          ? timing.since.getTime()
+          : timing.timeline.observedAt,
+    };
+  }
+  function discardChange() {
+    if (pending.value || savedAction.value) return;
+    finishDraft.value = undefined;
+    outcome.value = undefined;
+    if (play.value?.changed) void retry();
+  }
   const savedAction = computed(() =>
     outcome.value === "confirmed" ? submittedAction.value : undefined,
   );
@@ -48,14 +106,38 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
   }
   watch(covered, cancelSave);
   watch(data, (value) => {
-    if (!value) cancelSave();
-    else if (outcome.value === "confirmed" || outcome.value === "uncertain")
-      outcome.value = undefined;
+    if (!value) {
+      cancelSave();
+      if (value === null) finishDraft.value = undefined;
+    } else {
+      const current = value.character.play;
+      if (current?.rejectedEnd !== undefined && current.timing) {
+        finishDraft.value = {
+          operation: current.operation,
+          transition: current.timing.transition,
+          end: current.rejectedEnd,
+        };
+        outcome.value = "rejected";
+      } else if (
+        current?.operation !== finishDraft.value?.operation ||
+        current?.pending
+      )
+        finishDraft.value = undefined;
+      if (
+        outcome.value === "confirmed" ||
+        outcome.value === "uncertain" ||
+        (current?.finishResult &&
+          outcome.value === "rejected" &&
+          submittedAction.value === "finish")
+      )
+        outcome.value = undefined;
+    }
   });
-  async function confirmPlay() {
+  async function confirmPlay(end?: number) {
     const current = play.value;
     if (
       !current ||
+      current.finishConflict ||
       !source?.savePlay ||
       covered() ||
       problem.value ||
@@ -68,16 +150,40 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
       await retry();
       return;
     }
+    const endedAt = current.pendingEnd ?? end;
+    if (
+      end !== undefined &&
+      (!finishing.value || !current.timing || current.pending)
+    )
+      return;
+    if (endedAt !== undefined && current.timing) {
+      // A retry can have been restored after a reload without a mounted editor.
+      finishDraft.value = {
+        operation: current.operation,
+        transition: current.timing.transition,
+        end: endedAt,
+      };
+    }
     submission = new AbortController();
     const { signal } = submission;
-    submittedAction.value = !current.timing
-      ? "start"
-      : current.timing.status === "active"
-        ? "pause"
-        : "resume";
+    submittedAction.value =
+      endedAt !== undefined
+        ? "finish"
+        : !current.timing
+          ? "start"
+          : current.timing.status === "active"
+            ? "pause"
+            : "resume";
     outcome.value = "sending";
     const result = await source
-      .savePlay(current.operation, signal, current.pending, current.timing)
+      .savePlay(
+        current.operation,
+        signal,
+        current.pending,
+        current.timing && endedAt !== undefined
+          ? { ...current.timing, endedAt }
+          : current.timing,
+      )
       .catch(() => "uncertain" as const);
     if (signal.aborted || covered()) return;
     outcome.value = result;
@@ -174,6 +280,11 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
   });
   return {
     play,
+    finishing,
+    editFinish,
+    acceptRecordedFinish,
+    prepareFinish,
+    discardChange,
     saveState,
     savedAction,
     confirmPlay,

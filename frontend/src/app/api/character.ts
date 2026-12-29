@@ -1,13 +1,67 @@
 import { sessionDeadline } from "./session";
 import { characterDocument, inventory } from "./characterDocument";
 import { definitions } from "./definitions";
-import { InvalidResponse, object } from "./validation";
+import { InvalidResponse, object, array, integer, text } from "./validation";
 export { InvalidResponse };
 export class InvalidCharacter extends Error {}
 export class InvalidJson extends Error {}
 export class SourceUnavailable extends Error {}
 
-function playState(headers: Headers) {
+function instant(value: unknown) {
+  const ms = integer(value, 0);
+  if (!Number.isFinite(new Date(ms).getTime())) throw new InvalidResponse();
+  return ms;
+}
+
+function intervals(
+  value: unknown,
+  start: number,
+  end: number,
+  duration: number,
+) {
+  const boundaries = array(value).map(instant);
+  let since = start,
+    played = 0;
+  for (const [index, at] of boundaries.entries()) {
+    if (at < since || at > end) throw new InvalidResponse();
+    if (index % 2 === 0) played += at - since;
+    since = at;
+  }
+  if (
+    since > end ||
+    played + (boundaries.length % 2 === 0 ? end - since : 0) !== duration
+  )
+    throw new InvalidResponse();
+  return boundaries;
+}
+function finishedPlay(value: unknown) {
+  const record = object(value, [
+    "operation",
+    "transition",
+    "number",
+    "startedAt",
+    "endedAt",
+    "playedMs",
+    "boundaries",
+  ]);
+  const operation = text(record.operation),
+    transition = text(record.transition);
+  if (![operation, transition].every((ref) => /^[a-f0-9]{64}$/.test(ref)))
+    throw new InvalidResponse();
+  const startedAt = instant(record.startedAt),
+    endedAt = instant(record.endedAt),
+    playedMs = integer(record.playedMs, 0);
+  return {
+    operation,
+    transition,
+    number: integer(record.number, 1),
+    startedAt,
+    endedAt,
+    playedMs,
+    boundaries: intervals(record.boundaries, startedAt, endedAt, playedMs),
+  };
+}
+function playState(headers: Headers, body: Record<string, unknown>) {
   const operation = headers.get("X-Mira-Start");
   const raw = headers.get("X-Mira-Number");
   const number = Number(raw);
@@ -36,8 +90,15 @@ function playState(headers: Headers) {
       transition,
       lastTransition,
     ].every((value) => value === null)
-  )
-    return { operation, number };
+  ) {
+    if (body.timeline !== undefined) throw new InvalidResponse();
+    return {
+      operation,
+      number,
+      finished:
+        body.finished === undefined ? undefined : finishedPlay(body.finished),
+    };
+  }
   if (
     (status !== "active" && status !== "paused") ||
     !transition ||
@@ -57,11 +118,26 @@ function playState(headers: Headers) {
     Date.parse(activity) < Date.parse(started)
   )
     throw new InvalidResponse();
+  if (body.finished !== undefined) throw new InvalidResponse();
+  const timeline = object(body.timeline, ["observedAt", "boundaries"]);
+  const observedAt = instant(timeline.observedAt);
+  const boundaries = intervals(
+    timeline.boundaries,
+    Date.parse(started),
+    observedAt,
+    Number(duration),
+  );
+  if (
+    (boundaries.at(-1) ?? Date.parse(started)) !== Date.parse(since) ||
+    (boundaries.length % 2 === 1) !== (status === "paused")
+  )
+    throw new InvalidResponse();
   return {
     operation,
     number,
     lastTransition,
     timing: {
+      timeline: { observedAt, boundaries },
       status,
       since: new Date(since),
       playedMs: Number(duration),
@@ -78,6 +154,7 @@ export async function postPlay(
   operation: string,
   change: { status: "active" | "paused"; transition: string } | undefined,
   signal: AbortSignal,
+  endedAt?: number,
 ) {
   const response = await fetch("/api/play", {
     method: "POST",
@@ -88,12 +165,18 @@ export async function postPlay(
     headers: {
       "X-Mira-Session": session,
       "X-Mira-Character": target,
-      "X-Mira-Request": change
-        ? change.status === "active"
-          ? "pause-play"
-          : "resume-play"
-        : "start-play",
+      "X-Mira-Request":
+        endedAt !== undefined
+          ? "finish-play"
+          : change
+            ? change.status === "active"
+              ? "pause-play"
+              : "resume-play"
+            : "start-play",
       ...(change ? { "X-Mira-Transition": change.transition } : {}),
+      ...(endedAt !== undefined
+        ? { "X-Mira-End": new Date(endedAt).toISOString() }
+        : {}),
       "X-Mira-Start": operation,
     },
   });
@@ -104,8 +187,7 @@ export async function postPlay(
   return "uncertain";
 }
 
-function characterDto(value: unknown) {
-  const body = object(value, ["character", "items", "definitions"]);
+function characterDto(body: Record<string, unknown>) {
   return {
     character: characterDocument(body.character),
     items: inventory(body.items),
@@ -118,6 +200,7 @@ export async function fetchCharacter(
   signal: AbortSignal,
   session: string,
   target?: string,
+  checkFinish?: string,
 ) {
   const started = Date.now();
   const response = await fetch("/api/character", {
@@ -128,6 +211,7 @@ export async function fetchCharacter(
     headers: {
       "X-Mira-Session": session,
       ...(target === undefined ? {} : { "X-Mira-Character": target }),
+      ...(checkFinish ? { "X-Mira-Check-Finish": checkFinish } : {}),
     },
   });
   function deadline() {
@@ -155,12 +239,42 @@ export async function fetchCharacter(
       (target !== undefined && target !== reference)
     )
       throw new InvalidResponse();
+    const data = object(body, [
+      "character",
+      "items",
+      "definitions",
+      "finished",
+      "timeline",
+      "checkedFinish",
+    ]);
+    let checkedFinish;
+    if (data.checkedFinish !== undefined) {
+      const checked = object(data.checkedFinish, [
+        "operation",
+        "transition",
+        "number",
+        "endedAt",
+      ]);
+      if (
+        !checkFinish ||
+        checked.operation !== checkFinish ||
+        !/^[a-f0-9]{64}$/.test(text(checked.transition))
+      )
+        throw new InvalidResponse();
+      checkedFinish = {
+        operation: checkFinish,
+        transition: text(checked.transition),
+        number: integer(checked.number, 1),
+        endedAt: instant(checked.endedAt),
+      };
+    }
     return {
       kind: "sheet",
+      checkedFinish,
       reference,
       deadline: deadline(),
-      dto: characterDto(body),
-      play: playState(response.headers),
+      dto: characterDto(data),
+      play: playState(response.headers, data),
     } as const;
   }
   if (

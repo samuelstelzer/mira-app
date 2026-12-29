@@ -2,6 +2,7 @@
 BEGIN;
 DROP TABLE app.play_transitions;
 DROP TABLE app.play_sessions;
+DROP FUNCTION app.record_play_end();
 DROP TRIGGER end_suspended_sessions ON app.accounts;
 DROP FUNCTION app.end_suspended_sessions();
 DROP TABLE app.account_profiles;

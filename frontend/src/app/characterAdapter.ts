@@ -159,6 +159,21 @@ type Access =
 export function discardPlay(session: string, reference: string) {
   localStorage.removeItem(playKey(session, reference));
 }
+function submittedEnd(marker: string | null | undefined) {
+  if (!marker) return;
+  const parts = /^(rejected:)?finish:([a-f0-9]{64}):([a-f0-9]{64}):(\d+)$/.exec(
+    marker,
+  );
+  if (!parts?.[2] || !parts[3]) return;
+  const end = Number(parts[4]);
+  if (!Number.isFinite(new Date(end).getTime())) return;
+  return {
+    rejected: !!parts[1],
+    operation: parts[2],
+    transition: parts[3],
+    end,
+  };
+}
 
 export function personalCharacter({
   session,
@@ -170,8 +185,17 @@ export function personalCharacter({
   notify: (result: Access) => void;
 }): CharacterSource {
   return {
+    discardConflict(marker) {
+      if (!target || localStorage.getItem(accessKey) !== session) return;
+      const key = playKey(session, target);
+      if (localStorage.getItem(key) === marker) localStorage.removeItem(key);
+    },
     async savePlay(start, signal, retry, change) {
-      const operation = change?.transition ?? start;
+      const endedAt = change?.endedAt;
+      const operation =
+        endedAt !== undefined && change
+          ? `finish:${start}:${change.transition}:${endedAt}`
+          : (change?.transition ?? start);
       if (!target || localStorage.getItem(accessKey) !== session) {
         notify({ kind: "expired" });
         return "rejected";
@@ -189,12 +213,16 @@ export function personalCharacter({
         start,
         change,
         AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+        endedAt,
       );
       signal.throwIfAborted();
       requireCurrent(nonce);
       if (localStorage.getItem(accessKey) !== session) return "uncertain";
-      if (outcome !== "uncertain" && localStorage.getItem(key) === operation)
-        localStorage.removeItem(key);
+      if (outcome !== "uncertain" && localStorage.getItem(key) === operation) {
+        if (outcome === "rejected" && endedAt !== undefined)
+          localStorage.setItem(key, "rejected:" + operation);
+        else localStorage.removeItem(key);
+      }
       if (outcome === "expired" || outcome === "denied") {
         notify({ kind: outcome });
         return "rejected";
@@ -211,7 +239,16 @@ export function personalCharacter({
           throw new CharacterReadError("missing");
         }
         const observed = submittedPlay(session);
-        const result = await fetchCharacter(signal, session, target);
+        const submitted = target
+          ? observed.get(playKey(session, target))
+          : [...observed.values()].find((value) => submittedEnd(value));
+        const checkFinish = submittedEnd(submitted)?.operation;
+        const result = await fetchCharacter(
+          signal,
+          session,
+          target,
+          checkFinish,
+        );
         signal.throwIfAborted();
         requireCurrent(nonce);
         if (localStorage.getItem(accessKey) !== original) {
@@ -233,10 +270,47 @@ export function personalCharacter({
         if (localStorage.getItem(key) !== pending)
           throw new CharacterReadError("unavailable");
         target = result.reference;
+        const intent = submittedEnd(pending);
+        if (intent && intent.operation !== checkFinish)
+          throw new CharacterReadError("unavailable");
         const character = mapCharacter(result.dto);
         notify({ kind: "sheet", reference: target, deadline: result.deadline });
-        const { operation, timing, lastTransition } = result.play;
-        const repeat = pending === (timing?.transition ?? operation);
+        const { operation, timing, lastTransition, finished } = result.play;
+        const recorded =
+          result.checkedFinish ??
+          (finished?.operation === intent?.operation ? finished : undefined);
+        if (intent && recorded && pending) {
+          const confirmed =
+            recorded.transition === intent.transition &&
+            recorded.endedAt === intent.end;
+          if (confirmed) localStorage.removeItem(key);
+          return {
+            ...character,
+            play: {
+              ...result.play,
+              pending: false,
+              finishResult: {
+                number: recorded.number,
+                chosen: intent.end,
+                endedAt: recorded.endedAt,
+                confirmed,
+              },
+              ...(confirmed ? {} : { finishConflict: pending }),
+            },
+          };
+        }
+        const end = intent?.end;
+        const repeatFinish =
+          timing &&
+          intent &&
+          !intent.rejected &&
+          end !== undefined &&
+          end >= timing.since.getTime() &&
+          end <= timing.timeline.observedAt &&
+          intent.operation === operation &&
+          intent.transition === timing.transition;
+        const repeat =
+          !!repeatFinish || pending === (timing?.transition ?? operation);
         const saved =
           timing && (pending === operation || pending === lastTransition);
         if (pending && !repeat) localStorage.removeItem(key);
@@ -244,6 +318,10 @@ export function personalCharacter({
           ...character,
           play: {
             ...result.play,
+            ...(repeatFinish ? { pendingEnd: end } : {}),
+            ...(!repeat && intent && timing && intent.operation === operation
+              ? { rejectedEnd: intent.end }
+              : {}),
             ...(pending && !repeat && !saved ? { changed: true } : {}),
             pending: repeat,
           },

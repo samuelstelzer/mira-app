@@ -10,6 +10,11 @@ const {
   saveState,
   savedAction,
   confirmPlay,
+  finishing,
+  editFinish,
+  acceptRecordedFinish,
+  prepareFinish,
+  discardChange,
   pending,
   character,
   loadedAt,
@@ -68,6 +73,14 @@ const { t, locale } = useI18n();
       <PlaySession
         v-if="play"
         :number="play.number"
+        :finished="play.finished"
+        :finish-result="play.finishResult"
+        @edit="editFinish"
+        @accept="acceptRecordedFinish"
+        :draft="finishing"
+        :pending-end="play.pendingEnd"
+        @prepare="prepareFinish"
+        @discard="discardChange"
         :timing="savedAction ? undefined : play.timing"
         :saved-action="savedAction"
         :loaded-at="loadedAt"

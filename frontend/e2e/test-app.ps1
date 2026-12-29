@@ -12,7 +12,9 @@ function Invoke-IsolatedTask([string]$Login, [string[]]$Arguments) {
     foreach ($argument in $Arguments) { $start.ArgumentList.Add($argument) }
     $child = [Diagnostics.Process]::Start($start)
     try {
-        if (!$child.WaitForExit(150000)) {
+        # The play suite runs the start, pause and finish scenarios serially against one database.
+        $timeoutMs = if ($env:MIRA_TEST_CASE -eq 'play' -and 'playwright' -in $Arguments) { 300000 } else { 150000 }
+        if (!$child.WaitForExit($timeoutMs)) {
             $child.Kill($true)
             throw "Zeitüberschreitung bei $Arguments"
         }

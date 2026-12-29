@@ -330,7 +330,7 @@ export const openapi = {
       post: {
         operationId: "savePlay",
         description:
-          "Confirm start, pause or resume with both cookies. No body. Read the protected sheet again after saving or losing a reply. A matching operation is idempotent.",
+          "Confirm start, pause, resume or finish with both cookies. No body. Read the protected sheet again after saving or losing a reply. A matching operation is idempotent.",
         parameters: [
           {
             in: "header",
@@ -342,13 +342,26 @@ export const openapi = {
             in: "header",
             name: "X-Mira-Request",
             required: true,
-            schema: { enum: ["start-play", "pause-play", "resume-play"] },
+            schema: {
+              enum: ["start-play", "pause-play", "resume-play", "finish-play"],
+            },
+          },
+          {
+            in: "header",
+            name: "X-Mira-End",
+            schema: {
+              type: "string",
+              format: "date-time",
+              pattern: "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+            },
+            description: "Required only for finish. UTC with milliseconds.",
           },
           {
             in: "header",
             name: "X-Mira-Transition",
             schema: signOutId,
-            description: "Required for pause or resume, forbidden for start.",
+            description:
+              "Required for pause, resume or finish, forbidden for start.",
           },
           ...["X-Mira-Session", "X-Mira-Character", "X-Mira-Start"].map(
             (name) => ({
@@ -392,6 +405,13 @@ export const openapi = {
             name: "X-Mira-Item",
             schema: { type: "string", format: "uuid" },
           },
+          {
+            in: "header",
+            name: "X-Mira-Check-Finish",
+            schema: signOutId,
+            description:
+              "Original start reference. Return checkedFinish only for the authorized character's matching finished session, even during later play.",
+          },
         ],
         responses: {
           200: {
@@ -425,7 +445,7 @@ export const openapi = {
               },
               "X-Mira-Transition": {
                 schema: signOutId,
-                description: "Next pause when active or resume when paused.",
+                description: "Next pause, resume or finish revision.",
               },
               "X-Mira-Last-Transition": {
                 schema: signOutId,

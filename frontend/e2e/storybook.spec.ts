@@ -519,6 +519,19 @@ test("confirms a game session with keyboard focus in both layouts", async ({
     path: info.outputPath("paused.png"),
     fullPage: true,
   });
+  const finish = page.getByRole("button", { name: "Spielabend beenden" });
+  await finish.press("Enter");
+  await expect(page.getByLabel("Ende ändern", { exact: true })).toBeFocused();
+  await expect(page.getByText("Noch nicht gespeichert")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page.screenshot({
+    path: info.outputPath("finish-story.png"),
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Abbrechen" }).press("Enter");
+  await expect(finish).toBeFocused();
   await page.getByRole("switch").tap();
   await page.getByRole("button", { name: "English" }).tap();
   await page.setViewportSize({ width: 1280, height: 840 });
@@ -533,4 +546,22 @@ test("confirms a game session with keyboard focus in both layouts", async ({
     path: info.outputPath("playing-en.png"),
     fullPage: true,
   });
+  await page.getByRole("button", { name: "End session" }).click();
+  const field = page.getByLabel("Change end");
+  const suggested = await field.inputValue();
+  await field.fill(
+    new Date(Date.parse(suggested + "Z") - 600000).toISOString().slice(0, 16),
+  );
+  await expect(page.getByText("1 h 05 min")).toBeVisible();
+  await page.getByRole("button", { name: "Confirm end" }).click();
+  await expect(page.getByText("Ended · Saved")).toBeVisible();
+  await expect(page.getByText("1 h 05 min")).toBeVisible();
+  await page.getByText("View session").click();
+  await page.screenshot({
+    path: info.outputPath("finished-story.png"),
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Start session" }).click();
+  await expect(page.getByText("Active · Saved")).toBeVisible();
+  await expect(page.getByText("Session 48")).toBeVisible();
 });

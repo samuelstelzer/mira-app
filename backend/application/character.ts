@@ -177,6 +177,7 @@ export async function readCharacter(reader: CharacterReader) {
 }
 
 export type CharacterRead = (request: {
+  checkFinish?: string;
   browser: string;
   token: string;
   session: string;
@@ -188,6 +189,12 @@ export type CharacterRead = (request: {
   | {
       kind: "sheet";
       play: Play;
+      checkedFinish?: {
+        operation: string;
+        transition: string;
+        number: number;
+        endedAt: number;
+      };
       reference: string;
       remainingMs: number;
       snapshot: NonNullable<Awaited<ReturnType<typeof readCharacter>>>;

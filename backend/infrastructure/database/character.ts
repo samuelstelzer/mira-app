@@ -1,5 +1,6 @@
 import {
   decideStart,
+  decideFinish,
   decideTransition,
   playTiming,
   preview,
@@ -87,19 +88,30 @@ async function playContext(
     number: number | null;
     started_at: number | null;
     last_activity_at: number | null;
+    ended_at: number | null;
+    played_ms: number | null;
+    finish_reference: string | null;
     highest: number | null;
     revision: string;
     inventory: Record<string, string>;
   }>(sql`
  SELECT p.operation,p.number,(extract(epoch from p.started_at)*1000)::float8 AS started_at,
+ (extract(epoch from p.ended_at)*1000)::float8 AS ended_at,p.played_ms::float8,p.finish_reference,
  (extract(epoch from p.last_activity_at)*1000)::float8 AS last_activity_at,c.revision::text,
  (SELECT max(number) FROM app.play_sessions WHERE owner_id=${owner}) AS highest,
  COALESCE((SELECT jsonb_object_agg(id,revision::text) FROM app.items WHERE character_id=c.id),'{}') AS inventory
  FROM app.characters c LEFT JOIN app.play_sessions p ON p.character_id=c.id AND p.owner_id=c.owner_id
- WHERE c.id=${id} AND c.owner_id=${owner}`);
+ WHERE c.id=${id} AND c.owner_id=${owner}
+ ORDER BY (p.ended_at IS NULL) DESC,p.number DESC LIMIT 1`);
   if (!row) throw new InvalidSnapshot();
   const revisions = { character: row.revision, items: row.inventory };
   const number = preview(row.highest);
+  const proposal = () => ({
+    number,
+    operation: digest(
+      JSON.stringify(["start", owner, id, number, revisions, snapshot]),
+    ),
+  });
   if (
     !row.operation ||
     !row.number ||
@@ -107,12 +119,7 @@ async function playContext(
     row.last_activity_at === null
   ) {
     return {
-      play: {
-        number,
-        operation: digest(
-          JSON.stringify(["start", owner, id, number, revisions, snapshot]),
-        ),
-      },
+      play: proposal(),
       revisions,
     };
   }
@@ -125,11 +132,31 @@ async function playContext(
     FROM app.play_transitions WHERE session=${row.operation} ORDER BY position`);
   if (rows.some((change, index) => change.position !== index + 1))
     throw new InvalidSnapshot();
+  const boundaries = rows.map((change) => change.at);
+  if (row.ended_at !== null) {
+    if (
+      !row.finish_reference ||
+      row.played_ms === null ||
+      boundaries.pop() !== row.ended_at
+    )
+      throw new InvalidSnapshot();
+    const finished = {
+      operation: row.operation,
+      transition: row.finish_reference,
+      number: row.number,
+      startedAt: row.started_at,
+      endedAt: row.ended_at,
+      playedMs: row.played_ms,
+      boundaries,
+    };
+    return { play: { ...proposal(), finished }, revisions };
+  }
   const position = rows.length + 1;
+  const observedAt = clock();
   const timing = playTiming(
     { startedAt: row.started_at, lastActivityAt: row.last_activity_at },
-    rows.map((change) => change.at),
-    clock(),
+    boundaries,
+    observedAt,
   );
   const play: Play = {
     operation: row.operation,
@@ -137,6 +164,8 @@ async function playContext(
     startedAt: row.started_at,
     ...timing,
     position,
+    boundaries,
+    observedAt,
     lastTransition: rows.at(-1)?.operation,
     transition: digest(
       JSON.stringify([
@@ -227,7 +256,29 @@ export function characterStore(
           const result = await load(tx, request, clock, false);
           if (result.kind !== "sheet") return result;
           const { kind, reference, remainingMs, snapshot, play } = result;
-          return { kind, reference, remainingMs, snapshot, play };
+          const checkedFinish = request.checkFinish
+            ? (
+                await tx.execute<{
+                  operation: string;
+                  transition: string;
+                  number: number;
+                  endedAt: number;
+                }>(sql`
+            SELECT operation,finish_reference AS transition,number,(extract(epoch FROM ended_at)*1000)::float8 AS "endedAt"
+            FROM app.play_sessions WHERE owner_id=${result.owner} AND character_id=${result.id}
+              AND operation=${request.checkFinish} AND ended_at IS NOT NULL`)
+              ).rows[0]
+            : undefined;
+          if (!sessionActive(result.current, clock()))
+            return { kind: "unauthorized" } as const;
+          return {
+            kind,
+            reference,
+            remainingMs,
+            snapshot,
+            play,
+            checkedFinish,
+          };
         },
         { isolationLevel: "repeatable read", accessMode: "read only" },
       );
@@ -253,7 +304,37 @@ export function playStore(
             const result = await load(tx, request, clock, true);
             if (result.kind === "unauthorized") return "unauthorized" as const;
             if (result.kind !== "sheet") return "denied" as const;
-            if (request.change) {
+            const checkpoint = {
+              ...result.snapshot,
+              revisions: result.revisions,
+              worldContext: null,
+            };
+            if (request.change?.action === "finish-play") {
+              const { transition, endedAt } = request.change;
+              const end = new Date(endedAt);
+              if (result.play.operation !== request.operation) {
+                const match = await tx.execute(sql`
+                  SELECT 1 FROM app.play_sessions WHERE owner_id=${result.owner} AND character_id=${result.id}
+                  AND operation=${request.operation} AND finish_reference=${transition} AND ended_at=${end}`);
+                return match.rows.length
+                  ? ("confirmed" as const)
+                  : ("conflict" as const);
+              }
+              const decision = decideFinish(
+                result.play,
+                transition,
+                endedAt,
+                clock(),
+              );
+              if (decision.kind !== "finish") return decision.kind;
+              // Claim the same next position as a racing pause or resume before releasing the open slot.
+              await tx.execute(sql`
+                INSERT INTO app.play_transitions(session,position,operation,occurred_at)
+                VALUES (${request.operation},${decision.position},${digest("finish:" + transition + ":" + endedAt)},${end})`);
+              await tx.execute(sql`
+                UPDATE app.play_sessions SET ended_at=${end},played_ms=${decision.playedMs},finish_reference=${transition}
+                WHERE operation=${request.operation} AND ended_at IS NULL`);
+            } else if (request.change) {
               if (result.play.operation !== request.operation)
                 return "conflict" as const;
               const { action, transition } = request.change;
@@ -265,8 +346,8 @@ export function playStore(
               );
               if (change.kind !== "append") return change.kind;
               await tx.execute(sql`
-                INSERT INTO app.play_transitions(session,position,operation,occurred_at)
-                VALUES (${request.operation},${change.position},${transition},${new Date(change.at)})`);
+                INSERT INTO app.play_transitions(session,position,operation,occurred_at,checkpoint)
+                VALUES (${request.operation},${change.position},${transition},${new Date(change.at)},${JSON.stringify(checkpoint)}::jsonb)`);
             } else {
               const decision = decideStart(
                 result.play,
@@ -276,13 +357,9 @@ export function playStore(
               if (decision.kind !== "insert") return decision.kind;
               const { operation, number, startedAt, lastActivityAt } =
                 decision.play;
-              const startingState = {
-                ...result.snapshot,
-                revisions: result.revisions,
-              };
               await tx.execute(sql`
  INSERT INTO app.play_sessions(owner_id,character_id,operation,number,started_at,last_activity_at,starting_state)
- VALUES (${result.owner},${result.id},${operation},${number},${new Date(startedAt)},${new Date(lastActivityAt)},${JSON.stringify(startingState)}::jsonb)`);
+ VALUES (${result.owner},${result.id},${operation},${number},${new Date(startedAt)},${new Date(lastActivityAt)},${JSON.stringify(checkpoint)}::jsonb)`);
             }
             if (!sessionActive(result.current, clock()))
               throw new ExpiredDuringSave();

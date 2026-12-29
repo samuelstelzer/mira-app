@@ -83,18 +83,27 @@ describe("characterAdapter", () => {
       localStorage.setItem(key, marker.repeat(64));
       try {
         vi.stubGlobal("fetch", async () =>
-          Response.json(characterResponse(), {
-            headers: {
-              ...headers,
-              "X-Mira-Started": "2026-12-29T19:00:00Z",
-              "X-Mira-Last-Activity": "2026-12-29T19:00:00Z",
-              "X-Mira-Play-Since": "2026-12-29T20:00:00Z",
-              "X-Mira-Play-Status": "paused",
-              "X-Mira-Played-Ms": "3600000",
-              "X-Mira-Transition": "d".repeat(64),
-              "X-Mira-Last-Transition": "e".repeat(64),
+          Response.json(
+            {
+              ...characterResponse(),
+              timeline: {
+                observedAt: Date.parse("2026-12-29T20:01:00Z"),
+                boundaries: [Date.parse("2026-12-29T20:00:00Z")],
+              },
             },
-          }),
+            {
+              headers: {
+                ...headers,
+                "X-Mira-Started": "2026-12-29T19:00:00Z",
+                "X-Mira-Last-Activity": "2026-12-29T19:00:00Z",
+                "X-Mira-Play-Since": "2026-12-29T20:00:00Z",
+                "X-Mira-Play-Status": "paused",
+                "X-Mira-Played-Ms": "3600000",
+                "X-Mira-Transition": "d".repeat(64),
+                "X-Mira-Last-Transition": "e".repeat(64),
+              },
+            },
+          ),
         );
         const play = (await characterAdapter.read(new AbortController().signal))
           .play;
@@ -122,6 +131,59 @@ describe("characterAdapter", () => {
       characterAdapter.read(new AbortController().signal),
     ).rejects.toMatchObject({ reason: "contract" });
   });
+  it("recognizes the exact confirmed finish without repeating a start", async () => {
+    const key =
+      "mira:personal:" + session + ":play:" + headers["X-Mira-Character"];
+    const operation = "e".repeat(64),
+      transition = "d".repeat(64);
+    localStorage.setItem(key, `finish:${operation}:${transition}:5000`);
+    try {
+      const { play } = await read({
+        ...characterResponse(),
+        finished: {
+          operation,
+          transition,
+          number: 1,
+          startedAt: 1000,
+          endedAt: 5000,
+          playedMs: 3000,
+          boundaries: [2000, 3000],
+        },
+      });
+      expect(play?.finished?.playedMs).toBe(3000);
+      expect(play?.pending).toBe(false);
+      expect(play?.changed).toBeFalsy();
+      expect(localStorage.getItem(key)).toBeNull();
+    } finally {
+      localStorage.removeItem(key);
+    }
+  });
+  it.each([5000, 6000])(
+    "checks a lost finish against the actual end %i even after another start",
+    async (endedAt) => {
+      const key =
+        "mira:personal:" + session + ":play:" + headers["X-Mira-Character"];
+      const operation = "e".repeat(64),
+        transition = "d".repeat(64);
+      localStorage.setItem(key, `finish:${operation}:${transition}:5000`);
+      try {
+        const { play } = await read({
+          ...characterResponse(),
+          checkedFinish: { operation, transition, number: 1, endedAt },
+        });
+        expect(play?.finishResult).toEqual({
+          number: 1,
+          chosen: 5000,
+          endedAt,
+          confirmed: endedAt === 5000,
+        });
+        expect(play?.changed).toBeFalsy();
+        expect(play?.pending).toBe(false);
+      } finally {
+        localStorage.removeItem(key);
+      }
+    },
+  );
   it("discards a late positive response without revoking a possibly extended session", async () => {
     vi.useFakeTimers();
     const notify = vi.fn();

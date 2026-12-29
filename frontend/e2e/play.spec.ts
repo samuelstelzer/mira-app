@@ -271,6 +271,301 @@ test("clears a revoked target before a pending start can be repeated", async ({
 const pause = (p: Page) => p.getByRole("button", { name: "Pausieren" });
 const resume = (p: Page) => p.getByRole("button", { name: "Fortsetzen" });
 const changes = () => sql("SELECT count(*) FROM app.play_transitions");
+const finish = (p: Page) =>
+  p.getByRole("button", { name: "Spielabend beenden" });
+const endField = (p: Page) => p.getByLabel("Ende ändern", { exact: true });
+const confirmEnd = (p: Page) =>
+  p.getByRole("button", { name: "Ende bestätigen" });
+const completed = (p: Page) => p.getByText("Beendet · Gespeichert");
+
+test("edits a finish, excludes a break and confirms the same result after a lost reply", async ({
+  page,
+  browser,
+  context,
+}, info) => {
+  at(1.5);
+  await page.setViewportSize({ width: 320, height: 820 });
+  await open(page);
+  const before = untouched();
+  await button(page).tap();
+  await expect(pause(page)).toBeEnabled();
+  at(3);
+  await pause(page).tap();
+  await expect(resume(page)).toBeEnabled();
+  at(3.5);
+  await resume(page).tap();
+  await expect(finish(page)).toBeEnabled();
+  at(6.5);
+  await finish(page).press("Enter");
+  await expect(endField(page)).toHaveValue("2026-12-29T23:30");
+  await page.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(finish(page)).toBeFocused();
+  expect(changes()).toBe("2");
+  await finish(page).tap();
+  for (const time of ["18:29", "20:15", "23:31"]) {
+    await endField(page).fill("2026-12-29T" + time);
+    await expect(confirmEnd(page)).toBeDisabled();
+  }
+  await endField(page).fill("2026-12-29T23:15");
+  await expect(page.getByText("4 Std. 15 Min.")).toBeVisible();
+  await expect(confirmEnd(page)).toBeEnabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page.screenshot({
+    path: info.outputPath("finish-active.png"),
+    fullPage: true,
+  });
+  await context.setOffline(true);
+  await expect(confirmEnd(page)).toBeDisabled();
+  await context.setOffline(false);
+  await expect(confirmEnd(page)).toBeEnabled();
+  await page.route(
+    "**/api/play",
+    async (route) => {
+      expect((await route.fetch()).status()).toBe(204);
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  const request = page.waitForRequest("**/api/play");
+  await confirmEnd(page).tap();
+  await expect(page.getByText(/Änderung unbestätigt/)).toBeVisible();
+  await expect(completed(page)).toHaveCount(0);
+  await expect(completed(page)).toBeVisible();
+  await page.reload();
+  await expect(button(page)).toBeEnabled();
+  await page.getByText("Abschluss ansehen").click();
+  await expect(page.getByText("4 Std. 15 Min.")).toBeVisible();
+  await expect(
+    page.locator("details").filter({ hasText: "23:15" }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: info.outputPath("finished.png"),
+    fullPage: true,
+  });
+  const other = await browser.newPage({ locale: "de-DE", timezoneId: "UTC" });
+  await open(other);
+  await expect(completed(other)).toBeVisible();
+  await expect(other.getByText("4 Std. 15 Min.")).toBeVisible();
+  await other.getByRole("switch").click();
+  await other.getByRole("button", { name: "English" }).click();
+  await other.getByText("View session").click();
+  await other.screenshot({
+    path: info.outputPath("finished-en.png"),
+    fullPage: true,
+  });
+  await other.close();
+  const headers = (await request).headers();
+  const record = () =>
+    sql(
+      "SELECT xmin,ending_state,played_ms FROM app.play_sessions WHERE number=1",
+    );
+  const saved = record();
+  expect(
+    sql(
+      "SELECT played_ms,ending_state->'character'->>'name',ending_state->'worldContext' FROM app.play_sessions",
+    ),
+  ).toBe("15300000|Nera|null");
+  expect(untouched()).toBe(before);
+  await button(page).click();
+  await expect(pause(page)).toBeEnabled();
+  expect((await page.request.post("/api/play", { headers })).status()).toBe(
+    204,
+  );
+  expect(
+    (
+      await page.request.post("/api/play", {
+        headers: { ...headers, "x-mira-end": "2026-12-29T23:14:00.000Z" },
+      })
+    ).status(),
+  ).toBe(409);
+  expect(record()).toBe(saved);
+  expect(changes()).toBe("3");
+  expect(
+    sql("SELECT number FROM app.play_sessions WHERE ended_at IS NULL"),
+  ).toBe("2");
+});
+
+test("cancels and ends directly at 21:00 while preserving the later sheet", async ({
+  page,
+}, info) => {
+  at(2);
+  await open(page);
+  await button(page).click();
+  await expect(pause(page)).toBeEnabled();
+  at(4);
+  await pause(page).click();
+  await expect(resume(page)).toBeEnabled();
+  at(4.25);
+  await finish(page).click();
+  await expect(endField(page)).toHaveValue("2026-12-29T21:00");
+  await page.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(resume(page)).toBeEnabled();
+  sql(
+    "UPDATE app.characters SET name='Nera II',revision=revision+1 WHERE name='Nera'",
+  );
+  const corrected = untouched();
+  at(4 + 1 / 3);
+  await finish(page).click();
+  await expect(endField(page)).toHaveValue("2026-12-29T21:00");
+  await expect(page.getByText("2 Std. 00 Min.")).toBeVisible();
+  await page.screenshot({
+    path: info.outputPath("finish-paused.png"),
+    fullPage: true,
+  });
+  await confirmEnd(page).press("Enter");
+  await expect(completed(page)).toBeVisible();
+  expect(
+    sql(
+      "SELECT to_char(ended_at AT TIME ZONE 'UTC','HH24:MI'),played_ms,ending_state->'character'->>'name' FROM app.play_sessions",
+    ),
+  ).toBe("21:00|7200000|Nera");
+  expect(changes()).toBe("2");
+  expect(untouched()).toBe(corrected);
+  await button(page).click();
+  await expect(pause(page)).toBeEnabled();
+  expect(
+    sql(
+      "SELECT starting_state->'character'->>'name' FROM app.play_sessions WHERE number=2",
+    ),
+  ).toBe("Nera II");
+});
+
+test("keeps both end choices until the other device accepts the recorded time", async ({
+  page,
+  browser,
+}, info) => {
+  await open(page);
+  await button(page).click();
+  await expect(finish(page)).toBeEnabled();
+  const other = await browser.newPage({
+    locale: "de-DE",
+    timezoneId: "UTC",
+    viewport: { width: 320, height: 820 },
+  });
+  await open(other, false, "Pausieren");
+  at(1);
+  await Promise.all([finish(page).click(), finish(other).click()]);
+  await endField(page).fill("2026-12-29T17:45");
+  await confirmEnd(page).click();
+  await expect(completed(page)).toBeVisible();
+  await confirmEnd(other).click();
+  const notice = other.getByRole("alert");
+  await expect(notice).toContainText("17:45");
+  await expect(notice).toContainText("18:00");
+  await other.reload();
+  await expect(notice).toContainText("nicht übernommen");
+  await expect(button(other)).toBeDisabled();
+  await other.screenshot({
+    path: info.outputPath("finish-conflict.png"),
+    fullPage: true,
+  });
+  await other
+    .getByRole("button", { name: "Gespeichertes Ende übernehmen" })
+    .click();
+  await expect(button(other)).toBeEnabled();
+  await expect(notice).toHaveCount(0);
+  expect(sql("SELECT played_ms FROM app.play_sessions")).toBe("2700000");
+  sql("UPDATE app.items SET revision=revision+1");
+  await button(other).click();
+  await expect(other.getByText(/Start abgelehnt/)).toBeVisible();
+  await expect(button(other)).toBeEnabled();
+  await expect(other.getByText(/Start abgelehnt/)).toBeVisible();
+  expect(count()).toBe("1");
+  await other.close();
+});
+
+test("confirms a lost finish even after a peer starts the following session", async ({
+  page,
+  browser,
+}) => {
+  await open(page);
+  await button(page).click();
+  await expect(finish(page)).toBeEnabled();
+  const other = await browser.newPage({ locale: "de-DE", timezoneId: "UTC" });
+  await open(other, false, "Pausieren");
+  at(1);
+  await finish(page).click();
+  await page.route(
+    "**/api/play",
+    async (route) => {
+      expect((await route.fetch()).status()).toBe(204);
+      await other.reload();
+      await button(other).click();
+      await expect(pause(other)).toBeEnabled();
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  await confirmEnd(page).click();
+  await expect(
+    page.getByText(/Spielabend 1 wurde zum gewählten Ende/),
+  ).toBeVisible({ timeout: 15000 });
+  await expect(
+    page.getByRole("heading", { name: "Spielabend 2" }),
+  ).toBeVisible();
+  await expect(pause(page)).toBeEnabled();
+  expect(changes()).toBe("1");
+  expect(
+    sql("SELECT number FROM app.play_sessions WHERE ended_at IS NULL"),
+  ).toBe("2");
+  await other.close();
+});
+
+test("allows only one finish across two simultaneous confirmations", async ({
+  page,
+  browser,
+}) => {
+  await open(page);
+  await button(page).click();
+  await expect(pause(page)).toBeEnabled();
+  const other = await browser.newPage({ locale: "de-DE", timezoneId: "UTC" });
+  await open(other, false, "Pausieren");
+  at(1);
+  await Promise.all([finish(page).click(), finish(other).click()]);
+  waitForBoth("play_transitions");
+  const replies = Promise.all([
+    page.waitForResponse("**/api/play"),
+    other.waitForResponse("**/api/play"),
+  ]);
+  await Promise.all([confirmEnd(page).click(), confirmEnd(other).click()]);
+  expect((await replies).map((r) => r.status())).toEqual([204, 204]);
+  await expect(completed(page)).toBeVisible();
+  expect(changes()).toBe("1");
+  expect(sql("SELECT last_value FROM app.arrivals")).toBe("2");
+  await other.close();
+});
+
+test("retains a rejected end and retries only the original finish after rollback", async ({
+  page,
+}, info) => {
+  await open(page);
+  await button(page).click();
+  await expect(finish(page)).toBeEnabled();
+  at(1);
+  await finish(page).click();
+  await endField(page).fill("2026-12-29T17:45");
+  sql("UPDATE app.items SET revision=revision+1");
+  await confirmEnd(page).click();
+  await expect(page.getByRole("button", { name: "Verwerfen" })).toBeEnabled();
+  await expect(endField(page)).toHaveValue("2026-12-29T17:45");
+  await page.screenshot({
+    path: info.outputPath("finish-rejected.png"),
+    fullPage: true,
+  });
+  expect(changes()).toBe("0");
+  sql(`CREATE FUNCTION app.rollback_play() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'rollback'; END $$;
+  CREATE TRIGGER play_probe AFTER UPDATE ON app.play_sessions FOR EACH ROW EXECUTE FUNCTION app.rollback_play()`);
+  await page.getByRole("button", { name: "Abschluss wiederholen" }).click();
+  await expect(page.getByText(/Änderung unbestätigt/)).toBeVisible();
+  expect(changes()).toBe("0");
+  sql("DROP TRIGGER play_probe ON app.play_sessions");
+  await page.reload();
+  await expect(completed(page)).toBeVisible({ timeout: 10000 });
+  expect(sql("SELECT played_ms FROM app.play_sessions")).toBe("2700000");
+  expect(changes()).toBe("1");
+});
 const untouched = () =>
   sql(
     "SELECT id,xmin,revision FROM app.characters UNION ALL SELECT id,xmin,revision FROM app.items ORDER BY id",
@@ -428,10 +723,13 @@ test("rolls back a pause, rejects a stale retry and preserves a correction acros
   CREATE TRIGGER play_probe AFTER INSERT ON app.play_transitions FOR EACH ROW EXECUTE FUNCTION app.rollback_play()`);
   await pause(page).click();
   await expect(page.getByText(/Änderung unbestätigt/)).toBeVisible();
+  // Keep the first reconciliation on reload, even when the database probes take longer than the retry delay.
+  await page.route("**/api/character", (route) => route.abort());
   expect(changes()).toBe("0");
   sql(
     "DROP TRIGGER play_probe ON app.play_transitions; UPDATE app.items SET revision=revision+1",
   );
+  await page.unroute("**/api/character");
   await page.reload();
   await expect(page.getByText(/Spielabend hat sich geändert/)).toBeVisible();
   expect(changes()).toBe("0");

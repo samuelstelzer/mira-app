@@ -61,6 +61,11 @@ query mira_migrator -c 'SET ROLE mira_owner' -c 'ALTER TABLE app.play_sessions A
 query mira_app -c 'SELECT owner_id,character_id,operation,number,started_at,last_activity_at FROM app.play_sessions' >/dev/null
 deny mira_app 'SELECT hidden FROM app.play_sessions'
 deny mira_app 'SELECT starting_state FROM app.play_sessions'
+query mira_app -c 'SELECT ended_at,played_ms,finish_reference FROM app.play_sessions' >/dev/null
+deny mira_app 'SELECT ending_state FROM app.play_sessions'
+deny mira_app 'UPDATE app.play_sessions SET ending_state=NULL'
+deny mira_app 'SELECT checkpoint FROM app.play_transitions'
+deny mira_importer 'SELECT ended_at FROM app.play_sessions'
 deny mira_app 'INSERT INTO app.play_sessions(hidden) VALUES (NULL)'
 deny mira_app "UPDATE app.play_sessions SET starting_state='{}'"
 deny mira_app 'DELETE FROM app.play_sessions'

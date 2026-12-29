@@ -4,7 +4,24 @@ export interface CharacterData {
   play?: {
     operation: string;
     number: number;
+    pendingEnd?: number;
+    rejectedEnd?: number;
+    finishResult?: {
+      number: number;
+      chosen: number;
+      endedAt: number;
+      confirmed: boolean;
+    };
+    finishConflict?: string;
+    finished?: {
+      number: number;
+      startedAt: number;
+      endedAt: number;
+      playedMs: number;
+      boundaries: number[];
+    };
     timing?: {
+      timeline?: { observedAt: number; boundaries: number[] };
       startedAt: Date;
       lastActivityAt: Date;
       since: Date;
@@ -32,12 +49,17 @@ export interface CharacterData {
 }
 
 export interface CharacterSource {
+  discardConflict?(marker: string): void;
   scope?: string[];
   savePlay?(
     operation: string,
     signal: AbortSignal,
     retry: boolean,
-    change?: { status: "active" | "paused"; transition: string },
+    change?: {
+      status: "active" | "paused";
+      transition: string;
+      endedAt?: number;
+    },
   ): Promise<"confirmed" | "rejected" | "uncertain">;
   read(signal: AbortSignal): Promise<CharacterData>;
 }

@@ -19,6 +19,7 @@ export function characterApi(
     const session = headers["x-mira-session"];
     const target = headers["x-mira-character"];
     const item = headers["x-mira-item"];
+    const checkFinish = headers["x-mira-check-finish"];
     const unauthorized = () =>
       reply.code(401).send({ code: "session_changed" });
     if (
@@ -30,11 +31,21 @@ export function characterApi(
       return unauthorized();
     if (
       (target !== undefined && typeof target !== "string") ||
-      (item !== undefined && (!target || typeof item !== "string"))
+      (item !== undefined && (!target || typeof item !== "string")) ||
+      (checkFinish !== undefined &&
+        (typeof checkFinish !== "string" ||
+          !/^[a-f0-9]{64}$/.test(checkFinish)))
     )
       return reply.code(404).send({ code: "character_missing" });
     try {
-      const result = await read({ browser, token, session, target, item });
+      const result = await read({
+        browser,
+        token,
+        session,
+        target,
+        item,
+        checkFinish,
+      });
       if (result.kind === "unauthorized") return unauthorized();
       reply.header("X-Mira-Remaining-Ms", result.remainingMs);
       switch (result.kind) {
@@ -48,6 +59,10 @@ export function characterApi(
           validateOverview(result.snapshot);
           reply.header("X-Mira-Character", result.reference);
           const play = result.play;
+          const sheet = {
+            ...result.snapshot,
+            checkedFinish: result.checkedFinish,
+          };
           reply.header("X-Mira-Start", play.operation);
           reply.header("X-Mira-Number", play.number);
           if ("startedAt" in play) {
@@ -69,7 +84,15 @@ export function characterApi(
               new Date(play.lastActivityAt).toISOString(),
             );
           }
-          return result.snapshot;
+          if ("startedAt" in play)
+            return {
+              ...sheet,
+              timeline: {
+                observedAt: play.observedAt,
+                boundaries: play.boundaries,
+              },
+            };
+          return play.finished ? { ...sheet, finished: play.finished } : sheet;
       }
     } catch (error) {
       if (error instanceof SourceUnavailable)
@@ -94,7 +117,8 @@ export function playApi(
       h.origin !== origin ||
       (action !== "start-play" &&
         action !== "pause-play" &&
-        action !== "resume-play")
+        action !== "resume-play" &&
+        action !== "finish-play")
     )
       return reply.code(403).send({ code: "forbidden" });
     const browser = readCookie(h.cookie, "__Host-mira-browser");
@@ -116,12 +140,27 @@ export function playApi(
       return reply.code(400).send({ code: "invalid_request" });
     if (action === "start-play" ? transition !== undefined : !valid(transition))
       return reply.code(400).send({ code: "invalid_request" });
+    const end = h["x-mira-end"];
+    let change: Parameters<SavePlay>[0]["change"];
+    if (action === "finish-play") {
+      if (
+        !valid(transition) ||
+        typeof end !== "string" ||
+        !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(end) ||
+        !Number.isFinite(Date.parse(end)) ||
+        new Date(end).toISOString() !== end
+      )
+        return reply.code(400).send({ code: "invalid_request" });
+      change = { action, transition, endedAt: Date.parse(end) };
+    } else {
+      if (end !== undefined)
+        return reply.code(400).send({ code: "invalid_request" });
+      if (action !== "start-play" && valid(transition))
+        change = { action, transition };
+    }
     try {
       const result = await save({
-        change:
-          action !== "start-play" && valid(transition)
-            ? { action, transition }
-            : undefined,
+        change,
         browser,
         token,
         session,

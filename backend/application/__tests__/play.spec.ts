@@ -1,5 +1,48 @@
 import { describe, it, expect } from "vitest";
-import { preview, decideStart, playTiming, decideTransition } from "../play.ts";
+import {
+  preview,
+  decideStart,
+  playTiming,
+  decideTransition,
+  finishTiming,
+  decideFinish,
+} from "../play.ts";
+
+describe("finishTiming", () => {
+  const minute = 60000;
+  const start = Date.UTC(2026, 11, 29, 18, 30);
+  const at = (minutes: number) => start + minutes * minute;
+  it.each([
+    [0, [], 0],
+    [285, [90, 120], 255],
+    [150, [150], 150],
+    [170, [150], 150],
+    [120, [30, 75], 75],
+    [3000, [90, 120, 150, 180], 2940],
+  ] as const)(
+    "counts active minutes through %i with boundaries %j",
+    (end, changes, played) => {
+      expect(finishTiming(start, changes.map(at), at(end), at(3000))).toEqual({
+        playedMs: played * minute,
+      });
+    },
+  );
+  it.each([
+    [-1, []],
+    [301, []],
+    [150, [140, 160]],
+    [150, [151]],
+    [200, [-1, 60]],
+    [200, [50, 100, 90, 120]],
+  ] as const)(
+    "rejects an invalid end or overlapping intervals %i %j",
+    (end, changes) => {
+      expect(
+        finishTiming(start, changes.map(at), at(end), at(300)),
+      ).toBeUndefined();
+    },
+  );
+});
 
 describe("preview", () => {
   it("starts at one in the player's empty sequence", () => {
@@ -65,6 +108,8 @@ describe("decideTransition", () => {
     transition: "pause",
     lastTransition: undefined,
     position: 1,
+    boundaries: [],
+    observedAt: 5,
   } as const;
   const paused = {
     ...active,
@@ -73,7 +118,16 @@ describe("decideTransition", () => {
     transition: "resume",
     lastTransition: "pause",
     position: 2,
+    boundaries: [5],
   } as const;
+  it("finishes directly at the pause and rejects stale revisions", () => {
+    expect(decideFinish(paused, "resume", 5, 15)).toEqual({
+      kind: "finish",
+      position: 2,
+      playedMs: 4,
+    });
+    expect(decideFinish(paused, "pause", 5, 15)).toEqual({ kind: "conflict" });
+  });
   it("appends only the expected change", () => {
     expect(decideTransition(active, "pause-play", "pause", 5)).toEqual({
       kind: "append",

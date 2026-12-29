@@ -121,7 +121,16 @@ $forgetProfiles = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($
 $forgetReturn = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[10].when);"
 $forgetPlay = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[11].when);"
 $forgetTransitions = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[12].when);"
-$dropTransitions = "DROP TABLE app.play_transitions; $forgetTransitions"
+$forgetFinish = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[13].when);"
+$dropFinish = "DROP TRIGGER record_play_end ON app.play_sessions; DROP FUNCTION app.record_play_end();
+ ALTER TABLE app.play_sessions DROP COLUMN ended_at, DROP COLUMN played_ms, DROP COLUMN finish_reference, DROP COLUMN ending_state;
+ ALTER TABLE app.play_transitions DROP COLUMN checkpoint; $forgetFinish"
+Invoke-OwnerSql $forgetFinish
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[13])',$($journal[13].when)); ALTER TABLE app.play_sessions DISABLE TRIGGER record_play_end"
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql $dropFinish
+$dropTransitions = "$dropFinish DROP TABLE app.play_transitions; $forgetTransitions"
 Invoke-OwnerSql $forgetTransitions
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[12])',$($journal[12].when)); DROP TABLE app.play_transitions"
@@ -279,6 +288,10 @@ DO $$ BEGIN
    SELECT owner_id,character_id,'duplicate',2,now(),now(),'{}' FROM app.play_sessions;
   RAISE EXCEPTION 'Doppelstart akzeptiert';
  EXCEPTION WHEN unique_violation THEN NULL; END;
+ BEGIN
+  UPDATE app.play_sessions SET ended_at=started_at, played_ms=1, finish_reference='bad';
+  RAISE EXCEPTION 'Zu lange Spielzeit akzeptiert';
+ EXCEPTION WHEN check_violation THEN NULL; END;
 END $$;
 '@
 Invoke-OwnerSql @'

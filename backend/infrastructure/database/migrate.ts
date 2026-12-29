@@ -176,6 +176,27 @@ async function assertMigrationTarget(client: Client) {
       "Zieldatenbank ist nicht leer und die Spielintervalle passen nicht zum Journal",
     );
 
+  const finish = await client.query(`
+    SELECT to_regclass('app.one_open_evening') IS NOT NULL AS open_index,
+      to_regprocedure('app.record_play_end()') IS NOT NULL AS recorder,
+      EXISTS (SELECT FROM pg_trigger WHERE tgrelid=to_regclass('app.play_sessions')
+        AND tgname='record_play_end' AND tgenabled='O'
+        AND tgfoid=to_regprocedure('app.record_play_end()')) AS enabled,
+      (SELECT count(*) FROM information_schema.columns WHERE table_schema='app' AND
+       ((table_name='play_sessions' AND column_name IN ('ended_at','played_ms','finish_reference','ending_state'))
+        OR (table_name='play_transitions' AND column_name='checkpoint')))::int AS columns`);
+  const end = finish.rows[0];
+  const finished = applied.length >= 14;
+  if (
+    end.open_index !== finished ||
+    end.recorder !== finished ||
+    end.enabled !== finished ||
+    end.columns !== (finished ? 5 : 0)
+  )
+    throw new Error(
+      "Zieldatenbank ist nicht leer und der Spielabschluss passt nicht zum Journal",
+    );
+
   // Migration 0001 introduces the importer's only write operation.
   const installer = await client.query(`
     SELECT proowner = current_user::regrole AND prosecdef AS owned

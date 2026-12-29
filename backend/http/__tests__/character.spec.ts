@@ -12,6 +12,28 @@ import {
 import { characterApi, playApi } from "../character.ts";
 
 describe("characterApi", () => {
+  it("rejects malformed historical references before querying the sheet", async () => {
+    const api = characterApi(async () => ({ kind: "unauthorized" }));
+    try {
+      const response = await api.inject({
+        method: "GET",
+        url: "/api/character",
+        headers: {
+          cookie:
+            "__Host-mira-browser=" +
+            "a".repeat(64) +
+            "; __Host-mira-session=" +
+            "b".repeat(64),
+          "x-mira-session": "c".repeat(64),
+          "x-mira-check-finish": "invalid",
+        },
+      });
+      expect(response.statusCode).toBe(404);
+      expect(response.json()).toEqual({ code: "character_missing" });
+    } finally {
+      await api.close();
+    }
+  });
   const cases: [CharacterRead, number, string][] = [
     [async () => ({ kind: "unauthorized" }), 401, "session_changed"],
     [
@@ -140,6 +162,13 @@ describe("playApi", () => {
     { "x-mira-start": "bad" },
     { "x-mira-request": "activity" },
     { "x-mira-request": "pause-play" },
+    { "x-mira-end": "2026-12-29T18:00:00.000Z" },
+    { "x-mira-request": "finish-play", "x-mira-transition": reference },
+    {
+      "x-mira-request": "finish-play",
+      "x-mira-transition": reference,
+      "x-mira-end": "2026-02-31T12:00:00.000Z",
+    },
     { "x-mira-request": "resume-play", "x-mira-transition": "bad" },
     { "x-mira-transition": reference },
     { cookie: "" },
