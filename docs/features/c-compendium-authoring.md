@@ -6,6 +6,8 @@
 
 The first [editorial specifications](../../specs/README.md#compendium-authoring) cover [source assessment (MIR-116)](../../specs/features/source-assessment.md), [publication inventory (MIR-121)](../../specs/features/publication-inventory.md) and [source texts (MIR-122)](../../specs/features/source-texts.md). One bounded section in one language is enough to complete this workflow.
 
+Use [Concepts and variants (MIR-124)](../../specs/features/concepts-and-variants.md) to establish which occurrences describe the same rule and when an apparent match must stay open.
+
 | Feature                                                                 | Name                      | Editorial outcome                                                                                                                                                                         |
 | ----------------------------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [MIR-116](../../planning/Features/MIR-116-source-assessment.md)         | Source assessment         | Decide what a source can support, for which uses and under what terms. Record provenance, reliability, currency, attribution, restrictions and value, including a decision to exclude it. |
@@ -19,6 +21,8 @@ The first [editorial specifications](../../specs/README.md#compendium-authoring)
 | [MIR-133](../../planning/Features/MIR-133-editorial-translations.md)    | Editorial translations    | Fill a language gap with a reviewed translation from a permitted original. Keep its origin and the status of the official wording visible.                                                |
 
 ## Deeper understanding
+
+Use [Rule properties (MIR-127)](../../specs/features/rule-properties.md) to trace a value or requirement to a particular variant and the evidence for its conditions and exceptions.
 
 | Feature                                                           | Name                | Editorial outcome                                                                                                                                                   |
 | ----------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
