@@ -946,5 +946,12 @@ test("keeps all assessed printings outside package A", (t) => {
   const result = w.check("variant", "v-lantern-ward");
   assert.equal(result.status, 0, result.stderr);
   assert.equal(JSON.parse(result.stdout).occurrences.length, 3);
+  const requirements = w.check("requirements", "v-lantern-ward");
+  assert.equal(requirements.status, 0, requirements.stderr);
+  assert.equal(
+    JSON.parse(requirements.stdout).components.materials.lens.minimum.value
+      .amount,
+    7,
+  );
   assert.deepEqual(build(), before);
 });

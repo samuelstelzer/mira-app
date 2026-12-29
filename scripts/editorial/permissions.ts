@@ -1,10 +1,11 @@
-import { fields, identity, type Fields } from "./record.ts";
+import { fields, identity, isIdentifier, type Fields } from "./record.ts";
 
 const uses = [
   "lookup",
   "inventory",
   "identity",
   "duration",
+  "requirements",
   "storage",
   "translation",
   "redistribution",
@@ -49,7 +50,30 @@ function termsFor(
   const terms = new Map<string, Fields>();
   for (const [index, item] of list(source.terms, path, findings).entries()) {
     const at = path + "[" + index + "]";
-    const record = fields(item, at, termFields, ["table", "cell"], findings);
+    const record = fields(
+      item,
+      at,
+      termFields,
+      ["table", "cell", "requirementScope", "supplements"],
+      findings,
+    );
+    if (record.use === "requirements") {
+      if (
+        record.requirementScope !== "components" &&
+        record.requirementScope !== "targets-and-components"
+      )
+        findings.push(
+          at +
+            ".requirementScope: expected components or targets-and-components",
+        );
+      if (
+        "supplements" in record &&
+        (!Array.isArray(record.supplements) ||
+          !record.supplements.every(isIdentifier))
+      )
+        findings.push(at + ".supplements: expected evidence IDs");
+    } else if ("requirementScope" in record || "supplements" in record)
+      findings.push(at + ": unexpected requirement scope");
     if (record.use === "duration") {
       for (const key of ["table", "cell"]) {
         if (typeof record[key] !== "string" || !record[key].trim())

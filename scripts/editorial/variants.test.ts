@@ -873,7 +873,9 @@ test("withdraws only the unsupported printing and reports it without its content
 test("blocks both printings when the English comparison loses permission", (t) => {
   const { save, run } = workspace(t);
   const sources = parse(fixture("sources"));
-  sources[0].decisions.pop();
+  sources[0].decisions = sources[0].decisions.filter(
+    (decision: { use: string }) => decision.use !== "identity",
+  );
   save("variants", fixture("variants"));
   save("sources", stringify(sources));
   const german = run("assignment", "guide-v1-de-wacht", "wacht");
@@ -1076,7 +1078,12 @@ test("requires a current identity permission independently of inventory and stor
   const { run, save } = workspace(t);
   save("variants", stringify(originalCatalogue()));
   const [source] = parse(fixture("sources"));
-  const decision = source.decisions.pop();
+  const decision = source.decisions.find(
+    (entry: { use: string }) => entry.use === "identity",
+  );
+  source.decisions = source.decisions.filter(
+    (entry: unknown) => entry !== decision,
+  );
   assert.equal(decision.id, "identify-spell");
   save("sources", stringify([source]));
   assert.match(run(...assignment).stderr, /identity permission open/);

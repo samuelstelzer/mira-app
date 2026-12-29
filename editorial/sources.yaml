@@ -79,6 +79,18 @@
       appliesTo: guide-v1-en-lantern
       ref: Simulated answer B
       contribution: Repeats the informal interpretation
+    - id: lens-faq
+      kind: official-clarification
+      appliesTo: guide-v1-en-lantern
+      consumptionOf: lens
+      ref: Lantern Press, FG-1-EN-A FAQ, item 14, entry 2.1
+      contribution: Clarifies reuse of the lens without revising the spell
+    - id: lens-conclusion
+      kind: editorial-conclusion
+      appliesTo: guide-v1-en-lantern
+      consumptionOf: lens
+      ref: Simulated editorial log C3, FG-1-EN-A 2.1 and component rule 4
+      contribution: Earlier independent review of the material rule for this lens
   terms:
     - id: lookup-notice
       effect: permits
@@ -166,6 +178,20 @@
       restrictions: Private editorial comparisons in our own words only
       credit: Cite Lantern Press, the print copy and correction
       changes: Distinguish the printed observation from the correction
+    - id: requirements-notice
+      effect: permits
+      use: requirements
+      requirementScope: targets-and-components
+      supplements: [lens-faq, lens-conclusion]
+      appliesTo: guide-v1-en-lantern
+      version: "1"
+      language: en
+      revision: First printing
+      ref: FG-1-EN-A, simulated insert R1 for entry 2.1
+      material: Target and component facts including lens FAQ 14 and editorial finding C3
+      restrictions: Private editorial storage of normalized facts only
+      credit: Cite Lantern Press, the print copy and page
+      changes: Distinguish supplemental findings and gaps
   decisions:
     - id: find-pages
       use: lookup
@@ -204,6 +230,11 @@
       result: usable
       termsRef: identity-notice
       reason: I1 covers identification against copy 17 with E1 applied
+    - id: record-requirements
+      use: requirements
+      result: usable
+      termsRef: requirements-notice
+      reason: R1 permits private review of the requirements and their listed supplements
   excerptParts:
     - id: opening
       appliesTo: guide-v1-en-lantern
@@ -883,6 +914,19 @@
       restrictions: Private editorial notes in our own words only
       credit: Cite Tide Press, deposit copy and page
       changes: Mark discrepancies separately
+    - id: components-notice
+      effect: permits
+      use: requirements
+      requirementScope: components
+      appliesTo: harbour-v1-en-signal
+      version: "1"
+      language: en
+      revision: First printing
+      ref: HS-1-EN-A, simulated insert on requirements
+      material: Component requirements of the first navigation spell
+      restrictions: Private editorial notes in our own words only
+      credit: Cite Tide Press, deposit copy and page
+      changes: Mark discrepancies separately
   decisions:
     - id: record-inventory
       use: inventory
@@ -894,6 +938,11 @@
       result: usable
       termsRef: identity-notice
       reason: Insert permits private identity notes on the first spell on page 32
+    - id: record-components
+      use: requirements
+      result: usable
+      termsRef: components-notice
+      reason: Insert permits private comparison of the components on page 32
   inventoryScope: { chapter: signals, item: signal, page: "32" }
   inventory:
     appliesTo: harbour-v1-en-signal
