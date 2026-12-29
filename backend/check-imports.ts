@@ -135,6 +135,12 @@ const contract = "infrastructure/character-contract.ts";
 for (const [file, source] of [
   [character, 'import "./rule-context.ts"'],
   [route, 'import "fastify"'],
+  [route, 'import "./session.ts"'],
+  [characterReader, 'import "./sign-in.ts"'],
+  [characterReader, 'import "../../application/sign-in.ts"'],
+  [characterReader, 'import "../session-secrets.ts"'],
+  [server, 'import "../http/character.ts"'],
+  [server, 'import "../infrastructure/database/character.ts"'],
   [route, 'import "../application/character.ts"'],
   [server, 'import "../application/registration.ts"'],
   [server, 'import "../infrastructure/test-mailbox.ts"'],
@@ -222,8 +228,7 @@ for (const [file, source] of [
 for (const [file, source] of [
   [command, 'import {isEntry} from "@mira/compendium-schema"'],
   [server, 'import "./seed-character.ts"'],
-  [server, 'import "../http/character.ts"'],
-  [server, 'import "../infrastructure/database/character.ts"'],
+  [server, 'import "../infrastructure/database/seed-character.ts"'],
   [server, 'import "./seed-sign-in.ts"'],
   [server, 'import "../infrastructure/database/registration-approval.ts"'],
   ["application/registration.ts", 'import "../infrastructure/test-mailbox.ts"'],

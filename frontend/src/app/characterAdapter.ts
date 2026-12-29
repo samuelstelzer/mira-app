@@ -9,6 +9,7 @@ import {
   InvalidJson,
   type CharacterDto,
 } from "@/app/api/character";
+import { currentNonce, requireCurrent } from "@/app/api/browserSignOut";
 import portrait from "@mondwacht/mira.png";
 import illustration from "@mondwacht/reise.png";
 
@@ -110,26 +111,54 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
   };
 }
 
-export const characterAdapter: CharacterSource = {
-  async read(signal) {
-    try {
-      const dto = await fetchCharacter(signal);
-      if (!dto) throw new CharacterReadError("missing");
-      return mapCharacter(dto);
-    } catch (error) {
-      if (
-        signal.aborted ||
-        error instanceof CharacterReadError ||
-        (error instanceof DOMException && error.name === "AbortError")
-      )
-        throw error;
-      if (error instanceof InvalidJson) throw new CharacterReadError("decode");
-      if (error instanceof InvalidCharacter)
-        throw new CharacterReadError("integrity");
-      if (error instanceof InvalidResponse)
-        throw new CharacterReadError("contract");
-      if (error instanceof TypeError) throw new CharacterReadError("network");
-      throw new CharacterReadError("unavailable");
-    }
-  },
-};
+type Access =
+  | { kind: "expired" | "denied" }
+  | { kind: "empty" | "multiple"; deadline: number }
+  | { kind: "sheet"; reference: string; deadline: number };
+export function personalCharacter({
+  session,
+  target,
+  notify,
+}: {
+  session: string;
+  target?: string;
+  notify: (result: Access) => void;
+}): CharacterSource {
+  return {
+    scope: [session, target ?? "entry", crypto.randomUUID()],
+    async read(signal) {
+      try {
+        const nonce = currentNonce();
+        const result = await fetchCharacter(signal, session, target);
+        signal.throwIfAborted();
+        requireCurrent(nonce);
+        if (result.deadline !== undefined && result.deadline <= Date.now()) {
+          notify({ kind: "expired" });
+          throw new CharacterReadError("missing");
+        }
+        if (result.kind !== "sheet") {
+          notify(result);
+          throw new CharacterReadError("missing");
+        }
+        target = result.reference;
+        notify({ kind: "sheet", reference: target, deadline: result.deadline });
+        return mapCharacter(result.dto);
+      } catch (error) {
+        if (
+          signal.aborted ||
+          error instanceof CharacterReadError ||
+          (error instanceof DOMException && error.name === "AbortError")
+        )
+          throw error;
+        if (error instanceof InvalidJson)
+          throw new CharacterReadError("decode");
+        if (error instanceof InvalidCharacter)
+          throw new CharacterReadError("integrity");
+        if (error instanceof InvalidResponse)
+          throw new CharacterReadError("contract");
+        if (error instanceof TypeError) throw new CharacterReadError("network");
+        throw new CharacterReadError("unavailable");
+      }
+    },
+  };
+}

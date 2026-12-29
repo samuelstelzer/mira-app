@@ -6,7 +6,11 @@ import {
   type RuleContextReader,
 } from "./rule-context.ts";
 
-export const characterId = "36c50894-f173-43ec-879a-5d4bed41b85f";
+export function resolveEntry(owned: readonly string[], target?: string) {
+  if (target !== undefined) return owned.includes(target) ? target : "denied";
+  if (owned.length > 1) return "multiple";
+  return owned[0] ?? "empty";
+}
 interface Increase {
   abilityScoreIncrease: Record<string, number>;
 }
@@ -38,8 +42,8 @@ interface Item {
   quantity: number;
 }
 export interface CharacterReader extends RuleContextReader {
-  character(id: string): Promise<Character | undefined>;
-  items(id: string): Promise<Item[]>;
+  character(): Promise<Character | undefined>;
+  items(): Promise<Item[]>;
 }
 interface ResolvedDefinition {
   id: string;
@@ -55,11 +59,11 @@ function unique(entries: { id: string }[]) {
 }
 
 export async function readCharacter(reader: CharacterReader) {
-  const row = await reader.character(characterId);
+  const row = await reader.character();
   if (!row) return;
   const { contextId, ...character } = row;
   const { levels, origin } = character;
-  const items = await reader.items(characterId);
+  const items = await reader.items();
   unique(items);
   unique(levels);
   unique(
@@ -136,5 +140,20 @@ export async function readCharacter(reader: CharacterReader) {
   return { character, items, definitions: [...definitions.values()] };
 }
 
-export type CharacterRead = () => ReturnType<typeof readCharacter>;
+export type CharacterRead = (request: {
+  browser: string;
+  token: string;
+  session: string;
+  target?: string;
+  item?: string;
+}) => Promise<
+  | { kind: "unauthorized" }
+  | { kind: "denied" | "empty" | "multiple"; remainingMs: number }
+  | {
+      kind: "sheet";
+      reference: string;
+      remainingMs: number;
+      snapshot: NonNullable<Awaited<ReturnType<typeof readCharacter>>>;
+    }
+>;
 export class SourceUnavailable extends Error {}

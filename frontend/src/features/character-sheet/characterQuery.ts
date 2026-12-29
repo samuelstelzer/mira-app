@@ -1,9 +1,12 @@
 import { defineQueryOptions, useQueryCache } from "@pinia/colada";
 import { CharacterReadError } from "@/features/character-sheet/ports/characterSource";
 
-export function characterQuery<T>(read: (signal: AbortSignal) => Promise<T>) {
+export function characterQuery<T>(
+  read: (signal: AbortSignal) => Promise<T>,
+  scope: string[] = [],
+) {
   const cache = useQueryCache();
-  const key = ["character"];
+  const key = ["character", ...scope];
   // Colada otherwise refreshes any failed entry immediately, even before staleTime.
   const due = () => cache.get(key)?.stale ?? true;
   return {

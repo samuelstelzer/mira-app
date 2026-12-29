@@ -1,4 +1,4 @@
-param([ValidateSet('T02','T03','T04','T14','E1','E2','E3','STR9','missing','sign-in','registration')][string]$Case)
+param([ValidateSet('T02','T03','T04','T14','E1','E2','E3','STR9','missing','own','sign-in','registration')][string]$Case)
 $ErrorActionPreference = 'Stop'
 $secrets = 'MIRA_DB_ADMIN_PASSWORD','MIRA_DB_IMPORTER_PASSWORD','MIRA_DB_MIGRATOR_PASSWORD','MIRA_DB_PASSWORD'
 
@@ -27,13 +27,12 @@ function Get-SeedSnapshot {
     if ($LASTEXITCODE) { throw 'Seed-Prüfung fehlgeschlagen' }
 }
 
-$cases = if ($Case) { $Case } else { 'registration','sign-in','T02','E1','E2','E3','STR9','T03','T04','missing','T14' }
+$cases = if ($Case) { $Case } else { 'registration','sign-in','own','T02','E1','E2','E3','STR9','T03','T04','missing','T14' }
 foreach ($name in $secrets) { [Environment]::SetEnvironmentVariable($name, [guid]::NewGuid().ToString()) }
 $env:MIRA_DB_PORT = '0'
 $port = '0'
 if ($Case -notin 'sign-in','registration') {
     Invoke-IsolatedTask '' @('run','builder:build','C')
-    Invoke-IsolatedTask '' @('exec','--','pnpm','--dir','frontend','exec','vite','build','--config','e2e/sheet.vite.ts')
 }
 foreach ($scenario in $cases) {
     $project = "mira-app-test-$([guid]::NewGuid().ToString('N'))"
@@ -46,10 +45,10 @@ foreach ($scenario in $cases) {
         if ($LASTEXITCODE -or $endpoint -notmatch '^127\.0\.0\.1:(\d+)$') { throw 'Kein isolierter Testport' }
         $port = $Matches[1]
         Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:migrate')
+        $env:MIRA_SAMPLE_PASSWORD = 'Café at the table '
+        try { Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-sign-in') }
+        finally { Remove-Item Env:MIRA_SAMPLE_PASSWORD }
         if ($scenario -in 'sign-in','registration') {
-            $env:MIRA_SAMPLE_PASSWORD = 'Café at the table '
-            try { Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-sign-in') }
-            finally { Remove-Item Env:MIRA_SAMPLE_PASSWORD }
             if ($scenario -eq 'registration') {
                 . "$PSScriptRoot/test-registration.ps1"
                 continue
@@ -69,6 +68,10 @@ SELECT count(*)>0 FROM app.sign_in_failures WHERE cardinality(failures)=5;
             continue
         }
         Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/core-C.json')
+        if ($scenario -eq 'own') {
+            . "$PSScriptRoot/test-own-sheet.ps1"
+            continue
+        }
         Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character',$scenario)
         $before = @(Get-SeedSnapshot)
         Invoke-IsolatedTask 'MIRA_DB_PASSWORD' @('exec','--','pnpm','--dir','frontend','exec','playwright','test','-c','e2e/app.config.ts')

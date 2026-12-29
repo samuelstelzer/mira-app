@@ -8,6 +8,7 @@ export interface CharacterData {
 }
 
 export interface CharacterSource {
+  scope?: string[];
   read(signal: AbortSignal): Promise<CharacterData>;
 }
 

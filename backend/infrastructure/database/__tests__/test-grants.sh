@@ -47,8 +47,10 @@ for relation in app.registration_approvals app.accounts app.characters app.items
         deny "$role" "TRUNCATE $relation"
     done
 done
-query mira_app -c 'SELECT id,rule_context_id,name,data,schema_version FROM app.characters' \
+query mira_app -c 'SELECT id,owner_id,rule_context_id,name,data,schema_version FROM app.characters' \
     -c 'SELECT id,character_id,compendium_entry_id,homebrew_entry_id,quantity,equipped,attuned FROM app.items' >/dev/null
+deny mira_app 'UPDATE app.characters SET owner_id=gen_random_uuid()'
+deny mira_importer 'SELECT owner_id FROM app.characters'
 for relation in app.items app.characters; do
     for field in created_at updated_at revision; do
         deny mira_app "SELECT $field FROM $relation"

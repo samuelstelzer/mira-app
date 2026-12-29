@@ -18,7 +18,7 @@ The [OpenAPI contract](../openapi.json) describes session checks, sign-in and si
 
 For `DELETE /api/session`, send the configured `Origin`, `X-Mira-Request: sign-out` and the original `signOutId` in `X-Mira-Sign-Out`. A live session also requires its browser binding. Only 204 confirms completion, including an already ended session. A denied request returns 403. Keep the lock on denial, errors and missing responses. See [browser sign-out](../../docs/adr/0043-sign-out.md).
 
-Use 401 for a credential failure and 429 with `retryAfterSeconds` and `Retry-After` during a pause, including the attempt that triggers it. In addition to the address limit, pause a direct peer for 15 minutes after 30 failures across addresses within 15 minutes. A success resets only the address. Recheck the session on 409 or an uncertain result. An unavailable check offers retry. The current application ends at confirmation and does not expose a character endpoint.
+Use 401 for a credential failure and 429 with `retryAfterSeconds` and `Retry-After` during a pause, including the attempt that triggers it. In addition to the address limit, pause a direct peer for 15 minutes after 30 failures across addresses within 15 minutes. A success resets only the address. Recheck the session on 409 or an uncertain result. An unavailable check offers retry.
 
 ## Resolve access
 
@@ -33,7 +33,9 @@ Use 401 for a credential failure and 429 with `retryAfterSeconds` and `Retry-Aft
 | C · Several characters | An account can own several characters. In 1.0.0, if there is no unambiguous character to open, explain that selection is unavailable. Never guess by row order or offer creation as if the account were empty. [Character selection (MIR-12)](../../planning/Features/MIR-12-character-selection.md) follows later. |
 | D · Failed lookup      | Offer retry. Only a successful empty result can show the empty account.                                                                                                                                                                                                                                             |
 
-Validate direct destinations after authentication. A denied target never opens another sheet as a fallback. Offer return to the account entry page. The [existing read contract](read.md#snapshot) selects a synthetic character. Personal entry requires owner-based resolution instead. The synthetic fixture must never provide a fallback for an account.
+Validate direct destinations after authentication. A denied target never opens another sheet as a fallback. Offer return to the account entry page. Use the [owner-bound snapshot](read.md#snapshot). The synthetic fixture must never provide a fallback for an account.
+
+For `GET /api/character` send both session cookies and the verified `signOutId` in `X-Mira-Session`. Without a target the server resolves ownership. On a direct link (`/#character=<reference>`) remove the fragment and send the reference in `X-Mira-Character` after authentication. An optional `X-Mira-Item` requires that character as its actual parent. A successful snapshot returns its reference in `X-Mira-Character`. Use it for later reads. Account and sheet results report the remaining lifetime in `X-Mira-Remaining-Ms`. Count from the request start to avoid extending access by network latency. See [response states](read.md#request-states).
 
 ## Protect a session
 

@@ -1,18 +1,50 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { calculateCharacter } from "@mira/character-mechanics";
-import { characterAdapter } from "@/app/characterAdapter";
+import { personalCharacter } from "@/app/characterAdapter";
 import { characterResponse } from "./characterResponse";
 
+const session = "a".repeat(64);
+const headers = {
+  "X-Mira-Remaining-Ms": "1000",
+  "X-Mira-Character": "b".repeat(64),
+};
+let characterAdapter: ReturnType<typeof personalCharacter>;
 function read(body: unknown, status = 200) {
-  vi.stubGlobal("fetch", async () => Response.json(body, { status }));
+  vi.stubGlobal("fetch", async () => Response.json(body, { status, headers }));
   return characterAdapter.read(new AbortController().signal);
 }
 
 describe("characterAdapter", () => {
+  beforeEach(() => {
+    characterAdapter = personalCharacter({ session, notify: () => {} });
+  });
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
+  it.each([
+    [204, undefined, "empty"],
+    [409, { code: "selection_unavailable" }, "multiple"],
+    [401, { code: "session_changed" }, "expired"],
+  ] as const)(
+    "distinguishes entry status %s from a load failure",
+    async (status, body, expected) => {
+      vi.stubGlobal(
+        "fetch",
+        async () =>
+          new Response(JSON.stringify(body), {
+            status,
+            headers: { "X-Mira-Remaining-Ms": "1000" },
+          }),
+      );
+      const notify = vi.fn();
+      const source = personalCharacter({ session: "a".repeat(64), notify });
+      await expect(
+        source.read(new AbortController().signal),
+      ).rejects.toMatchObject({ reason: "missing" });
+      expect(notify.mock.calls[0]?.[0].kind).toBe(expected);
+    },
+  );
   let result: Awaited<ReturnType<typeof read>>;
   let error: unknown;
   describe("given a complete response", () => {
@@ -194,7 +226,9 @@ describe("characterAdapter", () => {
   });
 
   describe("when sending the request", () => {
-    const fetch = vi.fn(async () => Response.json(characterResponse()));
+    const fetch = vi.fn(async () =>
+      Response.json(characterResponse(), { headers }),
+    );
     const { signal } = new AbortController();
     beforeEach(async () => {
       vi.stubGlobal("fetch", fetch);
@@ -204,6 +238,9 @@ describe("characterAdapter", () => {
       expect(fetch).toHaveBeenCalledExactlyOnceWith("/api/character", {
         signal,
         cache: "no-store",
+        mode: "same-origin",
+        redirect: "error",
+        headers: { "X-Mira-Session": session },
       });
     });
   });

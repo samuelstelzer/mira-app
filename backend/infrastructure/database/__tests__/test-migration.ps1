@@ -116,6 +116,14 @@ function Get-RowSnapshotSql([string[]]$Names) {
 }
 $snapshot = Get-RowSnapshotSql $tables
 $dropRegistration = 'DROP TABLE app.registration_sources, app.registration_links, app.registration_approvals;'
+$forgetOwnership = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[8].when);"
+$dropOwnership = "ALTER TABLE app.characters DROP COLUMN owner_id; $forgetOwnership"
+Invoke-OwnerSql $forgetOwnership
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[8])',$($journal[8].when))"
+Invoke-OwnerSql 'ALTER TABLE app.characters DROP COLUMN owner_id'
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql $forgetOwnership
 $forgetPreview = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[7].when);"
 $forgetRegistration = "$forgetPreview DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[6].when);"
 Invoke-OwnerSql $forgetPreview
@@ -171,45 +179,63 @@ foreach ($table in $contextTables) {
 Invoke-Migration
 Assert-Journal
 if (Compare-Object $previous @(Invoke-OwnerSql $oldRows) -CaseSensitive) { throw '0004 änderte Altbestand.' }
-Invoke-OwnerSql @'
+Invoke-OwnerSql "$dropOwnership $dropRegistration $forgetRegistration $dropSignIn $forgetSignIn"
+$insertCharacter = @'
 INSERT INTO app.characters(id,rule_context_id,name,data,schema_version)
     SELECT gen_random_uuid(),id,'Probe','{}',1 FROM app.rule_contexts;
 INSERT INTO app.items(id,character_id,homebrew_entry_id,quantity,equipped,attuned)
     SELECT gen_random_uuid(),c.id,e.id,1,true,false FROM app.characters c JOIN homebrew.entries e USING(rule_context_id);
 '@
 $characterTables = $contextTables + 'app.characters' + 'app.items'
-Invoke-OwnerSql "$dropRegistration $forgetRegistration $dropSignIn $forgetSignIn"
+Invoke-OwnerSql $insertCharacter
 $oldRows = "$(Get-RowSnapshotSql ($characterTables + $tables)) WHERE created_at < $($journal[5].when)"
 $previous = @(Invoke-OwnerSql $oldRows)
 if (!($previous -like 'app.items|*')) { throw '0004 ohne Inventar.' }
+Invoke-TestCommand @('run','db:migrate') 'MIRA_DB_MIGRATOR_PASSWORD' 'Eigentümerzuordnung'
+if (Compare-Object $previous @(Invoke-OwnerSql $oldRows) -CaseSensitive) { throw 'Fehlende Zuordnung änderte Altbestand.' }
+Invoke-OwnerSql 'CREATE TABLE app.character_owner_mapping(character_id uuid PRIMARY KEY, account_id uuid NOT NULL);
+    INSERT INTO app.character_owner_mapping SELECT id,gen_random_uuid() FROM app.characters'
+Invoke-TestCommand @('run','db:migrate') 'MIRA_DB_MIGRATOR_PASSWORD' 'Eigentümerzuordnung'
+Invoke-OwnerSql 'DROP TABLE app.character_owner_mapping; DELETE FROM app.items; DELETE FROM app.characters'
 Invoke-Migration
 Assert-Journal
-if (Compare-Object $previous @(Invoke-OwnerSql $oldRows) -CaseSensitive) { throw '0005 änderte Altbestand.' }
+Invoke-OwnerSql "$dropOwnership $insertCharacter"
 Invoke-OwnerSql @'
 INSERT INTO app.accounts(id,email,password_hash) VALUES(gen_random_uuid(),'Jo@example.test','fixture');
 INSERT INTO app.sign_in_sessions SELECT 'browser','session',id,now(),now() FROM app.accounts;
 INSERT INTO app.sign_in_failures VALUES ('source',ARRAY[1797714975881]);
 '@
+Invoke-OwnerSql 'CREATE TABLE app.character_owner_mapping AS SELECT c.id AS character_id,a.id AS account_id FROM app.characters c CROSS JOIN app.accounts a'
 $signInTables = 'app.accounts','app.sign_in_sessions','app.sign_in_failures'
 Invoke-OwnerSql "$dropRegistration $forgetRegistration"
-$oldRows = "$(Get-RowSnapshotSql ($characterTables + $signInTables + $tables)) WHERE created_at < $($journal[6].when)"
+$characterRows = "SELECT id,rule_context_id,name,data,schema_version,revision,created_at,updated_at FROM app.characters"
+$priorCharacters = @(Invoke-OwnerSql $characterRows)
+$oldRows = "$(Get-RowSnapshotSql ($contextTables + 'app.items' + $signInTables + $tables)) WHERE created_at < $($journal[6].when)"
 $previous = @(Invoke-OwnerSql $oldRows)
 Invoke-Migration
 Assert-Journal
 if (Compare-Object $previous @(Invoke-OwnerSql $oldRows) -CaseSensitive) { throw '0006 änderte Altbestand.' }
 Invoke-OwnerSql @'
+DO $$ BEGIN
+ IF NOT EXISTS (SELECT FROM app.characters)
+ OR EXISTS (SELECT FROM app.characters c WHERE owner_id IS DISTINCT FROM
+ (SELECT account_id FROM app.character_owner_mapping WHERE character_id=c.id))
+ THEN RAISE EXCEPTION 'Eigentümer falsch'; END IF;
+END $$;
 INSERT INTO app.registration_approvals(email) VALUES('Test@example.test');
 INSERT INTO app.registration_links SELECT 'probe',email,id,now(),now()+interval '24 hours' FROM app.registration_approvals;
 INSERT INTO app.registration_sources VALUES('peer',ARRAY[1797714975881]);
 '@
+if (Compare-Object $priorCharacters @(Invoke-OwnerSql $characterRows) -CaseSensitive) { throw 'Eigentümermigration änderte Figur.' }
 $registrationTables = 'app.registration_links','app.registration_approvals','app.registration_sources'
-Invoke-OwnerSql "$forgetPreview ALTER TABLE app.registration_links DROP COLUMN consumed_at"
+Invoke-OwnerSql "$dropOwnership $forgetPreview ALTER TABLE app.registration_links DROP COLUMN consumed_at"
 $issues = 'SELECT xmin,token_digest,email,approval_id,issued_at,expires_at FROM app.registration_links'
 $previous = @(Invoke-OwnerSql $issues)
 Invoke-Migration
 Assert-Journal
 if (Compare-Object $previous @(Invoke-OwnerSql $issues) -CaseSensitive) { throw '0007 änderte bestehende Links.' }
 if ((Invoke-OwnerSql 'SELECT count(consumed_at) FROM app.registration_links') -ne '0') { throw '0007 verbrauchte Links.' }
+Invoke-OwnerSql 'DROP TABLE app.character_owner_mapping'
 $allRows = Get-RowSnapshotSql ($tables + $characterTables + $signInTables + $registrationTables)
 $beforeRepeat = @(Invoke-OwnerSql $allRows)
 foreach ($table in ($signInTables + $registrationTables)) {
@@ -218,7 +244,7 @@ foreach ($table in ($signInTables + $registrationTables)) {
 Invoke-Migration
 if (Compare-Object $beforeRepeat @(Invoke-OwnerSql $allRows) -CaseSensitive) { throw '0007 änderte Daten bei Wiederholung.' }
 Write-Output 'Migration ab 0003 und 0004 sowie Wiederholung mit Figur, Inventar und Anmeldung bestanden'
-$removePersonalData = "$dropRegistration $forgetRegistration $dropSignIn $forgetSignIn $dropCharacters $forgetCharacters"
+$removePersonalData = "$dropOwnership $dropRegistration $forgetRegistration $dropSignIn $forgetSignIn $dropCharacters $forgetCharacters"
 Invoke-OwnerSql $removePersonalData
 $dropHomebrew = 'DROP TABLE homebrew.entry_references, homebrew.entries; REVOKE USAGE ON SCHEMA homebrew FROM mira_app;'
 $forgetHomebrew = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[3].when)"

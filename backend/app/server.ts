@@ -1,3 +1,5 @@
+import { characterApi } from "../http/character.ts";
+import { characterStore } from "../infrastructure/database/character.ts";
 import { sessions } from "../application/sign-in.ts";
 import { sessionApi } from "../http/session.ts";
 import { sessionSecrets } from "../infrastructure/session-secrets.ts";
@@ -26,6 +28,7 @@ if (import.meta.main) {
     origin,
     registration,
   );
+  characterApi(characterStore(pool, Date.now), api);
   api.addHook("onClose", async () => {
     await registration.drain();
     await pool.end();

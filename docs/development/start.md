@@ -6,7 +6,7 @@ Create `.env` in the repository root from [.env.example](../../.env.example) if 
 
 Both tasks use the root `.env` for missing or empty database settings. Nonempty shell variables take precedence. Keep the same credentials for each volume. Editing `.env` cannot change existing PostgreSQL logins. See [database setup](database.md) for older volumes and individual tasks.
 
-Run `mise run setup` from the root. This installs dependencies, builds synthetic package C, waits for PostgreSQL, migrates, imports C and prepares the default character. The project name in `.tmp/local-compose` keeps the checkout separate from existing volumes. Preserve that file. On conflict, check the project, port and package selection. Never reset an unknown database.
+Run `mise run setup` from the root. This installs dependencies, builds synthetic package C, waits for PostgreSQL, migrates and imports C. Before upgrading a volume with existing characters, follow the [ownership migration](database.md#migrations). The project name in `.tmp/local-compose` keeps the checkout separate from existing volumes. Preserve that file. On conflict, check the project, port and package selection. Never reset an unknown database.
 
 Run `mise run dev`. It loads only the database port and runtime password. Only the BFF receives that password. Open [Vue](http://127.0.0.1:5173) once both servers are running and reload to check the session. Vite proxies the API to loopback port 3000. Stop both servers with Ctrl+C. Use the stop command printed by setup to stop PostgreSQL while keeping its volume. Repeat setup to restart.
 
@@ -16,7 +16,7 @@ For Storybook and static checks alone run `mise run dependencies`.
 
 Use only an isolated local database. Setup does not create accounts. To prepare them once, supply the matching `MIRA_DB_PORT`, `MIRA_DB_MIGRATOR_PASSWORD` and an ephemeral `MIRA_SAMPLE_PASSWORD` (8–128 Unicode code points after NFC normalization) in the migrator shell. Run `mise run db:seed-sign-in` and clear the sample password from the environment. The command creates `Sam.a+Table@example.test`, `Jo@example.test` and a suspended account in one statement. It never replaces existing credentials. Use the chosen synthetic password for either active address. The isolated test `mise run test:e2e sign-in` needs no manual preparation.
 
-Use **Sign out on this browser** to leave the account in all tabs. If the connection fails, reconnect or retry from the lock screen. A separate browser context stays signed in. Registration completion, deliberate activity reporting and personal sheet access follow separately. The existing sheet remains available through Storybook and the dedicated browser tests.
+Use **Sign out on this browser** to leave the account in all tabs. If the connection fails, reconnect or retry from the lock screen. A separate browser context stays signed in. For a read-only sheet run `mise run db:seed-character T02` in the same migrator shell after preparing the test accounts. Reopen Mira as Sam. Jo still has an empty account. Registration completion and deliberate activity reporting follow separately.
 
 ## Registration test mail
 

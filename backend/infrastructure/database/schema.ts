@@ -242,6 +242,9 @@ export const characters = app.table(
   "characters",
   {
     ...recordMetadata(),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => accounts.id),
     ruleContextId: uuid("rule_context_id")
       .notNull()
       .unique()

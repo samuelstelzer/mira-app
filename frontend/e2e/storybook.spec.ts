@@ -29,6 +29,30 @@ test("warns before signing out and offers retry on a narrow touch screen", async
   await page.screenshot({ path: info.outputPath("locked.png") });
 });
 
+for (const [id, de, en] of [
+  ["leer", "Noch keine Figur", "No characters yet"],
+  ["mehrere", "Mehrere Figuren", "Multiple characters"],
+  ["verweigert", "Figur nicht verfügbar", "Character unavailable"],
+  ["abgelaufen", "Sitzung beendet", "Session ended"],
+] as const) {
+  test("account " + id, async ({ page }, info) => {
+    await page.setViewportSize({ width: 320, height: 780 });
+    await page.goto(
+      "/iframe.html?id=konto-einstieg--" + id + "&viewMode=story",
+    );
+    await expect(page.getByRole("heading", { name: de })).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(320);
+    await page.screenshot({ path: info.outputPath(id + "-de.png") });
+    await page.getByRole("button", { name: "English" }).click();
+    await page.getByRole("switch").click();
+    await expect(page.getByRole("heading", { name: en })).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.screenshot({ path: info.outputPath(id + "-en.png") });
+  });
+}
+
 test("Mira Story", async ({ page }) => {
   await page.goto("/iframe.html?id=spielansicht--mira&viewMode=story");
   await expect(page.getByText("Mira Thalwind", { exact: true })).toBeVisible({

@@ -125,6 +125,15 @@ async function assertMigrationTarget(client: Client) {
       "Zieldatenbank ist nicht leer und der Linkverbrauch passt nicht zum Journal",
     );
 
+  const ownership = await client.query(`
+    SELECT EXISTS (SELECT FROM information_schema.columns
+      WHERE table_schema='app' AND table_name='characters'
+        AND column_name='owner_id') AS present`);
+  if (ownership.rows[0].present !== applied.length >= 9)
+    throw new Error(
+      "Zieldatenbank ist nicht leer und das Eigentum passt nicht zum Journal",
+    );
+
   // Migration 0001 introduces the importer's only write operation.
   const installer = await client.query(`
     SELECT proowner = current_user::regrole AND prosecdef AS owned

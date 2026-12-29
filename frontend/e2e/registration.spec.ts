@@ -191,7 +191,9 @@ async function pendingSignOut(page: Page, fragment: string, info: TestInfo) {
   await peer.getByLabel("E-Mail-Adresse").fill("Jo@example.test");
   await peer.locator("input[name=password]").fill("Café at the table ");
   await peer.getByRole("button", { name: "Anmelden", exact: true }).click();
-  await expect(peer.getByText("Angemeldet", { exact: true })).toBeVisible();
+  await expect(
+    peer.getByText("Noch keine Figur", { exact: true }),
+  ).toBeVisible();
   const active = await page.context().newPage();
   await active.goto("/");
   await active.evaluate((hash) => {

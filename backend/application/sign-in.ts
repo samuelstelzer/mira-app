@@ -10,12 +10,14 @@ export interface Session {
   lastActiveAt: number;
   suspended: boolean;
 }
-export function sessionActive(session: Session, now: number) {
-  return (
-    !session.suspended &&
-    now < session.signedInAt + 24 * hour &&
-    now < session.lastActiveAt + 4 * hour
+export function sessionDeadline(session: Session) {
+  return Math.min(
+    session.signedInAt + 24 * hour,
+    session.lastActiveAt + 4 * hour,
   );
+}
+export function sessionActive(session: Session, now: number) {
+  return !session.suspended && now < sessionDeadline(session);
 }
 export function retryAfter(
   failures: readonly number[],

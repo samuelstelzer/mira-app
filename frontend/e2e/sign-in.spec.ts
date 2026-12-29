@@ -9,11 +9,13 @@ async function enter(page: Page, email = sam, secret = password) {
 }
 async function denySheet(page: Page) {
   const result = await page.request.get("/api/character");
-  expect(result.status()).toBe(404);
+  expect(result.status()).toBe(401);
   expect(await result.text()).not.toContain("Thalwind");
 }
 async function confirmed(page: Page) {
-  await expect(page.getByRole("heading", { name: "Angemeldet" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Noch keine Figur" }),
+  ).toBeVisible();
   await expect(page.getByText("Mira Thalwind")).toHaveCount(0);
 }
 
@@ -54,12 +56,14 @@ test("keyboard and touch sign in with exact credentials across tabs and devices"
   await input.press("Enter");
   await confirmed(page);
   await page.screenshot({ path: testInfo.outputPath("confirmed.png") });
+  await mobile.setViewportSize({ width: 320, height: 780 });
   await denySheet(page);
   await peer.reload();
   await confirmed(peer);
   await enter(mobile);
   await mobile.getByRole("button", { name: "Anmelden" }).tap();
   await confirmed(mobile);
+  await mobile.screenshot({ path: testInfo.outputPath("empty.png") });
   const desktopCookie = (await page.context().cookies()).find(
     (c) => c.name === "__Host-mira-session",
   );

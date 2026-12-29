@@ -4,6 +4,15 @@ import { checkPresentation } from "./presentation";
 const scenario = process.env.MIRA_TEST_CASE;
 if (!scenario) throw new Error("Run mise run test:e2e with an isolated seed");
 
+test.beforeEach(async ({ page, baseURL }) => {
+  const binding = await page.request.get("/api/session");
+  expect(binding.status()).toBe(200);
+  const login = await page.request.post("/api/session", {
+    headers: { origin: String(baseURL), "X-Mira-Request": "sign-in" },
+    data: { email: "Sam.a+Table@example.test", password: "Café at the table " },
+  });
+  expect(login.status()).toBe(200);
+});
 const reference = {
   hp: 42,
   armor: 16,
@@ -34,11 +43,10 @@ const changes: Record<string, Partial<typeof reference>> = {
 };
 async function checkOverview(page: Page, id: string) {
   if (id === "missing") {
-    await expect(page.getByRole("alert")).toHaveText("Figur nicht gefunden.");
-    await expect(page.getByText("Mira Thalwind")).toHaveCount(0);
     await expect(
-      page.getByRole("button", { name: "Erneut versuchen" }),
+      page.getByRole("heading", { name: "Noch keine Figur" }),
     ).toBeVisible();
+    await expect(page.getByText("Mira Thalwind")).toHaveCount(0);
     return;
   }
   if (!Object.hasOwn(changes, id)) throw new Error("Unknown seed");
@@ -97,7 +105,7 @@ async function checkImages(page: Page, prefix: string) {
 test("opens and reloads the overview for " + scenario, async ({ page }) => {
   const requests: string[] = [];
   page.on("request", (request) => {
-    if (new URL(request.url()).pathname.startsWith("/api/"))
+    if (new URL(request.url()).pathname === "/api/character")
       requests.push(request.method() + " " + new URL(request.url()).pathname);
   });
   await page.goto("/");
@@ -182,15 +190,17 @@ if (scenario === "T02") {
   });
 
   for (const input of ["Tastatur", "Touch"]) {
-    test(`retries a missing character via ${input}`, async ({ page }) => {
+    test(`retries a failed first read via ${input}`, async ({ page }) => {
       await page.route(
         "**/api/character",
         (route) =>
-          route.fulfill({ status: 404, json: { code: "character_missing" } }),
+          route.fulfill({ status: 503, json: { code: "source_unavailable" } }),
         { times: 1 },
       );
       await page.goto("/");
-      await checkOverview(page, "missing");
+      await expect(page.getByRole("alert")).toHaveText(
+        "Spielstand konnte nicht geladen werden.",
+      );
       const retry = page.getByRole("button", { name: "Erneut versuchen" });
       if (input === "Tastatur") {
         await page.getByRole("switch").focus();

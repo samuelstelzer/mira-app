@@ -17,6 +17,12 @@ function error(code: string) {
 const forbidden = error("forbidden");
 const unavailable = error("unavailable");
 const signOutId = { type: "string", pattern: "^[a-f0-9]{64}$" };
+const deadline = {
+  "X-Mira-Remaining-Ms": {
+    required: true,
+    schema: { type: "integer", minimum: 1, maximum: 14400000 },
+  },
+};
 export const openapi = {
   openapi: "3.1.0",
   info: { title: "Mira", version: "1.0.0" },
@@ -226,13 +232,43 @@ export const openapi = {
       },
     },
     "/api/character": {
-      "x-test-only": true,
       get: {
         operationId: "readCharacter",
         description:
-          "Aktueller Charakter. Der ersten Stufe fehlen beide TP-Felder, danach sind Wurf und Ausgleich verpflichtend.",
+          "Requires both session cookies and signOutId as X-Mira-Session. With no target resolve the account. An item requires its actual character reference.",
+        parameters: [
+          {
+            in: "header",
+            name: "X-Mira-Session",
+            required: true,
+            schema: signOutId,
+          },
+          {
+            in: "header",
+            name: "X-Mira-Character",
+            schema: { type: "string", pattern: "^[a-f0-9]{64}$" },
+          },
+          {
+            in: "header",
+            name: "X-Mira-Item",
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
         responses: {
-          200: response("Berechnungsgrundlagen", responses[200]),
+          200: {
+            ...response("Berechnungsgrundlagen", responses[200]),
+            headers: {
+              ...deadline,
+              "X-Mira-Character": {
+                required: true,
+                schema: { type: "string", pattern: "^[a-f0-9]{64}$" },
+              },
+            },
+          },
+          204: { description: "No owned characters", headers: deadline },
+          401: error("session_changed"),
+          403: forbidden,
+          409: { ...error("selection_unavailable"), headers: deadline },
           404: response("Figur fehlt", responses[404]),
           500: response("Inkonsistenter Bestand", responses[500]),
           503: response("Quelle nicht verfügbar", responses[503]),

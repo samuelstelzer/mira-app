@@ -39,3 +39,4 @@ Use [the template](template.md) for one independently changeable decision. Choos
 | [ADR-0042](0042-registration.md)  | Confidential registration requests     | accepted   | 2026-12-28 |
 | [ADR-0043](0043-sign-out.md)      | Browser sign-out across restarts       | accepted   | 2026-12-28 |
 | [ADR-0044](0044-preview.md)       | Read-only registration preview         | accepted   | 2026-12-28 |
+| [ADR-0045](0045-ownership.md)     | Owner-bound character snapshots        | accepted   | 2026-12-29 |

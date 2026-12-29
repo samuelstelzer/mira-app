@@ -5,25 +5,29 @@ import { digest } from "../session-secrets.ts";
 import type { runtimePool } from "./runtime-pool.ts";
 
 type Query = Pick<ReturnType<typeof drizzle>, "execute">;
-async function readSession(
+export async function readSession(
   db: Query,
   condition: SQL,
-): Promise<(StoredSession & { browserDigest: string }) | undefined> {
+): Promise<
+  (StoredSession & { accountId: string; browserDigest: string }) | undefined
+> {
   const row = (
     await db.execute<{
+      account_id: string;
       browser_digest: string;
       session_digest: string;
       signed_in_at: number;
       last_active_at: number;
       suspended: boolean;
     }>(sql`
- SELECT s.browser_digest,s.session_digest, floor(extract(epoch from s.signed_in_at)*1000)::float8 AS signed_in_at,
+ SELECT s.account_id,s.browser_digest,s.session_digest, floor(extract(epoch from s.signed_in_at)*1000)::float8 AS signed_in_at,
         floor(extract(epoch from s.last_active_at)*1000)::float8 AS last_active_at,a.suspended
  FROM app.sign_in_sessions s JOIN app.accounts a ON a.id=s.account_id
  WHERE s.last_active_at <> '-infinity' AND ${condition}`)
   ).rows[0];
   if (!row) return;
   return {
+    accountId: row.account_id,
     browserDigest: row.browser_digest,
     signedInAt: row.signed_in_at,
     lastActiveAt: row.last_active_at,

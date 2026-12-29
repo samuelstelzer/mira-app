@@ -1,5 +1,5 @@
-import { computed, inject } from "vue";
-import { useQuery } from "@pinia/colada";
+import { computed, inject, onUnmounted } from "vue";
+import { useQuery, useQueryCache } from "@pinia/colada";
 import { characterQuery } from "@/features/character-sheet/characterQuery";
 import { characterSourceKey } from "@/features/character-sheet/characterSourceKey";
 import { createSheetBuilder } from "@/features/character-sheet/application/buildCharacterSheet";
@@ -20,8 +20,18 @@ export function useCharacterSheet() {
           throw new CharacterReadError("integrity");
         throw error;
       }
-    }),
+    }, source.scope),
   );
+  const cache = useQueryCache();
+  const scope = source.scope;
+  onUnmounted(() => {
+    if (!scope) return;
+    const entry = cache.get(["character", ...scope]);
+    if (entry) {
+      cache.cancel(entry);
+      cache.remove(entry);
+    }
+  });
   const character = computed(() => data.value && data.value.sheet);
   async function retry() {
     if (!isLoading.value) await refetch();

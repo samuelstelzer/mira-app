@@ -4,7 +4,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { withOwner } from "./owner.ts";
 import { ensureContext, SelectionConflict } from "./seed.ts";
 import { readSnapshot } from "./character.ts";
-import { characterId } from "../../application/character.ts";
+const characterId = "36c50894-f173-43ec-879a-5d4bed41b85f";
 
 const contextId = "00000000-0000-4000-8000-000000000100";
 const bootsId = "00000000-0000-4000-8000-000000000103";
@@ -82,8 +82,15 @@ export async function seedCharacter(mode: string) {
     throw new Error("Unbekannter Seed");
   await withOwner(async (client) => {
     await drizzle(client).transaction(async (tx) => {
+      const owner = (
+        await tx.execute<{ id: string }>(
+          sql`SELECT id FROM app.accounts WHERE email='Sam.a+Table@example.test'`,
+        )
+      ).rows[0]?.id;
+      if (!owner) throw new SelectionConflict();
       if (mode === "missing") {
-        if (await readSnapshot(tx)) throw new SelectionConflict();
+        if (await readSnapshot(tx, characterId, owner))
+          throw new SelectionConflict();
         return;
       }
       const { data, items } = example(mode);
@@ -96,8 +103,8 @@ export async function seedCharacter(mode: string) {
       if (created) {
         await tx.execute(sql`INSERT INTO homebrew.entries(id,rule_context_id,type,data)
  VALUES(${bootsId},${contextId},'item',${JSON.stringify(boots)}::jsonb)`);
-        await tx.execute(sql`INSERT INTO app.characters(id,rule_context_id,name,data,schema_version)
- VALUES(${characterId},${contextId},${name},${JSON.stringify(data)}::jsonb,1)`);
+        await tx.execute(sql`INSERT INTO app.characters(id,owner_id,rule_context_id,name,data,schema_version)
+ VALUES(${characterId},${owner},${contextId},${name},${JSON.stringify(data)}::jsonb,1)`);
         for (const item of items) {
           await tx.execute(sql`INSERT INTO app.items(id,character_id,compendium_entry_id,homebrew_entry_id,quantity,equipped,attuned)
  VALUES(${item.id},${characterId},${item.origin === "compendium" ? item.definitionId : null},${item.origin === "homebrew" ? item.definitionId : null},${item.quantity},${item.equipped},${item.attuned})`);
@@ -106,11 +113,11 @@ export async function seedCharacter(mode: string) {
         // The public snapshot intentionally omits the context ID.
         const match = await tx.execute(sql`
           SELECT 1 FROM app.characters
-          WHERE id=${characterId} AND rule_context_id=${contextId}
+          WHERE id=${characterId} AND owner_id=${owner} AND rule_context_id=${contextId}
           FOR SHARE`);
         if (!match.rowCount) throw new SelectionConflict();
       }
-      const actual = await readSnapshot(tx);
+      const actual = await readSnapshot(tx, characterId, owner);
       if (
         !isDeepStrictEqual(actual?.character, { name, ...data }) ||
         !isDeepStrictEqual(actual?.items, items) ||

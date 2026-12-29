@@ -10,8 +10,7 @@ function role(path) {
   if (fixture(path)) return "fixture";
   if (path.endsWith(".vue"))
     return basename(path).startsWith("Async") ? "async" : "sync";
-  if (path === "app/main.ts" || path === "app/syntheticSheet.ts")
-    return "startup";
+  if (path === "app/main.ts") return "startup";
   if (path.startsWith("app/api/")) return "client";
   if (path === "app/characterAdapter.ts" || path === "app/sessionAdapter.ts")
     return "adapter";

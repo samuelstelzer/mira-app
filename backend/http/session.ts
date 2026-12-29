@@ -10,7 +10,7 @@ const sessionCookie = "__Host-mira-session";
 function cookie(name: string, value: string) {
   return name + "=" + value + "; Path=/; Secure; HttpOnly; SameSite=Strict";
 }
-function readCookie(header: string | undefined, name: string) {
+export function readCookie(header: string | undefined, name: string) {
   const key = name + "=";
   const values = header
     ?.split(";")
@@ -39,6 +39,7 @@ export function sessionApi(
     const site = request.headers["sec-fetch-site"];
     if (
       request.url !== "/api/session" &&
+      request.url !== "/api/character" &&
       request.url !== registrationPath &&
       request.url !== previewPath
     )

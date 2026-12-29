@@ -62,16 +62,27 @@ export default [
       { from: contract, allow: { to: external("typebox", [null, "value"]) } },
       {
         from: characterReader,
-        allow: { to: [character, reader, contract, runtimePool, database] },
+        allow: {
+          to: [
+            character,
+            reader,
+            contract,
+            runtimePool,
+            database,
+            sessionStore,
+            signIn,
+            sessionSecrets,
+          ],
+        },
       },
       {
         from: characterSeed,
-        allow: { to: [seed, owner, characterReader, character, database] },
+        allow: { to: [seed, owner, characterReader, database] },
       },
       { from: backend("app/seed-character.ts"), allow: { to: characterSeed } },
       {
         from: route,
-        allow: { to: [external("fastify"), character, contract] },
+        allow: { to: [external("fastify"), character, contract, sessionApi] },
       },
       { from: openapi, allow: { to: contract } },
       {
@@ -92,6 +103,8 @@ export default [
         allow: {
           to: [
             signIn,
+            route,
+            characterReader,
             sessionApi,
             sessionStore,
             sessionSecrets,
@@ -101,10 +114,6 @@ export default [
             testMailbox,
           ],
         },
-      },
-      {
-        from: backend("infrastructure/database/__tests__/serve-sheet.ts"),
-        allow: { to: [route, characterReader] },
       },
       {
         from: backend("infrastructure/database/__tests__/check-session.ts"),
@@ -170,7 +179,14 @@ export default [
       {
         from: backend("infrastructure/database/__tests__/read-character.ts"),
         allow: {
-          to: [route, openapi, characterReader, external("typebox", "value")],
+          to: [
+            route,
+            openapi,
+            characterReader,
+            runtimePool,
+            sessionSecrets,
+            external("typebox", "value"),
+          ],
         },
       },
       {

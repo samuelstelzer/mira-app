@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, ref, watch, onUnmounted } from "vue";
 import { useI18n } from "vue-i18n";
 import type { RegistrationLink } from "@/features/auth/registrationPreview";
 import RegistrationPreview from "./RegistrationPreview.vue";
@@ -79,6 +79,7 @@ const { t } = useI18n({
 const props = defineProps<{ registration?: RegistrationLink }>();
 const emit = defineEmits<{
   signedOut: [];
+  checked: [session: string | false];
   remember: [reference: string];
   dismiss: [];
 }>();
@@ -143,6 +144,20 @@ watch(
   },
   { flush: "post" },
 );
+watch(authenticated, (session) => {
+  if (session !== undefined) emit("checked", session);
+});
+// A reconnect alone must not tear down the current sheet. A background
+// tab, however, stays covered until a successful check after its return.
+const covered = ref(document.hidden);
+function visibility() {
+  if (document.hidden) covered.value = true;
+}
+watch([busy, error], ([loading, failure]) => {
+  if (!document.hidden && !loading && !failure) covered.value = false;
+});
+document.addEventListener("visibilitychange", visibility);
+onUnmounted(() => document.removeEventListener("visibilitychange", visibility));
 const cancel = ref<HTMLButtonElement>();
 const leave = ref<HTMLButtonElement>();
 const retryButton = ref<HTMLButtonElement>();
@@ -179,7 +194,36 @@ function signIn(e: SubmitEvent) {
 }
 </script>
 <template>
-  <main>
+  <template
+    v-if="
+      $slots.account &&
+      authenticated &&
+      !registration &&
+      !covered &&
+      !storageError &&
+      !pending &&
+      !warning
+    "
+  >
+    <aside v-if="error" class="check-failed">
+      <p role="alert">{{ t("unavailable") }}</p>
+      <button type="button" class="leave" :disabled="busy" @click="retry">
+        {{ t("retry") }}
+      </button>
+    </aside>
+    <slot name="account" :session="authenticated" />
+    <footer>
+      <button
+        type="button"
+        class="leave"
+        ref="leave"
+        @click="signOut(authenticated)"
+      >
+        {{ t("leave") }}
+      </button>
+    </footer>
+  </template>
+  <main v-else>
     <section :aria-busy="busy">
       <svg
         class="sky"
@@ -243,11 +287,20 @@ function signIn(e: SubmitEvent) {
           {{ t("proceed") }}
         </button>
       </template>
-      <template v-else-if="error && !authenticated">
+      <template v-else-if="error">
         <h1>{{ t("failure") }}</h1>
         <p role="alert">{{ t("unavailable") }}</p>
         <button type="button" :disabled="busy" @click="retry">
           {{ t("retry") }}
+        </button>
+        <button
+          v-if="authenticated"
+          class="register"
+          type="button"
+          ref="leave"
+          @click="signOut(authenticated)"
+        >
+          {{ t("leave") }}
         </button>
       </template>
       <RegistrationPreview
@@ -317,8 +370,7 @@ function signIn(e: SubmitEvent) {
       </template>
       <template v-else-if="authenticated && !busy">
         <h1>{{ t("authenticated") }}</h1>
-        <p v-if="error" role="alert">{{ t("unavailable") }}</p>
-        <p v-else role="status">
+        <p role="status">
           {{ t(registration ? "leaveFirst" : "confirmed") }}
         </p>
         <button type="button" ref="leave" @click="signOut(authenticated)">
@@ -331,6 +383,23 @@ function signIn(e: SubmitEvent) {
 </template>
 
 <style scoped lang="scss">
+.check-failed {
+  text-align: center;
+  padding: 0 var(--page-gutter);
+}
+footer {
+  text-align: center;
+  padding: 0 var(--page-gutter) var(--space-xl);
+}
+button.leave {
+  width: auto;
+  background: transparent;
+  color: var(--color-primary);
+  border: var(--panel-border);
+  &:enabled:hover {
+    background: var(--color-hover);
+  }
+}
 main {
   display: grid;
   justify-items: center;

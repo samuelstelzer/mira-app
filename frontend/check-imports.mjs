@@ -96,9 +96,9 @@ await check(
   role,
 );
 await check(feature, 'import "@/features/auth"', boundary, role);
-await check(app, 'import "./syntheticSheet"', role);
+await check(app, 'import "./characterAdapter"');
 await check(
-  "src/app/syntheticSheet.ts",
+  app,
   'import {AsyncCharacterSheet} from "@/features/character-sheet/ui"',
 );
 

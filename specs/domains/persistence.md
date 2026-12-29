@@ -4,7 +4,7 @@ Use the [database design](../../docs/adr/0028-storage.md). Keep revisions indepe
 
 ## Character document
 
-**RULE-100** In `app.characters` keep UUID `id`, unique required `rule_context_id`, text `name`, required JSONB `data`, integer `schema_version`, bigint `revision` and timezone-aware `created_at` and `updated_at` together. Changes to name and data share a revision. Future owner and campaign relations remain outside JSON. Store base abilities, origin, ordered levels, selections, acquisitions, optional alignment, profile, [image IDs](media.md) and favorites. Never persist derived sheet totals.
+**RULE-100** In `app.characters` keep UUID `id`, unique required `rule_context_id`, text `name`, required JSONB `data`, integer `schema_version`, bigint `revision` and timezone-aware `created_at` and `updated_at` together. Changes to name and data share a revision. Keep the required `owner_id` reference to `app.accounts.id` and any future campaign relation outside JSON. Store base abilities, origin, ordered levels, selections, acquisitions, optional alignment, profile, [image IDs](media.md) and favorites. Never persist derived sheet totals.
 
 Stable UUIDs identify level entries through corrections and reordering. The first level forbids both HP fields. All later entries require `hitPointRoll` and `hitPointRollAdjustment` under RULE-082. Check local uniqueness per target type and required references in the character context. Temporary indexes are allowed.
 
