@@ -284,6 +284,22 @@ describe("validateOverview", () => {
     const boots = { spells: [], speedBonusFeet: 5 };
     describe.each([
       ["homebrew armor", { ...own, data: armor }, true],
+      [
+        "an isolated spell on armor",
+        {
+          ...published,
+          data: { ...armor, spells: [{ key: "glow", spellId: "light" }] },
+        },
+        true,
+      ],
+      [
+        "an invalid grant key",
+        {
+          ...published,
+          data: { ...armor, spells: [{ key: "!", spellId: "light" }] },
+        },
+        false,
+      ],
       ["published boots", { ...published, data: boots }, true],
       [
         "fraction within floating-point tolerance",

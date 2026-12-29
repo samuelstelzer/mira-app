@@ -1,0 +1,43 @@
+{
+  "classId": "arcana:class:ranger:2024",
+  "translations": {
+    "de": {
+      "name": "Mondwächter"
+    },
+    "en": {
+      "name": "Moon sentinel"
+    }
+  },
+  "casting": {
+    "levelFrom": 3,
+    "key": "spellcasting",
+    "featureId": "arcana:feature:spellcasting:2024",
+    "parameters": {
+      "ability": "wisdom",
+      "spellSlots": [
+        {
+          "levelFrom": 1,
+          "value": {
+            "1": 2
+          }
+        },
+        {
+          "levelFrom": 2,
+          "value": {
+            "1": 2
+          }
+        },
+        {
+          "levelFrom": 3,
+          "value": {
+            "2": 1
+          }
+        }
+      ],
+      "casterLevelContribution": {
+        "divisor": 2,
+        "rounding": "up"
+      }
+    }
+  }
+}

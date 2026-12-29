@@ -1,0 +1,17 @@
+{
+  "spells": [
+    {
+      "key": "glow",
+      "spellId": "arcana:spell:glow:2024"
+    }
+  ],
+  "armorClass": {
+    "base": 12,
+    "modifiers": [
+      {
+        "ability": "dexterity"
+      }
+    ]
+  },
+  "armorClassBonus": 1
+}

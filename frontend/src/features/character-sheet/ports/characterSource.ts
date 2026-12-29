@@ -15,6 +15,13 @@ export interface CharacterData {
     pending: boolean;
     changed?: boolean;
   };
+  slotBalances?: { rank: number; remaining: number; pactSourceId?: string }[];
+  slotSources?: {
+    id: string;
+    name: { de: string; en?: string };
+    edition: string;
+    recovery: "long" | "shortOrLong";
+  }[];
   name: string;
   spells?: {
     classId: string;

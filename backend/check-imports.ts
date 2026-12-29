@@ -5,6 +5,24 @@ import { checkImport } from "./check-import.ts";
 const eslint = new ESLint();
 await checkImport(
   eslint,
+  "infrastructure/database/seed-character.ts",
+  'import {initialSlotBalances} from "@mira/character-mechanics"',
+  [],
+);
+await checkImport(
+  eslint,
+  "infrastructure/database/seed-character.ts",
+  'import {initialSlotBalances} from "../../../mechanics/character/slots.ts"',
+  ["boundaries/dependencies"],
+);
+await checkImport(
+  eslint,
+  "application/character.ts",
+  'import {initialSlotBalances} from "@mira/character-mechanics"',
+  ["boundaries/dependencies"],
+);
+await checkImport(
+  eslint,
   "app/__tests__/session-clock.ts",
   'import {startServer} from "../server.ts"',
   [],

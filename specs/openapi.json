@@ -1360,6 +1360,33 @@
                         "levels"
                       ],
                       "properties": {
+                        "slotBalances": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "rank",
+                              "remaining"
+                            ],
+                            "properties": {
+                              "rank": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9
+                              },
+                              "remaining": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "pactSourceId": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        },
                         "name": {
                           "type": "string",
                           "minLength": 1
@@ -1526,6 +1553,10 @@
                               "selections": {
                                 "type": "object",
                                 "properties": {
+                                  "subclass": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
                                   "feat": {
                                     "type": "object",
                                     "required": [
@@ -1653,6 +1684,10 @@
                                 "selections": {
                                   "type": "object",
                                   "properties": {
+                                    "subclass": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
                                     "feat": {
                                       "type": "object",
                                       "required": [
@@ -1832,6 +1867,308 @@
                               },
                               "type": {
                                 "type": "string",
+                                "const": "feature"
+                              },
+                              "data": {
+                                "type": "object",
+                                "required": [
+                                  "mechanic",
+                                  "recovery"
+                                ],
+                                "properties": {
+                                  "mechanic": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "const": "spellcasting"
+                                      },
+                                      {
+                                        "type": "string",
+                                        "const": "pactMagic"
+                                      }
+                                    ]
+                                  },
+                                  "recovery": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "const": "long"
+                                      },
+                                      {
+                                        "type": "string",
+                                        "const": "shortOrLong"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "origin",
+                              "edition",
+                              "type",
+                              "data"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "origin": {
+                                "type": "string",
+                                "const": "compendium"
+                              },
+                              "edition": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "subclass"
+                              },
+                              "data": {
+                                "type": "object",
+                                "required": [
+                                  "classId",
+                                  "translations",
+                                  "casting"
+                                ],
+                                "properties": {
+                                  "classId": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "translations": {
+                                    "type": "object",
+                                    "required": [
+                                      "de"
+                                    ],
+                                    "properties": {
+                                      "de": {
+                                        "type": "object",
+                                        "required": [
+                                          "name"
+                                        ],
+                                        "properties": {
+                                          "name": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      },
+                                      "en": {
+                                        "type": "object",
+                                        "required": [
+                                          "name"
+                                        ],
+                                        "properties": {
+                                          "name": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  },
+                                  "casting": {
+                                    "type": "object",
+                                    "required": [
+                                      "levelFrom",
+                                      "key",
+                                      "featureId",
+                                      "parameters"
+                                    ],
+                                    "properties": {
+                                      "levelFrom": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "key": {
+                                        "type": "string",
+                                        "pattern": "^[a-z][a-zA-Z0-9]*$"
+                                      },
+                                      "featureId": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "parameters": {
+                                        "type": "object",
+                                        "required": [
+                                          "ability",
+                                          "spellSlots"
+                                        ],
+                                        "properties": {
+                                          "ability": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "const": "strength"
+                                              },
+                                              {
+                                                "type": "string",
+                                                "const": "dexterity"
+                                              },
+                                              {
+                                                "type": "string",
+                                                "const": "constitution"
+                                              },
+                                              {
+                                                "type": "string",
+                                                "const": "intelligence"
+                                              },
+                                              {
+                                                "type": "string",
+                                                "const": "wisdom"
+                                              },
+                                              {
+                                                "type": "string",
+                                                "const": "charisma"
+                                              }
+                                            ]
+                                          },
+                                          "spellSlots": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "required": [
+                                                "levelFrom",
+                                                "value"
+                                              ],
+                                              "properties": {
+                                                "levelFrom": {
+                                                  "type": "integer",
+                                                  "minimum": 1,
+                                                  "maximum": 9007199254740991
+                                                },
+                                                "value": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "1": {
+                                                      "type": "integer",
+                                                      "minimum": 0,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    "2": {
+                                                      "type": "integer",
+                                                      "minimum": 0,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    "3": {
+                                                      "type": "integer",
+                                                      "minimum": 0,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    "4": {
+                                                      "type": "integer",
+                                                      "minimum": 0,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    "5": {
+                                                      "type": "integer",
+                                                      "minimum": 0,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    "6": {
+                                                      "type": "integer",
+                                                      "minimum": 0,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    "7": {
+                                                      "type": "integer",
+                                                      "minimum": 0,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    "8": {
+                                                      "type": "integer",
+                                                      "minimum": 0,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    "9": {
+                                                      "type": "integer",
+                                                      "minimum": 0,
+                                                      "maximum": 9007199254740991
+                                                    }
+                                                  },
+                                                  "additionalProperties": false
+                                                }
+                                              },
+                                              "additionalProperties": false
+                                            },
+                                            "minItems": 1
+                                          },
+                                          "casterLevelContribution": {
+                                            "type": "object",
+                                            "required": [
+                                              "divisor",
+                                              "rounding"
+                                            ],
+                                            "properties": {
+                                              "divisor": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "rounding": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "const": "up"
+                                                  },
+                                                  {
+                                                    "type": "string",
+                                                    "const": "down"
+                                                  }
+                                                ]
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "origin",
+                              "edition",
+                              "type",
+                              "data"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "origin": {
+                                "type": "string",
+                                "const": "compendium"
+                              },
+                              "edition": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "type": {
+                                "type": "string",
                                 "const": "rule-set"
                               },
                               "data": {
@@ -1862,6 +2199,10 @@
                                         "minLength": 1
                                       },
                                       "initiative": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "multiclassSpellSlots": {
                                         "type": "string",
                                         "minLength": 1
                                       }
@@ -2084,6 +2425,90 @@
                                       }
                                     },
                                     "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "mechanic",
+                                      "progression"
+                                    ],
+                                    "properties": {
+                                      "mechanic": {
+                                        "type": "string",
+                                        "const": "multiclassSpellSlots"
+                                      },
+                                      "progression": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "required": [
+                                            "levelFrom",
+                                            "value"
+                                          ],
+                                          "properties": {
+                                            "levelFrom": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "value": {
+                                              "type": "object",
+                                              "properties": {
+                                                "1": {
+                                                  "type": "integer",
+                                                  "minimum": 0,
+                                                  "maximum": 9007199254740991
+                                                },
+                                                "2": {
+                                                  "type": "integer",
+                                                  "minimum": 0,
+                                                  "maximum": 9007199254740991
+                                                },
+                                                "3": {
+                                                  "type": "integer",
+                                                  "minimum": 0,
+                                                  "maximum": 9007199254740991
+                                                },
+                                                "4": {
+                                                  "type": "integer",
+                                                  "minimum": 0,
+                                                  "maximum": 9007199254740991
+                                                },
+                                                "5": {
+                                                  "type": "integer",
+                                                  "minimum": 0,
+                                                  "maximum": 9007199254740991
+                                                },
+                                                "6": {
+                                                  "type": "integer",
+                                                  "minimum": 0,
+                                                  "maximum": 9007199254740991
+                                                },
+                                                "7": {
+                                                  "type": "integer",
+                                                  "minimum": 0,
+                                                  "maximum": 9007199254740991
+                                                },
+                                                "8": {
+                                                  "type": "integer",
+                                                  "minimum": 0,
+                                                  "maximum": 9007199254740991
+                                                },
+                                                "9": {
+                                                  "type": "integer",
+                                                  "minimum": 0,
+                                                  "maximum": 9007199254740991
+                                                }
+                                              },
+                                              "additionalProperties": false
+                                            }
+                                          },
+                                          "additionalProperties": false
+                                        },
+                                        "minItems": 1
+                                      }
+                                    },
+                                    "additionalProperties": false
                                   }
                                 ]
                               }
@@ -2165,6 +2590,166 @@
                                   "hitDie"
                                 ],
                                 "properties": {
+                                  "casting": {
+                                    "type": "object",
+                                    "required": [
+                                      "levelFrom",
+                                      "key",
+                                      "featureId",
+                                      "parameters"
+                                    ],
+                                    "properties": {
+                                      "levelFrom": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "key": {
+                                        "type": "string",
+                                        "pattern": "^[a-z][a-zA-Z0-9]*$"
+                                      },
+                                      "featureId": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "parameters": {
+                                        "type": "object",
+                                        "required": [
+                                          "ability",
+                                          "spellSlots"
+                                        ],
+                                        "properties": {
+                                          "ability": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "const": "strength"
+                                              },
+                                              {
+                                                "type": "string",
+                                                "const": "dexterity"
+                                              },
+                                              {
+                                                "type": "string",
+                                                "const": "constitution"
+                                              },
+                                              {
+                                                "type": "string",
+                                                "const": "intelligence"
+                                              },
+                                              {
+                                                "type": "string",
+                                                "const": "wisdom"
+                                              },
+                                              {
+                                                "type": "string",
+                                                "const": "charisma"
+                                              }
+                                            ]
+                                          },
+                                          "spellSlots": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "required": [
+                                                "levelFrom",
+                                                "value"
+                                              ],
+                                              "properties": {
+                                                "levelFrom": {
+                                                  "type": "integer",
+                                                  "minimum": 1,
+                                                  "maximum": 9007199254740991
+                                                },
+                                                "value": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "1": {
+                                                      "type": "integer",
+                                                      "minimum": 0,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    "2": {
+                                                      "type": "integer",
+                                                      "minimum": 0,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    "3": {
+                                                      "type": "integer",
+                                                      "minimum": 0,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    "4": {
+                                                      "type": "integer",
+                                                      "minimum": 0,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    "5": {
+                                                      "type": "integer",
+                                                      "minimum": 0,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    "6": {
+                                                      "type": "integer",
+                                                      "minimum": 0,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    "7": {
+                                                      "type": "integer",
+                                                      "minimum": 0,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    "8": {
+                                                      "type": "integer",
+                                                      "minimum": 0,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    "9": {
+                                                      "type": "integer",
+                                                      "minimum": 0,
+                                                      "maximum": 9007199254740991
+                                                    }
+                                                  },
+                                                  "additionalProperties": false
+                                                }
+                                              },
+                                              "additionalProperties": false
+                                            },
+                                            "minItems": 1
+                                          },
+                                          "casterLevelContribution": {
+                                            "type": "object",
+                                            "required": [
+                                              "divisor",
+                                              "rounding"
+                                            ],
+                                            "properties": {
+                                              "divisor": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "rounding": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "const": "up"
+                                                  },
+                                                  {
+                                                    "type": "string",
+                                                    "const": "down"
+                                                  }
+                                                ]
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  },
                                   "hitDie": {
                                     "type": "integer",
                                     "minimum": 1,
@@ -2422,10 +3007,23 @@
                                       "spells": {
                                         "type": "array",
                                         "items": {
-                                          "type": "string",
-                                          "minLength": 1
-                                        },
-                                        "maxItems": 0
+                                          "type": "object",
+                                          "required": [
+                                            "key",
+                                            "spellId"
+                                          ],
+                                          "properties": {
+                                            "key": {
+                                              "type": "string",
+                                              "pattern": "^[a-z][a-zA-Z0-9]*$"
+                                            },
+                                            "spellId": {
+                                              "type": "string",
+                                              "minLength": 1
+                                            }
+                                          },
+                                          "additionalProperties": false
+                                        }
                                       },
                                       "armorClass": {
                                         "type": "object",
@@ -2505,10 +3103,23 @@
                                       "spells": {
                                         "type": "array",
                                         "items": {
-                                          "type": "string",
-                                          "minLength": 1
-                                        },
-                                        "maxItems": 0
+                                          "type": "object",
+                                          "required": [
+                                            "key",
+                                            "spellId"
+                                          ],
+                                          "properties": {
+                                            "key": {
+                                              "type": "string",
+                                              "pattern": "^[a-z][a-zA-Z0-9]*$"
+                                            },
+                                            "spellId": {
+                                              "type": "string",
+                                              "minLength": 1
+                                            }
+                                          },
+                                          "additionalProperties": false
+                                        }
                                       },
                                       "speedBonusFeet": {
                                         "type": "integer",
@@ -2556,10 +3167,23 @@
                                       "spells": {
                                         "type": "array",
                                         "items": {
-                                          "type": "string",
-                                          "minLength": 1
-                                        },
-                                        "maxItems": 0
+                                          "type": "object",
+                                          "required": [
+                                            "key",
+                                            "spellId"
+                                          ],
+                                          "properties": {
+                                            "key": {
+                                              "type": "string",
+                                              "pattern": "^[a-z][a-zA-Z0-9]*$"
+                                            },
+                                            "spellId": {
+                                              "type": "string",
+                                              "minLength": 1
+                                            }
+                                          },
+                                          "additionalProperties": false
+                                        }
                                       },
                                       "armorClass": {
                                         "type": "object",
@@ -2639,10 +3263,23 @@
                                       "spells": {
                                         "type": "array",
                                         "items": {
-                                          "type": "string",
-                                          "minLength": 1
-                                        },
-                                        "maxItems": 0
+                                          "type": "object",
+                                          "required": [
+                                            "key",
+                                            "spellId"
+                                          ],
+                                          "properties": {
+                                            "key": {
+                                              "type": "string",
+                                              "pattern": "^[a-z][a-zA-Z0-9]*$"
+                                            },
+                                            "spellId": {
+                                              "type": "string",
+                                              "minLength": 1
+                                            }
+                                          },
+                                          "additionalProperties": false
+                                        }
                                       },
                                       "speedBonusFeet": {
                                         "type": "integer",

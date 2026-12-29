@@ -27,12 +27,14 @@ interface Character {
     species: { speciesId: string };
     background: { backgroundId: string; selections: Increase };
   };
+  slotBalances?: { rank: number; remaining: number; pactSourceId?: string }[];
   levels: {
     id: string;
     classId: string;
     hitPointRoll?: number;
     hitPointRollAdjustment?: number;
     selections?: {
+      subclass?: string;
       feat?: { id: string; featId: string; selections: Increase };
       spells?: { grantKey: string; spellId: string; prepared: boolean }[];
     };
@@ -134,9 +136,59 @@ export async function readCharacter(reader: CharacterReader) {
   }
   await include(origin.species.speciesId, "species");
   await include(origin.background.backgroundId, "background");
+  if (rules.multiclassSpellSlots !== undefined) {
+    const id = rules.multiclassSpellSlots;
+    if (typeof id !== "string") throw new Error("Platztabelle fehlt");
+    await include(id, "rule");
+    if (definitions.get(id)?.data.mechanic !== "multiclassSpellSlots")
+      throw new Error("Falsche Platztabelle");
+  }
+  const pactSources = new Set<string>();
+  async function castingSource(id: string) {
+    const source = definitions.get(id)?.data;
+    if (!source || !("casting" in source)) return;
+    const grant = source.casting;
+    if (
+      !source.translations ||
+      !grant ||
+      typeof grant !== "object" ||
+      !("featureId" in grant) ||
+      typeof grant.featureId !== "string" ||
+      !("parameters" in grant) ||
+      !grant.parameters ||
+      typeof grant.parameters !== "object"
+    )
+      throw new Error("Ungültige Zauberquelle");
+    await include(grant.featureId, "feature");
+    const mechanic = definitions.get(grant.featureId)?.data.mechanic;
+    if (
+      mechanic !==
+      ("casterLevelContribution" in grant.parameters
+        ? "spellcasting"
+        : "pactMagic")
+    )
+      throw new Error("Falsches Zaubermerkmal");
+    if (mechanic === "pactMagic") pactSources.add(id);
+  }
+  const subclasses = new Set<string>();
   const grants = new Set<string>();
   for (const level of levels) {
-    await include(level.classId, "class");
+    if (!definitions.has(level.classId)) {
+      await include(level.classId, "class");
+      await castingSource(level.classId);
+    } else if (definitions.get(level.classId)?.type !== "class")
+      throw new Error("Falscher Definitionstyp");
+    const subclass = level.selections?.subclass;
+    if (subclass) {
+      await include(subclass, "subclass");
+      if (
+        subclasses.has(level.classId) ||
+        definitions.get(subclass)?.data.classId !== level.classId
+      )
+        throw new Error("Ungültige Unterklasse");
+      subclasses.add(level.classId);
+      await castingSource(subclass);
+    }
     if (level.selections?.feat)
       await include(level.selections.feat.featId, "feat");
     for (const { grantKey, spellId } of level.selections?.spells ?? []) {
@@ -148,10 +200,31 @@ export async function readCharacter(reader: CharacterReader) {
         throw new Error("Klassenname fehlt");
     }
   }
+  unique(
+    (character.slotBalances ?? []).map(({ rank, pactSourceId }) => {
+      if (pactSourceId && !pactSources.has(pactSourceId))
+        throw new Error("Unbekannte Paktquelle");
+      return { id: JSON.stringify([pactSourceId, rank]) };
+    }),
+  );
+  const checkedItemSpells = new Set<string>();
   for (const item of items) {
     if (item.quantity !== 1) throw new Error("Ungültige Menge am Exemplar");
     if (item.origin === "compendium") {
       await include(item.definitionId, "item");
+      const spells = definitions.get(item.definitionId)?.data.spells;
+      if (Array.isArray(spells)) {
+        unique(spells.map((grant) => ({ id: grant.key })));
+        for (const { spellId } of spells) {
+          if (
+            definitions.get(spellId)?.type === "spell" ||
+            checkedItemSpells.has(spellId)
+          )
+            continue;
+          await readSpell(reader, contextId, spellId);
+          checkedItemSpells.add(spellId);
+        }
+      }
       continue;
     }
     const { entry } = await readHomebrew(

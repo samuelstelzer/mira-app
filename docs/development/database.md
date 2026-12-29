@@ -42,6 +42,10 @@ For context tests use a different project. Import `compendium/dist/core-A.json` 
 
 Use `@mira/compendium-schema` through its public exports. Check `isCollectionManifest`, `isEntry` and `extractReferences` as described in the [package contract](../../specs/domains/compendium.md#package-contract). For standalone data use `Value.Check(ItemDataSchema, data)` from `typebox/value`. Keep importer validation of bytes, schema, hashes and references separate from SQL authorization.
 
+### Spell slot fixture
+
+In a fresh isolated database with the synthetic owner and C installed, run `mise run builder:build arcana`, `mise run import-compendium compendium/dist/arcana-A.json` and `mise run db:seed-character slots`. Use the same roles as for [Nera](#neras-spell-list). The [synthetic supplement](../../compendium/fixtures/arcana/sources/arcana/) owns its rule set, casting features, example classes and one subclass. Its short tables illustrate test cases only. The seed derives full initial balances before commit. Repeating the seed verifies the stored character without replenishing slots.
+
 ### Nera's spell list
 
 Use a separate fresh migrated project for Nera. Keep the default local volume intact. Prepare the [synthetic owner](start.md#synthetic-sign-in), build and import C as above, then build the [Trail supplement](../../compendium/fixtures/trail/sources/trail/) with `mise run builder:build trail`. Import `compendium/dist/trail-A.json` with `mise run import-compendium compendium/dist/trail-A.json`. Run `mise run db:seed-character Nera` as migrator in place of the default sheet seed. The two selected packages supply Standard 2024, the class and two spell variants.

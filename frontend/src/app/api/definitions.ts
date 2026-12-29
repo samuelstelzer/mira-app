@@ -20,6 +20,59 @@ function armorClass(value: unknown) {
   });
   return { base: integer(formula.base), modifiers };
 }
+function progression(value: unknown) {
+  const rows = array(value).map((entry) => {
+    const row = object(entry, ["levelFrom", "value"]);
+    const capacities = object(row.value, [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+    ]);
+    return {
+      levelFrom: integer(row.levelFrom, 1),
+      value: Object.fromEntries(
+        Object.entries(capacities).map(([rank, n]) => [rank, integer(n, 0)]),
+      ),
+    };
+  });
+  if (
+    !rows.length ||
+    new Set(rows.map((r) => r.levelFrom)).size !== rows.length
+  )
+    throw new InvalidResponse();
+  return rows;
+}
+function contribution(value: unknown) {
+  const data = object(value, ["divisor", "rounding"]);
+  const { rounding } = data;
+  if (rounding !== "up" && rounding !== "down") throw new InvalidResponse();
+  return { divisor: integer(data.divisor, 1), rounding } as const;
+}
+function casting(value: unknown) {
+  const data = object(value, ["levelFrom", "featureId", "key", "parameters"]);
+  if (!/^[a-z][a-zA-Z0-9]*$/.test(text(data.key))) throw new InvalidResponse();
+  const params = object(data.parameters, [
+    "ability",
+    "spellSlots",
+    "casterLevelContribution",
+  ]);
+  ability(params.ability);
+  return {
+    levelFrom: integer(data.levelFrom, 1),
+    featureId: text(data.featureId),
+    spellSlots: progression(params.spellSlots),
+    casterLevelContribution:
+      "casterLevelContribution" in params
+        ? contribution(params.casterLevelContribution)
+        : undefined,
+  };
+}
 function rule(value: unknown) {
   const data = object(value, [
     "mechanic",
@@ -28,9 +81,13 @@ function rule(value: unknown) {
     "ability",
     "gainMinimum",
     "unarmored",
+    "progression",
   ]);
   const { mechanic } = data;
   switch (mechanic) {
+    case "multiclassSpellSlots":
+      object(data, ["mechanic", "progression"]);
+      return { mechanic, progression: progression(data.progression) } as const;
     case "abilityScoreMaximum":
       object(data, ["mechanic", "default"]);
       return { mechanic, default: integer(data.default, 1) } as const;
@@ -61,7 +118,16 @@ function itemData(value: unknown) {
     "armorClassBonus",
     "speedBonusFeet",
   ]);
-  if (array(data.spells).length) throw new InvalidResponse();
+  // Item grants never become class selections or casting levels.
+  unique(
+    array(data.spells).map((entry) => {
+      const grant = object(entry, ["key", "spellId"]);
+      const key = text(grant.key);
+      if (!/^[a-z][a-zA-Z0-9]*$/.test(key)) throw new InvalidResponse();
+      text(grant.spellId);
+      return { id: key };
+    }),
+  );
   if ("speedBonusFeet" in data) {
     if ("armorClass" in data || "armorClassBonus" in data)
       throw new InvalidResponse();
@@ -106,6 +172,7 @@ function definition(value: unknown) {
         "hitPoints",
         "armorClass",
         "initiative",
+        "multiclassSpellSlots",
       ]);
       return {
         id,
@@ -118,6 +185,10 @@ function definition(value: unknown) {
             hitPoints: text(refs.hitPoints),
             armorClass: text(refs.armorClass),
             initiative: text(refs.initiative),
+            multiclassSpellSlots:
+              "multiclassSpellSlots" in refs
+                ? text(refs.multiclassSpellSlots)
+                : undefined,
           },
         },
       } as const;
@@ -144,8 +215,40 @@ function definition(value: unknown) {
         data: { rank, name: names(data.translations) },
       } as const;
     }
+    case "feature": {
+      const { mechanic, recovery } = object(entry.data, [
+        "mechanic",
+        "recovery",
+      ]);
+      if (
+        (mechanic !== "spellcasting" && mechanic !== "pactMagic") ||
+        (recovery !== "long" && recovery !== "shortOrLong")
+      )
+        throw new InvalidResponse();
+      return {
+        id,
+        origin,
+        type,
+        edition,
+        data: { mechanic, recovery },
+      } as const;
+    }
+    case "subclass": {
+      const data = object(entry.data, ["classId", "translations", "casting"]);
+      return {
+        id,
+        origin,
+        type,
+        edition,
+        data: {
+          classId: text(data.classId),
+          name: names(data.translations),
+          casting: casting(data.casting),
+        },
+      } as const;
+    }
     case "class": {
-      const data = object(entry.data, ["hitDie", "translations"]);
+      const data = object(entry.data, ["hitDie", "translations", "casting"]);
       return {
         id,
         origin,
@@ -153,6 +256,7 @@ function definition(value: unknown) {
         edition,
         data: {
           hitDie: integer(data.hitDie, 1),
+          casting: "casting" in data ? casting(data.casting) : undefined,
           name: "translations" in data ? names(data.translations) : undefined,
         },
       } as const;

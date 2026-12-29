@@ -47,6 +47,7 @@ const level = {
   selections: Type.Optional(
     Type.Object(
       {
+        subclass: Type.Optional(text),
         feat: Type.Optional(closed({ id: uuid, featId: text, selections })),
         spells: Type.Optional(
           Type.Array(
@@ -71,6 +72,15 @@ const subsequent = closed({
 });
 
 const character = closed({
+  slotBalances: Type.Optional(
+    Type.Array(
+      closed({
+        rank: Type.Integer({ minimum: 1, maximum: 9 }),
+        remaining: nonnegative,
+        pactSourceId: Type.Optional(text),
+      }),
+    ),
+  ),
   name: text,
   portraitId: Type.Optional(uuid),
   illustrationId: Type.Optional(uuid),
@@ -108,19 +118,67 @@ const increase = closed({
 });
 const published = { id: text, origin: Type.Literal("compendium") };
 const variant = { ...published, edition: text };
+const itemSpells = Type.Array(
+  closed({
+    key: Type.String({ pattern: "^[a-z][a-zA-Z0-9]*$" }),
+    spellId: text,
+  }),
+);
 const itemData = Type.Union([
   closed({
-    spells: Type.Array(text, { maxItems: 0 }),
+    spells: itemSpells,
     armorClass,
     armorClassBonus: Type.Optional(number),
   }),
-  closed({ spells: Type.Array(text, { maxItems: 0 }), speedBonusFeet: number }),
+  closed({ spells: itemSpells, speedBonusFeet: number }),
 ]);
 const names = closed({
   de: closed({ name: text }),
   en: Type.Optional(closed({ name: text })),
 });
+const slotTable = Type.Array(
+  closed({
+    levelFrom: positive,
+    value: closed(
+      Object.fromEntries(
+        Array.from({ length: 9 }, (_, i) => [
+          String(i + 1),
+          Type.Optional(nonnegative),
+        ]),
+      ),
+    ),
+  }),
+  { minItems: 1 },
+);
+const casting = closed({
+  levelFrom: positive,
+  key: Type.String({ pattern: "^[a-z][a-zA-Z0-9]*$" }),
+  featureId: text,
+  parameters: closed({
+    ability,
+    spellSlots: slotTable,
+    casterLevelContribution: Type.Optional(
+      closed({
+        divisor: positive,
+        rounding: Type.Union([Type.Literal("up"), Type.Literal("down")]),
+      }),
+    ),
+  }),
+});
+const slotFeature = closed({
+  mechanic: Type.Union([
+    Type.Literal("spellcasting"),
+    Type.Literal("pactMagic"),
+  ]),
+  recovery: Type.Union([Type.Literal("long"), Type.Literal("shortOrLong")]),
+});
 const definition = Type.Union([
+  closed({ ...variant, type: Type.Literal("feature"), data: slotFeature }),
+  closed({
+    ...variant,
+    type: Type.Literal("subclass"),
+    data: closed({ classId: text, translations: names, casting }),
+  }),
   closed({
     ...variant,
     type: Type.Literal("rule-set"),
@@ -130,6 +188,7 @@ const definition = Type.Union([
         hitPoints: text,
         armorClass: text,
         initiative: text,
+        multiclassSpellSlots: Type.Optional(text),
       }),
     }),
   }),
@@ -149,6 +208,10 @@ const definition = Type.Union([
       }),
       closed({ mechanic: Type.Literal("armorClass"), unarmored: armorClass }),
       closed({ mechanic: Type.Literal("initiative"), ability }),
+      closed({
+        mechanic: Type.Literal("multiclassSpellSlots"),
+        progression: slotTable,
+      }),
     ]),
   }),
   closed({
@@ -159,7 +222,11 @@ const definition = Type.Union([
   closed({
     ...variant,
     type: Type.Literal("class"),
-    data: closed({ hitDie: positive, translations: Type.Optional(names) }),
+    data: closed({
+      casting: Type.Optional(casting),
+      hitDie: positive,
+      translations: Type.Optional(names),
+    }),
   }),
   closed({
     ...variant,
@@ -191,6 +258,7 @@ export const overview = closed({
 export function validateOverview(value: unknown) {
   if (!Value.Check(overview, value))
     throw new Error("Ungültige Berechnungsgrundlagen");
+  return value;
 }
 
 function failure(code: string) {

@@ -8,6 +8,49 @@ import { createSheetI18n } from "@/features/character-sheet/i18n";
 import { createSheetBuilder } from "@/features/character-sheet/application/buildCharacterSheet";
 
 describe("CharacterSheet", () => {
+  it("highlights a changed edition, recovery and capacity separately from an unchanged balance", async () => {
+    const overview = createSheetBuilder()(mira);
+    function character(
+      edition: string,
+      maximum: number,
+      recovery: "long" | "shortOrLong",
+    ) {
+      return {
+        ...overview,
+        spellSlots: [
+          {
+            key: "shared",
+            pool: "shared" as const,
+            sources: [
+              {
+                id: "ranger" + edition,
+                name: { de: "Waldläufer" },
+                edition,
+                recovery,
+              },
+            ],
+            ranks: [{ rank: 1, remaining: 1, maximum }],
+          },
+        ],
+      };
+    }
+    const sheet = mount(CharacterSheet, {
+      props: { character: character("2024", 4, "long") },
+      global: { plugins: [createSheetI18n("de")] },
+    });
+    try {
+      await sheet.setProps({ character: character("2014", 3, "shortOrLong") });
+      expect(sheet.findAll("mark").map((m) => m.text())).toEqual([
+        "2014",
+        "Erholung nach kurzer oder langer Rast",
+        "von 3",
+      ]);
+      await sheet.setProps({ character: character("2014", 3, "shortOrLong") });
+      expect(sheet.find("mark").exists()).toBe(false);
+    } finally {
+      sheet.unmount();
+    }
+  });
   describe("given two sources of the same spell", () => {
     it("keeps the selected grant when rows change order", async () => {
       const grant = nera.spells?.[0];

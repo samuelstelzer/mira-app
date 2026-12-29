@@ -92,7 +92,16 @@ export default [
       },
       {
         from: characterSeed,
-        allow: { to: [seed, owner, characterReader, database] },
+        allow: {
+          to: [
+            seed,
+            owner,
+            characterReader,
+            database,
+            contract,
+            { element: { type: "character", fileInternalPath: "index.ts" } },
+          ],
+        },
       },
       { from: backend("app/seed-character.ts"), allow: { to: characterSeed } },
       {

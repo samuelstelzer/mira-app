@@ -1,0 +1,39 @@
+{
+  "mechanic": "multiclassSpellSlots",
+  "progression": [
+    {
+      "levelFrom": 1,
+      "value": {
+        "1": 2
+      }
+    },
+    {
+      "levelFrom": 2,
+      "value": {
+        "1": 3
+      }
+    },
+    {
+      "levelFrom": 3,
+      "value": {
+        "1": 4,
+        "2": 2
+      }
+    },
+    {
+      "levelFrom": 4,
+      "value": {
+        "1": 4,
+        "2": 3
+      }
+    },
+    {
+      "levelFrom": 5,
+      "value": {
+        "1": 4,
+        "2": 3,
+        "3": 2
+      }
+    }
+  ]
+}

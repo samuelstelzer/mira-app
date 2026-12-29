@@ -2,6 +2,42 @@ import { test, expect } from "@playwright/test";
 import { checkPresentation } from "./presentation";
 import { checkWarning, pauseClock } from "./recovery";
 import { checkConnection } from "./connection";
+test("keeps exhausted and unknown slots on the sheet and spell list", async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto("/iframe.html?id=spielansicht--zauberplaetze&viewMode=story");
+  const slots = page.getByRole("region", { name: /Zauberplätze|Spell slots/ });
+  await expect(slots.locator("dd")).toHaveText([
+    "0 von 4",
+    "Unbekannt von 2",
+    "1 von 1",
+  ]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await slots.screenshot({ path: info.outputPath("slots-de.png") });
+  const entry = page.getByRole("button", { name: /Zauber/ });
+  await entry.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Übersicht" })).toBeFocused();
+  await expect(slots).toHaveCount(1);
+  await page.getByRole("button", { name: "English" }).tap();
+  await page.getByRole("switch").tap();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(slots.locator("dd")).toHaveText([
+    "0 of 4",
+    "Unknown of 2",
+    "1 of 1",
+  ]);
+  await page.screenshot({
+    path: info.outputPath("slots-en.png"),
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Overview" }).tap();
+  await expect(page.getByRole("button", { name: /Spells/ })).toBeFocused();
+});
 test("explains an unconfirmed activity", async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 780 });
   await page.goto(

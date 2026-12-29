@@ -1,3 +1,8 @@
+import {
+  initialSlotBalances,
+  type CastingGrant,
+} from "@mira/character-mechanics";
+import { validateOverview } from "../character-contract.ts";
 import { isDeepStrictEqual } from "node:util";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -10,6 +15,12 @@ const contextId = "00000000-0000-4000-8000-000000000100";
 const bootsId = "00000000-0000-4000-8000-000000000103";
 const boots = { spells: [], speedBonusFeet: 5 };
 function example(mode: string) {
+  const slots = mode === "slots";
+  const slotClasses = [
+    "arcana:class:wizard:2024",
+    ...Array<string>(3).fill("arcana:class:ranger:2024"),
+    "arcana:class:warlock:2024",
+  ];
   const nera = mode === "Nera" || mode === "invalidSpell";
   const spells = [
     {
@@ -58,7 +69,11 @@ function example(mode: string) {
     },
     levels: [undefined, 6, 5, 7, fifth].map((roll, index) => ({
       id: `00000000-0000-4000-8000-00000000011${index + 1}`,
-      classId: nera ? "trail:class:pathfinder:2024" : "core:class:ranger:2024",
+      classId: slots
+        ? slotClasses[index]
+        : nera
+          ? "trail:class:pathfinder:2024"
+          : "core:class:ranger:2024",
       ...(roll === undefined
         ? {}
         : { hitPointRoll: roll, hitPointRollAdjustment: 0 }),
@@ -69,9 +84,11 @@ function example(mode: string) {
   const items = [
     {
       id: "00000000-0000-4000-8000-000000000104",
-      definitionId: combined
-        ? "core:item:plate:2024"
-        : "core:item:studded-leather-plus-one:2024",
+      definitionId: slots
+        ? "arcana:item:glow:2024"
+        : combined
+          ? "core:item:plate:2024"
+          : "core:item:studded-leather-plus-one:2024",
       origin: "compendium",
       quantity: 1,
       equipped: true,
@@ -90,13 +107,54 @@ function example(mode: string) {
     data,
     items,
     name: nera ? "Nera" : "Mira Thalwind",
-    supplement: nera ? { namespace: "trail", version: "A" } : undefined,
+    supplement: slots
+      ? { namespace: "arcana", version: "A" }
+      : nera
+        ? { namespace: "trail", version: "A" }
+        : undefined,
   };
+}
+
+function startingSlots(snapshot: ReturnType<typeof validateOverview>) {
+  const casting: CastingGrant[] = [];
+  const { definitions, character } = snapshot;
+  for (const source of definitions) {
+    if (source.type !== "class" && source.type !== "subclass") continue;
+    const grant = source.data.casting;
+    if (!grant) continue;
+    const { spellSlots, casterLevelContribution } = grant.parameters;
+    const base = {
+      sourceId: source.id,
+      classId: source.type === "class" ? source.id : source.data.classId,
+      levelFrom: grant.levelFrom,
+      spellSlots,
+    };
+    // readCharacter has verified the parameters against the referenced feature.
+    casting.push(
+      casterLevelContribution
+        ? { ...base, mechanic: "spellcasting", casterLevelContribution }
+        : { ...base, mechanic: "pactMagic" },
+    );
+  }
+  const table = definitions.find(
+    (d) => d.type === "rule" && d.data.mechanic === "multiclassSpellSlots",
+  );
+  return initialSlotBalances({
+    levels: character.levels,
+    casting,
+    rules: {
+      multiclassSpellSlots:
+        table?.type === "rule" && table.data.mechanic === "multiclassSpellSlots"
+          ? table.data.progression
+          : undefined,
+    },
+  });
 }
 
 export async function seedCharacter(mode: string) {
   if (
     ![
+      "slots",
       "T02",
       "T03",
       "T04",
@@ -129,7 +187,9 @@ export async function seedCharacter(mode: string) {
         tx,
         contextId,
         "C",
-        "core:rule-set:standard:2024",
+        mode === "slots"
+          ? "arcana:rule-set:standard:2024"
+          : "core:rule-set:standard:2024",
         supplement,
       );
       if (created) {
@@ -149,7 +209,17 @@ export async function seedCharacter(mode: string) {
           FOR SHARE`);
         if (!match.rowCount) throw new SelectionConflict();
       }
-      const actual = await readSnapshot(tx, characterId, owner);
+      let actual = await readSnapshot(tx, characterId, owner);
+      const balances = startingSlots(validateOverview(actual));
+      if (balances.length) {
+        Object.assign(data, { slotBalances: balances });
+        if (created) {
+          await tx.execute(
+            sql`UPDATE app.characters SET data=${JSON.stringify(data)}::jsonb WHERE id=${characterId} AND owner_id=${owner}`,
+          );
+          actual = await readSnapshot(tx, characterId, owner);
+        }
+      }
       if (
         !isDeepStrictEqual(actual?.character, { name, ...data }) ||
         !isDeepStrictEqual(actual?.items, items) ||

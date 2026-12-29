@@ -24,6 +24,81 @@ describe("characterAdapter", () => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
   });
+  it("resolves a named pact source and keeps a stored zero", async () => {
+    const dto = characterResponse();
+    const result = await read({
+      ...dto,
+      character: {
+        ...dto.character,
+        slotBalances: [{ rank: 2, remaining: 0, pactSourceId: "ranger" }],
+      },
+      definitions: [
+        ...dto.definitions.map((d) =>
+          d.type !== "class"
+            ? d
+            : {
+                ...d,
+                data: {
+                  ...d.data,
+                  translations: { de: { name: "Wache" } },
+                  casting: {
+                    levelFrom: 1,
+                    key: "pact",
+                    featureId: "pact",
+                    parameters: {
+                      ability: "wisdom",
+                      spellSlots: [{ levelFrom: 1, value: { 2: 1 } }],
+                    },
+                  },
+                },
+              },
+        ),
+        {
+          type: "feature",
+          edition: "2024",
+          origin: "compendium",
+          id: "pact",
+          data: { mechanic: "pactMagic", recovery: "shortOrLong" },
+        },
+      ],
+    });
+    expect(result.input.casting).toMatchObject([
+      { classId: "ranger", sourceId: "ranger", mechanic: "pactMagic" },
+    ]);
+    expect(result.slotBalances).toEqual([
+      { rank: 2, remaining: 0, pactSourceId: "ranger" },
+    ]);
+  });
+  it.each([
+    [{ rank: 0, remaining: 0 }],
+    [{ rank: 2, remaining: -1 }],
+    [
+      { rank: 1, remaining: 1 },
+      { rank: 1, remaining: 0 },
+    ],
+    [{ rank: 1, remaining: 1, pactSourceId: "other" }],
+  ])("rejects invalid slot balances %#", async (...slotBalances) => {
+    const dto = characterResponse();
+    await expect(
+      read({ ...dto, character: { ...dto.character, slotBalances } }),
+    ).rejects.toMatchObject({ reason: "contract" });
+  });
+  it("keeps item spells outside class selections and casting", async () => {
+    const dto = characterResponse();
+    const result = await read({
+      ...dto,
+      definitions: dto.definitions.map((d) =>
+        d.id === "leather"
+          ? {
+              ...d,
+              data: { ...d.data, spells: [{ key: "glow", spellId: "light" }] },
+            }
+          : d,
+      ),
+    });
+    expect(result.spells).toEqual([]);
+    expect(calculateCharacter(result.input).spellSlots).toEqual([]);
+  });
   it("binds the proposal to the authorized read", async () => {
     expect((await read(characterResponse())).play).toEqual({
       operation: "c".repeat(64),

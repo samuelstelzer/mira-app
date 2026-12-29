@@ -1,0 +1,6 @@
+{
+  "mechanic": "hitPoints",
+  "ability": "constitution",
+  "firstLevel": "hitDieMaximum",
+  "gainMinimum": 1
+}

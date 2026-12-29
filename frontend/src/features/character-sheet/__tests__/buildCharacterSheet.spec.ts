@@ -4,6 +4,58 @@ import { createSheetBuilder } from "@/features/character-sheet/application/build
 import { mira } from "@/features/character-sheet/__stories__/mira";
 
 describe("buildCharacterSheet", () => {
+  it("keeps a shared zero apart from a missing pact balance at the same rank", () => {
+    const data = {
+      ...mira,
+      input: {
+        ...mira.input,
+        casting: [
+          {
+            mechanic: "spellcasting",
+            classId: "ranger",
+            sourceId: "ranger",
+            levelFrom: 1,
+            spellSlots: [{ levelFrom: 1, value: { 2: 2 } }],
+            casterLevelContribution: { divisor: 2, rounding: "up" },
+          },
+          {
+            mechanic: "pactMagic",
+            classId: "ranger",
+            sourceId: "moon",
+            levelFrom: 1,
+            spellSlots: [{ levelFrom: 1, value: { 2: 1 } }],
+          },
+        ] as const,
+      },
+      slotSources: [
+        {
+          id: "ranger",
+          edition: "2024",
+          name: { de: "Wache" },
+          recovery: "long" as const,
+        },
+        {
+          id: "moon",
+          edition: "2014",
+          name: { de: "Mond" },
+          recovery: "shortOrLong" as const,
+        },
+      ],
+    };
+    const build = createSheetBuilder();
+    expect(
+      build({ ...data, slotBalances: [{ rank: 2, remaining: 0 }] }).spellSlots,
+    ).toMatchObject([
+      { pool: "shared", ranks: [{ rank: 2, maximum: 2, remaining: 0 }] },
+      { pool: "pact", ranks: [{ rank: 2, maximum: 1, remaining: null }] },
+    ]);
+    expect(
+      build({
+        ...data,
+        slotBalances: [{ rank: 2, remaining: 1, pactSourceId: "moon" }],
+      }).spellSlots[1]?.ranks?.[0]?.remaining,
+    ).toBe(1);
+  });
   describe("given independent inputs and media", () => {
     let result: ReturnType<typeof mapCharacterSheet>;
     beforeEach(() => {
@@ -13,6 +65,7 @@ describe("buildCharacterSheet", () => {
       expect(result).toEqual({
         name: "Mira Thalwind",
         spells: [],
+        spellSlots: [],
         portraitUrl: mira.portraitUrl,
         illustrationUrl: mira.illustrationUrl,
         level: 5,

@@ -1,0 +1,43 @@
+{
+  "hitDie": 6,
+  "translations": {
+    "de": {
+      "name": "Magier"
+    },
+    "en": {
+      "name": "Wizard"
+    }
+  },
+  "casting": {
+    "levelFrom": 1,
+    "key": "spellcasting",
+    "featureId": "arcana:feature:spellcasting:2024",
+    "parameters": {
+      "ability": "intelligence",
+      "spellSlots": [
+        {
+          "levelFrom": 1,
+          "value": {
+            "1": 2
+          }
+        },
+        {
+          "levelFrom": 2,
+          "value": {
+            "1": 2
+          }
+        },
+        {
+          "levelFrom": 3,
+          "value": {
+            "1": 3
+          }
+        }
+      ],
+      "casterLevelContribution": {
+        "divisor": 1,
+        "rounding": "up"
+      }
+    }
+  }
+}

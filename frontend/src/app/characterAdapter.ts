@@ -1,3 +1,4 @@
+import type { CastingGrant } from "@mira/character-mechanics";
 import {
   CharacterReadError,
   type CharacterSource,
@@ -57,6 +58,65 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
     initiative.data.mechanic !== "initiative"
   )
     throw new InvalidResponse();
+  const table = links.multiclassSpellSlots
+    ? lookup(links.multiclassSpellSlots)
+    : undefined;
+  if (
+    links.multiclassSpellSlots &&
+    (table?.type !== "rule" || table.data.mechanic !== "multiclassSpellSlots")
+  )
+    throw new InvalidResponse();
+  const casting: CastingGrant[] = [];
+  const slotSources = [];
+  const subclasses = new Set<string>();
+  for (const { classId, selections } of levels) {
+    const id = selections?.subclass;
+    if (!id) continue;
+    const subclass = lookup(id);
+    if (
+      subclasses.has(classId) ||
+      subclass?.type !== "subclass" ||
+      subclass.data.classId !== classId
+    )
+      throw new InvalidResponse();
+    subclasses.add(classId);
+  }
+  for (const source of definitions) {
+    if (source.type !== "class" && source.type !== "subclass") continue;
+    const { casting: grant, name } = source.data;
+    if (!grant) continue;
+    const feature = lookup(grant.featureId);
+    if (!name || feature?.type !== "feature") throw new InvalidResponse();
+    const { mechanic, recovery } = feature.data;
+    const { levelFrom, spellSlots, casterLevelContribution } = grant;
+    const base = {
+      sourceId: source.id,
+      classId: source.type === "class" ? source.id : source.data.classId,
+      levelFrom,
+      spellSlots,
+    };
+    if (mechanic === "spellcasting" && casterLevelContribution)
+      casting.push({ ...base, mechanic, casterLevelContribution });
+    else if (mechanic === "pactMagic" && !casterLevelContribution)
+      casting.push({ ...base, mechanic });
+    else throw new InvalidResponse();
+    slotSources.push({
+      id: source.id,
+      name,
+      edition: source.edition,
+      recovery,
+    });
+  }
+  for (const { pactSourceId } of character.slotBalances ?? []) {
+    if (
+      pactSourceId &&
+      !casting.some(
+        (grant) =>
+          grant.sourceId === pactSourceId && grant.mechanic === "pactMagic",
+      )
+    )
+      throw new InvalidResponse();
+  }
   function level({ id, classId, selections }: (typeof levels)[number]) {
     if (lookup(classId)?.type !== "class") throw new InvalidResponse();
     if (!selections?.feat) return { id, classId };
@@ -84,6 +144,8 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
   let armored = false;
   const result = {
     name: character.name,
+    slotSources,
+    slotBalances: character.slotBalances,
     spells: levels.flatMap(({ classId, selections }) =>
       (selections?.spells ?? []).map((grant) => {
         const source = lookup(classId);
@@ -112,6 +174,7 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
       : {}),
     input: {
       baseAbilities,
+      ...(casting.length ? { casting } : {}),
       creationRules: origin.creationRules,
       species: { id: species.id, speedFeet: species.data.speedFeet },
       background: {
@@ -123,6 +186,10 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
         .filter((d) => d.type === "class")
         .map((d) => ({ id: d.id, hitDie: d.data.hitDie })),
       rules: {
+        ...(table?.type === "rule" &&
+        table.data.mechanic === "multiclassSpellSlots"
+          ? { multiclassSpellSlots: table.data.progression }
+          : {}),
         abilityScoreMaximum: { id: maximum.id, default: maximum.data.default },
         hitPoints: {
           id: hp.id,

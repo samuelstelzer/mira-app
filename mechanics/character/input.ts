@@ -22,7 +22,28 @@ interface ItemDefinition {
   readonly speedBonusFeet?: number;
 }
 
+export type SlotTable = readonly {
+  readonly levelFrom: number;
+  readonly value: Readonly<Partial<Record<string, number>>>;
+}[];
+export type CastingGrant = {
+  readonly sourceId: string;
+  readonly classId: string;
+  readonly levelFrom: number;
+  readonly spellSlots: SlotTable;
+} & (
+  | {
+      readonly mechanic: "spellcasting";
+      readonly casterLevelContribution: {
+        readonly divisor: number;
+        readonly rounding: "up" | "down";
+      };
+    }
+  | { readonly mechanic: "pactMagic" }
+);
+
 export interface CharacterInput {
+  readonly casting?: readonly CastingGrant[];
   readonly baseAbilities: AbilityScores;
   readonly creationRules: "2014" | "2024";
   readonly species: {
@@ -46,6 +67,7 @@ export interface CharacterInput {
   ];
   readonly classes: readonly { readonly id: string; readonly hitDie: number }[];
   readonly rules: {
+    readonly multiclassSpellSlots?: SlotTable;
     readonly abilityScoreMaximum: {
       readonly id: string;
       readonly default: number;

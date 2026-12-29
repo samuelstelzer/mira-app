@@ -14,6 +14,8 @@ An **account** identifies one user and can own zero or more characters. Its **ac
 
 A **character** belongs to exactly one account and may later participate in a campaign. The read-only **character sheet** explains values. A **personal game session** records one evening with its own number, start time, last activity and starting state. It survives sign-out. **Play time** counts active intervals between explicit pauses and resumes. It is independent of elapsed time in the game world. **Session mode** tracks the changing **game state** during play, including HP, supplies and uses. Unknown, empty and full are distinct.
 
+A **spell slot** belongs to a rank. **Shared slots** combine qualifying spellcasting classes. **Pact Magic** has separate slots even at the same rank. A **balance** is the remaining count. A class table or the selected multiclass table determines capacity.
+
 **Bloodied** is a visual hint when known current HP are below half maximum. It has no mechanical effect and is never persisted. **Initiative** on the sheet means the signed bonus. The rolled result belongs to the tracker. **Dark mode** is the active moon switch state. The sun indicates light mode. Mondwacht is the design for both.
 
 An **item definition** describes a type. An **inventory entry** records ownership, quantity, instance properties and a unique definition reference. Planned **loot** becomes property upon award.

@@ -3,6 +3,8 @@ import { useI18n } from "vue-i18n";
 import { nextTick, provide, ref, watch } from "vue";
 import RefreshValue from "@/shared/RefreshValue.vue";
 import { refreshKey } from "@/shared/refreshKey";
+import { SpellSlots } from "@/features/resources/ui";
+import type { SpellSlotViewModel } from "@/features/resources";
 import { SpellList } from "@/features/spells/ui";
 import type { SpellRowViewModel } from "@/features/spells";
 import CharacterHeader from "./CharacterHeader.vue";
@@ -12,7 +14,10 @@ import CombatStats from "./CombatStats.vue";
 import AbilityScores from "./AbilityScores.vue";
 
 const props = defineProps<{
-  character: CharacterSheetViewModel & { spells: SpellRowViewModel[] };
+  character: CharacterSheetViewModel & {
+    spells: SpellRowViewModel[];
+    spellSlots: SpellSlotViewModel[];
+  };
 }>();
 const { t, locale } = useI18n();
 provide(refreshKey, { snapshot: () => props.character, locale });
@@ -50,6 +55,11 @@ watch(
         :speed-feet="character.speedFeet"
       />
       <AbilityScores class="abilities" :abilities="character.abilities" />
+      <SpellSlots
+        v-if="character.spellSlots.length"
+        class="slots"
+        :pools="character.spellSlots"
+      />
       <button
         v-if="character.spells.length"
         ref="entry"
@@ -113,6 +123,10 @@ watch(
         :portrait-url="character.portraitUrl"
       />
     </nav>
+    <SpellSlots
+      v-if="showSpells && character.spellSlots.length"
+      :pools="character.spellSlots"
+    />
     <SpellList
       v-if="character.spells.length"
       :visible="showSpells"
@@ -185,6 +199,7 @@ nav {
   box-shadow: var(--shadow-panel);
 }
 
+.slots,
 .abilities {
   margin-top: var(--space-md);
 }

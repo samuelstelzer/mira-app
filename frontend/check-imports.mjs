@@ -60,6 +60,36 @@ const model = root + "overview/characterSheetViewModel.ts";
 const alias = "@/features/character-sheet";
 const vueScript = (source) => '<script setup lang="ts">' + source + "</script>";
 
+await check(application, 'import {mapSpellSlots} from "@/features/resources"');
+await check(
+  component,
+  vueScript('import {SpellSlots} from "@/features/resources/ui"'),
+);
+await check(
+  component,
+  vueScript('import SpellSlots from "@/features/resources/SpellSlots.vue"'),
+  boundary,
+);
+await check(
+  application,
+  'import {mapSpellSlots} from "@/features/resources/spellSlotMapper"',
+  boundary,
+);
+await check(
+  "src/features/spells/SpellList.vue",
+  vueScript('import {SpellSlots} from "@/features/resources/ui"'),
+  boundary,
+);
+await check(
+  "src/features/resources/SpellSlots.vue",
+  vueScript('import {SpellList} from "@/features/spells/ui"'),
+  boundary,
+);
+await check(
+  app,
+  'import {mapSpellSlots} from "@/features/resources"',
+  boundary,
+);
 await check(application, 'import {mapSpellList} from "@/features/spells"');
 await check(
   component,

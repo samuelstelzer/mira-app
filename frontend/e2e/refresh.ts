@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { checkConnection } from "./connection";
 import { pauseClock } from "./recovery";
 
-function fixture(sql: string, detached = false) {
+export function fixture(sql: string, detached = false) {
   const project = process.env.MIRA_TEST_PROJECT;
   if (!project || !/^mira-app-test-[0-9a-f]{32}$/.test(project))
     throw new Error("Missing isolated refresh project");

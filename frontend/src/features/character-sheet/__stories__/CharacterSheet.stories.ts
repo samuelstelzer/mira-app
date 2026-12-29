@@ -30,6 +30,53 @@ export const LangeZaubernamen: StoryObj<typeof meta> = {
     }),
   },
 };
+export const Zauberplaetze: StoryObj<typeof meta> = {
+  args: {
+    character: {
+      ...buildCharacterSheet(nera),
+      spellSlots: [
+        {
+          key: "shared",
+          pool: "shared",
+          sources: [
+            {
+              id: "mage",
+              name: {
+                de: "Wintersturmlichtungsmagierin",
+                en: "Winterglade spellcaster",
+              },
+              edition: "2024",
+              recovery: "long",
+            },
+            {
+              id: "ranger",
+              name: { de: "Waldläufer", en: "Ranger" },
+              edition: "2024",
+              recovery: "long",
+            },
+          ],
+          ranks: [
+            { rank: 1, remaining: 0, maximum: 4 },
+            { rank: 2, remaining: null, maximum: 2 },
+          ],
+        },
+        {
+          key: "pact",
+          pool: "pact",
+          sources: [
+            {
+              id: "pact",
+              name: { de: "Hexenmeister", en: "Warlock" },
+              edition: "2024",
+              recovery: "shortOrLong",
+            },
+          ],
+          ranks: [{ rank: 2, remaining: 1, maximum: 1 }],
+        },
+      ],
+    },
+  },
+};
 export const OhneBilder: StoryObj<typeof meta> = {
   args: {
     character: buildCharacterSheet({ name: mira.name, input: mira.input }),

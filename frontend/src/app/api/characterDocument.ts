@@ -49,16 +49,19 @@ function level(source: Record<string, unknown>) {
   const id = uuid(source.id);
   const classId = text(source.classId);
   if (!("selections" in source)) return { id, classId };
-  const choice = object(source.selections, ["feat", "spells"]);
+  const choice = object(source.selections, ["feat", "subclass", "spells"]);
   if (!Object.keys(choice).length) throw new InvalidResponse();
+  const subclass = "subclass" in choice ? text(choice.subclass) : undefined;
   const spells = "spells" in choice ? classSpells(choice.spells) : undefined;
-  if (!("feat" in choice)) return { id, classId, selections: { spells } };
+  if (!("feat" in choice))
+    return { id, classId, selections: { spells, subclass } };
   const feat = object(choice.feat, ["id", "featId", "selections"]);
   return {
     id,
     classId,
     selections: {
       spells,
+      subclass,
       feat: {
         id: uuid(feat.id),
         featId: text(feat.featId),
@@ -100,6 +103,25 @@ function levels(value: unknown) {
   return entries;
 }
 
+function slotBalances(value: unknown) {
+  const balances = array(value).map((entry) => {
+    const data = object(entry, ["rank", "remaining", "pactSourceId"]);
+    const rank = integer(data.rank, 1);
+    if (rank > 9) throw new InvalidResponse();
+    return {
+      rank,
+      remaining: integer(data.remaining, 0),
+      pactSourceId:
+        "pactSourceId" in data ? text(data.pactSourceId) : undefined,
+    };
+  });
+  unique(
+    balances.map(({ rank, pactSourceId }) => ({
+      id: JSON.stringify([pactSourceId, rank]),
+    })),
+  );
+  return balances;
+}
 export function characterDocument(value: unknown) {
   const data = object(value, [
     "name",
@@ -108,6 +130,7 @@ export function characterDocument(value: unknown) {
     "baseAbilities",
     "origin",
     "levels",
+    "slotBalances",
   ]);
   const origin = object(data.origin, [
     "creationRules",
@@ -132,6 +155,8 @@ export function characterDocument(value: unknown) {
       },
     },
     levels: levels(data.levels),
+    slotBalances:
+      "slotBalances" in data ? slotBalances(data.slotBalances) : undefined,
   };
 }
 

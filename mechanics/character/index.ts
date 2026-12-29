@@ -1,3 +1,4 @@
+import { calculateSpellSlots } from "./slots.ts";
 import type { CharacterInput } from "./input.ts";
 import { calculateAbilities, mapAbilities } from "./abilities.ts";
 import { calculateHitPoints } from "./hit-points.ts";
@@ -9,7 +10,8 @@ export type {
   AbilityScores,
   ArmorClassParameters,
 } from "@mira/creature-mechanics";
-export type { CharacterInput } from "./input.ts";
+export { initialSlotBalances } from "./slots.ts";
+export type { CharacterInput, CastingGrant } from "./input.ts";
 export type { Calculation, Step, Source } from "./results.ts";
 export type CharacterResult = ReturnType<typeof calculateCharacter>;
 
@@ -31,6 +33,7 @@ export function calculateCharacter(input: CharacterInput) {
       })),
     ),
     abilities,
+    spellSlots: calculateSpellSlots(input),
     ...calculateHitPoints(
       levels,
       classes,

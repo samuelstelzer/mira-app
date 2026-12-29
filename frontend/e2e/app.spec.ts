@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { checkPresentation } from "./presentation";
 import { visibility } from "./visibility";
+import { checkSlots } from "./slots";
 import { checkRefresh } from "./refresh";
 import { checkWarning, pauseClock } from "./recovery";
 
@@ -105,7 +106,13 @@ async function checkImages(page: Page, prefix: string) {
   }
 }
 
-if (scenario === "refresh") {
+if (scenario === "slots") {
+  test("reads shared and pact slots from one authorized snapshot", async ({
+    page,
+  }, info) => {
+    await checkSlots(page, info);
+  });
+} else if (scenario === "refresh") {
   test("reads changed equipment on immediate return", async ({ page }) => {
     await checkRefresh(page);
   });

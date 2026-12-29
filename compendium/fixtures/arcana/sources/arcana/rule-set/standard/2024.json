@@ -1,0 +1,9 @@
+{
+  "rules": {
+    "abilityScoreMaximum": "arcana:rule:ability-score-maximum",
+    "hitPoints": "arcana:rule:hit-points",
+    "armorClass": "arcana:rule:armor-class",
+    "initiative": "arcana:rule:initiative",
+    "multiclassSpellSlots": "arcana:rule:shared-slots"
+  }
+}
