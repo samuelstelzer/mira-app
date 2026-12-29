@@ -2,7 +2,15 @@
   "rank": 1,
   "sources": [
     {
-      "publicationId": "lantern:publication:hill"
+      "publicationId": "lantern:publication:hill",
+      "recordedNames": [
+        {
+          "name": "Bless",
+          "kind": "alternative",
+          "language": "en",
+          "access": "public"
+        }
+      ]
     }
   ],
   "translations": {

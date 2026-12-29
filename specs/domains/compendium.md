@@ -14,6 +14,8 @@ One optional sibling Markdown document per language and entry, e.g. `2024.de.md`
 
 **RULE-111** A publication entry owns year and localized title and abbreviation. A citation has one `sources[].publicationId` and optional translated `page`, `section` and `url` for each edition of the publication. Different localized pages emit one reference. Keep target rules edition separate from publication year.
 
+A spell citation can document `recordedNames` for that variant. Each record requires a nonblank `name`, `language` (`de` or `en`), `kind` (`alternative` or `historical`) and explicit `access` (`public` or `restricted`). The builder omits restricted records before hashing. The importer rejects packages containing them. Only [name search](../features/name-search.md) exposes the matching record, subject to the entry's reading grant.
+
 Describe editorial changes in translated `adaptation` text. Validate optional `adaptation.sourceId` at build time against the permitted sources. Reject unknown, ambiguous or wrong-type originals. At runtime show the explanation even if no link can resolve. Store provenance only in JSONB without foreign keys. A required relation to the same ID still requires separate validation.
 
 ## Entry contracts

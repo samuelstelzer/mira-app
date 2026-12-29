@@ -38,7 +38,7 @@ export const openapi = {
       get: {
         operationId: "searchNames",
         description:
-          "Search permitted German and English names. Each identity appears once with the language(s) of its strongest match. Exact matches take precedence over substrings.",
+          "Search permitted German and English names. Each identity appears once. matched identifies the current language(s) or gives the recorded alternative or historical name, language and kind. Exact matches precede substrings in strength. Ties favor current names, then citation order.",
         parameters: [
           {
             name: "q",

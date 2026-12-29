@@ -17,6 +17,13 @@ function parseEntry(value: unknown) {
   if (!record(value)) throw new Error("Ungültiger Eintrag");
   const { contentHash, schemaVersion, ...entry } = value;
   if (!isEntry(entry)) throw new Error("Ungültiger Eintrag");
+  if (
+    entry.type === "spell" &&
+    entry.data.sources?.some((source) =>
+      source.recordedNames?.some((name) => name.access !== "public"),
+    )
+  )
+    throw new Error("Paket enthält gesperrten Namen");
   if (typeof schemaVersion !== "number")
     throw new Error("Fehlende Schema-Version");
   if (typeof contentHash !== "string")

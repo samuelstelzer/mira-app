@@ -122,7 +122,14 @@ const location = closedObject({
   section: Type.Optional(nonEmptyString),
   url: Type.Optional(nonEmptyString),
 });
+const recordedName = closedObject({
+  name: Type.String({ pattern: "\\S" }),
+  language: Type.Union([Type.Literal("de"), Type.Literal("en")]),
+  kind: Type.Union([Type.Literal("alternative"), Type.Literal("historical")]),
+  access: Type.Union([Type.Literal("public"), Type.Literal("restricted")]),
+});
 const citation = closedObject({
+  recordedNames: Type.Optional(Type.Array(recordedName)),
   publicationId: reference({
     expectedType: "publication",
     relationship: "citation",

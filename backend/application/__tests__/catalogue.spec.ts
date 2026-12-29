@@ -3,7 +3,7 @@ import { readCatalogue, searchNames } from "../catalogue.ts";
 
 const spell = {
   namespace: "lantern",
-  version: "C",
+  version: "D",
   id: "lantern:spell:bless:2024",
   type: "spell",
   de: "Segnen",
@@ -78,6 +78,76 @@ const searchRows = async () => [
   },
 ];
 describe("searchNames", () => {
+  const alternative = {
+    name: "Lunar Guard",
+    language: "en",
+    kind: "alternative",
+  } as const;
+  const former = {
+    name: "Silver Shelter",
+    language: "en",
+    kind: "historical",
+  } as const;
+  const ward = {
+    ...spell,
+    id: "lantern:spell:moon-ward:2014",
+    de: "Mondschutz",
+    en: "Moon Ward",
+    recordedNames: [alternative, former, alternative].map((record) => ({
+      ...record,
+      access: "public" as const,
+    })),
+  };
+  it.each([
+    [" lunar GUARD ", alternative],
+    ["shelter", former],
+  ] as const)(
+    "returns one variant with the recorded reason for %s",
+    async (query, matched) => {
+      expect(
+        await searchNames(async () => [ward, { ...ward, version: "C" }], query),
+      ).toEqual([
+        {
+          id: ward.id,
+          de: ward.de,
+          en: ward.en,
+          category: "spell",
+          matched,
+          exact: matched === alternative,
+        },
+      ]);
+    },
+  );
+  it("uses an exact historical name before any partial name", async () => {
+    const row = {
+      ...ward,
+      en: "Silver Shelter II",
+      recordedNames: [
+        { ...alternative, name: "Silver Shelter I", access: "public" as const },
+        ...ward.recordedNames,
+      ],
+    };
+    expect(
+      await searchNames(async () => [row], "Silver Shelter"),
+    ).toMatchObject([{ matched: former, exact: true }]);
+  });
+  it("excludes restricted names even on an allowed entry", async () => {
+    const row = {
+      ...ward,
+      recordedNames: [{ ...former, access: "restricted" as const }],
+    };
+    expect(await searchNames(async () => [row], "Silver Shelter")).toEqual([]);
+  });
+  it("prefers the current name at equal strength", async () => {
+    expect(await searchNames(async () => [ward], "ar")).toMatchObject([
+      { matched: "en", exact: false },
+    ]);
+  });
+  it("does not expose recorded names in category rows", async () => {
+    expect(await readCatalogue(async () => [ward], "spell")).toEqual([
+      { id: ward.id, de: ward.de, en: ward.en },
+    ]);
+  });
   it.each([
     ["l", false],
     ["less", false],

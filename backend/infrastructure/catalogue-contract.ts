@@ -21,8 +21,24 @@ export const entries = Type.Array(
 );
 const result = { id: text, category, exact: Type.Boolean() };
 const optionalName = Type.Union([text, Type.Null()]);
+const recordedName = Type.Object(
+  {
+    name: text,
+    language: Type.Union([Type.Literal("de"), Type.Literal("en")]),
+    kind: Type.Union([Type.Literal("alternative"), Type.Literal("historical")]),
+  },
+  { additionalProperties: false },
+);
 export const matches = Type.Array(
   Type.Union([
+    Type.Object(
+      { ...result, de: text, en: optionalName, matched: recordedName },
+      { additionalProperties: false },
+    ),
+    Type.Object(
+      { ...result, de: Type.Null(), en: text, matched: recordedName },
+      { additionalProperties: false },
+    ),
     Type.Object(
       { ...result, de: text, en: optionalName, matched: Type.Literal("de") },
       { additionalProperties: false },

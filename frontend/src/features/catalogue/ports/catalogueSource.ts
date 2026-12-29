@@ -7,7 +7,15 @@ export type CatalogueData =
         category: Category;
         de: string | null;
         en: string | null;
-        matched: "de" | "en" | "both";
+        matched:
+          | "de"
+          | "en"
+          | "both"
+          | {
+              name: string;
+              language: "de" | "en";
+              kind: "alternative" | "historical";
+            };
         exact: boolean;
       }[];
     }

@@ -18,7 +18,8 @@ export function catalogueReader(
     );
     const result = await db.execute<CatalogueRow & Record<string, unknown>>(sql`
  SELECT e.namespace,e.version,i.type,i.id,
- e.data #>> '{translations,de,name}' AS de, e.data #>> '{translations,en,name}' AS en
+ e.data #>> '{translations,de,name}' AS de, e.data #>> '{translations,en,name}' AS en,
+ jsonb_path_query_array(e.data, '$.sources[*].recordedNames[*]') AS "recordedNames"
  FROM compendium.package_entries e
  JOIN compendium.entry_identities i ON i.id=e.entry_id
  WHERE ${sql.join(filters, sql` OR `)}`);

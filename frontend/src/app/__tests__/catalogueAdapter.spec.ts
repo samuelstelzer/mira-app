@@ -35,6 +35,19 @@ describe("catalogueAdapter", () => {
     ).rejects.toMatchObject({ reason: "contract" });
   });
   const match = { ...entry, category: "spell", matched: "en", exact: true };
+  it("retains a recorded German name without a current German translation", async () => {
+    const row = {
+      ...match,
+      matched: { name: "Leuchtfeuer", language: "de", kind: "historical" },
+    };
+    vi.stubGlobal("fetch", async () => Response.json([row]));
+    expect(
+      await catalogueAdapter.read({ query: "Leuchtfeuer" }, signal),
+    ).toEqual({
+      kind: "matches",
+      entries: [row],
+    });
+  });
   it("encodes the full query independently of the catalogue", async () => {
     const fetch = vi.fn(async () => Response.json([match]));
     vi.stubGlobal("fetch", fetch);
@@ -48,6 +61,21 @@ describe("catalogueAdapter", () => {
     });
   });
   it.each([
+    { ...match, matched: { name: " ", language: "en", kind: "historical" } },
+    {
+      ...match,
+      matched: { name: "Guard", language: "fr", kind: "alternative" },
+    },
+    { ...match, matched: { name: "Guard", language: "en", kind: "guess" } },
+    {
+      ...match,
+      matched: {
+        name: "Guard",
+        language: "en",
+        kind: "alternative",
+        access: "public",
+      },
+    },
     { ...match, category: "unknown" },
     { ...match, exact: 1 },
     { ...match, matched: "de" },

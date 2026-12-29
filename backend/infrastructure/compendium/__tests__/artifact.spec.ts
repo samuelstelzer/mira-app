@@ -77,6 +77,17 @@ describe("parseArtifact", () => {
     });
   });
   describe("given a package bypassing the builder", () => {
+    it("rejects restricted names before installing a spell", () => {
+      const modified = bytes
+        .toString()
+        .replace(
+          '"translations":',
+          '"sources":[{"publicationId":"volume","recordedNames":[{"name":"Private","language":"en","kind":"historical","access":"restricted"}]}],"translations":',
+        );
+      expect(() => parseArtifact(Buffer.from(modified))).toThrow(
+        /gesperrten Namen/,
+      );
+    });
     it.each(["absent", ruleId])(
       "rejects invalid publication %s before verifying hashes",
       (publicationId) => {

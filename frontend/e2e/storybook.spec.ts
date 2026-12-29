@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { checkPresentation } from "./presentation";
-import { checkSearch } from "./nameSearch";
+import { checkRecordedNames, checkSearch } from "./nameSearch";
 test("searches in both languages and keeps focus on clearing", async ({
   page,
 }) => {
@@ -8,8 +8,16 @@ test("searches in both languages and keeps focus on clearing", async ({
   await page.goto("/iframe.html?id=namenssuche--suchen&viewMode=story");
   await checkSearch(page);
   await page.getByRole("searchbox").fill("Bless");
-  await expect(page.getByRole("status")).toHaveText("2 Treffer");
+  await expect(page.getByRole("status")).toHaveText("3 Treffer");
   await page.screenshot({ path: test.info().outputPath("matches.png") });
+});
+test("explains alternative and former spell names", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/iframe.html?id=namenssuche--suchen&viewMode=story");
+  await checkRecordedNames(page);
+  await page.getByRole("searchbox").fill("Lunar Guard");
+  await expect(page.getByRole("listitem")).toContainText("Alternativname");
+  await page.screenshot({ path: test.info().outputPath("alternative.png") });
 });
 for (const state of ["laden", "wiederholen"]) {
   test("name search " + state, async ({ page }) => {
@@ -28,7 +36,7 @@ for (const state of ["laden", "wiederholen"]) {
       await page
         .getByRole("button", { name: "Erneut versuchen" })
         .press("Enter");
-      await expect(page.getByRole("status")).toHaveText("2 Treffer");
+      await expect(page.getByRole("status")).toHaveText("3 Treffer");
     }
   });
 }

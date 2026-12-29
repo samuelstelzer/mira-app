@@ -9,7 +9,7 @@ interface Selection {
 const grants: Selection[] = [
   {
     namespace: "lantern",
-    version: "C",
+    version: "D",
     type: "spell",
     ids: [
       "lantern:spell:bless:2024",
@@ -24,6 +24,7 @@ const grants: Selection[] = [
       "lantern:spell:oak:2024",
       "lantern:spell:frost:2024",
       "lantern:spell:moon:2024",
+      "lantern:spell:moon-ward:2014",
       "lantern:spell:veil:2024",
       "lantern:spell:sky:2024",
       "lantern:spell:wind:2024",
@@ -39,7 +40,16 @@ const grants: Selection[] = [
   },
 ];
 
+interface RecordedName {
+  language: "de" | "en";
+  kind: "alternative" | "historical";
+  name: string;
+}
+
 export interface CatalogueRow {
+  recordedNames?: readonly (RecordedName & {
+    access: "public" | "restricted";
+  })[];
   namespace: string;
   version: string;
   type: string;
@@ -71,7 +81,10 @@ async function permittedEntries(read: CatalogueReader, category?: Category) {
     if (seen.has(id) || (!de && !en))
       throw new Error("Invalid catalogue entry");
     seen.add(id);
-    entries.push({ id, de, en, category: grant.type });
+    const recordedNames = (row.recordedNames ?? [])
+      .filter((record) => record.access === "public")
+      .map(({ name, language, kind }) => ({ name, language, kind }));
+    entries.push({ id, de, en, category: grant.type, recordedNames });
   }
   return entries;
 }
@@ -80,15 +93,26 @@ export async function searchNames(read: CatalogueReader, query: string) {
   const term = query.trim().toLowerCase();
   if (!term) return [];
   const entries = await permittedEntries(read);
-  return entries.flatMap((entry) => {
-    const de = entry.de?.toLowerCase(),
-      en = entry.en?.toLowerCase();
-    const exact = de === term || en === term;
-    const german = exact ? de === term : de?.includes(term);
-    const english = exact ? en === term : en?.includes(term);
-    if (!german && !english) return [];
-    const matched = german && english ? "both" : german ? "de" : "en";
-    return [{ ...entry, matched, exact }];
+  return entries.flatMap(({ recordedNames, ...entry }) => {
+    // At equal strength prefer the current name, then the first published reason.
+    for (const exact of [true, false]) {
+      const matches = (name: string | null) =>
+        exact
+          ? name?.toLowerCase() === term
+          : name?.toLowerCase().includes(term);
+      const german = matches(entry.de);
+      const english = matches(entry.en);
+      const matched =
+        german && english
+          ? "both"
+          : german
+            ? "de"
+            : english
+              ? "en"
+              : recordedNames.find((record) => matches(record.name));
+      if (matched) return [{ ...entry, matched, exact }];
+    }
+    return [];
   });
 }
 

@@ -8,6 +8,27 @@ describe("displayEntries", () => {
     { id: "c", de: null, en: "Cloud" },
     { id: "d", de: "Äther", en: null },
   ];
+  it("explains an exact historical name even in the current language", () => {
+    const matched = {
+      name: "Silver Shelter",
+      language: "en",
+      kind: "historical",
+    } as const;
+    const rows = displayEntries(
+      [
+        {
+          id: "partial",
+          de: null,
+          en: "A Silver Shelter",
+          matched: "en",
+          exact: false,
+        },
+        { id: "ward", de: "Mondschutz", en: "Moon Ward", matched, exact: true },
+      ],
+      "en",
+    );
+    expect(rows[0]).toMatchObject({ name: "Moon Ward", reason: matched });
+  });
   it("prioritizes whole names and displays why an entry matched", () => {
     const partial = {
       category: "spell",

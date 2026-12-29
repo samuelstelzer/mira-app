@@ -15,13 +15,18 @@ export async function checkSearch(page: Page) {
   await expect(items.filter({ hasText: "A Blessing" })).toHaveCount(1);
   await expect(items.filter({ hasText: "Segnen" })).toHaveCount(1);
   await input.fill("less");
-  await expect(items).toHaveText([/Ein Segen.*A Blessing/, /Segnen.*Bless/]);
+  await expect(items).toHaveText([
+    /Ein Segen.*A Blessing/,
+    /Segnen.*Bless/,
+    /Zephyr.*Alternativname · Englisch\s*Bless/,
+  ]);
   await input.fill(" bLeSs ");
   await expect(items).toHaveText([
     /Zauber.*Segnen.*Englisch · Bless/,
+    /Zephyr.*Alternativname · Englisch\s*Bless/,
     /Ein Segen.*A Blessing/,
   ]);
-  await expect(status).toHaveText("2 Treffer");
+  await expect(status).toHaveText("3 Treffer");
   await expect(input).toBeFocused();
   await items.first().getByRole("button").press("Space");
   await page.getByRole("button", { name: "English" }).click();
@@ -46,7 +51,61 @@ export async function checkSearch(page: Page) {
   await expect(status).toContainText("Namen eingeben");
 }
 
+export async function checkRecordedNames(page: Page) {
+  const field = page.getByRole("searchbox");
+  const items = page.getByRole("listitem");
+  await field.fill("  lunar GUARD ");
+  await expect(items).toHaveText([
+    /Mondschutz.*Alternativname · Englisch\s*Lunar Guard/,
+  ]);
+  await expect(items.getByText("Lunar Guard")).toHaveAttribute("lang", "en");
+  await items.getByRole("button").press("Space");
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(field).toHaveValue("  lunar GUARD ");
+  await expect(items.getByRole("button", { pressed: true })).toContainText(
+    "Moon Ward",
+  );
+  await expect(items).toHaveText([
+    /Moon Ward.*Alternative name · English\s*Lunar Guard/,
+  ]);
+  await field.fill("Silver Shelter");
+  await expect(items).toHaveText([
+    /Moon Ward.*Former name · English\s*Silver Shelter/,
+  ]);
+  await field.fill("Silberhort");
+  await expect(items).toHaveText([
+    /Moon Ward.*Former name · German\s*Silberhort/,
+  ]);
+  await page.getByRole("button", { name: "Deutsch" }).click();
+  await field.fill("Verhüllter Mond");
+  await expect(page.getByRole("status")).toContainText("Keine Treffer");
+  await expect(items).toHaveCount(0);
+}
+
 export function searchTests() {
+  test("explains one variant and delivers only its strongest permitted reason", async ({
+    page,
+  }) => {
+    await page.goto("/#/search");
+    await checkRecordedNames(page);
+    for (const [query, kind] of [
+      ["Lunar Guard", "alternative"],
+      ["Silver Shelter", "historical"],
+    ] as const) {
+      const response = page.waitForResponse("**/api/name-search?*");
+      await page.getByRole("searchbox").fill(query);
+      expect(await (await response).json()).toEqual([
+        {
+          id: "lantern:spell:moon-ward:2014",
+          category: "spell",
+          de: "Mondschutz",
+          en: "Moon Ward",
+          matched: { language: "en", kind, name: query },
+          exact: true,
+        },
+      ]);
+    }
+  });
   test("finds authorized names without a character or category", async ({
     page,
   }) => {
@@ -59,6 +118,7 @@ export function searchTests() {
     await page.getByRole("link", { name: /Namenssuche/ }).press("Enter");
     await checkSearch(page);
     for (const term of [
+      "Verhüllter Mond",
       "Salt Atlas",
       "lantern",
       "Sealed",
@@ -87,7 +147,7 @@ export function searchTests() {
     await expect(input).toBeFocused();
     await expect(input).toHaveValue("Bless");
     await page.getByRole("button", { name: "Erneut versuchen" }).tap();
-    await expect(page.getByRole("listitem")).toHaveCount(2);
+    await expect(page.getByRole("listitem")).toHaveCount(3);
   });
   test("discards earlier responses and errors after editing or clearing", async ({
     page,
@@ -147,6 +207,28 @@ export function searchTests() {
         );
         for (const language of ["de", "en"]) {
           const en = language === "en";
+          await input.fill(en ? "Lunar Guard" : "Silver Shelter");
+          const recorded = page.getByRole("listitem").getByRole("button");
+          await expect(recorded).toContainText(
+            en ? "Alternative name" : "Früherer Name",
+          );
+          await recorded.tap();
+          await expect(recorded).toHaveAttribute("aria-pressed", "true");
+          await input.press("Tab");
+          await page.keyboard.press("Tab");
+          await expect(recorded).toBeFocused();
+          await expect(recorded).not.toHaveCSS("outline-style", "none");
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth),
+          ).toBe(width);
+          await page.screenshot({
+            path: test
+              .info()
+              .outputPath(
+                ["recorded", width, theme, language].join("-") + ".png",
+              ),
+            fullPage: true,
+          });
           await input.fill(en ? "Schwur" : "Oath");
           const result = page.getByRole("listitem").getByRole("button");
           await expect(result).toContainText("Sternenobservatoriums");
