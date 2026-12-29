@@ -21,6 +21,12 @@ function Get-CharacterRows {
 function Assert-CharacterStable([string[]]$Expected) {
     if (Compare-Object $Expected @(Get-CharacterRows) -CaseSensitive) { throw 'Figur oder Kontext verändert.' }
 }
+Invoke-OwnerSql @'
+INSERT INTO app.accounts(id,email,password_hash) VALUES(gen_random_uuid(),'Sam.a+Table@example.test','fixture');
+INSERT INTO app.sign_in_sessions
+ SELECT encode(sha256(convert_to(repeat('a',64),'UTF8')),'hex'),encode(sha256(convert_to(repeat('b',64),'UTF8')),'hex'),id,now(),now()
+ FROM app.accounts WHERE email='Sam.a+Table@example.test';
+'@
 Invoke-CharacterRead missing
 Invoke-CharacterRead unavailable
 Invoke-TestCommand @('run','builder:build','trail')

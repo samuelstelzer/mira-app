@@ -35,6 +35,7 @@ const app = { element: { type: "app" } };
 const shared = { element: { type: "shared" } };
 const sheet = { element: { type: "character-sheet" } };
 const spells = { element: { type: "spells" } };
+const auth = { element: { type: "auth" } };
 
 export default [
   {
@@ -79,6 +80,7 @@ export default [
         element("app", "frontend/src/app"),
         element("shared", "frontend/src/shared"),
         element("character-sheet", "frontend/src/features/character-sheet"),
+        element("auth", "frontend/src/features/auth"),
         element("mondwacht", "examples/mondwacht"),
       ],
       "boundaries/dependency-nodes": [
@@ -175,7 +177,23 @@ export default [
                 },
               },
             })),
-            { from: [app, shared, sheet, spells], allow: { to: shared } },
+            { from: [app, shared, sheet, spells, auth], allow: { to: shared } },
+            {
+              from: app,
+              allow: {
+                to: {
+                  element: { type: "auth", fileInternalPath: "{index,ui}.ts" },
+                },
+              },
+            },
+            {
+              from: auth,
+              allow: {
+                to: {
+                  element: { type: "auth", fileInternalPath: "!{index,ui}.ts" },
+                },
+              },
+            },
             {
               from: app,
               allow: {

@@ -19,17 +19,19 @@ vi.mock("@mira/character-mechanics", { spy: true });
 function openSheet(
   read: CharacterSource["read"],
   i18n: ReturnType<typeof createSheetI18n>,
+  scope?: string[],
 ) {
   return mount(
     {
       components: { LanguageSwitch, AsyncCharacterSheet },
-      data: () => ({ visible: true }),
-      template: '<LanguageSwitch/><AsyncCharacterSheet v-if="visible"/>',
+      data: () => ({ visible: true, covered: false }),
+      template:
+        '<LanguageSwitch/><AsyncCharacterSheet v-if="visible" :covered="covered"/>',
     },
     {
       global: {
         plugins: [createPinia(), PiniaColada, i18n],
-        provide: { [characterSourceKey]: { read } },
+        provide: { [characterSourceKey]: { read, scope } },
       },
     },
   );
@@ -422,6 +424,9 @@ describe("AsyncCharacterSheet", () => {
       expect(request.aborted).toBe(true);
       second.resolve({ ...mira, name: "Mira Westwind" });
       await vi.advanceTimersByTimeAsync(0);
+      expect(sheet.get('[role="alert"]').text()).toContain(
+        "Keine Änderungen ausstehend",
+      );
       expect(sheet.get("h1").text()).toBe("Mira Thalwind");
       expect(sheet.get("time").attributes("datetime")).toBe(
         loaded.toISOString(),
@@ -766,5 +771,55 @@ describe("AsyncCharacterSheet", () => {
         expect(sheet.find('[role="alert"]').exists()).toBe(false);
       });
     });
+  });
+});
+
+describe("AsyncCharacterSheet with a personal scope", () => {
+  let sheet: ReturnType<typeof openSheet>;
+  let refresh: ReturnType<typeof pendingRead>;
+  let request: AbortSignal;
+  beforeEach(async () => {
+    refresh = pendingRead();
+    const read = vi
+      .fn((signal: AbortSignal) => {
+        request = signal;
+        return refresh.promise;
+      })
+      .mockResolvedValueOnce(mira);
+    sheet = openSheet(read, createSheetI18n("de"), ["session", "target"]);
+    await vi.waitFor(() => sheet.get("h1"));
+  });
+  afterEach(() => sheet.unmount());
+  it("protects the old values until the same sheet is rechecked and marks changed values", async () => {
+    await sheet.setData({ covered: true });
+    expect(sheet.find("h1").exists()).toBe(false);
+    await sheet.setData({ covered: false });
+    expect(sheet.find("h1").exists()).toBe(false);
+    refresh.resolve({ ...mira, name: "Westwind" });
+    await vi.waitFor(() => expect(sheet.get("mark").text()).toBe("Westwind"));
+  });
+  it("discards personal query entries and cancels in-flight reads while covered", async () => {
+    window.dispatchEvent(new Event("online"));
+    const previous = request;
+    await sheet.setData({ covered: true });
+    expect(previous.aborted).toBe(true);
+    const cache = useQueryCache();
+    expect(cache.get(["character", "session", "target"])).toBeUndefined();
+    window.dispatchEvent(new Event("online"));
+    expect(request).toBe(previous);
+    await sheet.setData({ visible: false });
+    expect(cache.getEntries({ key: ["character", "session"] })).toHaveLength(0);
+  });
+  it("cancels the pending refresh and forgets the protected sheet on departure", async () => {
+    window.dispatchEvent(new Event("online"));
+    const previous = request;
+    await sheet.setData({ visible: false });
+    expect(previous.aborted).toBe(true);
+    refresh.resolve({ ...mira, name: "Late" });
+    refresh = pendingRead();
+    await sheet.setData({ visible: true });
+    await vi.waitFor(() => sheet.get('[role="status"]'));
+    expect(sheet.find("h1").exists()).toBe(false);
+    expect(sheet.find("time").exists()).toBe(false);
   });
 });

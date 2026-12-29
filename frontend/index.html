@@ -3,7 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Mira · Charakterbogen</title>
+    <meta name="referrer" content="no-referrer" />
+    <script>
+      const takeRegistrationToken = (() => {
+        let token;
+        if (location.hash.startsWith("#register=")) {
+          token = location.hash.slice("#register=".length);
+          history.replaceState(null, "", location.pathname);
+        }
+        return () => {
+          const value = token;
+          token = undefined;
+          return value;
+        };
+      })();
+    </script>
+    <title>Mira · Anmeldung</title>
   </head>
   <body>
     <div id="app"></div>

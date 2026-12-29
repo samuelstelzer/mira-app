@@ -3,6 +3,18 @@ import { ESLint } from "eslint";
 import { checkImport } from "./check-import.ts";
 
 const eslint = new ESLint();
+await checkImport(
+  eslint,
+  "app/__tests__/session-clock.ts",
+  'import {startServer} from "../server.ts"',
+  [],
+);
+await checkImport(
+  eslint,
+  "app/server.ts",
+  'import "./__tests__/session-clock.ts"',
+  ["import-x/no-cycle", "boundaries/dependencies"],
+);
 const filePath = "check-imports.ts";
 for (const [source, expected] of [
   [
@@ -135,9 +147,52 @@ const contract = "infrastructure/character-contract.ts";
 for (const [file, source] of [
   [character, 'import "./rule-context.ts"'],
   [route, 'import "fastify"'],
-  [route, 'import "../application/character.ts"'],
+  [route, 'import "./session.ts"'],
+  [characterReader, 'import "./sign-in.ts"'],
+  [characterReader, 'import "../../application/sign-in.ts"'],
+  [characterReader, 'import "../session-secrets.ts"'],
   [server, 'import "../http/character.ts"'],
   [server, 'import "../infrastructure/database/character.ts"'],
+  [route, 'import "../application/character.ts"'],
+  [server, 'import "../application/registration.ts"'],
+  [server, 'import "../infrastructure/test-mailbox.ts"'],
+  [server, 'import "../infrastructure/database/runtime-pool.ts"'],
+  [server, 'import "../infrastructure/database/registration.ts"'],
+  ["application/registration.ts", 'import "./sign-in.ts"'],
+  ["application/registration.ts", 'import "./registration-input.ts"'],
+  [
+    "application/__tests__/registration-input.spec.ts",
+    'import "../registration-input.ts"',
+  ],
+  ["application/__tests__/registration-input.spec.ts", 'import "vitest"'],
+  ["http/session.ts", 'import "../application/registration.ts"'],
+  [
+    "app/registration-approval.ts",
+    'import "../infrastructure/database/registration-approval.ts"',
+  ],
+  ["infrastructure/database/registration-approval.ts", 'import "./owner.ts"'],
+  [
+    "infrastructure/database/registration.ts",
+    'import "../../application/registration.ts"',
+  ],
+  ["infrastructure/test-mailbox.ts", 'import "../application/registration.ts"'],
+  [server, 'import "../http/session.ts"'],
+  [server, 'import "../application/sign-in.ts"'],
+  [server, 'import "../infrastructure/database/sign-in.ts"'],
+  [server, 'import "../infrastructure/session-secrets.ts"'],
+  ["infrastructure/database/sign-in.ts", 'import "./runtime-pool.ts"'],
+  [
+    "infrastructure/database/sign-in.ts",
+    'import "../../application/sign-in.ts"',
+  ],
+  ["infrastructure/database/runtime-pool.ts", 'import "pg"'],
+  ["http/session.ts", 'import "../application/sign-in.ts"'],
+  [
+    "app/seed-sign-in.ts",
+    'import "../infrastructure/database/seed-sign-in.ts"',
+  ],
+  ["infrastructure/database/seed-sign-in.ts", 'import "./owner.ts"'],
+  [characterReader, 'import "./runtime-pool.ts"'],
   [characterReader, 'import "./rule-context.ts"'],
   [characterSeed, 'import "./owner.ts"'],
   [contract, 'import "typebox/value"'],
@@ -185,6 +240,28 @@ for (const [file, source] of [
 for (const [file, source] of [
   [command, 'import {isEntry} from "@mira/compendium-schema"'],
   [server, 'import "./seed-character.ts"'],
+  [server, 'import "../infrastructure/database/seed-character.ts"'],
+  [server, 'import "./seed-sign-in.ts"'],
+  [server, 'import "../infrastructure/database/registration-approval.ts"'],
+  ["application/registration.ts", 'import "../infrastructure/test-mailbox.ts"'],
+  ["application/registration.ts", 'import "node:crypto"'],
+  ["application/registration-input.ts", 'import "pg"'],
+  ["application/registration-input.ts", 'import "fastify"'],
+  [
+    "application/__tests__/registration-input.spec.ts",
+    'import "../registration.ts"',
+  ],
+  ["http/session.ts", 'import "../application/registration-input.ts"'],
+  ["http/session.ts", 'import "../infrastructure/database/registration.ts"'],
+  ["infrastructure/database/registration.ts", 'import "./owner.ts"'],
+  ["infrastructure/test-mailbox.ts", 'import "./database/registration.ts"'],
+  ["application/sign-in.ts", 'import "node:crypto"'],
+  ["application/sign-in.ts", 'import "fastify"'],
+  ["application/sign-in.ts", 'import "pg"'],
+  ["http/session.ts", 'import "../infrastructure/database/sign-in.ts"'],
+  ["infrastructure/database/sign-in.ts", 'import "./owner.ts"'],
+  ["infrastructure/database/sign-in.ts", 'import "fastify"'],
+  ["infrastructure/database/runtime-pool.ts", 'import "./owner.ts"'],
   [server, 'import "./migrate.ts"'],
   [server, 'import "pg"'],
   [route, 'export * from "../infrastructure/database/character.ts"'],

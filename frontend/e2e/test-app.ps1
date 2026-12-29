@@ -1,4 +1,4 @@
-param([ValidateSet('T02','T03','T04','T14','E1','E2','E3','STR9','missing','Nera','invalidSpell','refresh')][string]$Case)
+param([ValidateSet('T02','T03','T04','T14','E1','E2','E3','STR9','missing','Nera','invalidSpell','refresh','own','return','sign-in','registration')][string]$Case)
 $ErrorActionPreference = 'Stop'
 $secrets = 'MIRA_DB_ADMIN_PASSWORD','MIRA_DB_IMPORTER_PASSWORD','MIRA_DB_MIGRATOR_PASSWORD','MIRA_DB_PASSWORD'
 
@@ -27,11 +27,13 @@ function Get-SeedSnapshot {
     if ($LASTEXITCODE) { throw 'Seed-Prüfung fehlgeschlagen' }
 }
 
-$cases = if ($Case) { $Case } else { 'T02','E1','E2','E3','STR9','T03','T04','missing','T14','Nera','invalidSpell','refresh' }
+$cases = if ($Case) { $Case } else { 'registration','sign-in','own','return','T02','E1','E2','E3','STR9','T03','T04','missing','T14','Nera','invalidSpell','refresh' }
 foreach ($name in $secrets) { [Environment]::SetEnvironmentVariable($name, [guid]::NewGuid().ToString()) }
 $env:MIRA_DB_PORT = '0'
 $port = '0'
-Invoke-IsolatedTask '' @('run','builder:build','C')
+if ($Case -notin 'sign-in','registration') {
+    Invoke-IsolatedTask '' @('run','builder:build','C')
+}
 if ('Nera' -in $cases -or 'invalidSpell' -in $cases) { Invoke-IsolatedTask '' @('run','builder:build','trail') }
 foreach ($scenario in $cases) {
     $project = "mira-app-test-$([guid]::NewGuid().ToString('N'))"
@@ -44,7 +46,33 @@ foreach ($scenario in $cases) {
         if ($LASTEXITCODE -or $endpoint -notmatch '^127\.0\.0\.1:(\d+)$') { throw 'Kein isolierter Testport' }
         $port = $Matches[1]
         Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:migrate')
+        $env:MIRA_SAMPLE_PASSWORD = 'Café at the table '
+        try { Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-sign-in') }
+        finally { Remove-Item Env:MIRA_SAMPLE_PASSWORD }
+        if ($scenario -in 'sign-in','registration') {
+            if ($scenario -eq 'registration') {
+                . "$PSScriptRoot/test-registration.ps1"
+                continue
+            }
+            Invoke-IsolatedTask 'MIRA_DB_PASSWORD' @('exec','--','node','backend/infrastructure/database/__tests__/check-session.ts')
+            Invoke-IsolatedTask 'MIRA_DB_PASSWORD' @('exec','--','pnpm','--dir','frontend','exec','playwright','test','-c','e2e/app.config.ts')
+            $sql = @'
+SELECT count(*) >= 3 AND count(DISTINCT session_digest)=count(*) AND
+       bool_and(browser_digest ~ '^[0-9a-f]{64}$' AND session_digest ~ '^[0-9a-f]{64}$'
+         AND (signed_in_at=last_active_at OR last_active_at='-infinity') AND NOT suspended)
+FROM app.sign_in_sessions JOIN app.accounts ON account_id=id;
+SELECT count(DISTINCT password_hash)=3 AND bool_and(password_hash LIKE 'scrypt-%') FROM app.accounts;
+SELECT count(*)>0 FROM app.sign_in_failures WHERE cardinality(failures)=5;
+'@
+            $checks = docker @compose exec -T db sh /migrator-psql.sh -qAt -c 'SET ROLE mira_owner' -c $sql
+            if ($LASTEXITCODE -or ($checks -join ',') -ne 't,t,t') { throw 'Persisted sign-in state is incorrect' }
+            continue
+        }
         Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/core-C.json')
+        if ($scenario -in 'own','return') {
+            . "$PSScriptRoot/test-own-sheet.ps1"
+            continue
+        }
         if ($scenario -in 'Nera','invalidSpell') {
             Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/trail-A.json')
             Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character','Nera')

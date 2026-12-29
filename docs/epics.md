@@ -2,7 +2,7 @@
 
 The [vision](vision.md) describes where Mira could go. Each product area groups related user goals. Its letter stays stable across releases. The [ID conventions](conventions.md#product-ids) assign a stable ID to each area. The [product requirements](product.md) define scope. The [roadmap](../planning/Roadmap.md) records delivery order and evidence.
 
-Areas E through K describe the longer-term vision. Their detailed concepts remain open. The assignments below do not commit a feature to a release.
+Areas E through J describe the longer-term vision. Their detailed concepts remain open. The assignments below do not commit a feature to a release.
 
 Choose a feature’s primary area by what the user wants to accomplish, even when the action starts elsewhere. For example, a player can [read a spell (MIR-90)](features/d-compendium-usage.md#reading-a-rule), [prepare it (MIR-23)](features/a-character-management.md#first-release--preparing-for-play-and-keeping-a-record) and [cast it (MIR-76)](features/b-session-mode.md#playing-a-turn) from the same sheet. Each feature has one definition. Other areas link to it. [Standalone features](features/standalone.md) need no area.
 
@@ -66,7 +66,7 @@ Players could join by invitation, associate their characters with the campaign, 
 
 ## K · Accounts and access
 
-[MIR-K](../planning/Epics/MIR-K-accounts-and-access.md) covers [managing a personal account](vision.md#remembering-the-game-together). Players could access their characters across devices and recover their data. Managing access to Mira is separate from running a campaign.
+[MIR-K](../planning/Epics/MIR-K-accounts-and-access.md) covers [managing a personal account](vision.md#remembering-the-game-together). The [agreed concept](concepts/accounts-and-access.md) and [first release features](features/k-accounts-and-access.md#first-release) cover registration, private access across devices, profiles, password changes and account suspension. Players and DMs have the same access in 1.0.0.
 
 [Personal data recovery (MIR-111)](features/k-accounts-and-access.md#personal-data-recovery) spans the account. [Character export and import (MIR-26)](features/a-character-management.md#backup-and-recovery-after-100) covers one character.
 

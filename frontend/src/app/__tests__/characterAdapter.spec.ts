@@ -1,18 +1,78 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { calculateCharacter } from "@mira/character-mechanics";
-import { characterAdapter } from "@/app/characterAdapter";
+import { personalCharacter } from "@/app/characterAdapter";
 import { characterResponse } from "./characterResponse";
 
+const session = "a".repeat(64);
+const headers = {
+  "X-Mira-Remaining-Ms": "1000",
+  "X-Mira-Character": "b".repeat(64),
+};
+let characterAdapter: ReturnType<typeof personalCharacter>;
 function read(body: unknown, status = 200) {
-  vi.stubGlobal("fetch", async () => Response.json(body, { status }));
+  vi.stubGlobal("fetch", async () => Response.json(body, { status, headers }));
   return characterAdapter.read(new AbortController().signal);
 }
 
 describe("characterAdapter", () => {
+  beforeEach(() => {
+    characterAdapter = personalCharacter({ session, notify: () => {} });
+  });
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+  it("discards a late positive response without revoking a possibly extended session", async () => {
+    vi.useFakeTimers();
+    const notify = vi.fn();
+    vi.stubGlobal("fetch", async () => {
+      vi.advanceTimersByTime(1001);
+      return Response.json(characterResponse(), { headers });
+    });
+    const source = personalCharacter({ session, notify });
+    await expect(
+      source.read(new AbortController().signal),
+    ).rejects.toMatchObject({ reason: "unavailable" });
+    expect(notify).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [204, undefined, "empty"],
+    [409, { code: "selection_unavailable" }, "multiple"],
+    [401, { code: "session_changed" }, "expired"],
+  ] as const)(
+    "distinguishes entry status %s from a load failure",
+    async (status, body, expected) => {
+      vi.stubGlobal(
+        "fetch",
+        async () =>
+          new Response(JSON.stringify(body), {
+            status,
+            headers: { "X-Mira-Remaining-Ms": "1000" },
+          }),
+      );
+      const notify = vi.fn();
+      const source = personalCharacter({ session: "a".repeat(64), notify });
+      await expect(
+        source.read(new AbortController().signal),
+      ).rejects.toMatchObject({ reason: "missing" });
+      expect(notify.mock.calls[0]?.[0].kind).toBe(expected);
+    },
+  );
+  it("rejects two equipped suits even when they share a definition", async () => {
+    const dto = characterResponse();
+    const [armor] = dto.items;
+    if (!armor) throw Error();
+    dto.items.push({ ...armor, id: "00000000-0000-4000-8000-000000000199" });
+    await expect(read(dto)).rejects.toMatchObject({ reason: "contract" });
+  });
+  it("rejects an unrelated definition in a personal response", async () => {
+    const dto = characterResponse();
+    const extra = dto.definitions[7];
+    if (!extra) throw Error();
+    dto.definitions.push({ ...extra, id: "unused" });
+    await expect(read(dto)).rejects.toMatchObject({ reason: "contract" });
+  });
   let result: Awaited<ReturnType<typeof read>>;
   let error: unknown;
   describe("given a class spell", () => {
@@ -265,7 +325,9 @@ describe("characterAdapter", () => {
   });
 
   describe("when sending the request", () => {
-    const fetch = vi.fn(async () => Response.json(characterResponse()));
+    const fetch = vi.fn(async () =>
+      Response.json(characterResponse(), { headers }),
+    );
     const { signal } = new AbortController();
     beforeEach(async () => {
       vi.stubGlobal("fetch", fetch);
@@ -275,6 +337,9 @@ describe("characterAdapter", () => {
       expect(fetch).toHaveBeenCalledExactlyOnceWith("/api/character", {
         signal,
         cache: "no-store",
+        mode: "same-origin",
+        redirect: "error",
+        headers: { "X-Mira-Session": session },
       });
     });
   });

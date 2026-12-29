@@ -2,13 +2,15 @@ import assert from "node:assert/strict";
 import { Value } from "typebox/value";
 import { characterApi } from "../../../http/character.ts";
 import { openapi } from "../../../http/openapi.ts";
+import { runtimePool } from "../runtime-pool.ts";
+import { digest } from "../../session-secrets.ts";
 import { characterStore } from "../character.ts";
 
 const expected = process.argv[2];
-const store = characterStore();
-const api = characterApi(store.read);
+const store = runtimePool();
+const api = characterApi(characterStore(store, Date.now));
 try {
-  if (expected === "unavailable") await store.close();
+  if (expected === "unavailable") await store.end();
   const status =
     expected === "unavailable"
       ? 503
@@ -17,7 +19,19 @@ try {
         : expected === "invalid"
           ? 500
           : 200;
-  const response = await api.inject({ method: "GET", url: "/api/character" });
+  const response = await api.inject({
+    method: "GET",
+    url: "/api/character",
+    headers: {
+      cookie:
+        "__Host-mira-browser=" +
+        "a".repeat(64) +
+        "; __Host-mira-session=" +
+        "b".repeat(64),
+      "x-mira-session": digest("sign-out:" + digest("b".repeat(64))),
+      ...(expected === "missing" ? { "x-mira-character": "c".repeat(64) } : {}),
+    },
+  });
   assert.equal(response.statusCode, status);
   const body = response.json();
   const contract = openapi.paths["/api/character"].get.responses[status];
@@ -108,5 +122,5 @@ try {
   }
 } finally {
   await api.close();
-  if (expected !== "unavailable") await store.close();
+  if (expected !== "unavailable") await store.end();
 }

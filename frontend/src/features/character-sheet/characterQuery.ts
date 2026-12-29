@@ -1,11 +1,12 @@
 import { defineQueryOptions } from "@pinia/colada";
 import { CharacterReadError } from "@/features/character-sheet/ports/characterSource";
 
-export const characterKey = ["character"] as const;
-
-export function characterQuery<T>(read: (signal: AbortSignal) => Promise<T>) {
-  return defineQueryOptions({
-    key: characterKey,
+export function characterQuery<T>(
+  read: (signal: AbortSignal) => Promise<T>,
+  scope: string[] = [],
+) {
+  const active = defineQueryOptions({
+    key: ["character", ...scope],
     query: ({ signal }) =>
       read(signal).catch((error: unknown) => {
         // A confirmed absence replaces any cached character, even if a later retry fails.
@@ -17,4 +18,11 @@ export function characterQuery<T>(read: (signal: AbortSignal) => Promise<T>) {
     refetchOnWindowFocus: "always",
     refetchOnReconnect: "always",
   });
+  // The detached view must wait for a fresh read before it can return.
+  const covered = defineQueryOptions({
+    ...active,
+    key: [...active.key, "covered"],
+    enabled: false,
+  });
+  return { active, covered };
 }

@@ -64,9 +64,13 @@ owner "BEGIN;
 echo 'Paketstände, Identitäten, Fassungen und Beziehungen bestanden'
 
 context=$(owner 'INSERT INTO app.rule_contexts(id) VALUES(gen_random_uuid()) RETURNING id')
-character="INSERT INTO app.characters(id,rule_context_id,name,data,schema_version) VALUES(gen_random_uuid(),'$context','Probe','{}',1)"
+account=$(owner "INSERT INTO app.accounts(id,email,password_hash) VALUES(gen_random_uuid(),'owner@example.test','fixture') RETURNING id")
+character="INSERT INTO app.characters(id,owner_id,rule_context_id,name,data,schema_version) VALUES(gen_random_uuid(),'$account','$context','Probe','{}',1)"
 id=$(owner "$character RETURNING id")
 reject 23505 "$character"
+reject 23503 "UPDATE app.characters SET owner_id=gen_random_uuid()"
+reject 23502 "UPDATE app.characters SET owner_id=NULL"
+reject 23503 "DELETE FROM app.accounts WHERE id='$account'"
 reject 23503 "UPDATE app.characters SET rule_context_id=gen_random_uuid()"
 reject 23502 "UPDATE app.characters SET rule_context_id=NULL"
 reject 23514 "UPDATE app.characters SET revision=0"
@@ -81,3 +85,18 @@ reject 23503 "UPDATE app.items SET compendium_entry_id=NULL,homebrew_entry_id=ge
 reject 23514 "UPDATE app.items SET quantity=0"
 reject 23514 "UPDATE app.items SET revision=0"
 echo 'Fremdschlüssel, Revision, Menge und exklusive Herkunft geprüft'
+
+owner "INSERT INTO app.accounts(id,email,password_hash) VALUES
+    (gen_random_uuid(),'Sam@example.test','fixture'),(gen_random_uuid(),'sam@example.test','fixture');
+    INSERT INTO app.sign_in_sessions(browser_digest,session_digest,account_id,signed_in_at,last_active_at)
+    SELECT 'browser','session',id,now(),now() FROM app.accounts WHERE email='Sam@example.test'"
+reject 23505 "INSERT INTO app.accounts(id,email,password_hash) VALUES (gen_random_uuid(),'Sam@example.test','fixture')"
+reject 23505 "UPDATE app.accounts SET email='Sam@example.test' WHERE email='sam@example.test'"
+reject 23505 "INSERT INTO app.sign_in_sessions SELECT 'browser','fresh',account_id,now(),now() FROM app.sign_in_sessions"
+reject 23505 "INSERT INTO app.sign_in_sessions SELECT 'other','session',account_id,now(),now() FROM app.sign_in_sessions"
+reject 23503 "UPDATE app.sign_in_sessions SET account_id=gen_random_uuid()"
+reject 23502 "INSERT INTO app.sign_in_failures(bucket,failures) VALUES ('source',NULL)"
+reject 23514 "INSERT INTO app.registration_links VALUES ('bad','Sam@example.test',gen_random_uuid(),now(),now())"
+reject 23505 "INSERT INTO app.registration_approvals(email) VALUES('Sam@example.test'),('Sam@example.test')"
+reject 23505 "INSERT INTO app.registration_links SELECT 'duplicate','Sam@example.test',gen_random_uuid(),now(),now()+interval '24 hours' FROM generate_series(1,2)"
+echo 'Eindeutige Postfächer und Sitzungen, Kontobindung und Fehlversuche geprüft'

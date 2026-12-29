@@ -93,6 +93,47 @@ await check(
   "import-x/no-cycle",
 );
 await check(app, 'import {mapSpellList} from "@/features/spells"', boundary);
+await check(
+  app,
+  'import {AsyncSignIn,sessionSourceKey} from "@/features/auth/ui"',
+);
+await check(
+  "src/app/sessionAdapter.ts",
+  'import type {SessionSource} from "@/features/auth"',
+);
+await check(
+  "src/app/sessionAdapter.ts",
+  'import {fetchSession} from "@/app/api/session"',
+);
+await check(app, 'import "@/features/auth/AsyncSignIn.vue"', boundary, role);
+await check(
+  "src/app/sessionAdapter.ts",
+  'import type {SessionSource} from "@/features/auth/ports/sessionSource"',
+  boundary,
+  role,
+);
+await check(
+  "src/features/auth/composables/useSignIn.ts",
+  'import type {SessionSource} from "@/features/auth/ports/sessionSource"',
+);
+await check(
+  "src/features/auth/composables/useSignIn.ts",
+  'import "@/app/api/session"',
+  boundary,
+  role,
+);
+await check(
+  "src/features/auth/composables/useSignIn.ts",
+  'import "@/features/character-sheet"',
+  boundary,
+  role,
+);
+await check(feature, 'import "@/features/auth"', boundary, role);
+await check(app, 'import "./characterAdapter"');
+await check(
+  app,
+  'import {AsyncCharacterSheet} from "@/features/character-sheet/ui"',
+);
 
 for (const prefix of ["..", "@"]) {
   const entry = prefix + "/features/character-sheet";

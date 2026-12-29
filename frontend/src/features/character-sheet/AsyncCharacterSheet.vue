@@ -3,18 +3,22 @@ import { useI18n } from "vue-i18n";
 import CharacterSheet from "./CharacterSheet.vue";
 import ConnectionStatus from "./ConnectionStatus.vue";
 import { useCharacterSheet } from "@/features/character-sheet/composables/useCharacterSheet";
-const { character, loadedAt, problem, isLoading, retry } = useCharacterSheet();
+const props = defineProps<{ covered?: boolean }>();
+const { character, loadedAt, problem, isLoading, retry } = useCharacterSheet(
+  () => props.covered,
+);
 const { t, locale } = useI18n();
 </script>
 
 <template>
   <component
-    v-if="!character || problem"
+    v-if="!covered && (!character || problem)"
     :is="character ? 'aside' : 'main'"
     class="request-state"
   >
     <p v-if="problem && (character || !isLoading)" role="alert">
       {{ t(problem) }}
+      <span v-if="loadedAt && problem === 'network'">{{ t("noPending") }}</span>
       <span v-if="loadedAt">
         {{ t("stale") }}
         <time :datetime="loadedAt.toISOString()">{{
@@ -33,7 +37,7 @@ const { t, locale } = useI18n();
     </button>
   </component>
   <ConnectionStatus
-    v-if="character && loadedAt"
+    v-if="!covered && character && loadedAt"
     :loaded-at="loadedAt"
     :refreshing="isLoading"
     :connection="
@@ -45,7 +49,9 @@ const { t, locale } = useI18n();
     "
     @refresh="retry"
   />
-  <CharacterSheet v-if="character" :character="character" />
+  <KeepAlive v-if="problem !== 'missing'">
+    <CharacterSheet v-if="!covered && character" :character="character" />
+  </KeepAlive>
 </template>
 
 <style scoped lang="scss">

@@ -1,0 +1,51 @@
+# Dot-sourced only inside the isolated own-sheet scenario.
+Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character','T02')
+function Invoke-AccessSql([string]$Sql) {
+    docker @compose exec -T db sh /migrator-psql.sh -qAt -c 'SET ROLE mira_owner' -c $Sql
+    if ($LASTEXITCODE) { throw 'Access fixture failed' }
+}
+Invoke-AccessSql @'
+UPDATE app.characters SET name='Nera',data=data-'portraitId'-'illustrationId';
+INSERT INTO app.accounts(id,email,password_hash)
+ SELECT gen_random_uuid(),'Many@example.test',password_hash FROM app.accounts WHERE email='Jo@example.test';
+DO $$
+DECLARE
+ ctx uuid;
+ sheet uuid;
+ label text;
+BEGIN
+ FOREACH label IN ARRAY ARRAY['Sora','Ash','Elm'] LOOP
+  ctx:=gen_random_uuid();
+  sheet:=gen_random_uuid();
+  INSERT INTO app.rule_contexts(id) VALUES(ctx);
+  INSERT INTO app.rule_context_packages VALUES(ctx,'core','C');
+  INSERT INTO app.rule_context_rule_sets VALUES(ctx,'core:rule-set:standard:2024');
+  INSERT INTO app.characters(id,owner_id,rule_context_id,name,data,schema_version)
+   SELECT sheet,a.id,ctx,label,c.data,1 FROM app.characters c CROSS JOIN app.accounts a
+   WHERE c.name='Nera' AND a.email=CASE WHEN label='Sora' THEN 'Jo@example.test' ELSE 'Many@example.test' END;
+  INSERT INTO app.items(id,character_id,compendium_entry_id,quantity,equipped,attuned)
+   VALUES(gen_random_uuid(),sheet,'core:item:plate:2024',1,true,false);
+ END LOOP;
+END $$;
+'@
+$env:MIRA_TEST_TARGET = Invoke-AccessSql "SELECT encode(sha256(convert_to('character:'||id::text,'UTF8')),'hex') FROM app.characters WHERE name='Ash'"
+$env:MIRA_TEST_NERA = Invoke-AccessSql "SELECT encode(sha256(convert_to('character:'||id::text,'UTF8')),'hex') FROM app.characters WHERE name='Nera'"
+if ($scenario -eq 'return') {
+    $env:MIRA_TEST_PROJECT = $project
+    $env:MIRA_TEST_CLOCK = [IO.Path]::GetTempFileName()
+    try {
+        Invoke-IsolatedTask 'MIRA_DB_PASSWORD' @('exec','--','pnpm','--dir','frontend','exec','playwright','test','-c','e2e/app.config.ts')
+    } finally {
+        Remove-Item -LiteralPath $env:MIRA_TEST_CLOCK
+        Remove-Item Env:MIRA_TEST_PROJECT,Env:MIRA_TEST_CLOCK,Env:MIRA_TEST_TARGET,Env:MIRA_TEST_NERA
+    }
+    return
+}
+$accounts = 'SELECT id,xmin FROM app.accounts'
+$before = @(Get-SeedSnapshot; Invoke-AccessSql $accounts)
+try {
+    Invoke-IsolatedTask 'MIRA_DB_PASSWORD' @('exec','--','pnpm','--dir','frontend','exec','playwright','test','-c','e2e/app.config.ts')
+    if (Compare-Object $before @(Get-SeedSnapshot; Invoke-AccessSql $accounts) -CaseSensitive) { throw 'Personal data changed' }
+} finally {
+    Remove-Item Env:MIRA_TEST_TARGET,Env:MIRA_TEST_NERA
+}

@@ -1,5 +1,9 @@
 import { beforeEach, describe, it, expect } from "vitest";
-import { readCharacter, type CharacterReader } from "../character.ts";
+import {
+  resolveEntry,
+  readCharacter,
+  type CharacterReader,
+} from "../character.ts";
 
 const rules = {
   abilityScoreMaximum: "max",
@@ -99,8 +103,8 @@ describe("readCharacter with class spells", () => {
   function withSpells(second = "dusk", spellId = "light") {
     const base = reader();
     return reader({
-      async character(id) {
-        const row = await base.character(id);
+      async character() {
+        const row = await base.character();
         if (!row) throw Error();
         return {
           ...row,
@@ -160,7 +164,23 @@ describe("readCharacter with class spells", () => {
     await expect(readCharacter(withSpells(key, id))).rejects.toThrow(error);
   });
 });
-it("reads the configured character and resolves shared definitions once", async () => {
+describe("resolveEntry", () => {
+  it.each([
+    [[], undefined, "empty"],
+    [["sam", "nera"], undefined, "multiple"],
+    [["sam", "nera"], "nera", "nera"],
+    [["sam"], undefined, "sam"],
+    [["sam"], "jo", "denied"],
+    [[], "unknown", "denied"],
+  ] as const)(
+    "given %j and target %s returns %s",
+    (owned, target, expected) => {
+      expect(resolveEntry(owned, target)).toBe(expected);
+    },
+  );
+});
+
+it("reads the selected character and resolves shared definitions once", async () => {
   const result = await readCharacter(reader());
   expect(result?.character.name).toBe("Anderer Name");
   expect(result?.definitions.filter((d) => d.id === "class")).toHaveLength(1);
@@ -206,7 +226,7 @@ it("rejects an incomplete rule set", async () => {
   ).rejects.toThrow("Pflichtdefinition fehlt");
 });
 it("rejects duplicate levels", async () => {
-  const c = await reader().character("id");
+  const c = await reader().character();
   if (!c?.levels[1]) throw Error();
   c.levels[1].id = "1";
   await expect(

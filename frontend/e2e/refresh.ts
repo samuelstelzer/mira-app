@@ -1,9 +1,10 @@
+import { visibility } from "./visibility";
 import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 import { checkConnection } from "./connection";
 import { pauseClock } from "./recovery";
 
-function fixture(sql: string) {
+function fixture(sql: string, detached = false) {
   const project = process.env.MIRA_TEST_PROJECT;
   if (!project || !/^mira-app-test-[0-9a-f]{32}$/.test(project))
     throw new Error("Missing isolated refresh project");
@@ -11,6 +12,7 @@ function fixture(sql: string) {
     "docker",
     [
       "exec",
+      ...(detached ? ["-d"] : []),
       project + "-db-1",
       "sh",
       "/migrator-psql.sh",
@@ -81,6 +83,7 @@ export async function checkRefresh(page: Page) {
   await expect(page.locator("mark")).toHaveCount(0);
   expect(reads).toBe(7);
   expect(fixture(snapshot)).toBe(changed);
+  await checkConcurrentRead(page, snapshot);
 }
 
 async function checkReturn(
@@ -107,17 +110,25 @@ async function checkReturn(
     },
     { times: 1 },
   );
+  const covered = equipment === "armor";
+  if (covered) {
+    await visibility(page, true);
+    await expect(page.getByText("Mira Thalwind")).toHaveCount(0);
+  }
   const request = page.waitForRequest("**/api/character");
-  await page.evaluate(() =>
-    document.dispatchEvent(new Event("visibilitychange")),
-  );
+  await visibility(page, false);
   try {
     await request;
-    await expect(page.getByRole("status")).toHaveText(
-      "Spielstand wird aktualisiert …",
-    );
-    await expect(previous).toBeVisible();
-    await expect(current).toHaveCount(0);
+    if (covered) {
+      await expect(previous).toHaveCount(0);
+      await expect(current).toHaveCount(0);
+    } else {
+      await expect(page.getByRole("status")).toHaveText(
+        "Spielstand wird aktualisiert …",
+      );
+      await expect(previous).toBeVisible();
+      await expect(current).toHaveCount(0);
+    }
     await page.screenshot({
       path: test.info().outputPath(equipment + "-refresh.jpg"),
       fullPage: true,
@@ -142,4 +153,69 @@ async function checkReturn(
   await expect(page.getByRole("status")).toHaveCount(0);
   await expect(page.locator("mark")).toHaveCount(0);
   await expect(current).toBeVisible();
+}
+
+async function checkConcurrentRead(page: Page, snapshot: string) {
+  // Hold the inventory read after character selection. Commit all four changes
+  // only once the real application connection is waiting on this lock.
+  const table = "relation='app.items'::regclass";
+  fixture(
+    `BEGIN;
+    SET LOCAL statement_timeout = '15s';
+    LOCK app.items IN ACCESS EXCLUSIVE MODE;
+    INSERT INTO app.rule_contexts(id) VALUES ('00000000-0000-4000-8000-000000000200');
+    INSERT INTO app.rule_context_packages VALUES ('00000000-0000-4000-8000-000000000200','core','C');
+    INSERT INTO app.rule_context_rule_sets VALUES ('00000000-0000-4000-8000-000000000200','core:rule-set:standard:2024');
+    UPDATE app.characters SET name='Mira Westwind', revision=revision+1,
+      rule_context_id='00000000-0000-4000-8000-000000000200';
+    UPDATE homebrew.entries SET rule_context_id='00000000-0000-4000-8000-000000000200', revision=revision+1,
+      data=CASE WHEN data ? 'speedBonusFeet' THEN jsonb_set(data,'{speedBonusFeet}','10') ELSE data END;
+    UPDATE app.items SET equipped=true,revision=revision+1 WHERE id='00000000-0000-4000-8000-000000000105';
+    DO $$
+    BEGIN
+      WHILE NOT EXISTS (SELECT FROM pg_locks WHERE ${table} AND mode='AccessShareLock' AND NOT granted)
+      LOOP PERFORM pg_sleep(0.01); END LOOP;
+    END $$;
+    COMMIT;`,
+    true,
+  );
+  await expect
+    .poll(() =>
+      fixture(
+        `SELECT EXISTS (SELECT FROM pg_locks WHERE ${table} AND mode='AccessExclusiveLock' AND granted)`,
+      ),
+    )
+    .toBe("t");
+  async function reconnect() {
+    const response = page.waitForResponse("**/api/character");
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    const result = await response;
+    expect(result.status()).toBe(200);
+    expect(result.request().headers()["x-mira-character"]).toBe(
+      result.headers()["x-mira-character"],
+    );
+    return result.json();
+  }
+  const old = await reconnect();
+  expect(old.character.name).toBe("Mira Thalwind");
+  expect(old.items).toContainEqual(
+    expect.objectContaining({
+      id: "00000000-0000-4000-8000-000000000105",
+      equipped: false,
+    }),
+  );
+  expect(old.definitions).toContainEqual(
+    expect.objectContaining({ data: { spells: [], speedBonusFeet: 5 } }),
+  );
+  await expect(page.getByText("30 Fuß", { exact: true })).toBeVisible();
+  expect(fixture("SELECT name FROM app.characters")).toBe("Mira Westwind");
+  const after = fixture(snapshot);
+  await reconnect();
+  await expect(
+    page.getByRole("heading", { name: "Mira Westwind" }),
+  ).toBeVisible();
+  await expect(page.getByText("40 Fuß", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("40 Fuß", { exact: true })).toBeVisible();
+  expect(fixture(snapshot)).toBe(after);
 }

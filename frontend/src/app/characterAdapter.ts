@@ -10,14 +10,24 @@ import {
   SourceUnavailable,
   type CharacterDto,
 } from "@/app/api/character";
+import {
+  accessKey,
+  currentNonce,
+  requireCurrent,
+} from "@/app/api/browserSignOut";
 import portrait from "@mondwacht/mira.png";
 import illustration from "@mondwacht/reise.png";
 
 function mapCharacter({ character, items, definitions }: CharacterDto) {
   const { origin, levels, baseAbilities } = character;
   const index = new Map(definitions.map((entry) => [entry.id, entry]));
-  const species = index.get(origin.species.speciesId);
-  const background = index.get(origin.background.backgroundId);
+  const used = new Set<string>();
+  function lookup(id: string) {
+    used.add(id);
+    return index.get(id);
+  }
+  const species = lookup(origin.species.speciesId);
+  const background = lookup(origin.background.backgroundId);
   const sets = definitions.filter((entry) => entry.type === "rule-set");
   const [set] = sets;
   if (
@@ -27,11 +37,12 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
     !set
   )
     throw new InvalidResponse();
+  used.add(set.id);
   const links = set.data.rules;
-  const maximum = index.get(links.abilityScoreMaximum);
-  const hp = index.get(links.hitPoints);
-  const ac = index.get(links.armorClass);
-  const initiative = index.get(links.initiative);
+  const maximum = lookup(links.abilityScoreMaximum);
+  const hp = lookup(links.hitPoints);
+  const ac = lookup(links.armorClass);
+  const initiative = lookup(links.initiative);
   if (
     maximum?.type !== "rule" ||
     maximum.data.mechanic !== "abilityScoreMaximum" ||
@@ -44,10 +55,10 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
   )
     throw new InvalidResponse();
   function level({ id, classId, selections }: (typeof levels)[number]) {
-    if (index.get(classId)?.type !== "class") throw new InvalidResponse();
+    if (lookup(classId)?.type !== "class") throw new InvalidResponse();
     if (!selections?.feat) return { id, classId };
     const feat = selections.feat;
-    if (index.get(feat.featId)?.type !== "feat") throw new InvalidResponse();
+    if (lookup(feat.featId)?.type !== "feat") throw new InvalidResponse();
     return {
       id,
       classId,
@@ -67,12 +78,13 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
       hitPointRollAdjustment: row.hitPointRollAdjustment,
     })),
   ] as const;
-  return {
+  let armored = false;
+  const result = {
     name: character.name,
     spells: levels.flatMap(({ classId, selections }) =>
       (selections?.spells ?? []).map((grant) => {
-        const source = index.get(classId);
-        const spell = index.get(grant.spellId);
+        const source = lookup(classId);
+        const spell = lookup(grant.spellId);
         if (
           source?.type !== "class" ||
           !source.data.name ||
@@ -119,9 +131,13 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
         initiative: { id: initiative.id, ability: initiative.data.ability },
       },
       items: items.map(({ id, definitionId, origin, equipped }) => {
-        const definition = index.get(definitionId);
+        const definition = lookup(definitionId);
         if (definition?.type !== "item" || definition.origin !== origin)
           throw new InvalidResponse();
+        if (equipped && "armorClass" in definition.data) {
+          if (armored) throw new InvalidResponse();
+          armored = true;
+        }
         return { id, definitionId, equipped };
       }),
       itemDefinitions: definitions
@@ -129,30 +145,70 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
         .map((d) => ({ id: d.id, ...d.data })),
     },
   };
+  if (used.size !== index.size) throw new InvalidResponse();
+  return result;
 }
 
-export const characterAdapter: CharacterSource = {
-  async read(signal) {
-    try {
-      const dto = await fetchCharacter(signal);
-      if (!dto) throw new CharacterReadError("missing");
-      return mapCharacter(dto);
-    } catch (error) {
-      if (
-        signal.aborted ||
-        error instanceof CharacterReadError ||
-        (error instanceof DOMException && error.name === "AbortError")
-      )
+type Access =
+  | { kind: "expired" | "denied" }
+  | { kind: "empty" | "multiple"; deadline: number }
+  | { kind: "sheet"; reference: string; deadline: number };
+export function personalCharacter({
+  session,
+  target,
+  notify,
+}: {
+  session: string;
+  target?: string;
+  notify: (result: Access) => void;
+}): CharacterSource {
+  return {
+    scope: [session, target ?? "entry", crypto.randomUUID()],
+    async read(signal) {
+      try {
+        const nonce = currentNonce();
+        const original = localStorage.getItem(accessKey);
+        if (original !== null && original !== session) {
+          notify({ kind: "expired" });
+          throw new CharacterReadError("missing");
+        }
+        const result = await fetchCharacter(signal, session, target);
+        signal.throwIfAborted();
+        requireCurrent(nonce);
+        if (localStorage.getItem(accessKey) !== original) {
+          notify({ kind: "expired" });
+          throw new CharacterReadError("missing");
+        }
+        // A later interaction can have extended this session in another tab.
+        // Discard the stale snapshot. Only the current timer or a denial locks access.
+        if (result.deadline !== undefined && result.deadline <= Date.now())
+          throw new CharacterReadError("unavailable");
+        if (result.kind !== "sheet") {
+          notify(result);
+          throw new CharacterReadError("missing");
+        }
+        target = result.reference;
+        const character = mapCharacter(result.dto);
+        notify({ kind: "sheet", reference: target, deadline: result.deadline });
+        return character;
+      } catch (error) {
+        if (
+          signal.aborted ||
+          error instanceof CharacterReadError ||
+          (error instanceof DOMException && error.name === "AbortError")
+        )
+          throw error;
+        if (error instanceof InvalidJson)
+          throw new CharacterReadError("decode");
+        if (error instanceof InvalidCharacter)
+          throw new CharacterReadError("integrity");
+        if (error instanceof InvalidResponse)
+          throw new CharacterReadError("contract");
+        if (error instanceof TypeError) throw new CharacterReadError("network");
+        if (error instanceof SourceUnavailable)
+          throw new CharacterReadError("unavailable");
         throw error;
-      if (error instanceof InvalidJson) throw new CharacterReadError("decode");
-      if (error instanceof InvalidCharacter)
-        throw new CharacterReadError("integrity");
-      if (error instanceof InvalidResponse)
-        throw new CharacterReadError("contract");
-      if (error instanceof TypeError) throw new CharacterReadError("network");
-      if (error instanceof SourceUnavailable)
-        throw new CharacterReadError("unavailable");
-      throw error;
-    }
-  },
-};
+      }
+    },
+  };
+}

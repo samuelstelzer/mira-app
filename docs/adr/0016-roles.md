@@ -1,6 +1,7 @@
 ---
 id: ADR-0016
-status: accepted
+status: superseded
+superseded-by: ADR-0041
 date: 2026-12-15
 ---
 

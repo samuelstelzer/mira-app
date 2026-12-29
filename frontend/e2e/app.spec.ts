@@ -1,11 +1,21 @@
 import { test, expect, type Page } from "@playwright/test";
 import { checkPresentation } from "./presentation";
+import { visibility } from "./visibility";
 import { checkRefresh } from "./refresh";
 import { checkWarning, pauseClock } from "./recovery";
 
 const scenario = process.env.MIRA_TEST_CASE;
 if (!scenario) throw new Error("Run mise run test:e2e with an isolated seed");
 
+test.beforeEach(async ({ page, baseURL }) => {
+  const binding = await page.request.get("/api/session");
+  expect(binding.status()).toBe(200);
+  const login = await page.request.post("/api/session", {
+    headers: { origin: String(baseURL), "X-Mira-Request": "sign-in" },
+    data: { email: "Sam.a+Table@example.test", password: "Café at the table " },
+  });
+  expect(login.status()).toBe(200);
+});
 const reference = {
   hp: 42,
   armor: 16,
@@ -36,11 +46,10 @@ const changes: Record<string, Partial<typeof reference>> = {
 };
 async function checkOverview(page: Page, id: string) {
   if (id === "missing") {
-    await expect(page.getByRole("alert")).toHaveText("Figur nicht gefunden.");
-    await expect(page.getByText("Mira Thalwind")).toHaveCount(0);
     await expect(
-      page.getByRole("button", { name: "Erneut versuchen" }),
+      page.getByRole("heading", { name: "Noch keine Figur" }),
     ).toBeVisible();
+    await expect(page.getByText("Mira Thalwind")).toHaveCount(0);
     return;
   }
   if (!Object.hasOwn(changes, id)) throw new Error("Unknown seed");
@@ -115,11 +124,13 @@ if (scenario === "refresh") {
     await expect(page.getByText("Sternenpfad")).toHaveCount(0);
   });
 } else if (scenario === "Nera") {
-  test("finds Nera's prepared variant on one snapshot", async ({ page }) => {
+  test("keeps Nera's prepared variant through a protected tab return", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     const requests: string[] = [];
     page.on("request", (r) => {
-      if (new URL(r.url()).pathname.startsWith("/api/"))
+      if (new URL(r.url()).pathname === "/api/character")
         requests.push(r.method() + " " + new URL(r.url()).pathname);
     });
     const response = page.waitForResponse("**/api/character");
@@ -145,22 +156,51 @@ if (scenario === "refresh") {
     });
     await expect(page.getByRole("heading", { name: "Nera" })).toBeVisible();
     const entry = page.getByRole("button", { name: /Zauber/ });
+    const navigation = page.waitForResponse("**/api/session/activity", {
+      timeout: 3000,
+    });
     await entry.tap();
+    expect((await navigation).status()).toBe(204);
     const back = page.getByRole("button", { name: "Übersicht" });
     await expect(back).toBeFocused();
+    await page.clock.install();
+    const tab = page.waitForResponse("**/api/session/activity");
     await page.keyboard.press("Tab");
+    expect((await tab).status()).toBe(204);
+    await page.clock.fastForward(1000);
     const search = page.getByRole("searchbox");
     await expect(search).toBeFocused();
     await expect(page.getByRole("listitem")).toHaveCount(2);
     await expect(page.getByRole("listitem").last()).toContainText(
       "Nicht vorbereitet",
     );
+    const input = page.waitForResponse("**/api/session/activity", {
+      timeout: 3000,
+    });
+    await search.press("p");
+    expect((await input).status()).toBe(204);
+    expect((await input).request().postData()).toBeNull();
+    const completion = page.waitForResponse("**/api/session/activity");
     await search.fill("pfad");
+    expect((await completion).status()).toBe(204);
     await expect(page.getByRole("listitem")).toHaveCount(1);
-    await page.getByRole("checkbox").tap();
+    await page.clock.fastForward(1000);
+    const filtering = page.waitForResponse("**/api/session/activity", {
+      timeout: 3000,
+    });
+    await page.getByRole("checkbox").click();
+    expect((await filtering).status()).toBe(204);
     await expect(page.getByRole("status")).toHaveText(
       "Keine passenden Zauber.",
     );
+    for (const checked of [false, true]) {
+      const toggle = page.waitForResponse("**/api/session/activity", {
+        timeout: 3000,
+      });
+      await page.getByRole("checkbox").press("Space");
+      expect((await toggle).status()).toBe(204);
+      await expect(page.getByRole("checkbox")).toBeChecked({ checked });
+    }
     await search.fill(" STERN ");
     const spell = page.getByRole("button", {
       name: /Rang 1 Sternenlicht Pfadfinderin · 2014 Vorbereitet/,
@@ -175,6 +215,17 @@ if (scenario === "refresh") {
     await entry.press("Enter");
     await expect(spell).toHaveAttribute("aria-pressed", "true");
     await expect(search).toHaveValue(" STERN ");
+    expect(requests).toEqual(["GET /api/character"]);
+    await visibility(page, true);
+    await expect(search).toHaveCount(0);
+    await visibility(page, false);
+    await expect(search).toHaveValue(" STERN ");
+    await expect(page.getByRole("checkbox")).toBeChecked();
+    await expect(spell).toHaveAttribute("aria-pressed", "true");
+    await page.screenshot({
+      path: test.info().outputPath("selection.png"),
+      fullPage: true,
+    });
     await page.getByRole("button", { name: "Zurücksetzen" }).tap();
     await expect(search).toHaveValue("");
     await expect(page.getByRole("checkbox")).not.toBeChecked();
@@ -183,13 +234,13 @@ if (scenario === "refresh") {
     await expect(spell).toHaveAttribute("aria-pressed", "false");
     await back.tap();
     await expect(page.getByRole("heading", { name: "Nera" })).toBeVisible();
-    expect(requests).toEqual(["GET /api/character"]);
+    expect(requests).toEqual(["GET /api/character", "GET /api/character"]);
   });
 } else
   test("opens and reloads the overview for " + scenario, async ({ page }) => {
     const requests: string[] = [];
     page.on("request", (request) => {
-      if (new URL(request.url()).pathname.startsWith("/api/"))
+      if (new URL(request.url()).pathname === "/api/character")
         requests.push(request.method() + " " + new URL(request.url()).pathname);
     });
     await page.goto("/");
@@ -318,16 +369,21 @@ if (scenario === "T02") {
           "datetime",
           new Date(now).toISOString(),
         );
-      } else await checkOverview(page, "missing");
+      } else
+        await expect(
+          page.getByRole("heading", { name: "Figur nicht verfügbar" }),
+        ).toBeVisible();
     }
-    await page.route("**/api/character", (route) => route.abort(), {
-      times: 1,
+    const reads: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().endsWith("/api/character")) reads.push(r.method());
     });
+    const checked = page.waitForResponse("**/api/session");
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
-    await expect(page.getByRole("alert")).toHaveText(
-      "Keine Verbindung zum Netzwerk.",
-    );
-    await expect(page.locator("h1")).toHaveCount(0);
+    await checked;
+    await page.clock.fastForward(60000);
+    expect(reads).toEqual([]);
+    await expect(page.getByText("Mira Thalwind")).toHaveCount(0);
     await expect(page.locator("time")).toHaveCount(0);
   });
 
@@ -385,15 +441,17 @@ if (scenario === "T02") {
   });
 
   for (const input of ["Tastatur", "Touch"]) {
-    test(`retries a missing character via ${input}`, async ({ page }) => {
+    test(`retries a failed first read via ${input}`, async ({ page }) => {
       await page.route(
         "**/api/character",
         (route) =>
-          route.fulfill({ status: 404, json: { code: "character_missing" } }),
+          route.fulfill({ status: 503, json: { code: "source_unavailable" } }),
         { times: 1 },
       );
       await page.goto("/");
-      await checkOverview(page, "missing");
+      await expect(page.getByRole("alert")).toHaveText(
+        "Der Server ist vorübergehend nicht verfügbar.",
+      );
       const retry = page.getByRole("button", { name: "Erneut versuchen" });
       if (input === "Tastatur") {
         await page.getByRole("switch").focus();

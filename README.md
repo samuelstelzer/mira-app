@@ -6,11 +6,11 @@ Mira is a mobile character manager for private D&D groups. The [product vision](
 
 ## Features
 
-The local app opens a read-only synthetic character. It calculates level, maximum hit points, armor class, initiative, walking speed and ability modifiers from character choices and equipment. Switch between German and English, change the theme or retry a failed request. Mira refreshes the sheet on tab return or reconnection, even after a recent failure.
+The local app sends [registration links to a test mailbox](docs/development/start.md#registration-test-mail). Open the link to check the address and choose a display name and password. **Create account** opens the empty account on that browser. Existing accounts can sign in with a password and sign out across tabs. If confirmation is lost, the browser stays locked until a retry succeeds. After sign-in the app opens the only owned character or explains an empty account or an unavailable selection. The sheet is read-only. During an interruption the open sheet stays readable until the known sign-in deadline. Sign in again to reload the authorised sheet. It calculates level, maximum hit points, armor class, initiative, walking speed and ability modifiers from character choices and equipment. Switch between German and English, change the theme or retry a failed request. Mira refreshes immediately on return and reconnection. These reads and retries never extend sign-in. The [roadmap](ROADMAP.md) covers the remaining sheet views, accounts, editing and offline play.
 
 Open the connection indicator above the sheet to see the last successful refresh or refresh manually. The read-only sheet has no pending changes and the last save time is unknown. A refresh briefly underlines and highlights changed values in the current view.
 
-During an interruption, the sheet shows the last valid values and when they were loaded. Mira retries temporary outages automatically. You can try again immediately. Data errors stop automatic retries. Only a confirmed missing character clears the sheet. See the [roadmap](ROADMAP.md) for the remaining views, accounts, editing and offline play.
+During an interruption, the sheet shows the last valid values and when they were loaded. Mira retries temporary outages automatically. You can try again immediately. Data errors stop automatic retries. A confirmed denial clears the affected sheet.
 
 The [Nera example](docs/development/database.md#neras-spell-list) adds a read-only list of class spells to the overview. Open **Spielansicht → Nera** in Storybook to search by name, show only prepared spells and select a row. The default local character has no spells.
 
@@ -31,7 +31,7 @@ mise run setup
 mise run dev
 ```
 
-Open [Mira](http://127.0.0.1:5173) when both servers are ready. Reload to verify the sheet. Stop the servers with Ctrl+C. Setup prints the command to stop PostgreSQL without losing data. See [local setup](docs/development/start.md) for restart and troubleshooting.
+Open [Mira](http://127.0.0.1:5173) when both servers are ready. Reload to verify the session. See [synthetic sign-in](docs/development/start.md#synthetic-sign-in) to prepare test accounts. Stop the servers with Ctrl+C. Setup prints the command to stop PostgreSQL without losing data. See [local setup](docs/development/start.md) for restart and troubleshooting.
 
 ## Development
 

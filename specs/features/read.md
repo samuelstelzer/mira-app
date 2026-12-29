@@ -6,9 +6,7 @@
 
 **REQ-050** For personal entry, open the signed-in player's own character after the server verifies access. Read one [consistent snapshot](../../docs/adr/0033-snapshot.md) with the current game state, including known current HP, remaining uses, inventory and the applicable game session and its status. Keep the confirmed state distinct from drafts and unconfirmed changes. A rename preserves the target.
 
-**Active read contract.** The [OpenAPI document](../openapi.json) describes the [synthetic overview](../../planning/Roadmap.md#available-locally). On mount, `GET /api/character` takes no parameters and selects the configured synthetic character by internal UUID. The response omits the character UUID, database metadata, current HP and computed totals. This contract does not establish personal access, supply the current game state or acknowledge writes. Never substitute the fixture for a personal character.
-
-Read character, inventory, context and required definitions in one read-only repeatable-read transaction. Return only required definitions once. Use stable references unique within their target type.
+**Active read contract.** [Personal access](personal-access.md#resolve-access) determines which character may be opened. On mount request `GET /api/character` with the verified session reference and an optional direct target. The [OpenAPI document](../openapi.json) defines the active fields and types. Use the same [character reference](../../docs/adr/0045-ownership.md) even after a rename. Bind subsequent reads to that reference. Read character, inventory, context and required definitions in one read-only repeatable-read transaction. Keep the character UUID, database metadata, current HP and computed totals private. Add game state fields with their first consumer. Return only required definitions once. Use stable references unique within their target type.
 
 Validate relational integrity, JSONB references and local identities during seed and read. Missing required definitions fail. Optional [provenance](../domains/compendium.md) and deleted [note targets](../domains/notes.md) have distinct fallback behavior. The frontend adapter validates nested mandatory inputs and maps them to independent types without invented defaults.
 
@@ -29,14 +27,15 @@ As views expand, include creation rules, decisions and acquisitions, ordered lev
 
 ## Request states
 
-The following response codes belong to the active synthetic read. A missing character, a denied direct link and an empty account have different consequences.
-
-| Response                      | Meaning                                                                   |
-| ----------------------------- | ------------------------------------------------------------------------- |
-| 200                           | Validate the snapshot before showing it.                                  |
-| 404 with `character_missing`  | Only this combination confirms absence. Clear prior data.                 |
-| 503 with `source_unavailable` | Distinguish source unavailability from a network failure.                 |
-| 500 with `character_invalid`  | Report integrity failure for invalid data or unresolved required targets. |
+| Response                         | Meaning                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------- |
+| 200                              | Validate the snapshot before showing it.                                  |
+| 204                              | Confirm an empty account on ordinary entry only.                          |
+| 401 with `session_changed`       | Hide personal data and stop reads for that session.                       |
+| 404 with `character_missing`     | Clear the unavailable target. Offer return to the account.                |
+| 409 with `selection_unavailable` | Explain that selection is unavailable.                                    |
+| 503 with `source_unavailable`    | Distinguish source unavailability from a network failure.                 |
+| 500 with `character_invalid`     | Report integrity failure for invalid data or unresolved required targets. |
 
 **REQ-051** Fetch on opening or reopening, every return to the app or tab, every reconnection and each manual refresh or retry. Start immediately even after a recent failure. No minimum interval applies. A continuously visible sheet does not follow other devices live. Automatic reads and retries never extend sign-in.
 

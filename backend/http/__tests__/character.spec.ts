@@ -13,7 +13,17 @@ import { characterApi } from "../character.ts";
 
 describe("characterApi", () => {
   const cases: [CharacterRead, number, string][] = [
-    [async () => undefined, 404, "character_missing"],
+    [async () => ({ kind: "unauthorized" }), 401, "session_changed"],
+    [
+      async () => ({ kind: "multiple", remainingMs: 1000 }),
+      409,
+      "selection_unavailable",
+    ],
+    [
+      async () => ({ kind: "denied", remainingMs: 1000 }),
+      404,
+      "character_missing",
+    ],
     [
       async () => {
         throw new SourceUnavailable("private");
@@ -39,6 +49,14 @@ describe("characterApi", () => {
           response = await api.inject({
             method: "GET",
             url: "/api/character",
+            headers: {
+              cookie:
+                "__Host-mira-browser=" +
+                "a".repeat(64) +
+                "; __Host-mira-session=" +
+                "b".repeat(64),
+              "x-mira-session": "c".repeat(64),
+            },
           });
         } finally {
           await api.close();
@@ -63,7 +81,7 @@ describe("characterApi", () => {
       calls = 0;
       const api = characterApi(async () => {
         calls++;
-        return undefined;
+        return { kind: "unauthorized" };
       });
       try {
         status = (await api.inject({ method, url })).statusCode;

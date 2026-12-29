@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia } from "pinia";
 import { PiniaColada } from "@pinia/colada";
 import { calculateCharacter } from "@mira/character-mechanics";
-import { characterAdapter } from "@/app/characterAdapter";
+import { personalCharacter } from "@/app/characterAdapter";
 import { characterResponse } from "./characterResponse";
 import PlayFrame from "@/app/PlayFrame.vue";
 import {
@@ -20,11 +20,23 @@ describe("PlayFrame", () => {
 
   describe("given an open character sheet", () => {
     beforeEach(async () => {
-      vi.stubGlobal("fetch", async () => Response.json(characterResponse()));
+      vi.stubGlobal("fetch", async () =>
+        Response.json(characterResponse(), {
+          headers: {
+            "X-Mira-Remaining-Ms": "10000",
+            "X-Mira-Character": "b".repeat(64),
+          },
+        }),
+      );
       view = mount(PlayFrame, {
         global: {
           plugins: [createPinia(), PiniaColada, createSheetI18n("de")],
-          provide: { [characterSourceKey]: characterAdapter },
+          provide: {
+            [characterSourceKey]: personalCharacter({
+              session: "a".repeat(64),
+              notify: () => {},
+            }),
+          },
         },
         slots: { default: AsyncCharacterSheet },
       });

@@ -5,6 +5,7 @@ import {
   check,
   foreignKey,
   integer,
+  index,
   jsonb,
   pgSchema,
   primaryKey,
@@ -17,6 +18,65 @@ import {
 export const app = pgSchema("app");
 export const homebrew = pgSchema("homebrew");
 export const compendium = pgSchema("compendium");
+
+export const accounts = app.table("accounts", {
+  id: uuid().primaryKey(),
+  email: text().notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  suspended: boolean().notNull().default(false),
+});
+
+export const accountProfiles = app.table("account_profiles", {
+  accountId: uuid("account_id")
+    .primaryKey()
+    .references(() => accounts.id),
+  displayName: text("display_name").notNull(),
+  emailVerifiedAt: timestamp("email_verified_at", {
+    withTimezone: true,
+  }).notNull(),
+});
+
+export const registrationApprovals = app.table("registration_approvals", {
+  email: text().primaryKey(),
+  id: uuid().notNull().unique().defaultRandom(),
+});
+export const registrationSources = app.table("registration_sources", {
+  bucket: text().primaryKey(),
+  requests: bigint({ mode: "bigint" }).array().notNull(),
+});
+export const registrationLinks = app.table(
+  "registration_links",
+  {
+    tokenDigest: text("token_digest").primaryKey(),
+    email: text().notNull(),
+    approvalId: uuid("approval_id").notNull(),
+    issuedAt: timestamp("issued_at", { withTimezone: true }).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    consumedAt: timestamp("consumed_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("registration_issues").on(t.email, t.issuedAt),
+    check(
+      "registration_lifetime",
+      sql`${t.expiresAt}=${t.issuedAt}+interval '24 hours'`,
+    ),
+  ],
+);
+export const signInFailures = app.table("sign_in_failures", {
+  bucket: text().primaryKey(),
+  failures: bigint({ mode: "bigint" }).array().notNull(),
+});
+
+export const signInSessions = app.table("sign_in_sessions", {
+  browserDigest: text("browser_digest").primaryKey(),
+  sessionDigest: text("session_digest").notNull().unique(),
+  accountId: uuid("account_id")
+    .notNull()
+    .references(() => accounts.id),
+  signedInAt: timestamp("signed_in_at", { withTimezone: true }).notNull(),
+  lastActiveAt: timestamp("last_active_at", { withTimezone: true }).notNull(),
+  returnFrom: text("return_from"),
+});
 
 export const packages = compendium.table(
   "packages",
@@ -193,6 +253,9 @@ export const characters = app.table(
   "characters",
   {
     ...recordMetadata(),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => accounts.id),
     ruleContextId: uuid("rule_context_id")
       .notNull()
       .unique()

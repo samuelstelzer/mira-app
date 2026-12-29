@@ -90,6 +90,74 @@ async function assertMigrationTarget(client: Client) {
       "Zieldatenbank ist nicht leer und die Charaktertabellen passen nicht zum Journal",
     );
 
+  const signIn = await client.query(`
+    SELECT count(*) AS present, count(*) FILTER (WHERE relkind='r' AND relowner=current_user::regrole) AS owned
+    FROM pg_class WHERE relnamespace='app'::regnamespace
+    AND relname IN ('accounts','sign_in_failures','sign_in_sessions')`);
+  if (
+    applied.length >= 6
+      ? signIn.rows[0].owned !== "3"
+      : signIn.rows[0].present !== "0"
+  )
+    throw new Error(
+      "Zieldatenbank ist nicht leer und die Anmeldetabellen passen nicht zum Journal",
+    );
+
+  const registration = await client.query(`
+    SELECT count(*) AS present, count(*) FILTER (WHERE relkind='r' AND relowner=current_user::regrole) AS owned
+    FROM pg_class WHERE relnamespace='app'::regnamespace
+    AND relname IN ('registration_approvals','registration_links','registration_sources')`);
+  if (
+    applied.length >= 7
+      ? registration.rows[0].owned !== "3"
+      : registration.rows[0].present !== "0"
+  )
+    throw new Error(
+      "Zieldatenbank ist nicht leer und die Registrierungstabellen passen nicht zum Journal",
+    );
+
+  const consumption = await client.query(`
+    SELECT EXISTS (SELECT FROM information_schema.columns
+      WHERE table_schema='app' AND table_name='registration_links'
+        AND column_name='consumed_at') AS present`);
+  if (consumption.rows[0].present !== applied.length >= 8)
+    throw new Error(
+      "Zieldatenbank ist nicht leer und der Linkverbrauch passt nicht zum Journal",
+    );
+
+  const ownership = await client.query(`
+    SELECT EXISTS (SELECT FROM information_schema.columns
+      WHERE table_schema='app' AND table_name='characters'
+        AND column_name='owner_id') AS present`);
+  if (ownership.rows[0].present !== applied.length >= 9)
+    throw new Error(
+      "Zieldatenbank ist nicht leer und das Eigentum passt nicht zum Journal",
+    );
+
+  const profiles = await client.query(`
+    SELECT relkind='r' AND relowner=current_user::regrole AS owned
+    FROM pg_class WHERE oid=to_regclass('app.account_profiles')`);
+  if (applied.length >= 10 ? !profiles.rows[0]?.owned : profiles.rows.length)
+    throw new Error(
+      "Zieldatenbank ist nicht leer und die Kontoprofile passen nicht zum Journal",
+    );
+
+  const suspension = await client.query(`
+    SELECT EXISTS (SELECT FROM information_schema.columns WHERE table_schema='app'
+      AND table_name='sign_in_sessions' AND column_name='return_from') AS column_present,
+      to_regprocedure('app.end_suspended_sessions()') IS NOT NULL AS function_present,
+      EXISTS (SELECT FROM pg_trigger WHERE tgrelid=to_regclass('app.accounts')
+        AND tgname='end_suspended_sessions' AND tgenabled='O'
+        AND tgfoid=to_regprocedure('app.end_suspended_sessions()')) AS trigger_present`);
+  if (
+    Object.values(suspension.rows[0]).some(
+      (present) => present !== applied.length >= 11,
+    )
+  )
+    throw new Error(
+      "Zieldatenbank ist nicht leer und die Sitzungssperre passt nicht zum Journal",
+    );
+
   // Migration 0001 introduces the importer's only write operation.
   const installer = await client.query(`
     SELECT proowner = current_user::regrole AND prosecdef AS owned
