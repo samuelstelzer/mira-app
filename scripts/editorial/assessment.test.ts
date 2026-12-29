@@ -63,6 +63,7 @@ test("keeps every unassessed use open even for an official, publicly accessible 
     "lookup",
     "inventory",
     "identity",
+    "duration",
     "storage",
     "translation",
     "redistribution",

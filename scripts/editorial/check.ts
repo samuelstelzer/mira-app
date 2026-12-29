@@ -5,6 +5,7 @@ import {
   variantFile,
 } from "./source-file.ts";
 import { checkVariants } from "./variants.ts";
+import { checkDurations, directory } from "./duration-files.ts";
 import { readDrafts } from "./draft-files.ts";
 import { checkDrafts } from "./drafts.ts";
 import { resumeWording, wordingRange } from "./wording.ts";
@@ -25,7 +26,12 @@ function check([use, scope, ...requested]: string[]) {
   const report = reports.find((item) => item.origin === scope);
   let savedDrafts: ReturnType<typeof readDrafts> | undefined;
   const drafts = () => (savedDrafts ??= readDrafts(reports));
-  if (use === undefined || use === "assignment" || use === "variant") {
+  if (
+    use === undefined ||
+    use === "assignment" ||
+    use === "variant" ||
+    use === "duration"
+  ) {
     const records = readEditorialFile(variantFile);
     const { findings, variants } = checkVariants(
       records.value,
@@ -39,7 +45,23 @@ function check([use, scope, ...requested]: string[]) {
       process.exitCode = 1;
       return;
     }
-    if (use !== undefined) {
+    if (use === undefined || use === "duration") {
+      const duration = checkDurations(
+        { variants, reports, drafts },
+        use === "duration"
+          ? { variant: scope, circumstances: requested }
+          : undefined,
+      );
+      if (typeof duration === "string") {
+        console.error(directory + "/" + duration);
+        process.exitCode = 1;
+        return;
+      }
+      if (duration) {
+        console.log(JSON.stringify(duration, null, 2));
+        return;
+      }
+    } else {
       const selected = variants.find(({ variant, occurrences }) =>
         use === "variant"
           ? !requested.length && variant.id === scope

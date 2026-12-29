@@ -8,7 +8,11 @@ export type WordingRecords = {
   findings: string[];
 };
 
-function verifiedWording(report: Report, item: string, saved: WordingRecords) {
+export function verifiedWording(
+  report: Report,
+  item: string,
+  saved: WordingRecords,
+) {
   if (saved.findings.length)
     return saved.findings
       .map((issue) => "editorial/drafts: " + issue)

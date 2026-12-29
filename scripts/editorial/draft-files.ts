@@ -1,12 +1,5 @@
-import {
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  writeFileSync,
-  renameSync,
-  rmSync,
-} from "node:fs";
-import { isDeepStrictEqual } from "node:util";
+import { readFileSync, readdirSync } from "node:fs";
+import { saveRecord } from "./save-record.ts";
 import type { DraftFile, Draft, Report } from "./drafts.ts";
 
 const directory = "editorial/drafts";
@@ -63,29 +56,5 @@ export function saveReview(review: { scope: string }, previous?: unknown) {
 }
 
 function save(name: string, value: unknown, previous: unknown) {
-  try {
-    mkdirSync(directory, { recursive: true });
-    const path = directory + "/" + name + ".json";
-    const json = JSON.stringify(value, null, 2) + "\n";
-    if (previous === undefined)
-      return writeFileSync(path, json, { flag: "wx" });
-    const pending = path + ".tmp";
-    writeFileSync(pending, json, { flag: "wx" });
-    try {
-      if (!isDeepStrictEqual(JSON.parse(readFileSync(path, "utf8")), previous))
-        throw new Error("changed since read");
-      renameSync(pending, path);
-    } catch (error) {
-      rmSync(pending, { force: true });
-      throw error;
-    }
-  } catch (error) {
-    return (
-      name +
-      ": " +
-      ((error as NodeJS.ErrnoException).code === "EEXIST"
-        ? "duplicate draft or review"
-        : "cannot write draft or review")
-    );
-  }
+  return saveRecord(directory, name, value, previous, "draft or review");
 }
