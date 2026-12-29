@@ -2,6 +2,7 @@ import type { Report } from "./drafts.ts";
 import { digest } from "./evidence-digest.ts";
 import { identityEvidence, type WordingRecords } from "./identity-evidence.ts";
 import { fields, identity, type Fields } from "./record.ts";
+import { compareOptions } from "./option-comparisons.ts";
 
 type Occurrence = {
   id: string;
@@ -11,16 +12,17 @@ type Occurrence = {
   evidence: Exclude<ReturnType<typeof identityEvidence>, string>;
   comparison: Fields;
 };
-type Assignments = {
+export type Assignments = {
   concept: Fields;
   variant: Fields;
   occurrences: Occurrence[];
 };
-export type Selection = Assignments & {
+export type PrintingSelection = Assignments & {
   original: string;
   originalBasis: string;
   discrepancies: Fields[];
 };
+export type Selection = ReturnType<typeof compareOptions>[number];
 
 function comparePrintings(
   assignments: Assignments,
@@ -46,7 +48,7 @@ function comparePrintings(
     variant: variant.id,
   });
   occurrences.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  const selection: Selection = {
+  const selection: PrintingSelection = {
     concept: assignments.concept,
     variant,
     original: id,
@@ -127,15 +129,15 @@ export function checkVariants(
 ) {
   const findings: string[] = [];
   const withheld: string[] = [];
-  const variants: Selection[] = [];
-  if (value === undefined) return { findings, withheld, variants };
+  const selections: PrintingSelection[] = [];
+  if (value === undefined) return { findings, withheld, variants: [] };
 
   const ids = new Map<string, string>();
   const groups = fields(
     value,
     "catalogue",
     [],
-    ["concepts", "variants", "occurrences"],
+    ["concepts", "variants", "occurrences", "relationships"],
     findings,
   );
   function records(group: string, required: string[], optional: string[] = []) {
@@ -157,7 +159,7 @@ export function checkVariants(
       return { id, record, path };
     });
   }
-  const concepts = records("concepts", ["kind"]);
+  const concepts = records("concepts", ["kind", "reference"]);
   for (const { record, path } of concepts) {
     if (record.kind !== "spell")
       findings.push(path + ".kind: expected a spell concept");
@@ -179,7 +181,17 @@ export function checkVariants(
     groupsByVariant.push({ concept, variant, occurrences: [] });
   }
 
+  for (const { record, path } of concepts) {
+    if (
+      !groupsByVariant.some(
+        ({ variant, concept }) =>
+          concept === record && variant.id === record.reference,
+      )
+    )
+      findings.push(path + ".reference: expected a variant of this concept");
+  }
   const assigned = new Map<string, string>();
+  const unavailable = new Set<Assignments>();
   for (const { id, record, path } of records(
     "occurrences",
     ["scope", "item", "variant", "name"],
@@ -240,7 +252,10 @@ export function checkVariants(
       findings,
     );
     if (typeof record.item !== "string") continue;
-    const issues = report.originalScope ? withheld : findings;
+    const withhold = (issue: string) => {
+      if (selection && !report.originalScope) unavailable.add(selection);
+      withheld.push(at + issue);
+    };
     const evidence = identityEvidence(
       report,
       record.item,
@@ -249,7 +264,8 @@ export function checkVariants(
     if (typeof evidence === "string") {
       const wrongItem =
         report.inventory && report.inventory.item !== record.item;
-      (wrongItem ? findings : issues).push(at + ".item: " + evidence);
+      if (wrongItem) findings.push(at + ".item: " + evidence);
+      else withhold(".item: " + evidence);
       continue;
     }
     // A new occurrence ID cannot turn the same printed definition into a second option.
@@ -273,7 +289,7 @@ export function checkVariants(
         comparison.decision !== evidence.permission.id
           ? "decision: expected current identity decision"
           : "basis: evidence changed, repeat comparison";
-      issues.push(at + ".comparison." + reason);
+      withhold(".comparison." + reason);
       continue;
     }
     if (variant.kind !== evidence.item.kind)
@@ -301,10 +317,31 @@ export function checkVariants(
     });
   }
   for (const assignments of groupsByVariant) {
-    if (!assignments.occurrences.length) continue;
+    if (unavailable.has(assignments)) continue;
     const selection = comparePrintings(assignments, ids, findings, withheld);
-    if (selection) variants.push(selection);
+    if (selection) selections.push(selection);
   }
+  const relationships = records("relationships", [
+    "reference",
+    "subject",
+    "result",
+    "ref",
+    "differences",
+    "reason",
+    "counterevidence",
+    "basis",
+  ]);
+  const variants = compareOptions(
+    groupsByVariant,
+    selections,
+    relationships,
+    reports,
+    ids,
+    findings,
+    withheld,
+  );
+  if (!variants.length)
+    return { findings: findings.concat(withheld), withheld: [], variants };
   return {
     findings,
     withheld,

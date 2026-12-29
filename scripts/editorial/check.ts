@@ -39,7 +39,7 @@ function check([use, scope, ...requested]: string[]) {
       drafts,
     );
     findings.push(...records.findings);
-    // A withdrawn printing fails the audit, but cannot veto an independent lookup.
+    // Withheld evidence fails the audit, but cannot veto an independent lookup.
     if (use === undefined) findings.push(...withheld);
     else for (const issue of withheld) console.error(variantFile + ":" + issue);
     if (findings.length) {
