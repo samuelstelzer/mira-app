@@ -14,7 +14,7 @@ An expired [sign-in session](0041-sign-in.md) can have a specific sheet open in 
 
 Record [deliberate activity](../../specs/features/personal-access.md#implemented-session-api) separately from reads. Lock the original session row, check both deadlines before accepting the event and check ownership for a sheet interaction. Only the server sets the activity time. Share the confirmed deadline with tabs of that session. Never replay a missed event.
 
-Migration `0010` grants the runtime column reads and updates for `return_from`. On replacement record only the preceding non-authorizing sign-out reference when the account matches and the session ended by timeout. Explicitly ended sessions use [negative infinity](0043-sign-out.md). An account suspension trigger ends every session for that account in the same transaction. Serialize suspension with the final sign-in check using the account UUID and advisory lock seed 1. End outstanding sessions of already suspended accounts during migration.
+Migration `0010` grants the runtime column reads and updates for `return_from`. On replacement record only the preceding non-authorizing sign-out reference when the account matches and the session ended by timeout or [verified browser restart](0052-counts.md). Explicitly ended sessions use [negative infinity](0043-sign-out.md). An account suspension trigger ends every session for that account in the same transaction. Serialize suspension with the final sign-in check using the account UUID and advisory lock seed 1. End outstanding sessions of already suspended accounts during migration.
 
 ## Consequences
 

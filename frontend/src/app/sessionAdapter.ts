@@ -16,6 +16,11 @@ import {
   requireCurrent,
 } from "@/app/api/browserSignOut";
 
+import {
+  clearCounts,
+  resumeCounts,
+  previousCountSession,
+} from "@/app/api/countStorage";
 const lockName = "mira-session";
 export async function recordActivity(session: string, target?: string) {
   const nonce = currentNonce();
@@ -23,6 +28,7 @@ export async function recordActivity(session: string, target?: string) {
   const result = await postActivity(session, target);
   requireCurrent(nonce);
   if (localStorage.getItem(accessKey) !== session) return "expired" as const;
+  if (result === "denied" && target) clearCounts(session, target);
   return result;
 }
 export function createSessionAdapter(
@@ -78,15 +84,18 @@ export function createSessionAdapter(
         { signal: timeout },
         async () => {
           const nonce = currentNonce();
-          const state = await fetchSession(timeout);
+          const state = await fetchSession(timeout, previousCountSession());
           requireCurrent(nonce);
           timeout.throwIfAborted();
           const previous = localStorage.getItem(accessKey);
           if (
             previous &&
             previous !== state.session &&
-            previous !== state.expired
+            previous !== state.expired &&
+            (state.session || previous !== previousCountSession())
           ) {
+            if (state.session && state.returnFrom === previous)
+              resumeCounts(previous, state.session);
             await clearPersonal(previous);
             requireCurrent(nonce);
             timeout.throwIfAborted();
@@ -113,10 +122,11 @@ export function createSessionAdapter(
       return navigator.locks.request(lockName, { signal }, async () => {
         // A different tab may have signed in while this form was open.
         requireCurrent(nonce);
-        const active = await fetchSession(signal);
+        const previous = previousCountSession();
+        const active = await fetchSession(signal, previous);
         requireCurrent(nonce);
         if (active.session) return "verify" as const;
-        return postCredentials(email, password, signal);
+        return postCredentials(email, password, signal, previous);
       });
     },
   };

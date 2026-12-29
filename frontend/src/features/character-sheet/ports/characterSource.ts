@@ -5,6 +5,7 @@ export interface CharacterData {
   inventory: {
     id: string;
     quantity: number;
+    basis?: string;
     name?: { de: string; en?: string };
   }[];
   spells?: {
@@ -22,7 +23,33 @@ export interface CharacterData {
   illustrationUrl?: string;
 }
 
+export interface CountDraft {
+  item: string;
+  basis: string;
+  before: number;
+  input: string;
+  operation?: string;
+  rejection?: "invalid" | "unavailable" | "conflict";
+}
 export interface CharacterSource {
+  counts?: {
+    load(): CountDraft[] | Promise<CountDraft[]>;
+    store(
+      item: string,
+      previous: CountDraft | undefined,
+      next: CountDraft | undefined,
+    ): void | Promise<void>;
+    observe(change: () => void): () => void;
+    submit(
+      command: {
+        item: string;
+        basis: string;
+        total: number;
+        operation: string;
+      },
+      signal: AbortSignal,
+    ): Promise<"saved" | "invalid" | "unavailable" | "conflict">;
+  };
   scope?: string[];
   read(signal: AbortSignal): Promise<CharacterData>;
 }

@@ -9,6 +9,11 @@ export function createSheetI18n(language: string) {
       de: {
         title: "Mira · Charakterbogen",
         overview: "Übersicht",
+        storageFailed:
+          "Eingabe konnte nicht gesichert werden. Bitte aktualisiere den Bogen.",
+        correctCount: "Menge berichtigen",
+        savedCount: "Gespeichert · Menge {n}",
+        removedStack: "Stapel entfernt",
         inventory: "Inventar",
         copy: "Exemplar {code}",
         quantity: "Menge {count}",
@@ -71,6 +76,10 @@ export function createSheetI18n(language: string) {
       en: {
         title: "Mira · Character Sheet",
         overview: "Overview",
+        storageFailed: "Could not protect this draft. Refresh the sheet.",
+        correctCount: "Correct count",
+        savedCount: "Saved · Quantity {n}",
+        removedStack: "Stack removed",
         inventory: "Inventory",
         copy: "Copy {code}",
         quantity: "Quantity {count}",

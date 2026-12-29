@@ -164,6 +164,7 @@ const SpellGrantSchema = closedObject({
 });
 
 export const ItemDataSchema = closedObject({
+  stackable: Type.Optional(Type.Boolean()),
   translations: Type.Optional(
     closedObject({
       de: closedObject({ name: nonEmptyString }),

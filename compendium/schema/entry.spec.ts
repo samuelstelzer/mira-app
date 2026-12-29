@@ -264,6 +264,8 @@ describe("character entries", () => {
       true,
     ],
     ["item", { spells: [], translations: { de: { name: "" } } }, false],
+    ["item", { spells: [], stackable: true }, true],
+    ["item", { spells: [], stackable: "yes" }, false],
     ["item", { spells: [], speedBonusFeet: 5 }, true],
     ["item", { spells: [], speedBonusFeet: 1.5 }, false],
     ["class", { hitDie: 0 }, false],

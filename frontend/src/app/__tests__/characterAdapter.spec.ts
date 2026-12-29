@@ -59,6 +59,52 @@ describe("characterAdapter", () => {
       expect(notify.mock.calls[0]?.[0].kind).toBe(expected);
     },
   );
+  it.each([
+    [true, 3, "a".repeat(64), true],
+    [false, 2, undefined, false],
+    [true, 3, undefined, false],
+    [true, 0, "a".repeat(64), false],
+    [true, 2147483648, "a".repeat(64), false],
+    [false, 1, "a".repeat(64), false],
+  ] as const)(
+    "checks stack definition and basis %#",
+    async (stackable, quantity, basis, valid) => {
+      const dto = characterResponse();
+      const result = read({
+        ...dto,
+        items: [
+          {
+            ...dto.items[0],
+            definitionId: "potion",
+            origin: "compendium",
+            quantity,
+            basis,
+            equipped: false,
+            attuned: false,
+          },
+        ],
+        definitions: [
+          ...dto.definitions.filter((d) => d.type !== "item"),
+          {
+            id: "potion",
+            type: "item",
+            origin: "compendium",
+            edition: "2024",
+            data: {
+              spells: [],
+              stackable,
+              translations: { de: { name: "Trank" } },
+            },
+          },
+        ],
+      });
+      if (valid)
+        await expect(result).resolves.toMatchObject({
+          inventory: [{ quantity, basis }],
+        });
+      else await expect(result).rejects.toMatchObject({ reason: "contract" });
+    },
+  );
   it("keeps copy identity, names and quantities separate from calculation inputs", async () => {
     const dto = characterResponse();
     const definitionId = "sword";

@@ -315,6 +315,19 @@ describe("readCharacter with two copies", () => {
           }
         : undefined,
   });
+  it("accepts multiple units only with an explicit stackable definition", async () => {
+    const stack = { ...sword, quantity: 3 };
+    await expect(
+      readCharacter({
+        ...source,
+        items: async () => [stack],
+        own: async (ctx, id) => {
+          const def = await source.own(ctx, id);
+          return def && { ...def, data: { ...def.data, stackable: true } };
+        },
+      }),
+    ).resolves.toMatchObject({ items: [stack] });
+  });
   it("resolves the shared Homebrew definition once", async () => {
     let calls = 0;
     const result = await readCharacter({

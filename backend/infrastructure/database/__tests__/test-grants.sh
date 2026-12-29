@@ -53,9 +53,17 @@ deny mira_app 'UPDATE app.characters SET owner_id=gen_random_uuid()'
 deny mira_importer 'SELECT owner_id FROM app.characters'
 for relation in app.items app.characters; do
     for field in created_at updated_at revision; do
+        if [ "$relation.$field" = app.items.revision ]; then continue; fi
         deny mira_app "SELECT $field FROM $relation"
     done
 done
+deny mira_importer 'SELECT count_seed FROM app.accounts'
+deny mira_app 'UPDATE app.accounts SET count_seed=NULL'
+query mira_app -c 'SELECT count_seed FROM app.accounts' -c 'SELECT revision FROM app.items' -c 'SELECT operation,fingerprint,outcome,owner_id FROM app.count_receipts' >/dev/null
+deny mira_app 'UPDATE app.count_receipts SET outcome=NULL'
+deny mira_app 'DELETE FROM app.count_receipts'
+deny mira_importer 'SELECT operation FROM app.count_receipts'
+deny mira_importer 'SELECT app.correct_stack(NULL,NULL,NULL,0)'
 echo 'Charakter- und Inventarrechte geprüft'
 deny mira_app 'SELECT created_at FROM app.rule_contexts'
 deny mira_app 'SELECT updated_at FROM app.rule_contexts'

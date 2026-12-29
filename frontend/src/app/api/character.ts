@@ -62,6 +62,7 @@ export async function fetchCharacter(
       kind: "sheet",
       reference,
       deadline: deadline(),
+      countKey: response.headers.get("X-Mira-Count-Key"),
       dto: characterDto(body),
     } as const;
   }

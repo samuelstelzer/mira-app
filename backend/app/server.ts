@@ -1,3 +1,5 @@
+import { countApi } from "../http/correct-count.ts";
+import { countStore } from "../infrastructure/database/correct-count.ts";
 import { characterApi } from "../http/character.ts";
 import { characterStore } from "../infrastructure/database/character.ts";
 import { sessions } from "../application/sign-in.ts";
@@ -34,6 +36,7 @@ export async function startServer(clock: () => number) {
     origin,
     registration,
   );
+  countApi(api, origin, countStore(pool, clock));
   characterApi(characterStore(pool, clock), api);
   api.addHook("onClose", async () => {
     await registration.drain();

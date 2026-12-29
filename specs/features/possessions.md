@@ -24,7 +24,13 @@ With [Possessions (MIR-21)](../../planning/Features/MIR-21-possessions.md), I ca
 - **R09** Follow [online refresh and saving](read.md#changes-during-refresh) and [access protection](read.md#loss-of-access). Check the original account, character, affected entries, definitions and revisions on the server, including the intended evening for play. Save only valid changes together. Advance each changed record's revision once. Keep the last confirmed state and editable input on rejection. Protect drafts and distinguish saving, rejection and an unknown outcome.
 - **R10** Reconcile each submitted operation by its original identity, including receipt of a new copy. After a lost reply automatically retry a known unapplied, unrejected operation if still safe. Stop on conflict and show the current state and intent. Then require explicit review before reapplying any unapplied change. Never infer success from a matching count. During an interruption keep the authorised open sheet readable. Allow no new offline changes.
 
-The [active read contract](read.md#snapshot) currently requires quantity one. Stack counts, incomplete item details and writes are intended behavior here. The contract and its consumers must grow together with those capabilities.
+## Correct an existing stack
+
+Use the [snapshot](read.md#snapshot) and [OpenAPI contract](../openapi.json). Send `POST /api/character/count` from the configured origin with both cookies, `X-Mira-Request: correct-count`, the verified `X-Mira-Session` and the original `X-Mira-Character`. Send the item UUID in `item`, its opaque `basis`, a fresh UUID in `operation` and the integer `total` from 0 to 2,147,483,647. Zero removes the row. A positive unchanged count leaves its revision intact.
+
+An authorised sheet response supplies `X-Mira-Count-Key` for [protected local drafts](../../docs/adr/0052-counts.md). Never persist the key. After a [verified return](personal-access.md#implemented-session-api) and a fresh read, repeat only operations that were already confirmed and have no definite outcome.
+
+A recorded outcome is `saved`, `conflict`, `invalid` or `unavailable`. Foreign and missing entries are equally unavailable. Repeating the identical operation [reconciles its outcome](../../docs/adr/0052-counts.md) before any new effect. Refresh the authorised sheet to show the current count. A new confirmation after conflict requires a new operation and the reviewed basis.
 
 ## Acceptance criteria
 

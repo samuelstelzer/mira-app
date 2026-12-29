@@ -119,8 +119,13 @@ $dropRegistration = 'DROP TABLE app.registration_sources, app.registration_links
 $forgetOwnership = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[8].when);"
 $forgetProfiles = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[9].when);"
 $forgetReturn = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[10].when);"
+$forgetCount = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[11].when);"
+$dropCount = "DROP FUNCTION app.correct_stack(uuid,uuid,uuid,integer); DROP TABLE app.count_receipts; ALTER TABLE app.accounts DROP COLUMN count_seed; REVOKE SELECT (revision) ON app.items FROM mira_app; $forgetCount"
+Invoke-OwnerSql $forgetCount
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql $dropCount
 $dropReturn = "DROP TRIGGER end_suspended_sessions ON app.accounts; DROP FUNCTION app.end_suspended_sessions(); ALTER TABLE app.sign_in_sessions DROP COLUMN return_from; $forgetReturn"
-$dropProfiles = "$dropReturn DROP TABLE app.account_profiles; $forgetProfiles"
+$dropProfiles = "$dropCount $dropReturn DROP TABLE app.account_profiles; $forgetProfiles"
 Invoke-OwnerSql $forgetReturn
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[10])',$($journal[10].when)); ALTER TABLE app.accounts DISABLE TRIGGER end_suspended_sessions"
@@ -222,13 +227,18 @@ INSERT INTO app.sign_in_failures VALUES ('source',ARRAY[1797714975881]);
 Invoke-OwnerSql 'CREATE TABLE app.character_owner_mapping AS SELECT c.id AS character_id,a.id AS account_id FROM app.characters c CROSS JOIN app.accounts a'
 $signInTables = 'app.accounts','app.sign_in_sessions','app.sign_in_failures'
 Invoke-OwnerSql "$dropRegistration $forgetRegistration"
+Invoke-OwnerSql "INSERT INTO app.accounts(id,email,password_hash) VALUES(gen_random_uuid(),'Peer@example.test','fixture')"
 $characterRows = "SELECT id,rule_context_id,name,data,schema_version,revision,created_at,updated_at FROM app.characters"
 $priorCharacters = @(Invoke-OwnerSql $characterRows)
 $oldRows = "$(Get-RowSnapshotSql ($contextTables + 'app.items' + $signInTables + $tables)) WHERE created_at < $($journal[6].when)" -replace 'to_jsonb\(t\) FROM app.sign_in_sessions', "to_jsonb(t)-'return_from' FROM app.sign_in_sessions"
+# Der zufällige Vorgabewert von 0011 schreibt die Kontotabelle neu. Alle alten
+# Spalten vergleichen, den neuen Schlüssel und seine Stabilität separat prüfen.
+$oldRows = $oldRows.Replace('t.xmin, to_jsonb(t) FROM app.accounts', "NULL::xid, to_jsonb(t)-'count_seed' FROM app.accounts")
 $previous = @(Invoke-OwnerSql $oldRows)
 Invoke-Migration
 Assert-Journal
 if (Compare-Object $previous @(Invoke-OwnerSql $oldRows) -CaseSensitive) { throw '0006 änderte Altbestand.' }
+if ((Invoke-OwnerSql 'SELECT count(DISTINCT count_seed)=count(*) AND count(*)>=2 FROM app.accounts') -ne 't') { throw '0011 ohne eigenen Schlüssel für jedes Konto.' }
 Invoke-OwnerSql @'
 DO $$ BEGIN
  IF NOT EXISTS (SELECT FROM app.characters)

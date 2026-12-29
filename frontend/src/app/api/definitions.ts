@@ -57,11 +57,19 @@ function rule(value: unknown) {
 function itemData(value: unknown) {
   const data = object(value, [
     "spells",
+    "stackable",
     "armorClass",
     "armorClassBonus",
     "speedBonusFeet",
     "translations",
   ]);
+  if (
+    "stackable" in data &&
+    (typeof data.stackable !== "boolean" ||
+      "speedBonusFeet" in data ||
+      "armorClass" in data)
+  )
+    throw new InvalidResponse();
   if (array(data.spells).length) throw new InvalidResponse();
   const name = "translations" in data ? names(data.translations) : undefined;
   if ("speedBonusFeet" in data) {
@@ -71,7 +79,7 @@ function itemData(value: unknown) {
   }
   if (!("armorClass" in data)) {
     if (!name || "armorClassBonus" in data) throw new InvalidResponse();
-    return { name, effects: {} };
+    return { name, stackable: data.stackable === true, effects: {} };
   }
   return {
     name,

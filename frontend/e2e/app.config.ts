@@ -5,7 +5,7 @@ const scenario = process.env.MIRA_TEST_CASE;
 const signIn = scenario === "sign-in" || scenario === "registration";
 if (
   !scenario ||
-  !/^(T0[234]|T14|E[123]|STR9|missing|Nera|invalidSpell|inventory|refresh|own|return|sign-in|registration)$/.test(
+  !/^(T0[234]|T14|E[123]|STR9|missing|Nera|invalidSpell|inventory|counts|refresh|own|return|sign-in|registration)$/.test(
     scenario,
   )
 )

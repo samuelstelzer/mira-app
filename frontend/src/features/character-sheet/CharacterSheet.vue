@@ -3,7 +3,11 @@ import { useI18n } from "vue-i18n";
 import { nextTick, provide, ref, watch } from "vue";
 import RefreshValue from "@/shared/RefreshValue.vue";
 import { refreshKey } from "@/shared/refreshKey";
-import type { InventoryRowViewModel } from "@/features/inventory";
+import type {
+  InventoryRowViewModel,
+  CountActionViewModel,
+  CorrectionViewModel,
+} from "@/features/inventory";
 import { InventoryList } from "@/features/inventory/ui";
 import { SpellList } from "@/features/spells/ui";
 import type { SpellRowViewModel } from "@/features/spells";
@@ -13,7 +17,12 @@ import type { CharacterSheetViewModel } from "@/features/character-sheet/overvie
 import CombatStats from "./CombatStats.vue";
 import AbilityScores from "./AbilityScores.vue";
 
+defineEmits<{ count: [action: CountActionViewModel] }>();
 const props = defineProps<{
+  edits?: CorrectionViewModel[];
+  editable?: boolean;
+  writable?: boolean;
+  saved?: { item: string; total: number };
   character: CharacterSheetViewModel & {
     spells: SpellRowViewModel[];
     inventory: InventoryRowViewModel[];
@@ -100,6 +109,11 @@ watch(
       class="inventory"
       :visible="!showSpells"
       :items="character.inventory"
+      :edits="edits"
+      :editable="editable"
+      :writable="writable"
+      :saved="saved"
+      @count="$emit('count', $event)"
     />
     <nav v-if="showSpells">
       <button type="button" ref="back" @click="switchView(false)">

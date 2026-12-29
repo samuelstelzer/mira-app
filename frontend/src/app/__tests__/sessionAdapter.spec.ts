@@ -23,6 +23,51 @@ describe("sessionAdapter", () => {
     localStorage.clear();
     vi.unstubAllGlobals();
   });
+  describe("protected count drafts", () => {
+    const previous = "a".repeat(64);
+    const session = "b".repeat(64);
+    const key = (id: string) => "mira:personal:" + id + ":counts:sheet:potion";
+    beforeEach(() => {
+      localStorage.setItem("mira:access", previous);
+      localStorage.setItem(key(previous), "sealed:draft");
+    });
+    it("keeps sealed work locked until sign-in when both cookies expired", async () => {
+      request.mockResolvedValueOnce(Response.json({ authenticated: false }));
+      expect(await sessionAdapter.read(new AbortController().signal)).toBe(
+        false,
+      );
+      expect(localStorage.getItem(key(previous))).toBe("sealed:draft");
+      expect(localStorage.getItem("mira:access")).toBe(previous);
+    });
+    it.each([previous, null, "c".repeat(64)])(
+      "preserves work only for a verified timeout return %#",
+      async (returnFrom) => {
+        request.mockResolvedValueOnce(
+          Response.json({
+            authenticated: true,
+            signOutId: session,
+            remainingMs: 14400000,
+            returnFrom,
+          }),
+        );
+        await sessionAdapter.read(new AbortController().signal);
+        expect(localStorage.getItem(key(previous))).toBeNull();
+        expect(localStorage.getItem(key(session))).toBe(
+          returnFrom === previous ? "sealed:draft" : null,
+        );
+      },
+    );
+    it("clears only the revoked destination on an activity denial", async () => {
+      const other = "mira:personal:" + previous + ":counts:other:potion";
+      localStorage.setItem(other, "keep");
+      request.mockResolvedValueOnce(
+        Response.json({ code: "character_missing" }, { status: 404 }),
+      );
+      await expect(recordActivity(previous, "sheet")).resolves.toBe("denied");
+      expect(localStorage.getItem(key(previous))).toBeNull();
+      expect(localStorage.getItem(other)).toBe("keep");
+    });
+  });
   describe("activity", () => {
     const id = "a".repeat(64);
     beforeEach(() => localStorage.setItem("mira:access", id));

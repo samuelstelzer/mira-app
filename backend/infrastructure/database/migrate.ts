@@ -158,6 +158,19 @@ async function assertMigrationTarget(client: Client) {
       "Zieldatenbank ist nicht leer und die Sitzungssperre passt nicht zum Journal",
     );
 
+  const corrections = await client.query(`
+    SELECT (SELECT attnotnull AND atthasdef FROM pg_attribute WHERE attrelid=to_regclass('app.accounts') AND attname='count_seed' AND NOT attisdropped) AS seed,
+    (SELECT relkind='r' AND relowner=current_user::regrole FROM pg_class WHERE oid=to_regclass('app.count_receipts')) AS receipts,
+    (SELECT prosecdef AND proowner=current_user::regrole FROM pg_proc WHERE oid=to_regprocedure('app.correct_stack(uuid,uuid,uuid,integer)')) AS writer`);
+  if (
+    Object.values(corrections.rows[0]).some((value) =>
+      applied.length >= 12 ? value !== true : value !== null,
+    )
+  )
+    throw new Error(
+      "Zieldatenbank ist nicht leer und die Mengenkorrektur passt nicht zum Journal",
+    );
+
   // Migration 0001 introduces the importer's only write operation.
   const installer = await client.query(`
     SELECT proowner = current_user::regrole AND prosecdef AS owned

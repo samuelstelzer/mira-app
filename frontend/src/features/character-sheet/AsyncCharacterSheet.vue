@@ -4,9 +4,21 @@ import CharacterSheet from "./CharacterSheet.vue";
 import ConnectionStatus from "./ConnectionStatus.vue";
 import { useCharacterSheet } from "@/features/character-sheet/composables/useCharacterSheet";
 const props = defineProps<{ covered?: boolean }>();
-const { character, loadedAt, problem, isLoading, retry } = useCharacterSheet(
-  () => props.covered,
-);
+const {
+  character,
+  loadedAt,
+  problem,
+  isLoading,
+  retry,
+  editable,
+  writable,
+  edits,
+  act,
+  saved,
+  savedAt,
+  failed,
+  pending,
+} = useCharacterSheet(() => props.covered);
 const { t, locale } = useI18n();
 </script>
 
@@ -18,7 +30,9 @@ const { t, locale } = useI18n();
   >
     <p v-if="problem && (character || !isLoading)" role="alert">
       {{ t(problem) }}
-      <span v-if="loadedAt && problem === 'network'">{{ t("noPending") }}</span>
+      <span v-if="!pending && loadedAt && problem === 'network'">{{
+        t("noPending")
+      }}</span>
       <span v-if="loadedAt">
         {{ t("stale") }}
         <time :datetime="loadedAt.toISOString()">{{
@@ -39,6 +53,8 @@ const { t, locale } = useI18n();
   <ConnectionStatus
     v-if="!covered && character && loadedAt"
     :loaded-at="loadedAt"
+    :pending="pending"
+    :saved-at="savedAt"
     :refreshing="isLoading"
     :connection="
       problem === 'network'
@@ -49,8 +65,19 @@ const { t, locale } = useI18n();
     "
     @refresh="retry"
   />
+  <p v-if="!covered && character && failed" class="request-state" role="alert">
+    {{ t("storageFailed") }}
+  </p>
   <KeepAlive v-if="problem !== 'missing'">
-    <CharacterSheet v-if="!covered && character" :character="character" />
+    <CharacterSheet
+      v-if="!covered && character"
+      :character="character"
+      :edits="edits"
+      :editable="editable && !failed"
+      :writable="writable && !failed"
+      :saved="saved"
+      @count="act"
+    />
   </KeepAlive>
 </template>
 

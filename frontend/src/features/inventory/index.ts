@@ -1,2 +1,6 @@
 export { mapInventory } from "./inventoryMapper";
-export type { InventoryRowViewModel } from "./inventoryRowViewModel";
+export type {
+  InventoryRowViewModel,
+  CountActionViewModel,
+  CorrectionViewModel,
+} from "./inventoryRowViewModel";

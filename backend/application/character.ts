@@ -44,6 +44,7 @@ interface Item {
   equipped: boolean;
   attuned: boolean;
   quantity: number;
+  basis?: string;
 }
 export interface CharacterReader extends RuleContextReader {
   character(): Promise<Character | undefined>;
@@ -148,7 +149,13 @@ export async function readCharacter(reader: CharacterReader) {
     }
   }
   for (const item of items) {
-    if (item.quantity !== 1) throw new Error("Ungültige Menge am Exemplar");
+    if (
+      !Number.isInteger(item.quantity) ||
+      item.quantity < 1 ||
+      item.quantity > 2147483647 ||
+      (item.quantity !== 1 && (item.equipped || item.attuned))
+    )
+      throw new Error("Ungültige Menge am Exemplar");
     const known = definitions.get(item.definitionId);
     if (known) {
       if (known.type !== "item") throw new Error("Falscher Definitionstyp");
@@ -182,6 +189,11 @@ export async function readCharacter(reader: CharacterReader) {
       origin: "homebrew",
     });
   }
+  for (const item of items) {
+    const stack = definitions.get(item.definitionId)?.data.stackable === true;
+    if (stack ? item.equipped || item.attuned : item.quantity !== 1)
+      throw new Error("Ungültige Menge am Exemplar");
+  }
   const equippedArmor = items.filter(
     (item) =>
       item.equipped &&
@@ -202,6 +214,7 @@ export type CharacterRead = (request: {
   | { kind: "denied" | "empty" | "multiple"; remainingMs: number }
   | {
       kind: "sheet";
+      countKey: string;
       reference: string;
       remainingMs: number;
       snapshot: NonNullable<Awaited<ReturnType<typeof readCharacter>>>;

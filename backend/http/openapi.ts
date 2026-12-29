@@ -1,3 +1,4 @@
+import { correction } from "./correct-count.ts";
 import { responses } from "../infrastructure/character-contract.ts";
 function response<T>(description: string, schema: T) {
   return { description, content: { "application/json": { schema } } };
@@ -23,10 +24,63 @@ const deadline = {
     schema: { type: "integer", minimum: 1, maximum: 14400000 },
   },
 };
+const previousSession = {
+  in: "header",
+  name: "X-Mira-Previous",
+  schema: signOutId,
+  description:
+    "Previous signOutId for protected work after losing session cookies. Only a fresh sign-in to the same account can confirm a non-revoked predecessor. Does not authenticate.",
+};
 export const openapi = {
   openapi: "3.1.0",
   info: { title: "Mira", version: "1.0.0" },
   paths: {
+    "/api/character/count": {
+      post: {
+        operationId: "correctCount",
+        description:
+          "Confirm a corrected total. Zero ends the stack. Repeat the same operation and payload to reconcile an unknown result. Requires both session cookies.",
+        parameters: [
+          {
+            name: "Origin",
+            in: "header",
+            required: true,
+            schema: { type: "string" },
+          },
+          {
+            name: "X-Mira-Request",
+            in: "header",
+            required: true,
+            schema: { const: "correct-count" },
+          },
+          ...["X-Mira-Session", "X-Mira-Character"].map((name) => ({
+            name,
+            in: "header",
+            required: true,
+            schema: signOutId,
+          })),
+        ],
+        requestBody: {
+          required: true,
+          content: { "application/json": { schema: correction } },
+        },
+        responses: {
+          200: response(
+            "Recorded decision",
+            object({
+              outcome: {
+                enum: ["saved", "invalid", "conflict", "unavailable"],
+              },
+            }),
+          ),
+          400: error("invalid_request"),
+          401: error("session_changed"),
+          403: forbidden,
+          404: error("character_missing"),
+          503: unavailable,
+        },
+      },
+    },
     "/api/registration": {
       post: {
         operationId: "previewRegistration",
@@ -220,6 +274,7 @@ export const openapi = {
     "/api/session": {
       get: {
         operationId: "checkSession",
+        parameters: [previousSession],
         description:
           "Check this browser without renewing the session. A signed-out response can set an HttpOnly browser binding.",
         responses: {
@@ -227,7 +282,7 @@ export const openapi = {
             headers: {
               "X-Mira-Expired": {
                 description:
-                  "Original reference only for a matching expired session",
+                  "Original reference for a matching expired session or a known browser restart",
                 schema: signOutId,
               },
             },
@@ -282,6 +337,7 @@ export const openapi = {
         description:
           "Same-origin JSON request using the browser cookie from GET. Sets a fresh HttpOnly session cookie on success.",
         parameters: [
+          previousSession,
           {
             in: "header",
             name: "X-Mira-Request",
@@ -354,6 +410,12 @@ export const openapi = {
             ...response("Berechnungsgrundlagen", responses[200]),
             headers: {
               ...deadline,
+              "X-Mira-Count-Key": {
+                required: true,
+                schema: signOutId,
+                description:
+                  "Key scoped to the owner and character for protected count corrections. Keep in memory only.",
+              },
               "X-Mira-Character": {
                 required: true,
                 schema: { type: "string", pattern: "^[a-f0-9]{64}$" },

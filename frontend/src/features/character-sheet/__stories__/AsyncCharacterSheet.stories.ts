@@ -32,6 +32,46 @@ function scene(source: () => CharacterSource): StoryObj<typeof meta> {
   };
 }
 
+export const Trankstapel = scene(() => {
+  let quantity = 3;
+  const item = "00000000-0000-4000-8000-000000000311";
+  const drafts = new Map<
+    string,
+    import("@/features/character-sheet/ports/characterSource").CountDraft
+  >();
+  return {
+    async read() {
+      return {
+        ...mira,
+        inventory: quantity
+          ? [
+              {
+                id: item,
+                quantity,
+                basis: String(quantity),
+                name: {
+                  de: "Heiltrank der Wintersturmlichtungswächterin",
+                  en: "Healing potion of the Winterstorm Glade Warden",
+                },
+              },
+            ]
+          : [],
+      };
+    },
+    counts: {
+      load: () => [...drafts.values()],
+      store(id, _, draft) {
+        if (draft) drafts.set(id, draft);
+        else drafts.delete(id);
+      },
+      observe: () => () => {},
+      async submit({ total }) {
+        quantity = total;
+        return "saved";
+      },
+    },
+  };
+});
 export const Laden = scene(() => ({ read: () => new Promise(() => {}) }));
 export const Verbindung: StoryObj<typeof meta> = {
   ...scene(() => {

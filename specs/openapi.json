@@ -5,6 +5,210 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/api/character/count": {
+      "post": {
+        "operationId": "correctCount",
+        "description": "Confirm a corrected total. Zero ends the stack. Repeat the same operation and payload to reconcile an unknown result. Requires both session cookies.",
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Mira-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "correct-count"
+            }
+          },
+          {
+            "name": "X-Mira-Session",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          {
+            "name": "X-Mira-Character",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "operation",
+                  "item",
+                  "basis",
+                  "total"
+                ],
+                "properties": {
+                  "operation": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$"
+                  },
+                  "item": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$"
+                  },
+                  "basis": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "total": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded decision",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "outcome": {
+                      "enum": [
+                        "saved",
+                        "invalid",
+                        "conflict",
+                        "unavailable"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "outcome"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "invalid_request"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "session_changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "session_changed"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "forbidden"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "character_missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "character_missing"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "unavailable"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/registration": {
       "post": {
         "operationId": "previewRegistration",
@@ -733,12 +937,23 @@
     "/api/session": {
       "get": {
         "operationId": "checkSession",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Mira-Previous",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "description": "Previous signOutId for protected work after losing session cookies. Only a fresh sign-in to the same account can confirm a non-revoked predecessor. Does not authenticate."
+          }
+        ],
         "description": "Check this browser without renewing the session. A signed-out response can set an HttpOnly browser binding.",
         "responses": {
           "200": {
             "headers": {
               "X-Mira-Expired": {
-                "description": "Original reference only for a matching expired session",
+                "description": "Original reference for a matching expired session or a known browser restart",
                 "schema": {
                   "type": "string",
                   "pattern": "^[a-f0-9]{64}$"
@@ -927,6 +1142,15 @@
         "operationId": "signIn",
         "description": "Same-origin JSON request using the browser cookie from GET. Sets a fresh HttpOnly session cookie on success.",
         "parameters": [
+          {
+            "in": "header",
+            "name": "X-Mira-Previous",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "description": "Previous signOutId for protected work after losing session cookies. Only a fresh sign-in to the same account can confirm a non-revoked predecessor. Does not authenticate."
+          },
           {
             "in": "header",
             "name": "X-Mira-Request",
@@ -1602,8 +1826,13 @@
                             ]
                           },
                           "quantity": {
-                            "type": "number",
-                            "const": 1
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 2147483647
+                          },
+                          "basis": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
                           },
                           "equipped": {
                             "type": "boolean"
@@ -2272,6 +2501,9 @@
                                           }
                                         },
                                         "additionalProperties": false
+                                      },
+                                      "stackable": {
+                                        "type": "boolean"
                                       }
                                     },
                                     "additionalProperties": false
@@ -2529,6 +2761,9 @@
                                           }
                                         },
                                         "additionalProperties": false
+                                      },
+                                      "stackable": {
+                                        "type": "boolean"
                                       }
                                     },
                                     "additionalProperties": false
@@ -2731,6 +2966,14 @@
                   "minimum": 1,
                   "maximum": 14400000
                 }
+              },
+              "X-Mira-Count-Key": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "description": "Key scoped to the owner and character for protected count corrections. Keep in memory only."
               },
               "X-Mira-Character": {
                 "required": true,

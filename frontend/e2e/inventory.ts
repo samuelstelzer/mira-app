@@ -5,7 +5,7 @@ import { pauseClock } from "./recovery";
 const sword = "00000000-0000-4000-8000-000000000200";
 const first = "00000000-0000-4000-8000-000000000201";
 const second = "00000000-0000-4000-8000-000000000202";
-async function refresh(page: Page) {
+export async function refresh(page: Page) {
   await page.getByRole("button", { name: "Verbunden" }).click();
   const response = page.waitForResponse("**/api/character");
   await page.getByRole("button", { name: "Jetzt aktualisieren" }).click();

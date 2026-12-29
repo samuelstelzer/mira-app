@@ -18,6 +18,7 @@ export async function readSnapshot(
   id: string,
   owner: string,
 ) {
+  const bases = new Map<string, string>();
   const result = await readCharacter({
     ...contextReader(db),
     async character() {
@@ -48,17 +49,45 @@ export async function readSnapshot(
         id: string;
         definitionId: string;
         origin: "compendium" | "homebrew";
+        basis: string;
         quantity: number;
         equipped: boolean;
         attuned: boolean;
       }>(sql`
  SELECT id,coalesce(compendium_entry_id,homebrew_entry_id::text) AS "definitionId",
  CASE WHEN homebrew_entry_id IS NULL THEN 'compendium' ELSE 'homebrew' END AS origin,
- quantity,equipped,attuned FROM app.items WHERE character_id=${id} ORDER BY id`);
-      return rows.rows;
+ quantity,equipped,attuned,
+ (SELECT jsonb_build_array(c.owner_id,c.id,r.id,r.revision,i.id,i.revision,i.quantity,i.compendium_entry_id,i.homebrew_entry_id,
+    (SELECT h.revision FROM homebrew.entries h WHERE h.id=i.homebrew_entry_id),
+    (SELECT jsonb_agg(jsonb_build_array(p.namespace,p.version) ORDER BY p.namespace,p.version)
+       FROM app.rule_context_packages p JOIN compendium.package_entries e USING(namespace,version)
+       WHERE p.rule_context_id=r.id AND e.entry_id=i.compendium_entry_id))::text
+    FROM app.characters c JOIN app.rule_contexts r ON r.id=c.rule_context_id WHERE c.id=i.character_id) AS basis
+ FROM app.items i WHERE character_id=${id} ORDER BY id`);
+      return rows.rows.map(({ basis, ...item }) => {
+        bases.set(item.id, basis);
+        return item;
+      });
     },
   });
-  if (result) validateOverview(result);
+  if (result) {
+    const stacks = new Set(
+      result.definitions
+        .filter((d) => d.type === "item" && d.data.stackable === true)
+        .map((d) => d.id),
+    );
+    for (const item of result.items) {
+      const basis = bases.get(item.id);
+      if (basis && stacks.has(item.definitionId))
+        item.basis = digest(
+          JSON.stringify([
+            basis,
+            result.definitions.find((d) => d.id === item.definitionId),
+          ]),
+        );
+    }
+    validateOverview(result);
+  }
   return result;
 }
 
@@ -91,8 +120,9 @@ export function characterStore(
           const { rows } = await tx.execute<{
             id: string;
             reference: string;
+            seed: string;
           }>(sql`
-          SELECT c.id,${reference} AS reference FROM app.characters c
+          SELECT c.id,${reference} AS reference, (SELECT count_seed FROM app.accounts WHERE id=c.owner_id) AS seed FROM app.characters c
           WHERE c.owner_id=${owner}
           ${target === undefined ? sql`` : sql`AND ${reference}=${target}`}
           ${item === undefined ? sql`` : sql`AND EXISTS (SELECT FROM app.items i WHERE i.character_id=c.id AND i.id::text=${item})`}
@@ -103,8 +133,9 @@ export function characterStore(
           );
           if (entry === "empty" || entry === "multiple" || entry === "denied")
             return { kind: entry, remainingMs } as const;
-          const id = rows.find((row) => row.reference === entry)?.id;
-          if (!id) throw new InvalidSnapshot();
+          const owned = rows.find((row) => row.reference === entry);
+          if (!owned) throw new InvalidSnapshot();
+          const { id, seed } = owned;
           try {
             const snapshot = await readSnapshot(tx, id, owner);
             if (!snapshot) throw new InvalidSnapshot();
@@ -112,6 +143,7 @@ export function characterStore(
               return { kind: "unauthorized" } as const;
             return {
               kind: "sheet",
+              countKey: digest("stack-work:" + seed + ":" + owner + ":" + id),
               reference: entry,
               remainingMs,
               snapshot,

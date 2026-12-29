@@ -22,6 +22,7 @@ export const compendium = pgSchema("compendium");
 export const accounts = app.table("accounts", {
   id: uuid().primaryKey(),
   email: text().notNull().unique(),
+  countSeed: uuid("count_seed").notNull().defaultRandom(),
   passwordHash: text("password_hash").notNull(),
   suspended: boolean().notNull().default(false),
 });
@@ -267,6 +268,25 @@ export const characters = app.table(
   (t) => [
     check("positive_revision", sql`${t.revision}>0`),
     check("positive_schema_version", sql`${t.schemaVersion}>0`),
+  ],
+);
+
+export const countReceipts = app.table(
+  "count_receipts",
+  {
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => accounts.id),
+    operation: uuid().notNull(),
+    fingerprint: text().notNull(),
+    outcome: text().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.ownerId, t.operation] }),
+    check(
+      "count_outcome",
+      sql`${t.outcome} in ('saved','conflict','unavailable','invalid')`,
+    ),
   ],
 );
 

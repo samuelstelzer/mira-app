@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { preview } from "./counts";
 import { checkCopies } from "./inventory";
 import { checkPresentation } from "./presentation";
 import { checkWarning, pauseClock } from "./recovery";
@@ -76,6 +77,16 @@ for (const [id, de, en] of [
   });
 }
 
+test("previews a stack correction with long names", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(
+    "/iframe.html?id=spielansicht-abruf--trankstapel&viewMode=story",
+  );
+  await preview(page);
+  await page.getByRole("button", { name: "Korrektur bestätigen" }).click();
+  await expect(page.getByText(/Gespeichert · Menge 2/)).toBeVisible();
+});
 test("distinguishes copies with long names", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 320, height: 800 });

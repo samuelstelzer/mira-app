@@ -15,6 +15,7 @@ import {
   currentNonce,
   requireCurrent,
 } from "@/app/api/browserSignOut";
+import { countAdapter, clearCounts } from "@/app/api/countStorage";
 import portrait from "@mondwacht/mira.png";
 import illustration from "@mondwacht/reise.png";
 
@@ -80,15 +81,26 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
   ] as const;
   let armored = false;
   const inventory = items.map(
-    ({ id, definitionId, origin, equipped, quantity }) => {
+    ({ id, definitionId, origin, equipped, attuned, quantity, basis }) => {
       const definition = lookup(definitionId);
       if (definition?.type !== "item" || definition.origin !== origin)
+        throw new InvalidResponse();
+      if (
+        definition.data.stackable
+          ? !basis || equipped || attuned
+          : basis || quantity !== 1
+      )
         throw new InvalidResponse();
       if (equipped && "armorClass" in definition.data.effects) {
         if (armored) throw new InvalidResponse();
         armored = true;
       }
-      return { id, quantity, name: definition.data.name };
+      return {
+        id,
+        quantity,
+        ...(basis ? { basis } : {}),
+        name: definition.data.name,
+      };
     },
   );
   const result = {
@@ -170,7 +182,17 @@ export function personalCharacter({
   target?: string;
   notify: (result: Access) => void;
 }): CharacterSource {
+  let countKey: string | null = null;
   return {
+    counts: countAdapter(
+      session,
+      () => target,
+      () => countKey,
+      (kind) => {
+        if (kind === "denied") clearCounts(session, target);
+        notify({ kind });
+      },
+    ),
     scope: [session, target ?? "entry", crypto.randomUUID()],
     async read(signal) {
       try {
@@ -192,11 +214,14 @@ export function personalCharacter({
         if (result.deadline !== undefined && result.deadline <= Date.now())
           throw new CharacterReadError("unavailable");
         if (result.kind !== "sheet") {
+          if (result.kind === "denied" || result.kind === "empty")
+            clearCounts(session, target);
           notify(result);
           throw new CharacterReadError("missing");
         }
         target = result.reference;
         const character = mapCharacter(result.dto);
+        countKey = result.countKey;
         notify({ kind: "sheet", reference: target, deadline: result.deadline });
         return character;
       } catch (error) {

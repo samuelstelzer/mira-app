@@ -3,6 +3,7 @@ import type { InventoryRowViewModel } from "./inventoryRowViewModel";
 interface Copy {
   id: string;
   quantity: number;
+  basis?: string;
   name?: { de: string; en?: string };
 }
 
@@ -12,8 +13,14 @@ export function mapInventory(items: readonly Copy[]): InventoryRowViewModel[] {
     const suffix = id.slice(-6);
     counts.set(suffix, (counts.get(suffix) ?? 0) + 1);
   }
-  return items.map(({ id, name, quantity }) => {
+  return items.map(({ id, name, quantity, basis }) => {
     const suffix = id.slice(-6);
-    return { id, name, quantity, code: counts.get(suffix) === 1 ? suffix : id };
+    return {
+      id,
+      name,
+      quantity,
+      ...(basis ? { basis } : {}),
+      code: counts.get(suffix) === 1 ? suffix : id,
+    };
   });
 }

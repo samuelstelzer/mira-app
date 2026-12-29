@@ -1,3 +1,4 @@
+import { useCountCorrections } from "./useCountCorrections";
 import { computed, inject, onUnmounted, ref, watch } from "vue";
 import { useQuery, useQueryCache } from "@pinia/colada";
 import { characterQuery } from "@/features/character-sheet/characterQuery";
@@ -86,5 +87,49 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
     onCleanup(() => clearTimeout(timer));
     delayMs = Math.min(delayMs * 2, 60_000);
   });
-  return { character, loadedAt, problem, isLoading, retry };
+  const editable = computed(
+    () =>
+      !!source.counts &&
+      !!character.value &&
+      !covered() &&
+      !problem.value &&
+      navigator.onLine,
+  );
+  const writable = computed(() => editable.value && !isLoading.value);
+  const counts = useCountCorrections(
+    source.counts,
+    () => character.value?.inventory,
+    () => editable.value,
+    () => writable.value,
+    covered,
+    async () => {
+      if (covered()) return;
+      cache.cancelQueries({ key: options.active.key, exact: true });
+      await refetch();
+    },
+  );
+  const displayed = computed(() => {
+    const sheet = character.value;
+    if (!sheet || !counts.confirmed.value.size) return sheet;
+    return {
+      ...sheet,
+      inventory: sheet.inventory.flatMap((item) => {
+        const update = counts.confirmed.value.get(item.id);
+        if (!update || update.basis !== item.basis) return [item];
+        return update.total === 0
+          ? []
+          : [{ ...item, quantity: update.total, basis: undefined }];
+      }),
+    };
+  });
+  return {
+    character: displayed,
+    editable,
+    loadedAt,
+    problem,
+    isLoading,
+    retry,
+    writable,
+    ...counts,
+  };
 }

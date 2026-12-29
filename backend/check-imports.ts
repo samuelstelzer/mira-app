@@ -145,6 +145,18 @@ const characterReader = "infrastructure/database/character.ts";
 const characterSeed = "infrastructure/database/seed-character.ts";
 const contract = "infrastructure/character-contract.ts";
 for (const [file, source] of [
+  [server, 'import "../http/correct-count.ts"'],
+  [server, 'import "../infrastructure/database/correct-count.ts"'],
+  ["http/openapi.ts", 'import "./correct-count.ts"'],
+  ["http/correct-count.ts", 'import "../application/correct-count.ts"'],
+  ["http/correct-count.ts", 'import "./session.ts"'],
+  ["http/correct-count.ts", 'import "typebox/value"'],
+  [
+    "infrastructure/database/correct-count.ts",
+    'import "../../application/correct-count.ts"',
+  ],
+  ["infrastructure/database/correct-count.ts", 'import "./character.ts"'],
+  ["infrastructure/database/correct-count.ts", 'import "./sign-in.ts"'],
   [character, 'import "./rule-context.ts"'],
   [route, 'import "fastify"'],
   [route, 'import "./session.ts"'],
@@ -239,6 +251,14 @@ for (const [file, source] of [
 
 for (const [file, source] of [
   [command, 'import {isEntry} from "@mira/compendium-schema"'],
+  ["application/correct-count.ts", 'import "../http/correct-count.ts"'],
+  ["application/correct-count.ts", 'import "drizzle-orm"'],
+  [
+    "http/correct-count.ts",
+    'import "../infrastructure/database/correct-count.ts"',
+  ],
+  ["infrastructure/database/correct-count.ts", 'import "./owner.ts"'],
+  ["infrastructure/database/correct-count.ts", 'import "fastify"'],
   [server, 'import "./seed-character.ts"'],
   [server, 'import "../infrastructure/database/seed-character.ts"'],
   [server, 'import "./seed-sign-in.ts"'],

@@ -95,7 +95,8 @@ const item = closed({
   id: uuid,
   definitionId: text,
   origin: Type.Union([Type.Literal("compendium"), Type.Literal("homebrew")]),
-  quantity: Type.Literal(1),
+  quantity: Type.Integer({ minimum: 1, maximum: 2147483647 }),
+  basis: Type.Optional(Type.String({ pattern: "^[a-f0-9]{64}$" })),
   equipped: Type.Boolean(),
   attuned: Type.Boolean(),
 });
@@ -114,7 +115,11 @@ const names = closed({
 });
 const noSpells = Type.Array(text, { maxItems: 0 });
 const itemData = Type.Union([
-  closed({ spells: noSpells, translations: names }),
+  closed({
+    spells: noSpells,
+    translations: names,
+    stackable: Type.Optional(Type.Boolean()),
+  }),
   closed({
     spells: noSpells,
     translations: Type.Optional(names),

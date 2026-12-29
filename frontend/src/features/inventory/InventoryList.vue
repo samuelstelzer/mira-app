@@ -2,15 +2,32 @@
 import { computed, ref, useId } from "vue";
 import { useI18n } from "vue-i18n";
 import RefreshValue from "@/shared/RefreshValue.vue";
-import type { InventoryRowViewModel } from "./inventoryRowViewModel";
+import CountEditor from "./CountEditor.vue";
+import type {
+  InventoryRowViewModel,
+  CorrectionViewModel,
+  CountActionViewModel,
+} from "./inventoryRowViewModel";
 
+const emit = defineEmits<{ count: [action: CountActionViewModel] }>();
 const props = defineProps<{
+  edits?: CorrectionViewModel[];
+  editable?: boolean;
+  writable?: boolean;
+  saved?: { item: string; total: number };
   items: InventoryRowViewModel[];
   visible: boolean;
 }>();
 const { t, locale } = useI18n();
 const group = useId();
 const selected = ref<string>();
+const chosen = computed(() => props.items.find((i) => i.id === selected.value));
+function identity(id: string) {
+  const item = props.items.find((i) => i.id === id);
+  return item
+    ? title(item) + " · " + t("copy", { code: item.code })
+    : t("copy", { code: id });
+}
 const missing = computed(
   () =>
     selected.value && !props.items.some((item) => item.id === selected.value),
@@ -28,7 +45,16 @@ function title(item: InventoryRowViewModel) {
 <template>
   <section v-if="visible" :aria-labelledby="group">
     <h2 :id="group">{{ t("inventory") }}</h2>
-    <p v-if="missing" role="status">{{ t("missingCopy", { id: selected }) }}</p>
+    <p
+      v-if="
+        missing &&
+        saved?.item !== selected &&
+        !edits?.some((d) => d.item === selected)
+      "
+      role="status"
+    >
+      {{ t("missingCopy", { id: selected }) }}
+    </p>
     <ul v-if="items.length">
       <li v-for="item in items" :key="item.id">
         <label>
@@ -42,13 +68,43 @@ function title(item: InventoryRowViewModel) {
             <RefreshValue :value="title(item)" />
             <small>{{ t("copy", { code: item.code }) }}</small>
           </span>
-          <span class="quantity">{{
-            t("quantity", { count: item.quantity })
-          }}</span>
+          <span class="quantity"
+            ><RefreshValue :value="t('quantity', { count: item.quantity })"
+          /></span>
         </label>
       </li>
     </ul>
     <p v-else>{{ t("emptyInventory") }}</p>
+    <button
+      v-if="chosen?.basis && !edits?.some((d) => d.item === chosen?.id)"
+      type="button"
+      :disabled="!editable"
+      @click="
+        emit('count', {
+          kind: 'edit',
+          item: chosen.id,
+          input: String(chosen.quantity),
+        })
+      "
+    >
+      {{ t("correctCount") }}
+    </button>
+    <CountEditor
+      v-for="edit in edits"
+      :key="edit.item"
+      :title="identity(edit.item)"
+      :current="items.find((i) => i.id === edit.item)?.quantity"
+      :edit="edit"
+      :editable="editable"
+      :writable="writable"
+      @count="emit('count', $event)"
+    />
+    <p v-if="saved" role="status" class="saved">
+      {{ identity(saved.item) }} ·
+      {{
+        t(saved.total === 0 ? "removedStack" : "savedCount", { n: saved.total })
+      }}
+    </p>
   </section>
 </template>
 
@@ -76,7 +132,7 @@ li {
 }
 label {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, max-content);
   gap: var(--space-sm);
   align-items: center;
   cursor: pointer;
@@ -102,6 +158,15 @@ small {
   font: var(--font-small);
   color: var(--color-accent);
   font-variant-numeric: tabular-nums;
+}
+button {
+  margin-top: var(--space-sm);
+  border: 1px solid currentColor;
+  padding: var(--space-sm) var(--space-md);
+  max-width: 100%;
+}
+.saved {
+  color: var(--color-primary);
 }
 .quantity {
   font: var(--font-control);

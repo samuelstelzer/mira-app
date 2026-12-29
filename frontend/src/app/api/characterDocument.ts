@@ -142,12 +142,14 @@ export function inventory(value: unknown) {
       "definitionId",
       "origin",
       "quantity",
+      "basis",
       "equipped",
       "attuned",
     ]);
     if (
       (item.origin !== "homebrew" && item.origin !== "compendium") ||
-      item.quantity !== 1 ||
+      integer(item.quantity, 1) > 2147483647 ||
+      ("basis" in item && !/^[a-f0-9]{64}$/.test(text(item.basis))) ||
       typeof item.attuned !== "boolean" ||
       typeof item.equipped !== "boolean"
     )
@@ -156,7 +158,8 @@ export function inventory(value: unknown) {
       id: uuid(item.id),
       definitionId: text(item.definitionId),
       origin: item.origin,
-      quantity: item.quantity,
+      quantity: integer(item.quantity, 1),
+      basis: "basis" in item ? text(item.basis) : undefined,
       attuned: item.attuned,
       equipped: item.equipped,
     };

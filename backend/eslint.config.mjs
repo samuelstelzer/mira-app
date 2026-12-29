@@ -21,6 +21,9 @@ const store = backend("infrastructure/database/package-store.ts");
 const homebrew = backend("application/homebrew.ts");
 const ownSchema = backend("infrastructure/compendium/homebrew.ts");
 const artifact = backend("infrastructure/compendium/artifact.ts");
+const countRoute = backend("http/correct-count.ts");
+const countStore = backend("infrastructure/database/correct-count.ts");
+const correction = backend("application/correct-count.ts");
 const character = backend("application/character.ts");
 const contract = backend("infrastructure/character-contract.ts");
 const characterReader = backend("infrastructure/database/character.ts");
@@ -93,7 +96,40 @@ export default [
         from: route,
         allow: { to: [external("fastify"), character, contract, sessionApi] },
       },
-      { from: openapi, allow: { to: contract } },
+      { from: openapi, allow: { to: [contract, countRoute] } },
+      {
+        from: countRoute,
+        allow: {
+          to: [
+            external("fastify"),
+            external("typebox", [null, "value"]),
+            sessionApi,
+            correction,
+          ],
+        },
+      },
+      {
+        from: countStore,
+        allow: {
+          to: [
+            database,
+            runtimePool,
+            characterReader,
+            sessionStore,
+            signIn,
+            sessionSecrets,
+            correction,
+          ],
+        },
+      },
+      {
+        from: backend("application/__tests__/correct-count.spec.ts"),
+        allow: { to: [correction, external("vitest")] },
+      },
+      {
+        from: backend("http/__tests__/correct-count.spec.ts"),
+        allow: { to: [countRoute, external("fastify"), external("vitest")] },
+      },
       {
         from: backend("http/__tests__/character.spec.ts"),
         allow: {
@@ -113,6 +149,8 @@ export default [
           to: [
             signIn,
             route,
+            countRoute,
+            countStore,
             characterReader,
             sessionApi,
             sessionStore,

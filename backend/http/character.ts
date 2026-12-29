@@ -46,6 +46,7 @@ export function characterApi(
         case "sheet":
           validateOverview(result.snapshot);
           reply.header("X-Mira-Character", result.reference);
+          reply.header("X-Mira-Count-Key", result.countKey);
           return result.snapshot;
       }
     } catch (error) {
