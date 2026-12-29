@@ -4,6 +4,7 @@ import { assess } from "./assessment.ts";
 
 export const file = "editorial/sources.yaml";
 export const variantFile = "editorial/variants.yaml";
+export const requirementFile = "editorial/requirements.yaml";
 
 export function readSources() {
   const { findings, value } = readEditorialFile(file);
@@ -19,12 +20,12 @@ export function readEditorialFile(path: string): {
     input = readFileSync(path, "utf8");
   } catch (error) {
     if (
-      path === variantFile &&
+      (path === variantFile || path === requirementFile) &&
       (error as NodeJS.ErrnoException).code === "ENOENT"
     )
       return { findings: [] };
     return {
-      findings: ["cannot read " + (path === file ? "sources" : "variants")],
+      findings: ["cannot read " + path],
     };
   }
   try {

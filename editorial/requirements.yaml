@@ -1,0 +1,101 @@
+# Simulated comparisons against the original. No copied wording.
+- variant: v-lantern-ward
+  occurrence: o-ward-first
+  decision: record-requirements
+  targets:
+    count:
+      ref: R2, entry 2.1, additional recipients and higher slot exception
+      order: 1
+      value: { comparison: up-to, amount: 2 }
+      qualification: { order: 2, slotLevelFrom: 3, exception: One extra recipient }
+      basis: 47d8ba46dc93f3ccbcc83737d5e3508a13778a882f148e1b2df8038e05a70293
+    restriction:
+      ref: R3, entry 2.1, consent
+      order: 1
+      value: willing
+      basis: 79796f55f7c95d7dc85f594c5dec3dd819718608e83754889327350a6b8c846d
+    distance:
+      ref: R4, entry 2.1, recipient distance
+      order: 1
+      value: { comparison: up-to, amount: 30, unit: ft }
+      basis: c0a3dcdfcf29cd0e012253225a8822a5b2338b2c96a140e630fed1c1dc4c8245
+  components:
+    verbal:
+      ref: R5, voice requirement
+      order: 1
+      value: required
+      basis: 473842f63364c8eecd52e0a44091751d8060940b3ac4d80c99c6f1967e57fc85
+    somatic:
+      ref: R6, gesture explicitly excluded
+      order: 1
+      value: explicitly-absent
+      basis: 5b38f371bf8f3d6cbe1e043a7119ea722ff6433b1b9358683ef5a0f9158d1c68
+    material:
+      ref: R7, both required objects in the component list
+      order: 1
+      value: [lens, star-sand]
+      basis: c7f337fa779d4ce33345cd0f01210b5d916c6fcf8a7158829156a023ff675868
+    materials:
+      lens:
+        quantity:
+          ref: R8, lens count
+          order: 1
+          value: { comparison: exactly, amount: 1, unit: piece }
+          basis: a2aa771b9de3401f8199722ca2fd0868cda11183ee0352f6550e35fd41ee403e
+        minimum:
+          ref: R9, lens threshold in gold pieces
+          order: 1
+          value: { comparison: at-least, amount: 7, currency: GP }
+          basis: fb2f07637686ddb3b03c053b3a5ee7d57fb98806d41879dcb70c8b6a10e565cb
+        consumption:
+          ref: R10, complete spell checked for lens expenditure
+          order: 1
+          statement: no-consumption-clause
+          basis: 083cd6ae949b89d9a73339dc81cca43dfebd3f1cba9372991b03ee63f819b897
+        clarification:
+          ref: R11, publisher clarification checked for this printing
+          evidence: lens-faq
+          value: not-consumed
+          basis: b8baea71f76cdd3da9edc12c609f88a87e596ad12685295f00f754ec67892e09
+        conclusion:
+          ref: R12, prior component review for this lens
+          evidence: lens-conclusion
+          value: not-consumed
+          basis: dbaed61681ea883d700efce31a6e45245de2b1306d9b4e8775be84d0cb756c3c
+      star-sand:
+        quantity:
+          ref: R13, star sand quantity
+          order: 1
+          value: { comparison: exactly, amount: 1, unit: pinch }
+          basis: ab320d19e23fd107156e55e989d5b23871965aacfd3cee88811522daf1fb8fba
+        minimum:
+          ref: R14, damaged threshold for star sand
+          order: 1
+          statement: unknown
+          reason: The figure is illegible
+          needed: Clear view of copy 17, page 8, star sand threshold
+          basis: cf86b59fa87fe19c96b10038c8b229745469151f42321c235a9f2546323eb085
+        consumption:
+          ref: R15, express expenditure of star sand
+          order: 1
+          value: consumed
+          basis: 2dc69c7542b72898d45d3601f7236e9d133aa1861f8fe568da568fe9adcf5a1b
+- variant: v-harbour-signal
+  occurrence: o-harbour-signal
+  decision: record-components
+  components:
+    verbal:
+      ref: S1, navigation register 5.1, voice required
+      order: 1
+      value: required
+      basis: 0419a50f25069e64bc0a1f4107a7df63551fb9328316da2ed4fdde250806e303
+    somatic:
+      ref: S2, navigation register 5.1, gesture required
+      order: 1
+      value: required
+      basis: bfca1eeec53460bbb39dd98e7aa715b0ea88045effc805b872646948a695616a
+    material:
+      ref: S3, explicit exclusion of material components. A lit lantern is a signal condition.
+      order: 1
+      statement: no-material
+      basis: 1016d64bbda7f14d343a0d72da36cabc2e2ee11e73663ebe024b99a4a207e9ed

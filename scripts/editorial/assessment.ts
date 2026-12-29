@@ -1,4 +1,4 @@
-import { fields, identity } from "./record.ts";
+import { fields, identity, isIdentifier } from "./record.ts";
 import { permissionsFor } from "./permissions.ts";
 import { excerptsFor } from "./excerpts.ts";
 import { inventoriesFor } from "./inventory.ts";
@@ -33,6 +33,7 @@ const kinds = [
   "erratum",
   "official-translation",
   "official-clarification",
+  "editorial-conclusion",
   "transcript",
   "informal",
   "generated",
@@ -49,6 +50,7 @@ type Evidence = {
   kind: (typeof kinds)[number];
   ref: string;
   contribution: string;
+  consumptionOf?: string;
   conflictsWith?: string;
   question?: string;
 };
@@ -120,7 +122,7 @@ function evidenceFor(
       item,
       at,
       evidenceFields,
-      ["conflictsWith", "question"],
+      ["conflictsWith", "question", "consumptionOf"],
       findings,
     );
     const id = identity(record.id, at, ids, findings);
@@ -128,17 +130,29 @@ function evidenceFor(
     if (!kind) findings.push(at + ".kind: unknown evidence role");
     if (record.appliesTo !== origin)
       findings.push(at + ".appliesTo: expected this original and scope");
+    if (
+      "consumptionOf" in record &&
+      (!isIdentifier(record.consumptionOf) ||
+        (record.kind !== "official-clarification" &&
+          record.kind !== "editorial-conclusion"))
+    )
+      findings.push(
+        at +
+          ".consumptionOf: expected a material and a clarification or established conclusion",
+      );
     if ("question" in record || "conflictsWith" in record) {
       if (typeof record.question !== "string" || !record.question.trim())
         findings.push(at + ".question: expected an editorial question");
     }
-    const { ref, contribution, conflictsWith, question } = record;
+    const { ref, contribution, consumptionOf, conflictsWith, question } =
+      record;
     if (kind && typeof ref === "string" && typeof contribution === "string")
       evidence.push({
         id,
         kind,
         ref,
         contribution,
+        ...(typeof consumptionOf === "string" && { consumptionOf }),
         ...(typeof conflictsWith === "string" && { conflictsWith }),
         ...(typeof question === "string" && { question }),
       });
@@ -215,6 +229,7 @@ export function assess(records: unknown) {
     const approval = source.excerptApproval as
       { id: string; ref: string } | undefined;
     const permissions = permissionsFor(source, path, ids, findings);
+    const supplements = permissions.requirements.terms?.supplements;
     const report = {
       purpose: "locate-and-assess",
       origin,
@@ -222,6 +237,13 @@ export function assess(records: unknown) {
       originalScope,
       basis: originalScope ? [] : [origin, ...corrections],
       errata: evidence.filter((e) => e.kind === "erratum"),
+      consumptionSources:
+        permissions.requirements.result === "usable" &&
+        Array.isArray(supplements)
+          ? evidence.filter(
+              (e) => e.consumptionOf && supplements.includes(e.id),
+            )
+          : [],
       sourceDetails: {
         location: source.location,
         rulesEdition: source.rulesEdition,

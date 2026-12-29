@@ -19,9 +19,12 @@ function workspace(t: TestContext) {
   const cwd = mkdtempSync(join(tmpdir(), "mira-duration-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const directory = join(cwd, "editorial");
-  cpSync(new URL("../../editorial/", import.meta.url), directory, {
-    recursive: true,
-  });
+  for (const name of ["durations", "sources.yaml"])
+    cpSync(
+      new URL("../../editorial/" + name, import.meta.url),
+      join(directory, name),
+      { recursive: true },
+    );
   writeFileSync(
     join(directory, "variants.yaml"),
     stringify(originalCatalogue()),
