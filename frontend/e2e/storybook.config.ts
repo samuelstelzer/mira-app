@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: ".",
-  testMatch: "storybook.spec.ts",
+  testMatch: ["storybook.spec.ts", "profile-stories.spec.ts"],
   outputDir: "../test-results/stories",
   workers: 1,
   webServer: {

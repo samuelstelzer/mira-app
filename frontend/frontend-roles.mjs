@@ -12,7 +12,11 @@ function role(path) {
     return basename(path).startsWith("Async") ? "async" : "sync";
   if (path === "app/main.ts") return "startup";
   if (path.startsWith("app/api/")) return "client";
-  if (path === "app/characterAdapter.ts" || path === "app/sessionAdapter.ts")
+  if (
+    path === "app/characterAdapter.ts" ||
+    path === "app/sessionAdapter.ts" ||
+    path === "app/profileAdapter.ts"
+  )
     return "adapter";
   if (/^features\/[^/]+\/index\.ts$/.test(path)) return "public";
   if (/^features\/[^/]+\/ui\.ts$/.test(path)) return "ui";

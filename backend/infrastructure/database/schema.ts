@@ -31,6 +31,8 @@ export const accountProfiles = app.table("account_profiles", {
     .primaryKey()
     .references(() => accounts.id),
   displayName: text("display_name").notNull(),
+  player: boolean().notNull().default(false),
+  dungeonMaster: boolean("dungeon_master").notNull().default(false),
   emailVerifiedAt: timestamp("email_verified_at", {
     withTimezone: true,
   }).notNull(),

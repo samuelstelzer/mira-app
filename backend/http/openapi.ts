@@ -326,6 +326,38 @@ export const openapi = {
         },
       },
     },
+    "/api/account-profile": {
+      get: {
+        operationId: "readAccountProfile",
+        description:
+          "Read the active account's saved profile with both cookies and signOutId as X-Mira-Session. No account target or activity update.",
+        parameters: [
+          {
+            in: "header",
+            name: "X-Mira-Session",
+            required: true,
+            schema: signOutId,
+          },
+        ],
+        responses: {
+          200: {
+            ...response(
+              "Saved account profile",
+              object({
+                displayName: { type: "string", minLength: 1, maxLength: 64 },
+                player: { type: "boolean" },
+                dungeonMaster: { type: "boolean" },
+              }),
+            ),
+            headers: deadline,
+          },
+          401: error("session_changed"),
+          403: forbidden,
+          404: error("not_found"),
+          503: error("profile_unavailable"),
+        },
+      },
+    },
     "/api/character": {
       get: {
         operationId: "readCharacter",

@@ -1,4 +1,6 @@
 import { characterApi } from "../http/character.ts";
+import { accountProfileApi } from "../http/account-profile.ts";
+import { accountProfileStore } from "../infrastructure/database/account-profile.ts";
 import { characterStore } from "../infrastructure/database/character.ts";
 import { sessions } from "../application/sign-in.ts";
 import { sessionApi } from "../http/session.ts";
@@ -35,6 +37,7 @@ export async function startServer(clock: () => number) {
     registration,
   );
   characterApi(characterStore(pool, clock), api);
+  accountProfileApi(accountProfileStore(pool, clock), api);
   api.addHook("onClose", async () => {
     await registration.drain();
     await pool.end();

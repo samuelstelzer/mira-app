@@ -97,7 +97,12 @@ query mira_app -c "WITH saved AS (INSERT INTO app.accounts(id,email,password_has
     INSERT INTO app.account_profiles(account_id,display_name,email_verified_at) SELECT id,'Ana',now() FROM saved"
 deny mira_app "INSERT INTO app.accounts(id,email,password_hash,suspended) VALUES(gen_random_uuid(),'Other@example.test','fixture',false)"
 deny mira_app "UPDATE app.accounts SET id=gen_random_uuid()"
-deny mira_app "SELECT display_name FROM app.account_profiles"
+query mira_app -c 'SELECT account_id,display_name,player,dungeon_master FROM app.account_profiles' >/dev/null
+deny mira_app "SELECT email_verified_at FROM app.account_profiles"
+deny mira_app "UPDATE app.account_profiles SET player=true"
+deny mira_app "UPDATE app.account_profiles SET dungeon_master=true"
+deny mira_app "INSERT INTO app.account_profiles(player) VALUES(true)"
+deny mira_app "INSERT INTO app.account_profiles(dungeon_master) VALUES(true)"
 deny mira_app "UPDATE app.account_profiles SET email_verified_at=now()"
 deny mira_app 'DELETE FROM app.registration_links'
 deny mira_app 'UPDATE app.registration_links SET expires_at=now()'

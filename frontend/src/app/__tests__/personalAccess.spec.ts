@@ -70,6 +70,18 @@ describe("personalAccess", () => {
       sender.close();
     }
   });
+  it("allows another profile read after losing an activity response while online", async () => {
+    peer.bind("sam").notify({ kind: "empty", deadline: Date.now() + 10000 });
+    await peer.interact(async () => {
+      throw Error();
+    });
+    expect(peer.interrupted.value).toBe(true);
+    expect(peer.offline.value).toBe(false);
+    dispatchEvent(new Event("offline"));
+    expect(peer.offline.value).toBe(true);
+    peer.checked("sam");
+    expect(peer.offline.value).toBe(false);
+  });
   it("restores only a verified predecessor and ignores its delayed reads", () => {
     const read = peer.bind("old");
     read.notify({
@@ -77,23 +89,29 @@ describe("personalAccess", () => {
       reference: "nera",
       deadline: Date.now() + 10000,
     });
+    peer.profilePosition.value = 310;
     peer.checked(false, undefined, "old");
     peer.checked("new", "old");
     expect(peer.bind("new").target).toBe("nera");
+    expect(peer.profilePosition.value).toBe(310);
     read.notify({ kind: "denied" });
     expect(peer.state.value).toBeUndefined();
   });
   it("discards the previous target even after a return when the account changes", () => {
     peer.bind("old");
+    peer.profilePosition.value = 0;
     peer.checked("other");
     expect(peer.bind("other").target).toBeUndefined();
+    expect(peer.profilePosition.value).toBeUndefined();
   });
   it("does not restore a revoked target or a superseded request", () => {
     const old = peer.bind("sam");
     peer.bind("sam");
     old.notify({ kind: "expired" });
     expect(peer.state.value).toBeUndefined();
+    peer.profilePosition.value = 50;
     peer.checked(false);
+    expect(peer.profilePosition.value).toBeUndefined();
     peer.checked("new", "sam");
     expect(peer.bind("new").target).toBeUndefined();
   });

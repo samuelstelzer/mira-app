@@ -1,0 +1,28 @@
+import { expect, test } from "@playwright/test";
+for (const [id, de, en] of [
+  ["erstaufruf", "Keine Rolle ausgewählt", "No role selected"],
+  ["lang", "Spieler und Spielleitung", "Player and Dungeon Master"],
+  ["laden", "Dein Profil wird geladen", "Loading your profile"],
+  ["lesefehler", "Erneut versuchen", "Try again"],
+] as const) {
+  test("account profile " + id, async ({ page }, info) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 320, height: 780 });
+    await page.goto(
+      "/iframe.html?id=konto-kontoprofil--" + id + "&viewMode=story",
+    );
+    await expect(page.getByRole("main")).toContainText(de);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(320);
+    await page.screenshot({
+      path: info.outputPath(id + "-de.png"),
+      fullPage: true,
+    });
+    await page.getByRole("button", { name: "English" }).click();
+    await page.getByRole("switch").click();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.getByRole("main")).toContainText(en);
+    await page.screenshot({ path: info.outputPath(id + "-en.png") });
+  });
+}

@@ -7,7 +7,10 @@ export function personalAccess(
   channel = new BroadcastChannel("mira-access"),
 ) {
   const state = ref<EntryState>();
-  const interrupted = ref(!navigator.onLine);
+  const offline = ref(!navigator.onLine);
+  const interrupted = ref(offline.value);
+  // Keep the return position alongside the protected destination, never the profile itself.
+  const profilePosition = ref<number>();
   const loaded = ref(false);
   const revision = ref(0);
   const denied = new Set<string>();
@@ -23,7 +26,10 @@ export function personalAccess(
     generation++;
     loaded.value = false;
     state.value = reason;
-    if (reason === "denied" || forget) target = undefined;
+    if (reason === "denied" || forget) {
+      target = undefined;
+      profilePosition.value = undefined;
+    }
     if (reason === "expired") {
       clearTimeout(timer);
       deadline = 0;
@@ -69,7 +75,10 @@ export function personalAccess(
   };
   function select(id: string, from?: string) {
     if (session === id) return;
-    if (session && session !== from) target = undefined;
+    if (session && session !== from) {
+      target = undefined;
+      profilePosition.value = undefined;
+    }
     generation++;
     loaded.value = false;
     denied.clear();
@@ -98,7 +107,8 @@ export function personalAccess(
       if (session) protect("expired", expired !== session);
       return;
     }
-    interrupted.value = !navigator.onLine;
+    offline.value = !navigator.onLine;
+    interrupted.value = offline.value;
     if (current !== session) {
       // The old account slot can still be mounted until the query publishes its result.
       if (session) protect("expired", session !== from);
@@ -176,12 +186,15 @@ export function personalAccess(
       if (bound === generation) interrupted.value = true;
     }
   }
-  function offline() {
+  function disconnected() {
+    offline.value = true;
     interrupted.value = true;
   }
-  addEventListener("offline", offline);
+  addEventListener("offline", disconnected);
   return {
     state,
+    offline,
+    profilePosition,
     revision,
     loaded,
     interrupted,
@@ -193,7 +206,7 @@ export function personalAccess(
       generation++;
       clearTimeout(timer);
       channel.close();
-      removeEventListener("offline", offline);
+      removeEventListener("offline", disconnected);
     },
   };
 }

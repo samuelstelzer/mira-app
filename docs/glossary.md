@@ -10,7 +10,7 @@ On a character sheet, a **feature** can also mean an ability granted by the game
 
 A **gaming group** is the people who play together. A **campaign** is the ongoing game they organise in Mira, with its own participants, characters, rules and history. The **party** is the group of characters adventuring together in the game world. [Campaign management](epics.md#h--campaign-management) covers participation and party organisation.
 
-An **account** identifies one user and can own zero or more characters. Its **account profile** holds a display name and the roles player, Dungeon Master (DM), or both. These roles confer the same rights in 1.0.0. A **sign-in session** gives one browser access to the account until sign-out, expiry or revocation. See [accounts and access](concepts/accounts-and-access.md).
+An **account** identifies one user and can own zero or more characters. Its **account profile** holds a display name and an optional selection of player, Dungeon Master (DM), or both. Registration leaves both roles unselected. These roles confer the same rights in 1.0.0. A **sign-in session** gives one browser access to the account until sign-out, expiry or revocation. See [accounts and access](concepts/accounts-and-access.md).
 
 A **character** belongs to exactly one account and may later participate in a campaign. The read-only **character sheet** explains values. **Session mode** tracks the changing **game state** during play, including HP, supplies and uses. Unknown, empty and full are distinct.
 

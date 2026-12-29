@@ -158,6 +158,19 @@ async function assertMigrationTarget(client: Client) {
       "Zieldatenbank ist nicht leer und die Sitzungssperre passt nicht zum Journal",
     );
 
+  const selections = await client.query(`
+      SELECT count(*) AS present, count(*) FILTER(WHERE data_type='boolean' AND is_nullable='NO' AND column_default='false') AS valid
+      FROM information_schema.columns WHERE table_schema='app' AND table_name='account_profiles'
+      AND column_name IN ('player','dungeon_master')`);
+  if (
+    applied.length >= 12
+      ? selections.rows[0].valid !== "2"
+      : selections.rows[0].present !== "0"
+  )
+    throw new Error(
+      "Zieldatenbank ist nicht leer und die Profilrollen passen nicht zum Journal",
+    );
+
   // Migration 0001 introduces the importer's only write operation.
   const installer = await client.query(`
     SELECT proowner = current_user::regrole AND prosecdef AS owned

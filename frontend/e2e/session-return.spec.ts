@@ -83,6 +83,44 @@ async function open(page: Page, account = sam, name = "Nera", ref?: string) {
 }
 test.beforeEach(() => at(0));
 
+test("restores only the same account's open profile after fresh reads", async ({
+  page,
+}) => {
+  sql(
+    "INSERT INTO app.account_profiles(account_id,display_name,email_verified_at) SELECT id,'Sam',now() FROM app.accounts WHERE email='Sam.a+Table@example.test'",
+  );
+  await page.clock.install();
+  await open(page);
+  const original = await status(page);
+  await page.getByRole("button", { name: "Kontoprofil" }).click();
+  await expect(page.getByRole("definition")).toHaveText([
+    "Sam",
+    "Keine Rolle ausgewählt",
+  ]);
+  at(4);
+  await page.clock.fastForward(4 * hour);
+  await page.getByRole("button", { name: "Zur Anmeldung" }).click();
+  await page.route("**/api/account-profile", (route) => route.abort(), {
+    times: 1,
+  });
+  await enter(page);
+  await expect(page.getByRole("alert")).toContainText("nicht laden");
+  expect((await status(page)).returnFrom).toBe(original.signOutId);
+  await expect(page.locator("body")).not.toContainText("Sam");
+  await page.getByRole("button", { name: "Erneut versuchen" }).click();
+  await expect(page.getByRole("definition")).toHaveText([
+    "Sam",
+    "Keine Rolle ausgewählt",
+  ]);
+  at(8);
+  await page.clock.fastForward(4 * hour);
+  await page.getByRole("button", { name: "Zur Anmeldung" }).click();
+  await enter(page, jo);
+  await expect(heading(page, "Sora")).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("Sam");
+  await expect(heading(page, "Kontoprofil")).toHaveCount(0);
+});
+
 test("shares received navigation but never extends through visibility, retries or offline use", async ({
   page,
   context,

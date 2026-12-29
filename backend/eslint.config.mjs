@@ -26,6 +26,9 @@ const contract = backend("infrastructure/character-contract.ts");
 const characterReader = backend("infrastructure/database/character.ts");
 const characterSeed = backend("infrastructure/database/seed-character.ts");
 const route = backend("http/character.ts");
+const profile = backend("application/account-profile.ts");
+const profileReader = backend("infrastructure/database/account-profile.ts");
+const profileApi = backend("http/account-profile.ts");
 const registrationInput = backend("application/registration-input.ts");
 const registration = backend("application/registration.ts");
 const registrationStore = backend("infrastructure/database/registration.ts");
@@ -95,6 +98,27 @@ export default [
       },
       { from: openapi, allow: { to: contract } },
       {
+        from: profileReader,
+        allow: {
+          to: [
+            profile,
+            runtimePool,
+            database,
+            sessionStore,
+            signIn,
+            sessionSecrets,
+          ],
+        },
+      },
+      {
+        from: profileApi,
+        allow: { to: [external("fastify"), profile, sessionApi] },
+      },
+      {
+        from: backend("http/__tests__/account-profile.spec.ts"),
+        allow: { to: [profileApi, external("vitest")] },
+      },
+      {
         from: backend("http/__tests__/character.spec.ts"),
         allow: {
           to: [
@@ -114,6 +138,8 @@ export default [
             signIn,
             route,
             characterReader,
+            profileReader,
+            profileApi,
             sessionApi,
             sessionStore,
             sessionSecrets,

@@ -1,4 +1,4 @@
-param([ValidateSet('T02','T03','T04','T14','E1','E2','E3','STR9','missing','own','return','sign-in','registration')][string]$Case)
+param([ValidateSet('T02','T03','T04','T14','E1','E2','E3','STR9','missing','own','return','profile','sign-in','registration')][string]$Case)
 $ErrorActionPreference = 'Stop'
 $secrets = 'MIRA_DB_ADMIN_PASSWORD','MIRA_DB_IMPORTER_PASSWORD','MIRA_DB_MIGRATOR_PASSWORD','MIRA_DB_PASSWORD'
 
@@ -27,7 +27,7 @@ function Get-SeedSnapshot {
     if ($LASTEXITCODE) { throw 'Seed-Prüfung fehlgeschlagen' }
 }
 
-$cases = if ($Case) { $Case } else { 'registration','sign-in','own','return','T02','E1','E2','E3','STR9','T03','T04','missing','T14' }
+$cases = if ($Case) { $Case } else { 'registration','sign-in','own','return','profile','T02','E1','E2','E3','STR9','T03','T04','missing','T14' }
 foreach ($name in $secrets) { [Environment]::SetEnvironmentVariable($name, [guid]::NewGuid().ToString()) }
 $env:MIRA_DB_PORT = '0'
 $port = '0'
@@ -68,6 +68,10 @@ SELECT count(*)>0 FROM app.sign_in_failures WHERE cardinality(failures)=5;
             continue
         }
         Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/core-C.json')
+        if ($scenario -eq 'profile') {
+            . "$PSScriptRoot/test-profile.ps1"
+            continue
+        }
         if ($scenario -in 'own','return') {
             . "$PSScriptRoot/test-own-sheet.ps1"
             continue

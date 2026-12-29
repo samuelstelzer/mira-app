@@ -10,6 +10,9 @@ import {
 } from "vue";
 import PlayFrame from "./PlayFrame.vue";
 import AccountEntry from "./AccountEntry.vue";
+import ProfileNavigation from "./ProfileNavigation.vue";
+import { personalProfile } from "./profileAdapter";
+import { AsyncAccountProfile, profileSourceKey } from "@/features/auth/ui";
 import { personalCharacter } from "./characterAdapter";
 import { personalAccess } from "./personalAccess";
 import {
@@ -77,9 +80,13 @@ function start() {
       recheck: { type: Function, required: true as const },
     },
     setup(props: { session: string; recheck: () => void }) {
+      const binding = access.bind(props.session);
+      provide(characterSourceKey, personalCharacter(binding));
       provide(
-        characterSourceKey,
-        personalCharacter(access.bind(props.session)),
+        profileSourceKey,
+        personalProfile(props.session, () =>
+          binding.notify({ kind: "expired" }),
+        ),
       );
       function navigation(e: Event) {
         if (!e.isTrusted || !access.loaded.value) return;
@@ -132,7 +139,7 @@ function start() {
           document.removeEventListener(event, navigation);
         viewing.value = false;
       });
-      return () =>
+      const content = () =>
         access.state.value
           ? h(AccountEntry, {
               state: access.state.value,
@@ -144,6 +151,30 @@ function start() {
                 : null,
               h(AsyncCharacterSheet),
             ];
+      return () => {
+        const available = access.loaded.value || access.state.value === "empty";
+        return h(
+          ProfileNavigation,
+          {
+            available,
+            offline: access.offline.value,
+            position: available ? access.profilePosition.value : undefined,
+            onOpen(position: number) {
+              access.profilePosition.value = position;
+              void access.interact(recordActivity);
+            },
+            onClose() {
+              access.profilePosition.value = undefined;
+              void access.interact(recordActivity);
+            },
+          },
+          {
+            default: content,
+            profile: ({ back }: { back: () => void }) =>
+              h(AsyncAccountProfile, { onBack: back }),
+          },
+        );
+      };
     },
   };
   app = createApp({

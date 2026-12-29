@@ -72,6 +72,29 @@ await check(
   "src/app/sessionAdapter.ts",
   'import {fetchSession} from "@/app/api/session"',
 );
+await check(
+  app,
+  'import {AsyncAccountProfile,profileSourceKey} from "@/features/auth/ui"',
+);
+await check(
+  "src/app/profileAdapter.ts",
+  'import type {ProfileSource} from "@/features/auth"',
+);
+await check(
+  "src/app/profileAdapter.ts",
+  'import {fetchAccountProfile} from "@/app/api/accountProfile"',
+);
+await check(
+  "src/app/profileAdapter.ts",
+  'import type {ProfileSource} from "@/features/auth/ports/profileSource"',
+  boundary,
+  role,
+);
+await check(
+  "src/app/profileAdapter.ts",
+  'import {profileSourceKey} from "@/features/auth/ui"',
+  role,
+);
 await check(app, 'import "@/features/auth/AsyncSignIn.vue"', boundary, role);
 await check(
   "src/app/sessionAdapter.ts",

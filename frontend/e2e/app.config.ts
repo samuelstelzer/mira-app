@@ -5,7 +5,7 @@ const scenario = process.env.MIRA_TEST_CASE;
 const signIn = scenario === "sign-in" || scenario === "registration";
 if (
   !scenario ||
-  !/^(T0[234]|T14|E[123]|STR9|missing|own|return|sign-in|registration)$/.test(
+  !/^(T0[234]|T14|E[123]|STR9|missing|own|return|profile|sign-in|registration)$/.test(
     scenario,
   )
 )
@@ -13,16 +13,22 @@ if (
 export default defineConfig({
   testDir: ".",
   testMatch:
-    scenario === "registration"
-      ? "registration.spec.ts"
-      : signIn
-        ? ["sign-in.spec.ts", "sign-out.spec.ts"]
-        : scenario === "own"
-          ? "own-sheet.spec.ts"
-          : scenario === "return"
-            ? "session-return.spec.ts"
-            : "app.spec.ts",
-  outputDir: "../test-results/app/" + scenario,
+    scenario === "profile"
+      ? ["empty-profile.spec.ts", "sheet-profile.spec.ts"]
+      : scenario === "registration"
+        ? "registration.spec.ts"
+        : signIn
+          ? ["sign-in.spec.ts", "sign-out.spec.ts"]
+          : scenario === "own"
+            ? "own-sheet.spec.ts"
+            : scenario === "return"
+              ? "session-return.spec.ts"
+              : "app.spec.ts",
+  outputDir:
+    "../test-results/app/" +
+    (scenario === "profile"
+      ? scenario + "-" + process.env.MIRA_TEST_PROFILE_VIEW
+      : scenario),
   workers: 1,
   timeout: 45000,
   webServer: [
