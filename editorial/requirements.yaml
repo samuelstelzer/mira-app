@@ -152,3 +152,83 @@
           order: 1
           statement: no-consumption-clause
           basis: c8302d9e96749730daf068e1db4947adb11c33fa5697160f241d964f5f54402c
+- variant: v-coastal-flare
+  occurrence: o-coastal-flare
+  decision: record-components
+  components:
+    verbal:
+      ref: coastal-flare voice requirement
+      order: 1
+      value: required
+      basis: b08f34697aabda2c9f8dbe92a4fcebe69d03c9841fcf7ba6a1b5a67622439817
+    somatic:
+      ref: coastal-flare gesture requirement
+      order: 1
+      value: required
+      basis: fc4ee846c1d2f5f4effbe91e0266249355629441b923c6762dbd181b061c45d5
+    material:
+      ref: CO-1-EN-A 5.1, lens only
+      order: 1
+      value: [lens]
+      basis: dbcdccd2faed1555efabf79753307af6fd2b5579f562f2047540ff55ed6983a5
+    materials:
+      lens:
+        quantity:
+          ref: Single lens
+          order: 1
+          value: { comparison: exactly, amount: 1, unit: piece }
+          basis: ed3c68f205356e04ff466883eb3b801b89e43c8d4f2654fae9e796d6917291c1
+        minimum:
+          ref: Printed lens threshold
+          order: 1
+          value: { comparison: at-least, amount: 7, currency: GP }
+          basis: 22e05fcedee431c772d105e00aa85defdeebf93b62c69dcdcf8ce2f086a0ec1e
+        consumption:
+          ref: Explicit exclusion of lens expenditure
+          order: 1
+          value: not-consumed
+          basis: 44c477b7301ed4f98b933d9d59b167cd228caa23f6437f45988308be4e5d292c
+- variant: v-ward-expedition
+  occurrence: o-ward-expedition
+  decision: record-components
+  components:
+    verbal:
+      ref: ward-expedition voice requirement
+      order: 1
+      value: required
+      basis: ead8900fafc4c48292dde72b4bbba7cb5a572201d07f9c4f35f2e98cd87e6233
+    somatic:
+      ref: ward-expedition gesture requirement
+      order: 1
+      value: required
+      basis: 39e148e538c2d342d6af442b381e0ebc3be18e8e0158bcaa246b13dbde14c2d8
+    material:
+      ref: EA-1-EN-A 5.1, hook only. A lit lantern is a casting condition.
+      order: 1
+      value: [brass-hook]
+      basis: a1a465288603dbb3c447a0cf89bbd3d825c97e1e39703dac0db7eeaf8f348802
+    materials:
+      brass-hook:
+        quantity:
+          ref: Single brass-hook
+          order: 1
+          value: { comparison: exactly, amount: 1, unit: piece }
+          basis: f583f7690cab2c0bed009bdb302240328ea0afd8911630db2151fdc75c22bd36
+        minimum:
+          ref: Printed brass-hook threshold
+          order: 1
+          value: { comparison: at-least, amount: 3, currency: GP }
+          basis: 4923a8e5ac47d70d8acdcdab67ddfd8fc046702ab432404cb28433a6781a745f
+          comparison:
+            ref: EA-1-EN-A p. 24 against insert H, row 5.1
+            decision: record-schedule
+            evidence: hook-schedule
+            value: { comparison: at-least, amount: 5, currency: GP }
+            reason: The paragraph and insert have equal authority under the same conditions and disagree on the minimum.
+            needed: Publisher ruling on the hook threshold for this first printing.
+            basis: b9e40faaf4091ca16f4f814a91281132971b91ecb2d063fe4a2a668171c6e89b
+        consumption:
+          ref: Explicit exclusion of brass-hook expenditure
+          order: 1
+          value: not-consumed
+          basis: 5ceb982a1f653678251351401856592092d49244937b41380dc96e62c5e9727b

@@ -866,7 +866,13 @@
       saves: Browsing chapter 5
       result: useful
       reason: Locates the entry on page 24
-  evidence: []
+  evidence:
+    - id: hook-schedule
+      kind: official-schedule
+      appliesTo: expedition-v1-en-ward
+      ref: Lantern Press, EA-1-EN-A, binding insert H, p. 1, row 5.1
+      contribution: Hook threshold for the same tent entrance and casting conditions
+      schedule: { occurrence: o-ward-expedition, minimumOf: brass-hook, revision: First printing, condition: any }
   terms:
     - id: inventory-notice
       effect: permits
@@ -892,6 +898,32 @@
       restrictions: Private editorial notes in our own words only
       credit: Cite Lantern Press, deposit copy and page
       changes: Mark discrepancies separately
+    - id: components-notice
+      effect: permits
+      use: requirements
+      requirementScope: components
+      appliesTo: expedition-v1-en-ward
+      version: "1"
+      language: en
+      revision: First printing
+      ref: EA-1-EN-A, components notice
+      material: Component facts on page 24
+      restrictions: Private editorial notes in our own words only
+      credit: Cite Lantern Press, deposit copy and page
+      changes: Mark discrepancies separately
+    - id: schedule-notice
+      effect: permits
+      use: material-schedule
+      supplements: [hook-schedule]
+      appliesTo: expedition-v1-en-ward
+      version: "1"
+      language: en
+      revision: First printing
+      ref: EA-1-EN-A, insert H, reverse
+      material: Hook threshold in row 5.1
+      restrictions: Private editorial comparison only
+      credit: Cite Lantern Press, insert and row
+      changes: Mark discrepancies separately
   decisions:
     - id: record-inventory
       use: inventory
@@ -903,6 +935,16 @@
       result: usable
       termsRef: identity-notice
       reason: Insert permits private identity notes on the first spell on page 24
+    - id: record-components
+      use: requirements
+      result: usable
+      termsRef: components-notice
+      reason: The notice covers normalized component facts on page 24
+    - id: record-schedule
+      use: material-schedule
+      result: usable
+      termsRef: schedule-notice
+      reason: Insert H permits comparing the first row with the spell
   inventoryScope: { chapter: expeditions, item: camp-ward, page: "24" }
   inventory:
     appliesTo: expedition-v1-en-ward
@@ -1253,3 +1295,110 @@
         - { kind: row, parent: gear, order: 4, page: "16", locator: Signal rod weight, cell: r1c2 }
         - { kind: row, parent: gear, order: 5, page: "16", locator: Adjacent whistle weight, cell: r2c2 }
         - { kind: footnote, parent: gear, order: 6, page: "16", locator: Asterisk beside the first weight, qualifies: r1c2 }
+
+- id: optics-v1-en-flare
+  publication: Coastal Optics
+  issuer: Tide Press
+  version: "1"
+  language: en
+  location: Chapter 5, first spell on p. 36
+  rulesEdition: "2024"
+  published: "2025-09-10"
+  revision: First printing
+  copyRef: Tide Press archive, CO-1-EN-A, deposit copy
+  termsRef: CO-1-EN-A, simulated insert
+  captures:
+    - id: printed-index
+      from: optics-v1-en-flare
+      method: Publisher's printed entry index
+      changes: Reduced to titles and page references
+      limits: Cannot establish meaning
+      currency: First printing
+      reliability: Checked against CO-1-EN-A
+      saves: Browsing chapter 5
+      result: useful
+      reason: Locates the entry on page 36
+  evidence: []
+  terms:
+    - id: inventory-notice
+      effect: permits
+      use: inventory
+      appliesTo: optics-v1-en-flare
+      version: "1"
+      language: en
+      revision: First printing
+      ref: CO-1-EN-A, insert on inventory
+      material: Order and structural positions
+      restrictions: Private editorial notes in our own words only
+      credit: Cite Tide Press, deposit copy and page
+      changes: Mark discrepancies separately
+    - id: identity-notice
+      effect: permits
+      use: identity
+      appliesTo: optics-v1-en-flare
+      version: "1"
+      language: en
+      revision: First printing
+      ref: CO-1-EN-A, insert on identity
+      material: Local spell name and comparison of the option
+      restrictions: Private editorial notes in our own words only
+      credit: Cite Tide Press, deposit copy and page
+      changes: Mark discrepancies separately
+    - id: components-notice
+      effect: permits
+      use: requirements
+      requirementScope: components
+      appliesTo: optics-v1-en-flare
+      version: "1"
+      language: en
+      revision: First printing
+      ref: CO-1-EN-A, simulated insert on requirements
+      material: Component requirements of the first navigation spell
+      restrictions: Private editorial notes in our own words only
+      credit: Cite Tide Press, deposit copy and page
+      changes: Mark discrepancies separately
+  decisions:
+    - id: record-inventory
+      use: inventory
+      result: usable
+      termsRef: inventory-notice
+      reason: Insert permits private inventory notes on the first spell on page 36
+    - id: record-identity
+      use: identity
+      result: usable
+      termsRef: identity-notice
+      reason: Insert permits private identity notes on the first spell on page 36
+    - id: record-components
+      use: requirements
+      result: usable
+      termsRef: components-notice
+      reason: Insert permits private comparison of the components on page 36
+  inventoryScope: { chapter: optics, item: flare, page: "36" }
+  inventory:
+    appliesTo: optics-v1-en-flare
+    decision: record-inventory
+    publication: Coastal Optics
+    version: "1"
+    language: en
+    revision: First printing
+    entries:
+      - { kind: chapter, id: optics, order: 5, locator: Chapter 5 }
+      - { kind: spell, id: flare, parent: optics, order: 1, page: "36", locator: First spell below chapter marker, endBefore: Next spell on page 36 }
+      - { kind: paragraph, parent: flare, order: 1, page: "36", locator: Lens requirement and flash }
+      - { kind: paragraph, parent: flare, order: 2, page: "36", locator: Daylight exception }
+    comparison:
+      ref: Simulated log CO-1-EN-A, checked up to the next spell on page 36
+      appliesTo: optics-v1-en-flare
+      item: flare
+      copyRef: Tide Press archive, CO-1-EN-A, deposit copy
+      publication: Coastal Optics
+      version: "1"
+      language: en
+      revision: First printing
+      result: complete
+      gaps: []
+      examined:
+        - { kind: chapter, id: optics, order: 5, locator: Chapter 5 }
+        - { kind: spell, id: flare, parent: optics, order: 1, page: "36", locator: First spell below chapter marker, endBefore: Next spell on page 36 }
+        - { kind: paragraph, parent: flare, order: 1, page: "36", locator: Lens requirement and flash }
+        - { kind: paragraph, parent: flare, order: 2, page: "36", locator: Daylight exception }

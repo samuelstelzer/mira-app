@@ -5,11 +5,21 @@ import { verifiedWording } from "./identity-evidence.ts";
 import { fields, type Fields } from "./record.ts";
 import type { PropertyContext } from "./properties.ts";
 
+type MaterialDetails = {
+  status: string;
+  quantity: Fields;
+  minimum: Fields;
+  consumption: Fields;
+  clarification?: Fields;
+  conclusion?: Fields;
+};
+
 export function reviewRequirements(
   record: Fields,
   context: PropertyContext,
   at: string,
   issues: string[],
+  materialOnly = false,
 ) {
   const { variant, occurrence } = record;
   const { source, inventory, original, selection } = context;
@@ -151,13 +161,18 @@ export function reviewRequirements(
       ["verbal", "somatic", "material", "materials"],
       issues,
     );
-    const verbal = checked("verbal", components.verbal);
-    const somatic = checked("somatic", components.somatic);
+    const verbal = materialOnly
+      ? undefined
+      : checked("verbal", components.verbal);
+    const somatic = materialOnly
+      ? undefined
+      : checked("somatic", components.somatic);
     const material = checked("material", components.material);
     const common = { verbal, somatic, material };
     if (material.status === "absent" && !("materials" in components)) {
       return {
         ...common,
+        materials: undefined,
         minimum: { status: "inapplicable" },
         consumption: { status: "inapplicable" },
       };
@@ -165,7 +180,7 @@ export function reviewRequirements(
     if (material.status !== "confirmed") {
       if ("materials" in components)
         issues.push(path + ": details require a confirmed material list");
-      return common;
+      return { ...common, materials: undefined };
     }
     const items = (components.material as Fields).value as string[];
     const details = fields(
@@ -175,7 +190,7 @@ export function reviewRequirements(
       items,
       issues,
     );
-    const materials = Object.fromEntries(
+    const materials = Object.fromEntries<MaterialDetails>(
       items.map((item) => {
         const row = fields(
           details[item],
@@ -220,7 +235,7 @@ export function reviewRequirements(
                   ? consumption
                   : { status: "unverified" },
             },
-          ];
+          ] as const;
         }
         issues.push(...comparison.renewals);
         const complete = [
@@ -246,37 +261,40 @@ export function reviewRequirements(
             clarification,
             conclusion,
           },
-        ];
+        ] as const;
       }),
     );
     return { ...common, materials };
   }
-  const result: Fields = { variant, occurrence, evidence };
-  if (
-    "targets" in record &&
-    permission.terms?.requirementScope !== "targets-and-components"
-  )
-    issues.push(at + ".targets: outside assessed requirements");
-  else if ("targets" in record) {
-    const targets = fields(
-      record.targets,
-      at + ".targets",
-      [],
-      ["count", "restriction", "distance"],
-      issues,
-    );
-    result.targets = {
-      count: checked("count", targets.count),
-      restriction: checked("restriction", targets.restriction),
-      distance: checked("distance", targets.distance),
-    };
+  let targets;
+  if (!materialOnly && "targets" in record) {
+    if (permission.terms?.requirementScope !== "targets-and-components")
+      issues.push(at + ".targets: outside assessed requirements");
+    else {
+      const observations = fields(
+        record.targets,
+        at + ".targets",
+        [],
+        ["count", "restriction", "distance"],
+        issues,
+      );
+      targets = {
+        count: checked("count", observations.count),
+        restriction: checked("restriction", observations.restriction),
+        distance: checked("distance", observations.distance),
+      };
+    }
   }
-  if ("components" in record)
-    result.components = checkComponents(record.components);
+  const components =
+    "components" in record ? checkComponents(record.components) : undefined;
   if (!("targets" in record || "components" in record))
     issues.push(at + ": expected targets or components");
   return {
-    ...result,
+    variant,
+    occurrence,
+    evidence,
+    targets,
+    components,
     status:
       issues.length === initial && !incomplete ? "complete" : "incomplete",
   };

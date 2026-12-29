@@ -1009,5 +1009,8 @@ test("keeps all assessed printings outside package A", (t) => {
   const weight = w.check("weight", "v-signal-rods");
   assert.equal(weight.status, 0, weight.stderr);
   assert.equal(JSON.parse(weight.stdout).withCase.amount, 3);
+  const review = w.check("material-review", "signal-kit");
+  assert.equal(review.status, 0, review.stderr);
+  assert.equal(JSON.parse(review.stdout).counts.settled, 2);
   assert.deepEqual(build(), before);
 });

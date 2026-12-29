@@ -1,0 +1,10 @@
+id: signal-kit
+status: closed
+entries:
+  - variant: v-coastal-flare
+  - variant: v-harbour-signal
+  - variant: v-ward-expedition
+  - variant: v-lantern-ward
+    deferred:
+      reason: Awaiting a clearer copy of the star sand entry before examining this variant in this pass.
+      needed: Obtain a legible view of Field Guide copy 17, page 8, then review all required materials.
