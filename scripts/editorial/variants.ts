@@ -1,17 +1,124 @@
 import type { Report } from "./drafts.ts";
+import { digest } from "./evidence-digest.ts";
 import { identityEvidence, type WordingRecords } from "./identity-evidence.ts";
 import { fields, identity, type Fields } from "./record.ts";
 
 type Occurrence = {
   id: string;
+  name: string;
+  observations: Fields;
+  printing?: Fields;
   evidence: Exclude<ReturnType<typeof identityEvidence>, string>;
   comparison: Fields;
 };
-export type Selection = {
+type Assignments = {
   concept: Fields;
   variant: Fields;
   occurrences: Occurrence[];
 };
+export type Selection = Assignments & {
+  original: string;
+  originalBasis: string;
+  discrepancies: Fields[];
+};
+
+function comparePrintings(
+  assignments: Assignments,
+  paths: Map<string, string>,
+  findings: string[],
+  withheld: string[],
+) {
+  const { occurrences, variant } = assignments;
+  const originals = occurrences.filter((o) => !o.evidence.originalScope);
+  if (originals.length !== 1) {
+    findings.push(
+      paths.get(String(variant.id)) +
+        ": expected one governing English original",
+    );
+    return;
+  }
+  const [original] = originals;
+  const { id, comparison, observations } = original;
+  const originalBasis = digest({
+    id,
+    comparison,
+    observations,
+    variant: variant.id,
+  });
+  occurrences.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const selection: Selection = {
+    concept: assignments.concept,
+    variant,
+    original: id,
+    originalBasis,
+    occurrences: [],
+    discrepancies: [],
+  };
+  for (const occurrence of occurrences) {
+    const { evidence, printing } = occurrence;
+    if (!printing) {
+      selection.occurrences.push(occurrence);
+      continue;
+    }
+    const at = paths.get(occurrence.id) + " (" + evidence.origin + ").printing";
+    if (printing.scope !== evidence.origin)
+      findings.push(at + ".scope: expected this printing");
+    if (
+      printing.original !== id ||
+      evidence.originalScope !== original.evidence.origin
+    )
+      findings.push(
+        at + ".original: expected the governing occurrence and scope",
+      );
+    if (printing.originalBasis !== selection.originalBasis) {
+      withheld.push(
+        at + ".originalBasis: repeat comparison against the current original",
+      );
+      continue;
+    }
+    const { correction, observed, change, ...assessment } = printing;
+    if (printing.fidelity !== "earlier" && printing.fidelity !== "matches") {
+      findings.push(at + ".fidelity: expected matches or earlier");
+      continue;
+    }
+    if (
+      printing.fidelity === "earlier" &&
+      !original.evidence.errata.some((e) => e.id === correction)
+    )
+      findings.push(
+        at + ".correction: expected an applicable erratum of the original",
+      );
+    const localBasis = digest({
+      id: occurrence.id,
+      variant: variant.id,
+      comparison: occurrence.comparison,
+      observations: occurrence.observations,
+      fidelity: printing.fidelity,
+      reason: printing.reason,
+      correction,
+      observed,
+      change,
+    });
+    if (printing.localBasis !== localBasis) {
+      withheld.push(
+        at +
+          ".localBasis: repeat comparison against local evidence " +
+          localBasis,
+      );
+      continue;
+    }
+    selection.occurrences.push({ ...occurrence, printing: assessment });
+    if (printing.fidelity === "matches") continue;
+    selection.discrepancies.push({
+      occurrence: occurrence.id,
+      original: id,
+      correction,
+      observed,
+      change,
+    });
+  }
+  return selection;
+}
 
 export function checkVariants(
   value: unknown,
@@ -19,8 +126,9 @@ export function checkVariants(
   drafts: () => WordingRecords,
 ) {
   const findings: string[] = [];
+  const withheld: string[] = [];
   const variants: Selection[] = [];
-  if (value === undefined) return { findings, variants };
+  if (value === undefined) return { findings, withheld, variants };
 
   const ids = new Map<string, string>();
   const groups = fields(
@@ -54,6 +162,7 @@ export function checkVariants(
     if (record.kind !== "spell")
       findings.push(path + ".kind: expected a spell concept");
   }
+  const groupsByVariant: Assignments[] = [];
   for (const { record: variant, path } of records("variants", [
     "kind",
     "concept",
@@ -67,16 +176,18 @@ export function checkVariants(
     }
     if (variant.kind !== concept.kind)
       findings.push(path + ".kind: incompatible concept kind");
-    variants.push({ concept, variant, occurrences: [] });
+    groupsByVariant.push({ concept, variant, occurrences: [] });
   }
 
   const assigned = new Map<string, string>();
   for (const { id, record, path } of records(
     "occurrences",
-    ["scope", "item", "variant"],
-    ["comparison"],
+    ["scope", "item", "variant", "name"],
+    ["comparison", "observations", "printing"],
   )) {
-    const selection = variants.find((v) => v.variant.id === record.variant);
+    const selection = groupsByVariant.find(
+      (v) => v.variant.id === record.variant,
+    );
     if (!selection) findings.push(path + ".variant: unknown variant");
     const report = reports.find((r) => r.origin === record.scope);
     if (!report) {
@@ -84,6 +195,34 @@ export function checkVariants(
       continue;
     }
     const at = path + " (" + report.origin + ")";
+    const observations = fields(
+      record.observations,
+      at + ".observations",
+      ["publisherRef", "requirements", "effects", "conditions", "exceptions"],
+      [],
+      findings,
+    );
+    let printing: Fields | undefined;
+    if (report.originalScope) {
+      const earlier =
+        (record.printing as Fields | null)?.fidelity === "earlier";
+      printing = fields(
+        record.printing,
+        at + ".printing",
+        [
+          "scope",
+          "original",
+          "originalBasis",
+          "localBasis",
+          "fidelity",
+          "reason",
+          ...(earlier ? ["correction", "observed", "change"] : []),
+        ],
+        [],
+        findings,
+      );
+    } else if ("printing" in record)
+      findings.push(at + ".printing: unexpected comparison on the original");
     const comparison = fields(
       record.comparison,
       at + ".comparison",
@@ -101,13 +240,16 @@ export function checkVariants(
       findings,
     );
     if (typeof record.item !== "string") continue;
+    const issues = report.originalScope ? withheld : findings;
     const evidence = identityEvidence(
       report,
       record.item,
       "wordingRef" in comparison ? drafts() : undefined,
     );
     if (typeof evidence === "string") {
-      findings.push(at + ".item: " + evidence);
+      const wrongItem =
+        report.inventory && report.inventory.item !== record.item;
+      (wrongItem ? findings : issues).push(at + ".item: " + evidence);
       continue;
     }
     // A new occurrence ID cannot turn the same printed definition into a second option.
@@ -122,14 +264,22 @@ export function checkVariants(
     else assigned.set(key, path);
     if (!selection) continue;
     const { variant } = selection;
+    // Reassess a changed copy before comparing its old references to current errata.
+    if (
+      comparison.decision !== evidence.permission.id ||
+      comparison.basis !== evidence.basis
+    ) {
+      const reason =
+        comparison.decision !== evidence.permission.id
+          ? "decision: expected current identity decision"
+          : "basis: evidence changed, repeat comparison";
+      issues.push(at + ".comparison." + reason);
+      continue;
+    }
     if (variant.kind !== evidence.item.kind)
       findings.push(at + ".variant: incompatible rule kind");
     if (variant.rulesEdition !== evidence.source.rulesEdition)
       findings.push(at + ".variant: different rules edition");
-    if (comparison.decision !== evidence.permission.id)
-      findings.push(
-        at + ".comparison.decision: expected current identity decision",
-      );
     if (comparison.copyRef !== evidence.copy.copyRef)
       findings.push(at + ".comparison.copyRef: different original");
     if (comparison.wordingRef !== evidence.wording?.ref)
@@ -141,16 +291,23 @@ export function checkVariants(
       !evidence.errata.every((e) => corrections.includes(e.id))
     )
       findings.push(at + ".comparison.corrections: expected applicable errata");
-    if (comparison.basis !== evidence.basis)
-      findings.push(
-        at + ".comparison.basis: evidence changed, repeat comparison",
-      );
-    selection.occurrences.push({ id, evidence, comparison });
+    selection.occurrences.push({
+      id,
+      name: String(record.name),
+      evidence,
+      observations,
+      comparison,
+      printing,
+    });
+  }
+  for (const assignments of groupsByVariant) {
+    if (!assignments.occurrences.length) continue;
+    const selection = comparePrintings(assignments, ids, findings, withheld);
+    if (selection) variants.push(selection);
   }
   return {
     findings,
-    variants: findings.length
-      ? []
-      : variants.filter((v) => v.occurrences.length),
+    withheld,
+    variants: findings.length ? [] : variants,
   };
 }

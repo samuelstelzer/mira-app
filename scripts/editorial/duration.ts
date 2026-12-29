@@ -4,6 +4,13 @@ import { verifiedWording, type WordingRecords } from "./identity-evidence.ts";
 import { fields, isIdentifier, type Fields } from "./record.ts";
 import type { Selection } from "./variants.ts";
 
+type DurationFact = {
+  amount: number;
+  unit: "round";
+  signal: "steady-light";
+  environment: "indoors" | "outdoors";
+};
+
 export type DurationContext = {
   variants: Selection[];
   reports: Report[];
@@ -128,39 +135,34 @@ function compareDuration(
   const occurrence = selection?.occurrences.find(
     (o) => o.id === review.occurrence,
   );
-  if (!occurrence)
+  if (!occurrence || occurrence.id !== selection?.original)
     return "review.occurrence: expected a confirmed assignment for this variant";
   const report = context.reports.find(
     (r) => r.origin === occurrence.evidence.origin,
   )!;
   const evidence = evidenceFor(report, review, context.drafts);
   if (typeof evidence === "string") return evidence;
-  const fact = fields(
+  const { amount, unit, signal, environment } = fields(
     observation,
     "fact",
     ["unit", "signal", "environment"],
     ["amount"],
     errors,
   );
-  if (
-    typeof fact.amount !== "number" ||
-    !Number.isSafeInteger(fact.amount) ||
-    fact.amount < 1
-  )
-    errors.push("fact.amount: expected a positive whole number");
-  if (fact.unit !== "round") errors.push("fact.unit: expected a round count");
-  if (fact.signal !== "steady-light")
-    errors.push("fact.signal: expected the steady light condition");
-  if (fact.environment !== "indoors" && fact.environment !== "outdoors")
-    errors.push(
-      "fact.environment: expected the location restriction from the footnote",
-    );
   if (errors.length) return errors.join("\n");
+  if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount < 1)
+    return "fact.amount: expected a positive whole number";
+  if (unit !== "round") return "fact.unit: expected a round count";
+  if (signal !== "steady-light")
+    return "fact.signal: expected the steady light condition";
+  if (environment !== "indoors" && environment !== "outdoors")
+    return "fact.environment: expected the location restriction from the footnote";
+  const fact: DurationFact = { amount, unit, signal, environment };
   const basis = digest({
     variant,
     review,
     fact,
-    assignment: occurrence.comparison,
+    assignment: selection.originalBasis,
     permission: evidence.permission,
     wording: evidence.wording,
   });
@@ -212,7 +214,7 @@ export function reopenDuration(saved: unknown) {
   const ids = references(record);
   if (!ids || ids.at(-1) !== referenceId(ref))
     return "invalid comparison history";
-  return { status: "open", occurrence, table, cell, references: ids };
+  return { status: "open" as const, occurrence, table, cell, references: ids };
 }
 
 function openDuration(
@@ -245,7 +247,7 @@ function openDuration(
       ? "repeat comparison with the corrected original"
       : "duration permission " + permission.result;
   return {
-    status: "open",
+    status: "open" as const,
     reason:
       source.origin +
       " (p. " +
@@ -316,5 +318,5 @@ export function readDuration(
       circumstances[1] !== fact.environment)
   )
     return "no duration established for these circumstances";
-  return { status: "confirmed", variant, fact, review, evidence };
+  return { status: "confirmed" as const, variant, fact, review, evidence };
 }

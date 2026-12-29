@@ -49,6 +49,6 @@ export function checkDurations(
     );
     if (typeof result === "string") return name + ": " + result;
     if (selection)
-      return "reason" in result ? name + ": " + result.reason : result;
+      return result.status === "open" ? name + ": " + result.reason : result;
   }
 }

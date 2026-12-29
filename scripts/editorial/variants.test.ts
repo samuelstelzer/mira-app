@@ -12,7 +12,8 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { parse, stringify } from "yaml";
 import { assess } from "./assessment.ts";
-import { checkVariants } from "./variants.ts";
+import { originalCatalogue } from "./original-catalogue.fixture.ts";
+import { checkVariants, type Selection } from "./variants.ts";
 
 const scope = "guide-v1-en-lantern";
 const variant = "v-lantern-ward";
@@ -43,9 +44,303 @@ function workspace(t: TestContext) {
   return { save, run, directory: join(cwd, "editorial") };
 }
 
+test("reopens three printings as one choice from each locator in either order", (t) => {
+  const { save, run } = workspace(t);
+  const records = parse(fixture("variants"));
+  save("variants", fixture("variants"));
+  const result = run("variant", variant);
+  assert.equal(result.status, 0, result.stderr);
+  const { occurrences }: Selection = JSON.parse(result.stdout);
+  assert.deepEqual(
+    occurrences.map(({ id, name, evidence: e }) => [
+      id,
+      name,
+      e.copy.language,
+      e.copy.publication,
+      e.item.id,
+      e.item.page,
+    ]),
+    [
+      ["o-ward-first", "Lantern Ward", "en", "Field Guide", "ward", "8"],
+      ["o-ward-german", "Laternenwacht", "de", "Field Guide", "wacht", "12"],
+      ["o-ward-reprint", "Beacon Guard", "en", "Beacon Manual", "guard", "40"],
+    ],
+  );
+  const sources = parse(fixture("sources"));
+  assert.equal(
+    sources.find((s: { id: string }) => s.id === "beacon-v1-en-guard").captures
+      .length,
+    2,
+  );
+  records.occurrences.reverse();
+  save("variants", stringify(records));
+  save("sources", stringify(sources.reverse()));
+  for (const { scope, item } of records.occurrences)
+    assert.deepEqual(run("assignment", scope, item), result);
+});
+
+test("keeps the earlier observation and the governing correction at both locators", (t) => {
+  const { save, run, directory } = workspace(t);
+  save("variants", fixture("variants"));
+  mkdirSync(join(directory, "durations"));
+  const file = "durations/" + variant + ".json";
+  writeFileSync(
+    join(directory, file),
+    readFileSync(new URL("../../editorial/" + file, import.meta.url)),
+  );
+  const fromGerman = run("assignment", "guide-v1-de-wacht", "wacht");
+  assert.equal(fromGerman.status, 0, fromGerman.stderr);
+  assert.deepEqual(run(...assignment), fromGerman);
+  const choice = JSON.parse(fromGerman.stdout);
+  assert.equal(choice.original, "o-ward-first");
+  const [discrepancy] = choice.discrepancies;
+  assert.equal(discrepancy.occurrence, "o-ward-german");
+  assert.equal(discrepancy.correction, "e1");
+  assert.match(discrepancy.observed, /two rounds/);
+  assert.match(discrepancy.change, /duration/);
+  const [original, german, reprint] = choice.occurrences;
+  assert.equal(german.printing.fidelity, "earlier");
+  assert.equal(reprint.printing.fidelity, "matches");
+  assert.deepEqual(german.comparison.corrections, []);
+  assert.deepEqual(reprint.comparison.corrections, []);
+  const checked = run("duration", choice.variant.id);
+  assert.equal(checked.status, 0, checked.stderr);
+  const corrected = JSON.parse(checked.stdout);
+  assert.equal(corrected.review.occurrence, original.id);
+  assert.equal(corrected.review.correction, discrepancy.correction);
+  assert.equal(corrected.fact.amount, 3);
+  assert.equal(corrected.evidence.row.page, "9");
+  assert.equal(fromGerman.stdout.match(/two rounds/g)?.length, 1);
+});
+
+for (const [label, change, reason] of [
+  [
+    "wrong language's inventory",
+    (v) => (v.occurrences[1].item = "ward"),
+    /item.*bounded spell/,
+  ],
+  [
+    "missing comparison",
+    (v) => delete v.occurrences[1].comparison,
+    /comparison: expected/,
+  ],
+  [
+    "missing publisher reference",
+    (v) => delete v.occurrences[1].observations.publisherRef,
+    /publisherRef/,
+  ],
+  [
+    "unchecked exception",
+    (v) => delete v.occurrences[0].observations.exceptions,
+    /exceptions/,
+  ],
+  [
+    "later printing as correction",
+    (v) => (v.occurrences[1].printing.correction = "o-ward-reprint"),
+    /correction/,
+  ],
+  [
+    "erratum applied to reprint",
+    (v) => (v.occurrences[2].comparison.corrections = ["e1"]),
+    /applicable errata/,
+  ],
+  [
+    "uncited fidelity",
+    (v) => delete v.occurrences[1].printing.reason,
+    /printing.reason/,
+  ],
+  [
+    "different original",
+    (v) => (v.occurrences[2].printing.original = "o-ward-german"),
+    /printing.original/,
+  ],
+  [
+    "fidelity copied to a foreign printing",
+    (v) => (v.occurrences[2].printing = v.occurrences[1].printing),
+    /printing.scope/,
+  ],
+  ["translation alone", (v) => v.occurrences.splice(0, 1), /English original/],
+] as const satisfies readonly [
+  string,
+  (data: ReturnType<typeof parse>) => unknown,
+  RegExp,
+][]) {
+  test("rejects a printing comparison with " + label, () => {
+    const records = parse(fixture("variants"));
+    change(records);
+    const { reports } = assess(parse(fixture("sources")));
+    const invalid = checkVariants(records, reports, () => assert.fail());
+    assert.match(invalid.findings.join("\n"), reason);
+    assert.doesNotMatch(invalid.findings.join("\n"), /PRIVATE SENTINEL/);
+    assert.deepEqual(invalid.variants, []);
+  });
+}
+
+test("rechecks the local publisher reference before restoring the discrepancy", (t) => {
+  const { save, run } = workspace(t);
+  const records = parse(fixture("variants"));
+  const german = records.occurrences[1];
+  german.observations.publisherRef = "PRIVATE SENTINEL";
+  save("variants", stringify(records));
+  const audit = run();
+  assert.equal(audit.status, 1);
+  assert.doesNotMatch(audit.stderr, /PRIVATE SENTINEL/);
+  const current = run(...assignment);
+  assert.equal(current.status, 0, current.stderr);
+  assert.deepEqual(JSON.parse(current.stdout).discrepancies, []);
+  assert.doesNotMatch(current.stdout, /PRIVATE SENTINEL/);
+  const basis = audit.stderr.match(/printing.localBasis: .*?([a-f0-9]{64})/);
+  assert.ok(basis);
+  german.printing.localBasis = basis[1];
+  save("variants", stringify(records));
+  assert.equal(run().status, 0);
+  assert.equal(JSON.parse(run(...assignment).stdout).discrepancies.length, 1);
+});
+
+test("keeps a revised original available while dependent comparisons await rechecking", (t) => {
+  const { save, run } = workspace(t);
+  const records = parse(fixture("variants"));
+  records.occurrences[0].comparison.meaning += " Checked again.";
+  save("variants", stringify(records));
+  const audit = run();
+  assert.equal(audit.status, 1);
+  assert.match(audit.stderr, /originalBasis/);
+  const result = run(...assignment);
+  assert.equal(result.status, 0, result.stderr);
+  const original = JSON.parse(result.stdout);
+  assert.equal(original.occurrences.length, 1);
+  assert.deepEqual(original.discrepancies, []);
+  records.occurrences[1].printing.originalBasis = original.originalBasis;
+  save("variants", stringify(records));
+  const renewed = run("variant", variant);
+  assert.equal(JSON.parse(renewed.stdout).occurrences.length, 2);
+  assert.match(renewed.stderr, /beacon-v1-en-guard.*originalBasis/);
+});
+
+test("withholds the translation after losing the local inventory comparison", (t) => {
+  const { save, run } = workspace(t);
+  const sources = parse(fixture("sources"));
+  delete sources.find((s: { id: string }) => s.id === "guide-v1-de-wacht")
+    .inventory.comparison;
+  save("sources", stringify(sources));
+  save("variants", fixture("variants"));
+  const result = run(...assignment);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /guide-v1-de-wacht.*inventory comparison/);
+  assert.equal(JSON.parse(result.stdout).occurrences.length, 2);
+});
+
+for (const part of ["duration paragraph", "heading", "new erratum"]) {
+  test(
+    "isolates a stale German comparison after a change to the " + part,
+    (t) => {
+      const { save, run } = workspace(t);
+      const sources = parse(fixture("sources"));
+      const german = sources.find(
+        (s: { id: string }) => s.id === "guide-v1-de-wacht",
+      );
+      if (part === "new erratum") {
+        german.evidence.push({
+          id: "e2",
+          kind: "erratum",
+          appliesTo: german.id,
+          ref: "Simulated E2, page 12",
+          contribution: "PRIVATE SENTINEL",
+        });
+      } else {
+        const review = german.inventory.comparison;
+        review.result = "open";
+        review.examined.splice(part === "heading" ? 1 : -1, 1);
+        review.gaps = [
+          {
+            part: part === "heading" ? "heading" : "position",
+            status: "restricted",
+            locator: "p. 12",
+            reason: "PRIVATE SENTINEL",
+          },
+        ];
+      }
+      save("sources", stringify(sources));
+      save("variants", fixture("variants"));
+      const audit = run();
+      assert.equal(audit.status, 1);
+      assert.match(audit.stderr, /guide-v1-de-wacht/);
+      const independent = run(...assignment);
+      assert.equal(independent.status, 0, independent.stderr);
+      assert.doesNotMatch(
+        independent.stdout + independent.stderr,
+        /PRIVATE SENTINEL|two rounds|Laternenwacht/,
+      );
+      assert.equal(JSON.parse(independent.stdout).occurrences.length, 2);
+      assert.equal(run("assignment", german.id, "wacht").status, 1);
+    },
+  );
+}
+
+test("withdraws only the unsupported printing and reports it without its contents", (t) => {
+  const { save, run } = workspace(t);
+  const sources = parse(fixture("sources"));
+  const german = sources.find(
+    (s: { id: string }) => s.id === "guide-v1-de-wacht",
+  );
+  german.decisions.push({
+    id: "withdrawn",
+    use: "identity",
+    result: "excluded",
+    supersedes: "record-identity",
+    reason: "PRIVATE SENTINEL",
+  });
+  save("variants", fixture("variants"));
+  save("sources", stringify(sources));
+  const original = run(...assignment);
+  assert.equal(original.status, 0, original.stderr);
+  assert.deepEqual(run("variant", variant), original);
+  assert.deepEqual(
+    JSON.parse(original.stdout).occurrences.map((o: { id: string }) => o.id),
+    ["o-ward-first", "o-ward-reprint"],
+  );
+  assert.deepEqual(JSON.parse(original.stdout).discrepancies, []);
+  for (const result of [run(), run("assignment", german.id, "wacht")]) {
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.match(
+      result.stderr,
+      /guide-v1-de-wacht.*identity permission excluded/,
+    );
+  }
+  assert.doesNotMatch(
+    original.stdout + original.stderr,
+    /PRIVATE SENTINEL|Laternenwacht|two rounds/,
+  );
+  german.decisions.push({
+    ...german.decisions.at(-2),
+    id: "reinstated",
+    supersedes: "withdrawn",
+  });
+  save("sources", stringify(sources));
+  const stale = run(...assignment);
+  assert.equal(stale.status, 0, stale.stderr);
+  assert.match(stale.stderr, /comparison.decision/);
+  assert.equal(JSON.parse(stale.stdout).occurrences.length, 2);
+  save("sources", fixture("sources"));
+  assert.equal(JSON.parse(run(...assignment).stdout).occurrences.length, 3);
+});
+
+test("blocks both printings when the English comparison loses permission", (t) => {
+  const { save, run } = workspace(t);
+  const sources = parse(fixture("sources"));
+  sources[0].decisions.pop();
+  save("variants", fixture("variants"));
+  save("sources", stringify(sources));
+  const german = run("assignment", "guide-v1-de-wacht", "wacht");
+  assert.equal(german.status, 1);
+  assert.match(german.stderr, /guide-v1-en-lantern.*identity permission open/);
+  assert.equal(german.stdout, "");
+});
+
 test("reopens one corrected original from its inventory item and variant", (t) => {
   const { save, run } = workspace(t);
-  save("variants", fixture("variants"));
+  save("variants", stringify(originalCatalogue()));
   const first = run(...assignment);
   assert.equal(first.status, 0, first.stderr);
   assert.deepEqual(run("variant", variant), first);
@@ -75,7 +370,7 @@ test("reopens one corrected original from its inventory item and variant", (t) =
 
 test("preserves identities and locations across renamed labels and reordered records", (t) => {
   const { save, run } = workspace(t);
-  const records = parse(fixture("variants"));
+  const records = originalCatalogue();
   const sources = parse(fixture("sources"));
   const spell = sources[0];
   records.variants[0].label = "Ward, Lantern";
@@ -104,7 +399,7 @@ test("preserves identities and locations across renamed labels and reordered rec
 
 test("locates conflicting variants even with a second occurrence ID and reopens after repair", (t) => {
   const { save, run } = workspace(t);
-  const records = parse(fixture("variants"));
+  const records = originalCatalogue();
   records.variants.push({ ...records.variants[0], id: "second" });
   records.occurrences.push({
     ...structuredClone(records.occurrences[0]),
@@ -117,7 +412,7 @@ test("locates conflicting variants even with a second occurrence ID and reopens 
   assert.equal(failure.stdout, "");
   assert.match(failure.stderr, /occurrences\[1\].*conflict.*occurrences\[0\]/);
   assert.deepEqual(run(...assignment), failure);
-  save("variants", fixture("variants"));
+  save("variants", stringify(originalCatalogue()));
   assert.equal(JSON.parse(run(...assignment).stdout).occurrences.length, 1);
 });
 
@@ -125,7 +420,7 @@ test("withholds the saved link after a changed correction and locates the compar
   const { save, run } = workspace(t);
   const sources = parse(fixture("sources"));
   sources[0].evidence[0].contribution = "PRIVATE SENTINEL";
-  save("variants", fixture("variants"));
+  save("variants", stringify(originalCatalogue()));
   save("sources", stringify(sources));
   const failure = run("variant", variant);
   assert.equal(failure.status, 1);
@@ -220,7 +515,7 @@ for (const [label, mutate, reason] of [
   test("locates " + label + " and accepts the repaired assignment", () => {
     const { reports } = assess(parse(fixture("sources")));
     const saved = () => ({ drafts: [], reviews: new Map(), findings: [] });
-    const input = parse(fixture("variants"));
+    const input = originalCatalogue();
     const broken = structuredClone(input);
     mutate(broken);
     const invalid = checkVariants(broken, reports, saved);
@@ -235,7 +530,7 @@ for (const [label, mutate, reason] of [
 
 test("requires a current identity permission independently of inventory and storage", (t) => {
   const { run, save } = workspace(t);
-  save("variants", fixture("variants"));
+  save("variants", stringify(originalCatalogue()));
   const [source] = parse(fixture("sources"));
   const decision = source.decisions.pop();
   assert.equal(decision.id, "identify-spell");
@@ -280,7 +575,7 @@ for (const part of ["start", "ward", "position", "end"]) {
       ];
       const { reports, findings } = assess([source]);
       assert.deepEqual(findings, []);
-      const result = checkVariants(parse(fixture("variants")), reports, () =>
+      const result = checkVariants(originalCatalogue(), reports, () =>
         assert.fail(),
       );
       assert.match(result.findings.join("\n"), /unresolved inventory/);
@@ -357,7 +652,7 @@ test("requires a fresh comparison after moving an erratum to another position", 
   source.excerptParts[0].correction = "e1";
   const { reports, findings } = assess([source]);
   assert.deepEqual(findings, []);
-  const result = checkVariants(parse(fixture("variants")), reports, () =>
+  const result = checkVariants(originalCatalogue(), reports, () =>
     assert.fail(),
   );
   assert.match(result.findings.join("\n"), /comparison.basis/);
@@ -366,7 +661,7 @@ test("requires a fresh comparison after moving an erratum to another position", 
 
 test("locates unreadable draft files when a comparison cites wording", (t) => {
   const { save, run, directory } = workspace(t);
-  const records = parse(fixture("variants"));
+  const records = originalCatalogue();
   records.occurrences[0].comparison.wordingRef = "W1";
   save("variants", stringify(records));
   mkdirSync(join(directory, "drafts"));

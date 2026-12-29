@@ -45,6 +45,9 @@ export function identityEvidence(
   )
     return "expected the bounded spell in this scope";
   const { comparison } = inventory;
+  // The printing comparison cites the entire bounded spell, including its timing.
+  if (report.originalScope && inventory.completeness !== "complete")
+    return "missing or incomplete local inventory comparison";
   if (
     inventory.recheck ||
     comparison?.unexamined.some((index) => index === 0 || index === 1) ||
@@ -90,6 +93,8 @@ export function identityEvidence(
   const evidence = {
     wording,
     origin,
+    originalScope: report.originalScope,
+    inventoryRef: report.originalScope ? comparison?.ref : undefined,
     copy: report.copy,
     source: report.sourceDetails,
     permission,

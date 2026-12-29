@@ -33,12 +33,15 @@ function check([use, scope, ...requested]: string[]) {
     use === "duration"
   ) {
     const records = readEditorialFile(variantFile);
-    const { findings, variants } = checkVariants(
+    const { findings, withheld, variants } = checkVariants(
       records.value,
       reports,
       drafts,
     );
     findings.push(...records.findings);
+    // A withdrawn printing fails the audit, but cannot veto an independent lookup.
+    if (use === undefined) findings.push(...withheld);
+    else for (const issue of withheld) console.error(variantFile + ":" + issue);
     if (findings.length) {
       for (const finding of findings)
         console.error(variantFile + ":" + finding);

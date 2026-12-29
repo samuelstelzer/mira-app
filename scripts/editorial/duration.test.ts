@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { parse, stringify } from "yaml";
+import { originalCatalogue } from "./original-catalogue.fixture.ts";
 
 const variant = "v-lantern-ward";
 
@@ -21,6 +22,10 @@ function workspace(t: TestContext) {
   cpSync(new URL("../../editorial/", import.meta.url), directory, {
     recursive: true,
   });
+  writeFileSync(
+    join(directory, "variants.yaml"),
+    stringify(originalCatalogue()),
+  );
   const path = join(directory, "durations", variant + ".json");
   const sourceFile = join(directory, "sources.yaml");
   const [source] = parse(readFileSync(sourceFile, "utf8"));
@@ -74,6 +79,43 @@ test("reopens the corrected duration with its column, row and note in fresh proc
     assert.equal(evidence[part].qualifies, "r1c2");
   assert.equal(evidence.correction.id, "e1");
   assert.doesNotMatch(first.stdout, /3\*|Indoors only|Steady light/);
+});
+
+test("requires a fresh duration comparison for changed original conditions only", (t) => {
+  const w = workspace(t);
+  const catalogue = originalCatalogue();
+  const path = join(w.directory, "variants.yaml");
+  catalogue.occurrences[0].name = "Another display name";
+  writeFileSync(path, stringify(catalogue));
+  assert.equal(w.read().status, 0);
+  catalogue.occurrences[0].observations.conditions = "Check indoor use again";
+  writeFileSync(path, stringify(catalogue));
+  for (const result of [w.read("steady-light", "indoors"), w.check()]) {
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /duration.basis/);
+  }
+  const { fact, review } = w.saved();
+  assert.match(w.review({ fact, review }).stderr, /fresh/);
+  review.ref = "D3, rechecked indoor condition";
+  assert.equal(w.review({ fact, review }).status, 0);
+  assert.deepEqual(JSON.parse(w.read().stdout).fact, fact);
+});
+
+test("rejects a translation as the governing occurrence before checking its table", (t) => {
+  const w = workspace(t);
+  cpSync(
+    new URL("../../editorial/variants.yaml", import.meta.url),
+    join(w.directory, "variants.yaml"),
+  );
+  const { fact, review } = w.saved();
+  const result = w.review({
+    fact,
+    review: { ...review, occurrence: "o-ward-german", ref: "D3" },
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /review.occurrence/);
+  assert.equal(w.saved().review.occurrence, "o-ward-first");
 });
 
 test("withholds the value outside the reviewed circumstances", (t) => {

@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { parse, stringify } from "yaml";
 import { assess } from "./assessment.ts";
+import { originalCatalogue } from "./original-catalogue.fixture.ts";
 import { capture, draftRange, revise, type DraftFile } from "./drafts.ts";
 import { compareWording, resumeWording, wordingRange } from "./wording.ts";
 
@@ -863,9 +864,9 @@ function durationInput() {
 
 test("rechecks the duration after a note revision without invalidating the direct assignment or opening", (t) => {
   const w = workspace(t);
-  cpSync(
-    new URL("../../editorial/variants.yaml", import.meta.url),
+  writeFileSync(
     join(w.directory, "variants.yaml"),
+    stringify(originalCatalogue()),
   );
   const read = () => w.check("duration", "v-lantern-ward");
   const comparison = durationInput();
@@ -935,12 +936,7 @@ test("reopens the credited English spell after one approval and leaves package A
   const identity = w.check("identity", scope, "ward", "--wording");
   assert.equal(identity.status, 0, identity.stderr);
   assert.doesNotMatch(identity.stdout, /Indoors only/);
-  const records = parse(
-    readFileSync(
-      new URL("../../editorial/variants.yaml", import.meta.url),
-      "utf8",
-    ),
-  );
+  const records = originalCatalogue();
   const comparisonEvidence = records.occurrences[0].comparison;
   comparisonEvidence.wordingRef = original.ref;
   comparisonEvidence.basis = JSON.parse(identity.stdout).basis;
@@ -991,4 +987,17 @@ test("reopens the credited English spell after one approval and leaves package A
     assert.match(failed.stderr, /duration.*changed/);
     assert.equal(failed.stdout, "");
   }
+});
+
+test("keeps all assessed printings outside package A", (t) => {
+  const w = workspace(t);
+  const build = isolatedBuilder(w.cwd);
+  const before = build();
+  cpSync(new URL("../../editorial/", import.meta.url), w.directory, {
+    recursive: true,
+  });
+  const result = w.check("variant", "v-lantern-ward");
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).occurrences.length, 3);
+  assert.deepEqual(build(), before);
 });
