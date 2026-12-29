@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { checkPresentation } from "./presentation";
 import { visibility } from "./visibility";
+import { checkHealth } from "./health";
 import { checkRefresh } from "./refresh";
 import { checkWarning, pauseClock } from "./recovery";
 
@@ -8,6 +9,9 @@ const scenario = process.env.MIRA_TEST_CASE;
 if (!scenario) throw new Error("Run mise run test:e2e with an isolated seed");
 
 test.beforeEach(async ({ page, baseURL }) => {
+  await signIn(page, baseURL);
+});
+async function signIn(page: Page, baseURL?: string) {
   const binding = await page.request.get("/api/session");
   expect(binding.status()).toBe(200);
   const login = await page.request.post("/api/session", {
@@ -15,7 +19,7 @@ test.beforeEach(async ({ page, baseURL }) => {
     data: { email: "Sam.a+Table@example.test", password: "Café at the table " },
   });
   expect(login.status()).toBe(200);
-});
+}
 const reference = {
   hp: 42,
   armor: 16,
@@ -105,7 +109,25 @@ async function checkImages(page: Page, prefix: string) {
   }
 }
 
-if (scenario === "refresh") {
+if (scenario === "health") {
+  test("reads one saved health snapshot on two independent devices", async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    const other = await browser.newPage({
+      baseURL,
+      locale: "en-US",
+      reducedMotion: "reduce",
+    });
+    try {
+      await signIn(other, baseURL);
+      await checkHealth(page, other);
+    } finally {
+      await other.close();
+    }
+  });
+} else if (scenario === "refresh") {
   test("reads changed equipment on immediate return", async ({ page }) => {
     await checkRefresh(page);
   });

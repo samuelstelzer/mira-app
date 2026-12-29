@@ -12,12 +12,28 @@ describe("CharacterHeader", () => {
         name: "Mira Thalwind",
         level: 5,
         maxHitPoints: 42,
+        bloodied: false,
       },
       global: { plugins: [createSheetI18n("de")] },
     });
   });
   afterEach(() => header.unmount());
 
+  it("shows all confirmed balances and the low health hint", async () => {
+    await header.setProps({
+      currentHitPoints: 0,
+      temporaryHitPoints: 9,
+      bloodied: true,
+    });
+    expect(header.findAll("b,strong").map((field) => field.text())).toEqual([
+      "0",
+      "42",
+      "9",
+    ]);
+    expect(header.text()).toContain("Bloodied");
+    expect(header.text()).toContain("Temporäre TP");
+    expect(header.text()).toContain("Gespeichert");
+  });
   describe("when the identity changes", () => {
     beforeEach(async () => {
       await header.setProps({

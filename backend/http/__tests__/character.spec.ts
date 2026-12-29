@@ -1,6 +1,6 @@
 import {
   parseCharacter,
-  validateOverview,
+  validateOverviewSchema,
 } from "../../infrastructure/character-contract.ts";
 import { readFileSync } from "node:fs";
 import { openapi } from "../openapi.ts";
@@ -135,6 +135,27 @@ const data = {
   levels: [level, next],
 };
 describe("parseCharacter", () => {
+  it("preserves explicit gaps, rest expiry and permanent contributions", () => {
+    const row = {
+      ...data,
+      health: { temporary: 5, temporaryExpiry: "longRest" },
+      hitPointBonus: { perLevel: 2, once: 8 },
+      levels: [
+        level,
+        { ...next, hitPointRoll: "unknown", hitPointRollAdjustment: "unknown" },
+      ],
+    };
+    expect(parseCharacter(row)).toEqual(row);
+  });
+  it.each([
+    { current: -1 },
+    { temporary: 0.1 },
+    { current: null },
+    { bloodied: true },
+    { temporaryExpiry: "unknown" },
+  ])("rejects malformed health %j", (health) => {
+    expect(() => parseCharacter({ ...data, health })).toThrow();
+  });
   const grant = { grantKey: "light", spellId: "opaque", prepared: false };
   it("preserves preparation at its granting level", () => {
     const row = {
@@ -180,7 +201,7 @@ describe("parseCharacter", () => {
     });
   });
 });
-describe("validateOverview", () => {
+describe("validateOverviewSchema", () => {
   describe.each([{}, { ability: 42 }, { ability: "unknown" }])(
     "given invalid initiative parameters %j",
     (params) => {
@@ -193,7 +214,11 @@ describe("validateOverview", () => {
           data: { mechanic: "initiative", ...params },
         };
         validate = () =>
-          validateOverview({ character: data, items: [], definitions: [row] });
+          validateOverviewSchema({
+            character: data,
+            items: [],
+            definitions: [row],
+          });
       });
       it("rejects the overview", () => {
         expect(validate).toThrow("Ungültige Berechnungsgrundlagen");
@@ -259,7 +284,7 @@ describe("validateOverview", () => {
       let validate: () => void;
       beforeEach(() => {
         validate = () =>
-          validateOverview({
+          validateOverviewSchema({
             character: data,
             items: [],
             definitions: [definition],

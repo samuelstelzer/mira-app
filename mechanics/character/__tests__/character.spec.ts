@@ -22,7 +22,7 @@ const expected = {
 function overview(result: CharacterResult) {
   return {
     level: result.level.value,
-    maxHitPoints: result.maxHitPoints.value,
+    maxHitPoints: result.maxHitPoints?.value,
     armorClass: result.armorClass.value,
     initiativeBonus: result.initiativeBonus.value,
     speedFeet: result.speedFeet.value,
@@ -220,7 +220,7 @@ describe("calculateCharacter", () => {
   ])(
     "given a second roll of %i and historical adjustment %i",
     (hitPointRoll, hitPointRollAdjustment) => {
-      let totals: number[];
+      let totals: (number | undefined)[];
       let input: CharacterInput;
       let original: CharacterInput;
       beforeEach(() => {
@@ -244,7 +244,7 @@ describe("calculateCharacter", () => {
           baseAbilities: { ...input.baseAbilities, constitution: 10 },
         };
         totals = [input, raised, raised].map(
-          (data) => calculateCharacter(data).maxHitPoints.value,
+          (data) => calculateCharacter(data).maxHitPoints?.value,
         );
       });
       it("keeps the original adjustment through repeated calculations", () => {

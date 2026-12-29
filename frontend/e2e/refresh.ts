@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { checkConnection } from "./connection";
 import { pauseClock } from "./recovery";
 
-function fixture(sql: string, detached = false) {
+export function fixture(sql: string, detached = false) {
   const project = process.env.MIRA_TEST_PROJECT;
   if (!project || !/^mira-app-test-[0-9a-f]{32}$/.test(project))
     throw new Error("Missing isolated refresh project");
@@ -167,6 +167,7 @@ async function checkConcurrentRead(page: Page, snapshot: string) {
     INSERT INTO app.rule_context_packages VALUES ('00000000-0000-4000-8000-000000000200','core','C');
     INSERT INTO app.rule_context_rule_sets VALUES ('00000000-0000-4000-8000-000000000200','core:rule-set:standard:2024');
     UPDATE app.characters SET name='Mira Westwind', revision=revision+1,
+      data=data || '{"health":{"current":32,"temporary":0}}',
       rule_context_id='00000000-0000-4000-8000-000000000200';
     UPDATE homebrew.entries SET rule_context_id='00000000-0000-4000-8000-000000000200', revision=revision+1,
       data=CASE WHEN data ? 'speedBonusFeet' THEN jsonb_set(data,'{speedBonusFeet}','10') ELSE data END;
@@ -197,6 +198,7 @@ async function checkConcurrentRead(page: Page, snapshot: string) {
     return result.json();
   }
   const old = await reconnect();
+  expect(old.character.health).toBeUndefined();
   expect(old.character.name).toBe("Mira Thalwind");
   expect(old.items).toContainEqual(
     expect.objectContaining({
@@ -214,6 +216,7 @@ async function checkConcurrentRead(page: Page, snapshot: string) {
   await expect(
     page.getByRole("heading", { name: "Mira Westwind" }),
   ).toBeVisible();
+  await expect(page.locator("main header b")).toHaveText(["32", "0"]);
   await expect(page.getByText("40 Fuß", { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByText("40 Fuß", { exact: true })).toBeVisible();

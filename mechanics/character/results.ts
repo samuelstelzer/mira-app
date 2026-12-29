@@ -1,5 +1,6 @@
 import type { Ability } from "@mira/creature-mechanics";
 export interface Source {
+  readonly hitPointBonus?: "once" | "perLevel";
   readonly baseAbility?: Ability;
   readonly definitionId?: string;
   readonly itemId?: string;
@@ -12,6 +13,7 @@ export interface Step {
     | "base"
     | "add"
     | "minimum"
+    | "maximum"
     | "modifier"
     | "hitDieMaximum"
     | "roll"

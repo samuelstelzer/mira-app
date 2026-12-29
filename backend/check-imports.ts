@@ -145,6 +145,7 @@ const characterReader = "infrastructure/database/character.ts";
 const characterSeed = "infrastructure/database/seed-character.ts";
 const contract = "infrastructure/character-contract.ts";
 for (const [file, source] of [
+  [contract, 'import {calculateHealth} from "@mira/character-mechanics"'],
   [character, 'import "./rule-context.ts"'],
   [route, 'import "fastify"'],
   [route, 'import "./session.ts"'],
@@ -273,6 +274,9 @@ for (const [file, source] of [
   [characterReader, 'import "fastify"'],
   [characterReader, 'import "./owner.ts"'],
   [characterSeed, 'import "./migrate.ts"'],
+  [route, 'import {calculateHealth} from "@mira/character-mechanics"'],
+  [contract, 'import "../../mechanics/character/index.ts"'],
+  [contract, 'import "../../mechanics/character/hit-points.ts"'],
   [contract, 'export * from "@mira/compendium-schema"'],
   [ownSchema, 'export * from "../../../compendium/schema/index.ts"'],
   [ownSchema, 'type Source = import("@mira/compendium-builder").SourceFile'],

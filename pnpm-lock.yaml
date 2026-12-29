@@ -122,6 +122,9 @@ importers:
 
   backend:
     dependencies:
+      '@mira/character-mechanics':
+        specifier: workspace:*
+        version: link:../mechanics/character
       '@mira/compendium-schema':
         specifier: workspace:*
         version: link:../compendium/schema

@@ -17,6 +17,7 @@ describe("buildCharacterSheet", () => {
         illustrationUrl: mira.illustrationUrl,
         level: 5,
         maxHitPoints: 42,
+        bloodied: false,
         armorClass: 16,
         initiativeBonus: 3,
         speedFeet: 35,
@@ -36,6 +37,7 @@ describe("mapCharacterSheet", () => {
   const minimal = {
     level: { value: 5 },
     maxHitPoints: { value: 42 },
+    bloodied: false,
     armorClass: { value: 16 },
     initiativeBonus: { value: 3 },
     speedFeet: { value: 35 },
@@ -62,13 +64,14 @@ describe("mapCharacterSheet", () => {
   ] as const)("given a %s input", (_, input) => {
     let result: ReturnType<typeof mapCharacterSheet>;
     beforeEach(() => {
-      result = mapCharacterSheet(input, { name: "Test" });
+      result = mapCharacterSheet(input, { name: "Test", input: {} });
     });
     it("maps only the required fields", () => {
       expect(result).toEqual({
         name: "Test",
         level: 5,
         maxHitPoints: 42,
+        bloodied: false,
         armorClass: 16,
         initiativeBonus: 3,
         speedFeet: 35,

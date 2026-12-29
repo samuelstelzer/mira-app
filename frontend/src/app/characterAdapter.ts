@@ -108,6 +108,8 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
       ? { illustrationUrl: illustration }
       : {}),
     input: {
+      health: character.health,
+      hitPointBonus: character.hitPointBonus,
       baseAbilities,
       creationRules: origin.creationRules,
       species: { id: species.id, speedFeet: species.data.speedFeet },

@@ -40,6 +40,9 @@ watch(
         :portrait-url="character.portraitUrl"
         :name="character.name"
         :level="character.level"
+        :current-hit-points="character.currentHitPoints"
+        :temporary-hit-points="character.temporaryHitPoints"
+        :bloodied="character.bloodied"
         :max-hit-points="character.maxHitPoints"
       />
       <CombatStats
@@ -131,6 +134,7 @@ main {
 }
 
 .sheet {
+  container-type: inline-size;
   display: grid;
   grid-template-rows: 1fr auto auto;
   grid-template-columns: minmax(0, 1fr);

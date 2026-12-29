@@ -22,6 +22,19 @@ describe("characterAdapter", () => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
   });
+  it("preserves confirmed zero, expiry and explicitly unknown level gains", async () => {
+    const dto = characterResponse();
+    const health = { current: 0, temporary: 9, temporaryExpiry: "longRest" };
+    Object.assign(dto.character, { health, hitPointBonus: { perLevel: 2 } });
+    Object.assign(dto.character.levels[1] ?? {}, {
+      hitPointRoll: "unknown",
+      hitPointRollAdjustment: "unknown",
+    });
+    const { input } = await read(dto);
+    expect(input.health).toEqual(health);
+    expect(input.hitPointBonus).toEqual({ perLevel: 2 });
+    expect(calculateCharacter(input).maxHitPoints).toBeUndefined();
+  });
   it("discards a late positive response without revoking a possibly extended session", async () => {
     vi.useFakeTimers();
     const notify = vi.fn();
@@ -271,6 +284,11 @@ describe("characterAdapter", () => {
       false,
     ],
     ["character.levels.4.id", "00000000-0000-4000-8000-000000000111"],
+    ["character.health", { current: -1 }],
+    ["character.health", { temporary: 0.1 }],
+    ["character.health", { temporaryExpiry: "today" }],
+    ["character.health", { bloodied: true }],
+    ["character.hitPointBonus", { once: -1 }],
     ["character.maxHitPoints", 42],
     ["items.0.id", "00000000-0000-4000-8000-000000000105"],
     ["items.0.quantity", 2],

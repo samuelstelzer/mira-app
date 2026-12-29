@@ -1,11 +1,21 @@
 import type { CharacterInput } from "./input.ts";
 import { result, type Calculation, type Step } from "./results.ts";
 
+function levelTotal(levelId: string, steps: Step[]) {
+  // A negative modifier may bring the sum back into the safe range.
+  const total = steps.reduce((sum, step) => sum + BigInt(step.value), 0n);
+  const value = Number(total);
+  if (!Number.isSafeInteger(value))
+    throw new RangeError("Hit points exceed the safe integer range");
+  return result("hitPoints:" + levelId, value, steps);
+}
+
 export function calculateHitPoints(
   levels: CharacterInput["levels"],
   classes: CharacterInput["classes"],
   rule: CharacterInput["rules"]["hitPoints"],
   modifier: Calculation,
+  permanent: CharacterInput["hitPointBonus"],
 ) {
   const [first, ...later] = levels;
   const startClass = classes.find((c) => c.id === first.classId);
@@ -15,43 +25,55 @@ export function calculateHitPoints(
     value: modifier.value,
     source: { definitionId: rule.id, resultId: modifier.id },
   };
-  let maxHitPoints = result(
-    "hitPoints:" + first.id,
-    startClass.hitDie + modifier.value,
-    [
-      {
-        operation: rule.firstLevel,
-        value: startClass.hitDie,
-        source: { levelId: first.id, definitionId: startClass.id },
-      },
-      bonus,
-    ],
-  );
+  const each: Step[] = [bonus];
+  if (permanent?.perLevel !== undefined)
+    each.push({
+      operation: "add",
+      value: permanent.perLevel,
+      source: { hitPointBonus: "perLevel" },
+    });
+  const once: Step[] =
+    permanent?.once === undefined
+      ? []
+      : [
+          {
+            operation: "add",
+            value: permanent.once,
+            source: { hitPointBonus: "once" },
+          },
+        ];
+  let maxHitPoints = levelTotal(first.id, [
+    {
+      operation: rule.firstLevel,
+      value: startClass.hitDie,
+      source: { levelId: first.id, definitionId: startClass.id },
+    },
+    ...each,
+    ...once,
+  ]);
   const hitPointsByLevel = [maxHitPoints];
   for (const level of later) {
+    if (
+      level.hitPointRoll === "unknown" ||
+      level.hitPointRollAdjustment === "unknown"
+    )
+      return { hitPointsByLevel, maxHitPoints: undefined };
     const source = { levelId: level.id };
     // The historical minimum adjustment is fixed at level-up.
-    maxHitPoints = result(
-      "hitPoints:" + level.id,
-      maxHitPoints.value +
-        level.hitPointRoll +
-        level.hitPointRollAdjustment +
-        modifier.value,
-      [
-        {
-          operation: "previous",
-          value: maxHitPoints.value,
-          source: { resultId: maxHitPoints.id },
-        },
-        { operation: "roll", value: level.hitPointRoll, source },
-        {
-          operation: "adjustment",
-          value: level.hitPointRollAdjustment,
-          source,
-        },
-        bonus,
-      ],
-    );
+    maxHitPoints = levelTotal(level.id, [
+      {
+        operation: "previous",
+        value: maxHitPoints.value,
+        source: { resultId: maxHitPoints.id },
+      },
+      { operation: "roll", value: level.hitPointRoll, source },
+      {
+        operation: "adjustment",
+        value: level.hitPointRollAdjustment,
+        source,
+      },
+      ...each,
+    ]);
     hitPointsByLevel.push(maxHitPoints);
   }
   return { hitPointsByLevel, maxHitPoints };

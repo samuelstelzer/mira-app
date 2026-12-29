@@ -252,6 +252,8 @@ describe("character entries", () => {
       { rules: { abilityScoreMaximum: "a", initiative: "b" } },
       false,
     ],
+    ["item", { spells: [], constitutionBonus: 2 }, true],
+    ["item", { spells: [], constitutionBonus: -1 }, false],
     ["item", { spells: [], speedBonusFeet: 5 }, true],
     ["item", { spells: [], speedBonusFeet: 1.5 }, false],
     ["class", { hitDie: 0 }, false],

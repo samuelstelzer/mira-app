@@ -32,6 +32,34 @@ function scene(source: () => CharacterSource): StoryObj<typeof meta> {
   };
 }
 
+export const Trefferpunkte = scene(() => ({
+  async read() {
+    return {
+      ...mira,
+      input: {
+        ...mira.input,
+        health: { current: 29, temporary: 9 },
+        hitPointBonus: { once: 8, perLevel: 2 },
+      },
+    };
+  },
+}));
+export const Luecken = scene(() => ({
+  async read() {
+    const [first, ...rest] = mira.input.levels;
+    return {
+      ...mira,
+      input: {
+        ...mira.input,
+        health: { current: 0 },
+        levels: [
+          first,
+          ...rest.map((row) => ({ ...row, hitPointRoll: "unknown" as const })),
+        ],
+      },
+    };
+  },
+}));
 export const Laden = scene(() => ({ read: () => new Promise(() => {}) }));
 export const Verbindung: StoryObj<typeof meta> = {
   ...scene(() => {

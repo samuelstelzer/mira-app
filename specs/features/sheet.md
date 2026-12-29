@@ -2,7 +2,7 @@
 
 ## Purpose
 
-A player opens Mira Thalwind, checks a value during play and follows it to its source. Use complete, consistent synthetic inputs. Defer accounts, editing, import of unexplained totals, arbitrary overrides and evaluation of all rule prose. Precedence between a conflicting paper value and a calculation remains open. Current HP, progress bars, rolls, conditions, consumption and live changes belong to session play.
+A player opens Mira Thalwind, checks a value during play and follows it to its source. Use complete, consistent synthetic inputs. Defer accounts, editing, import of unexplained totals, arbitrary overrides and evaluation of all rule prose. Precedence between a conflicting paper value and a calculation remains open. Show saved [health](read.md#snapshot) without editing it. Progress bars, rolls, conditions, consumption and live changes belong to session play.
 
 ## Views
 
@@ -19,7 +19,7 @@ A player opens Mira Thalwind, checks a value during play and follows it to its s
 | Profile   | [Personality and profile](profile.md), biography and relationships.                                                                         |
 | Notes     | [Personal notes](../domains/notes.md), search and links.                                                                                    |
 
-**REQ-021** The overview uses landscape, portrait, name, total level and maximum HP. Keep AC, initiative and walking speed together. Show signed modifiers above scores in one row of six on wide screens and two rows of three on narrow screens. Separate portrait and full illustration. Compact headers elsewhere contain portrait, name and total level. Reserve alignment for profile. Preserve legibility with long names, missing images, zero movement and negative initiative. Distinguish total and class levels, maximum hit dice and HP per level using [level history](../domains/characters.md).
+**REQ-021** The overview uses landscape, portrait, name, total level and current, maximum and temporary HP. Keep AC, initiative and walking speed together. Show signed modifiers above scores in one row of six on wide screens and two rows of three on narrow screens. Separate portrait and full illustration. Compact headers elsewhere contain portrait, name and total level. Reserve alignment for profile. Preserve legibility with long names, missing images, zero movement and negative initiative. Distinguish total and class levels, maximum hit dice and HP per level using [level history](../domains/characters.md).
 
 **REQ-022** Show a collapsible desktop sidebar with an icon-only state. Place details beside content on desktop and full-screen on mobile. Give every detail a direct URL and retain browser history across nested details. Provide a visible mobile back control. A fresh deep link without preceding in-app history returns to its parent overview.
 

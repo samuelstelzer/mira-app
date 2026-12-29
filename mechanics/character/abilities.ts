@@ -14,6 +14,8 @@ export function mapAbilities<T>(map: (ability: Ability) => T) {
 }
 
 export function calculateAbilities({
+  items,
+  itemDefinitions,
   baseAbilities,
   species,
   background,
@@ -22,13 +24,14 @@ export function calculateAbilities({
   rules: { abilityScoreMaximum: rule },
 }: Pick<
   CharacterInput,
+  | "items"
+  | "itemDefinitions"
   | "baseAbilities"
   | "species"
   | "background"
   | "creationRules"
   | "levels"
-  | "rules"
->) {
+> & { rules: Pick<CharacterInput["rules"], "abilityScoreMaximum"> }) {
   return mapAbilities((ability) => {
     const steps: Step[] = [
       {
@@ -61,8 +64,53 @@ export function calculateAbilities({
     }
     const maximum = rule.abilities?.[ability] ?? rule.default;
     const total = steps.reduce((sum, s) => sum + s.value, 0);
+    if (!Number.isSafeInteger(total))
+      throw new RangeError("Ability score exceeds the safe integer range");
+    const permanentScore = result(ability + "Permanent", total, [...steps]);
     // Preserve permanent increases even when the general limit is lower.
-    const score = result(ability, total, steps);
+    const limit = result(ability + "Maximum", maximum, [
+      { operation: "base", value: maximum, source: { definitionId: rule.id } },
+    ]);
+    const effectiveMaximum = result(
+      ability + "EffectiveMaximum",
+      Math.max(total, maximum),
+      [
+        { operation: "base", value: maximum, source: { resultId: limit.id } },
+        {
+          operation: "minimum",
+          value: total,
+          source: { resultId: permanentScore.id },
+        },
+      ],
+    );
+    const inactive: Step[] = [];
+    let effective = total;
+    if (ability === "constitution") {
+      for (const item of items) {
+        const value = itemDefinitions.find(
+          (d) => d.id === item.definitionId,
+        )?.constitutionBonus;
+        if (value === undefined) continue;
+        const step: Step = {
+          operation: "add",
+          value,
+          source: { itemId: item.id, definitionId: item.definitionId },
+        };
+        if (item.equipped) {
+          steps.push(step);
+          effective += value;
+        } else inactive.push(step);
+      }
+    }
+    if (effective > effectiveMaximum.value) {
+      steps.push({
+        operation: "maximum",
+        value: effectiveMaximum.value,
+        source: { resultId: effectiveMaximum.id },
+      });
+      effective = effectiveMaximum.value;
+    }
+    const score = result(ability, effective, steps, inactive);
     const modifier = result(
       ability + "Modifier",
       abilityModifier(score.value),
@@ -74,17 +122,12 @@ export function calculateAbilities({
         },
       ],
     );
-    const limit = result(ability + "Maximum", maximum, [
-      { operation: "base", value: maximum, source: { definitionId: rule.id } },
-    ]);
-    const effectiveMaximum = result(
-      ability + "EffectiveMaximum",
-      Math.max(total, maximum),
-      [
-        { operation: "base", value: maximum, source: { resultId: limit.id } },
-        { operation: "minimum", value: total, source: { resultId: score.id } },
-      ],
-    );
-    return { score, modifier, maximum: limit, effectiveMaximum };
+    return {
+      permanentScore,
+      score,
+      modifier,
+      maximum: limit,
+      effectiveMaximum,
+    };
   });
 }

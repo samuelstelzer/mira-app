@@ -4,7 +4,7 @@ import {
   SourceUnavailable,
   type CharacterRead,
 } from "../application/character.ts";
-import { validateOverview } from "../infrastructure/character-contract.ts";
+import { validateOverviewSchema } from "../infrastructure/character-contract.ts";
 
 export function characterApi(
   read: CharacterRead,
@@ -44,7 +44,7 @@ export function characterApi(
         case "denied":
           return reply.code(404).send({ code: "character_missing" });
         case "sheet":
-          validateOverview(result.snapshot);
+          validateOverviewSchema(result.snapshot);
           reply.header("X-Mira-Character", result.reference);
           return result.snapshot;
       }
