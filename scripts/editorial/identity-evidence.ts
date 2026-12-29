@@ -110,5 +110,13 @@ export function identityEvidence(
     inventory: permissions.inventory,
     positions,
   });
-  return { ...evidence, chapter, item, basis };
+  // A later erratum may resolve a question without changing its local permission.
+  const permissionBasis = digest({
+    origin,
+    copy: report.copy,
+    permission,
+    inventory: permissions.inventory,
+    positions,
+  });
+  return { ...evidence, chapter, item, basis, permissionBasis };
 }

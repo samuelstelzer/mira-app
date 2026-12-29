@@ -3,29 +3,33 @@ import { digest } from "./evidence-digest.ts";
 import { identityEvidence, type WordingRecords } from "./identity-evidence.ts";
 import { fields, identity, type Fields } from "./record.ts";
 import { compareOptions } from "./option-comparisons.ts";
+import { assignmentQuestions } from "./assignment-questions.ts";
 
+type Printing = Fields & { fidelity: "earlier" | "matches" | "revision" };
 type Occurrence = {
   id: string;
   name: string;
   observations: Fields;
-  printing?: Fields;
+  printing?: Printing;
   evidence: Exclude<ReturnType<typeof identityEvidence>, string>;
   comparison: Fields;
 };
 export type Assignments = {
   concept: Fields;
-  variant: Fields;
+  variant: Fields & { id: string };
   occurrences: Occurrence[];
 };
 export type PrintingSelection = Assignments & {
   original: string;
   originalBasis: string;
   discrepancies: Fields[];
+  revisions: Fields[];
 };
 export type Selection = ReturnType<typeof compareOptions>[number];
 
 function comparePrintings(
   assignments: Assignments,
+  questions: Map<string, Fields>,
   paths: Map<string, string>,
   findings: string[],
   withheld: string[],
@@ -34,8 +38,7 @@ function comparePrintings(
   const originals = occurrences.filter((o) => !o.evidence.originalScope);
   if (originals.length !== 1) {
     findings.push(
-      paths.get(String(variant.id)) +
-        ": expected one governing English original",
+      paths.get(variant.id) + ": expected one governing English original",
     );
     return;
   }
@@ -55,6 +58,7 @@ function comparePrintings(
     originalBasis,
     occurrences: [],
     discrepancies: [],
+    revisions: [],
   };
   for (const occurrence of occurrences) {
     const { evidence, printing } = occurrence;
@@ -79,10 +83,7 @@ function comparePrintings(
       continue;
     }
     const { correction, observed, change, ...assessment } = printing;
-    if (printing.fidelity !== "earlier" && printing.fidelity !== "matches") {
-      findings.push(at + ".fidelity: expected matches or earlier");
-      continue;
-    }
+    const revision = printing.fidelity === "revision";
     if (
       printing.fidelity === "earlier" &&
       !original.evidence.errata.some((e) => e.id === correction)
@@ -90,6 +91,16 @@ function comparePrintings(
       findings.push(
         at + ".correction: expected an applicable erratum of the original",
       );
+    if (revision && !evidence.errata.some((e) => e.id === correction))
+      findings.push(at + ".correction: expected an erratum for this printing");
+    const question =
+      revision && typeof printing.question === "string"
+        ? questions.get(printing.question)
+        : undefined;
+    if (question && question.permissionBasis !== evidence.permissionBasis) {
+      withheld.push(at + ".question: review the local permission first");
+      continue;
+    }
     const localBasis = digest({
       id: occurrence.id,
       variant: variant.id,
@@ -97,6 +108,7 @@ function comparePrintings(
       observations: occurrence.observations,
       fidelity: printing.fidelity,
       reason: printing.reason,
+      question,
       correction,
       observed,
       change,
@@ -111,7 +123,8 @@ function comparePrintings(
     }
     selection.occurrences.push({ ...occurrence, printing: assessment });
     if (printing.fidelity === "matches") continue;
-    selection.discrepancies.push({
+    const changes = revision ? selection.revisions : selection.discrepancies;
+    changes.push({
       occurrence: occurrence.id,
       original: id,
       correction,
@@ -130,17 +143,23 @@ export function checkVariants(
   const findings: string[] = [];
   const withheld: string[] = [];
   const selections: PrintingSelection[] = [];
-  if (value === undefined) return { findings, withheld, variants: [] };
+  if (value === undefined)
+    return { findings, withheld, variants: [], questions: [] };
 
   const ids = new Map<string, string>();
   const groups = fields(
     value,
     "catalogue",
     [],
-    ["concepts", "variants", "occurrences", "relationships"],
+    ["concepts", "variants", "occurrences", "relationships", "questions"],
     findings,
   );
-  function records(group: string, required: string[], optional: string[] = []) {
+  function records(
+    group: string,
+    required: string[],
+    optional: string[] = [],
+    extra?: (item: Fields) => string[],
+  ) {
     const list = groups[group];
     if (!Array.isArray(list)) {
       findings.push(group + ": expected a list");
@@ -151,12 +170,13 @@ export function checkVariants(
       const record = fields(
         item,
         path,
-        ["id", ...required],
+        ["id", ...required, ...(extra?.(item ?? {}) ?? [])],
         optional,
         findings,
       );
       const id = identity(record.id, path, ids, findings);
-      return { id, record, path };
+      const identified: Fields & { id: string } = { ...record, id };
+      return { id, record: identified, path };
     });
   }
   const concepts = records("concepts", ["kind", "reference"]);
@@ -192,11 +212,31 @@ export function checkVariants(
   }
   const assigned = new Map<string, string>();
   const unavailable = new Set<Assignments>();
-  for (const { id, record, path } of records(
+  const questionRecords =
+    "questions" in groups
+      ? records(
+          "questions",
+          [
+            "scope",
+            "item",
+            "name",
+            "locator",
+            "reason",
+            "needed",
+            "permissionBasis",
+          ],
+          ["candidates", "concept"],
+        )
+      : [];
+  const questionsById = new Map(
+    questionRecords.map(({ id, record }) => [id, record]),
+  );
+  const occurrences = records(
     "occurrences",
     ["scope", "item", "variant", "name"],
     ["comparison", "observations", "printing"],
-  )) {
+  );
+  for (const { id, record, path } of occurrences) {
     const selection = groupsByVariant.find(
       (v) => v.variant.id === record.variant,
     );
@@ -214,11 +254,10 @@ export function checkVariants(
       [],
       findings,
     );
-    let printing: Fields | undefined;
+    let printing: Printing | undefined;
     if (report.originalScope) {
-      const earlier =
-        (record.printing as Fields | null)?.fidelity === "earlier";
-      printing = fields(
+      const fidelity = (record.printing as Fields | null)?.fidelity;
+      const details = fields(
         record.printing,
         at + ".printing",
         [
@@ -228,11 +267,39 @@ export function checkVariants(
           "localBasis",
           "fidelity",
           "reason",
-          ...(earlier ? ["correction", "observed", "change"] : []),
+          ...(fidelity === "revision" ? ["question"] : []),
+          ...(fidelity === "earlier" || fidelity === "revision"
+            ? ["correction", "observed", "change"]
+            : []),
         ],
         [],
         findings,
       );
+      if (
+        fidelity !== "revision" &&
+        fidelity !== "matches" &&
+        fidelity !== "earlier"
+      ) {
+        findings.push(
+          at + ".printing.fidelity: expected matches, earlier or revision",
+        );
+        continue;
+      }
+      printing = { ...details, fidelity };
+      if (fidelity === "revision") {
+        const question =
+          typeof printing.question === "string"
+            ? questionsById.get(printing.question)
+            : undefined;
+        if (
+          !question ||
+          question.scope !== record.scope ||
+          question.item !== record.item
+        )
+          findings.push(
+            at + ".printing.question: expected a question about this printing",
+          );
+      }
     } else if ("printing" in record)
       findings.push(at + ".printing: unexpected comparison on the original");
     const comparison = fields(
@@ -251,7 +318,8 @@ export function checkVariants(
       ["corrections", "wordingRef"],
       findings,
     );
-    if (typeof record.item !== "string") continue;
+    if (typeof record.item !== "string" || typeof record.name !== "string")
+      continue;
     const withhold = (issue: string) => {
       if (selection && !report.originalScope) unavailable.add(selection);
       withheld.push(at + issue);
@@ -309,7 +377,7 @@ export function checkVariants(
       findings.push(at + ".comparison.corrections: expected applicable errata");
     selection.occurrences.push({
       id,
-      name: String(record.name),
+      name: record.name,
       evidence,
       observations,
       comparison,
@@ -318,19 +386,33 @@ export function checkVariants(
   }
   for (const assignments of groupsByVariant) {
     if (unavailable.has(assignments)) continue;
-    const selection = comparePrintings(assignments, ids, findings, withheld);
+    const selection = comparePrintings(
+      assignments,
+      questionsById,
+      ids,
+      findings,
+      withheld,
+    );
     if (selection) selections.push(selection);
   }
-  const relationships = records("relationships", [
-    "reference",
-    "subject",
-    "result",
-    "ref",
-    "differences",
-    "reason",
-    "counterevidence",
-    "basis",
-  ]);
+  const relationships = records(
+    "relationships",
+    ["reference", "subject", "result", "ref", "reason"],
+    [],
+    (r) =>
+      r.result === "open"
+        ? ["needed"]
+        : ["differences", "counterevidence", "basis"],
+  );
+  const questions = assignmentQuestions(
+    questionRecords,
+    occurrences,
+    groupsByVariant,
+    selections,
+    reports,
+    findings,
+    withheld,
+  );
   const variants = compareOptions(
     groupsByVariant,
     selections,
@@ -339,12 +421,18 @@ export function checkVariants(
     ids,
     findings,
     withheld,
-  );
-  if (!variants.length)
-    return { findings: findings.concat(withheld), withheld: [], variants };
+  ).map((selection) => ({
+    ...selection,
+    questions: questions.filter((q) =>
+      q.candidates.includes(selection.variant.id),
+    ),
+  }));
+  if (!variants.length && !questions.length)
+    findings.push(...withheld.splice(0));
   return {
     findings,
     withheld,
+    questions: findings.length ? [] : questions,
     variants: findings.length ? [] : variants,
   };
 }

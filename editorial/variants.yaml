@@ -55,6 +55,16 @@ relationships:
     reason: Tide Press assigns the spell to navigation signals. Its register identifies an independent maritime rule with a different target and purpose.
     counterevidence: Both 2024 spells have the same title and require a lit lantern. Neither fact identifies the publisher's option.
     basis: 26ea00ba2621d28c258a933cc4264a9a5c8df0e8b3da7375e3b379a5e6587311
+questions:
+  - id: q-ward-third
+    scope: beacon-v1-en-ward
+    permissionBasis: 1f23792ec4b06347a643b1d958815b9e659b00341f25978b108019f0c8326f01
+    item: ward
+    name: Lantern Ward
+    candidates: [v-lantern-ward]
+    locator: BM-1-EN-C, page 40, second paragraph
+    reason: The door ward has the original title and a shorter indoor duration. This could be a correction or a separate alternative.
+    needed: A publisher notice identifying the option and the affected printing.
 occurrences:
   - id: o-ward-first
     name: Lantern Ward

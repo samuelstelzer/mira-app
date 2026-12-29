@@ -16,6 +16,7 @@ export function originalCatalogue() {
     (v: { id: string }) => v.id === "v-lantern-ward",
   );
   records.relationships = [];
+  records.questions = [];
   records.occurrences = records.occurrences.filter(
     (o: { scope: string }) => o.scope === "guide-v1-en-lantern",
   );
