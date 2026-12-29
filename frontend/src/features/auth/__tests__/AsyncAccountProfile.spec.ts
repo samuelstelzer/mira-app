@@ -7,8 +7,17 @@ import AsyncAccountProfile from "@/features/auth/AsyncAccountProfile.vue";
 import { profileSourceKey } from "@/features/auth/profileSourceKey";
 import type { ProfileSource } from "@/features/auth/ports/profileSource";
 
-const saved = { displayName: "Sam  Kim", player: false, dungeonMaster: false };
-function open(read: ProfileSource["read"]) {
+const saved = {
+  displayName: "Sam  Kim",
+  player: false,
+  dungeonMaster: false,
+  version: "one",
+  owner: "sam",
+};
+function open(
+  read: ProfileSource["read"],
+  overrides: Partial<ProfileSource> = {},
+) {
   return mount(AsyncAccountProfile, {
     global: {
       plugins: [
@@ -16,12 +25,102 @@ function open(read: ProfileSource["read"]) {
         PiniaColada,
         createI18n({ legacy: false, locale: "de" }),
       ],
-      provide: { [profileSourceKey]: { read, session: "test" } },
+      provide: {
+        [profileSourceKey]: {
+          read,
+          session: "test",
+          reserve: vi.fn(),
+          protect: vi.fn(async () => {}),
+          save: vi.fn(),
+          discard: vi.fn(),
+          ...overrides,
+        },
+      },
     },
   });
 }
 
 describe("AsyncAccountProfile", () => {
+  it("only handles Enter after composition ends", async () => {
+    const save = vi.fn().mockResolvedValue({
+      kind: "saved",
+      profile: { ...saved, displayName: "花" },
+    });
+    const view = open(
+      async () => ({
+        ...saved,
+        draft: { owner: "sam", version: "one", displayName: "花" },
+      }),
+      { save },
+    );
+    await vi.waitFor(() => expect(view.find("form").exists()).toBe(true));
+    const field = view.get("input");
+    expect(field.element.type).toBe("text");
+    const composing = new KeyboardEvent("keydown", {
+      key: "Enter",
+      isComposing: true,
+      cancelable: true,
+    });
+    field.element.dispatchEvent(composing);
+    expect(composing.defaultPrevented).toBe(false);
+    expect(save).not.toHaveBeenCalled();
+    await field.trigger("keydown", { key: "Enter" });
+    expect(save).toHaveBeenCalledOnce();
+    view.unmount();
+  });
+  it("retains input when the operation cannot be protected", async () => {
+    const save = vi.fn().mockResolvedValue({ kind: "storage" });
+    const view = open(
+      async () => ({
+        ...saved,
+        draft: { owner: "sam", version: "one", displayName: "Ana" },
+      }),
+      { save },
+    );
+    await vi.waitFor(() => expect(view.find("form").exists()).toBe(true));
+    await view.get("form").trigger("submit");
+    await vi.waitFor(() =>
+      expect(view.get('[role="alert"]').text()).toContain("sichern"),
+    );
+    const field = view.get("input");
+    await field.trigger("paste", {
+      clipboardData: { getData: () => "A\nB" },
+    });
+    expect(field.element.value).toBe("Ana");
+    expect(view.text()).toContain("sichern");
+    expect(view.text()).toContain("eine Zeile");
+    await field.setValue("Ana Kim");
+    expect(view.find('[role="alert"]').exists()).toBe(false);
+    view.unmount();
+  });
+  it("preserves the original work on a transport error and blocks blind resubmission", async () => {
+    const save = vi.fn().mockRejectedValue(Error());
+    const discard = vi.fn();
+    const protect = vi.fn(async () => {});
+    const view = open(
+      async () => ({
+        ...saved,
+        draft: { owner: "sam", version: "one", displayName: "Ana" },
+      }),
+      { protect, save, discard },
+    );
+    await vi.waitFor(() => expect(view.find("form").exists()).toBe(true));
+    await view.get("form").trigger("submit");
+    await vi.waitFor(() =>
+      expect(view.get('[role="alert"]').text()).toContain("unbestätigt"),
+    );
+    expect(save).toHaveBeenCalledOnce();
+    expect(save.mock.calls[0]?.[0]).toMatchObject({
+      displayName: "Ana",
+      owner: "sam",
+      version: "one",
+      operation: expect.any(String),
+    });
+    expect(discard).not.toHaveBeenCalled();
+    expect(view.find("form").exists()).toBe(false);
+    expect(view.get("dl").text()).toContain("Ana");
+    view.unmount();
+  });
   it("shows only the confirmed profile after retry", async () => {
     const read = vi
       .fn<ProfileSource["read"]>()

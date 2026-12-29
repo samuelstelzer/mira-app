@@ -38,6 +38,18 @@ export const accountProfiles = app.table("account_profiles", {
   }).notNull(),
 });
 
+export const profileChanges = app.table(
+  "profile_changes",
+  {
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accountProfiles.accountId),
+    revision: integer().notNull(),
+    operation: uuid().notNull().unique(),
+  },
+  (t) => [primaryKey({ columns: [t.accountId, t.revision] })],
+);
+
 export const registrationApprovals = app.table("registration_approvals", {
   email: text().primaryKey(),
   id: uuid().notNull().unique().defaultRandom(),

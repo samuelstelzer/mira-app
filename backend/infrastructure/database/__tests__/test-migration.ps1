@@ -122,7 +122,14 @@ $forgetReturn = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($jo
 $dropReturn = "DROP TRIGGER end_suspended_sessions ON app.accounts; DROP FUNCTION app.end_suspended_sessions(); ALTER TABLE app.sign_in_sessions DROP COLUMN return_from; $forgetReturn"
 $forgetRoles = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[11].when);"
 $dropRoles = "REVOKE SELECT (account_id,display_name) ON app.account_profiles FROM mira_app; ALTER TABLE app.account_profiles DROP COLUMN player, DROP COLUMN dungeon_master; $forgetRoles"
-$dropProfiles = "$dropRoles $dropReturn DROP TABLE app.account_profiles; $forgetProfiles"
+$forgetChanges = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[12].when);"
+$dropChanges = "DROP TABLE app.profile_changes; REVOKE UPDATE(display_name) ON app.account_profiles FROM mira_app; $forgetChanges"
+Invoke-OwnerSql $forgetChanges
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[12])',$($journal[12].when)); ALTER TABLE app.profile_changes ALTER COLUMN operation DROP NOT NULL"
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql $dropChanges
+$dropProfiles = "$dropChanges $dropRoles $dropReturn DROP TABLE app.account_profiles; $forgetProfiles"
 Invoke-OwnerSql $forgetRoles
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[11])',$($journal[11].when)); ALTER TABLE app.account_profiles ALTER COLUMN player DROP DEFAULT"
@@ -257,6 +264,7 @@ Assert-Journal
 if (Compare-Object $previous @(Invoke-OwnerSql $issues) -CaseSensitive) { throw '0007 änderte bestehende Links.' }
 if ((Invoke-OwnerSql 'SELECT count(consumed_at) FROM app.registration_links') -ne '0') { throw '0007 verbrauchte Links.' }
 Invoke-OwnerSql 'DROP TABLE app.character_owner_mapping'
+Invoke-OwnerSql $dropChanges
 Invoke-OwnerSql $dropRoles
 Invoke-OwnerSql "INSERT INTO app.account_profiles SELECT id,'Jo',now() FROM app.accounts"
 $priorProfiles = 'SELECT account_id,xmin,display_name,email_verified_at FROM app.account_profiles'
@@ -265,7 +273,8 @@ Invoke-Migration
 Assert-Journal
 if (Compare-Object $savedProfiles @(Invoke-OwnerSql $priorProfiles) -CaseSensitive) { throw '0011 changed registered profiles.' }
 if ((Invoke-OwnerSql "SELECT bool_and(NOT player AND NOT dungeon_master) FROM app.account_profiles") -ne 't') { throw 'Existing roles must start unselected.' }
-$signInTables += 'app.account_profiles'
+Invoke-OwnerSql "INSERT INTO app.profile_changes SELECT account_id,1,gen_random_uuid() FROM app.account_profiles"
+$signInTables += 'app.account_profiles','app.profile_changes'
 $allRows = Get-RowSnapshotSql ($tables + $characterTables + $signInTables + $registrationTables)
 $beforeRepeat = @(Invoke-OwnerSql $allRows)
 foreach ($table in ($signInTables + $registrationTables)) {

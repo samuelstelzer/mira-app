@@ -462,6 +462,39 @@ describe("sessionApi", () => {
     expect(result.json()).toEqual({ code: "paused", retryAfterSeconds: 137 });
     await api.close();
   });
+  it("only replaces a known session after a browser restart with valid credentials", async () => {
+    const { api } = fixture();
+    await api.inject(post);
+    const previous = { ...headers, "x-mira-previous": "d".repeat(64) };
+    const response = await api.inject({ url: post.url, headers: previous });
+    expect(response.json()).toEqual({ authenticated: false });
+    expect(response.headers["x-mira-expired"]).toBe("d".repeat(64));
+    expect(response.headers["set-cookie"]).toBeUndefined();
+    for (const input of [
+      { ...previous, "x-mira-previous": "a".repeat(64) },
+      {
+        ...previous,
+        cookie: headers.cookie + "; __Host-mira-session=" + token,
+      },
+    ]) {
+      expect((await api.inject({ ...post, headers: input })).statusCode).toBe(
+        409,
+      );
+    }
+    expect(
+      (
+        await api.inject({
+          ...post,
+          headers: previous,
+          payload: { ...post.payload, password: "wrong" },
+        })
+      ).statusCode,
+    ).toBe(401);
+    expect((await api.inject({ ...post, headers: previous })).statusCode).toBe(
+      200,
+    );
+    await api.close();
+  });
   it("never refreshes a session through passive checks", async () => {
     const { api, setTime } = fixture();
     await api.inject(post);

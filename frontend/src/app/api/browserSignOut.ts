@@ -31,6 +31,25 @@ export function requireCurrent(nonce: string | null) {
     throw Error("Session changed");
 }
 
+export function profilePrefix(id: string) {
+  return prefix(id) + "profile:";
+}
+export function previousProfileSession() {
+  const id = localStorage.getItem(accessKey);
+  if (id && personalKeys(id).some((key) => key.startsWith(profilePrefix(id))))
+    return id;
+}
+export function transferProfileWork(previous: string, next: string) {
+  for (const key of personalKeys(previous)) {
+    if (!key.startsWith(profilePrefix(previous))) continue;
+    const value = localStorage.getItem(key);
+    if (value !== null)
+      localStorage.setItem(
+        profilePrefix(next) + key.slice(profilePrefix(previous).length),
+        value,
+      );
+  }
+}
 export async function clearPersonal(id: string) {
   if ("caches" in window) {
     const names = await caches.keys();

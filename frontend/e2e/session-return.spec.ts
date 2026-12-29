@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { writeFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { sql } from "./isolatedSql";
 
 const sam = "Sam.a+Table@example.test",
   jo = "Jo@example.test",
@@ -18,31 +18,6 @@ if (
   !/^mira-app-test-[a-f0-9]{32}$/.test(project)
 )
   throw Error("Missing isolated session fixture");
-function sql(statement: string) {
-  return execFileSync(
-    "docker",
-    [
-      "compose",
-      "--env-file",
-      ".env.example",
-      "-f",
-      "compose.yaml",
-      "-p",
-      String(project),
-      "exec",
-      "-T",
-      "db",
-      "sh",
-      "/migrator-psql.sh",
-      "-qAt",
-      "-c",
-      "SET ROLE mira_owner",
-      "-c",
-      statement,
-    ],
-    { cwd: "..", encoding: "utf8" },
-  ).trim();
-}
 function at(hours: number) {
   writeFileSync(String(clock), String(start + hours * hour));
 }

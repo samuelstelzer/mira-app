@@ -159,6 +159,13 @@ for (const [file, source] of [
   [server, 'import "../infrastructure/database/runtime-pool.ts"'],
   [server, 'import "../infrastructure/database/registration.ts"'],
   ["application/registration.ts", 'import "./sign-in.ts"'],
+  ["application/account-profile.ts", 'import "./display-name.ts"'],
+  ["application/registration-input.ts", 'import "./display-name.ts"'],
+  [
+    "application/__tests__/account-profile.spec.ts",
+    'import "../account-profile.ts"',
+  ],
+  ["application/__tests__/account-profile.spec.ts", 'import "vitest"'],
   ["application/registration.ts", 'import "./registration-input.ts"'],
   [
     "application/__tests__/registration-input.spec.ts",
@@ -254,6 +261,12 @@ for (const [file, source] of [
     'import "../infrastructure/database/account-profile.ts"',
   ],
   ["application/account-profile.ts", 'import "../http/session.ts"'],
+  ["application/display-name.ts", 'import "pg"'],
+  ["application/account-profile.ts", 'import "./registration-input.ts"'],
+  [
+    "application/__tests__/account-profile.spec.ts",
+    'import "../registration.ts"',
+  ],
   ["application/account-profile.ts", 'import "pg"'],
   ["infrastructure/database/account-profile.ts", 'import "./owner.ts"'],
   [server, 'import "../infrastructure/database/seed-character.ts"'],

@@ -24,11 +24,19 @@ SELECT count(*)=2
 $env:MIRA_TEST_PROFILE_VIEW = 'empty'
 Invoke-IsolatedTask 'MIRA_DB_PASSWORD' @('exec','--','pnpm','--dir','frontend','exec','playwright','test','-c','e2e/app.config.ts','empty-profile')
 Test-ProfileRows
+$env:MIRA_TEST_PROFILE_VIEW = 'edit'
+$env:MIRA_TEST_PROJECT = $project
+try {
+    Invoke-IsolatedTask 'MIRA_DB_PASSWORD' @('exec','--','pnpm','--dir','frontend','exec','playwright','test','-c','e2e/app.config.ts','display-name')
+} finally { Remove-Item Env:MIRA_TEST_PROJECT }
+Invoke-ProfileSql "UPDATE app.account_profiles p SET display_name=split_part(a.email,'@',1) FROM app.accounts a WHERE a.id=p.account_id"
 Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character','T02')
 Invoke-ProfileSql "UPDATE app.characters SET name='Nera',owner_id=(SELECT id FROM app.accounts WHERE email='Sam@example.test'),data=data-'portraitId'-'illustrationId'"
 $before = @(Get-SeedSnapshot)
+$snapshotSql='SELECT xmin,to_jsonb(p) FROM app.account_profiles p'
+$profileSnapshot=@(Invoke-ProfileSql $snapshotSql)
 $env:MIRA_TEST_PROFILE_VIEW = 'sheet'
 Invoke-IsolatedTask 'MIRA_DB_PASSWORD' @('exec','--','pnpm','--dir','frontend','exec','playwright','test','-c','e2e/app.config.ts','sheet-profile')
 Remove-Item Env:MIRA_TEST_PROFILE_VIEW
-Test-ProfileRows
+if (Compare-Object $profileSnapshot @(Invoke-ProfileSql $snapshotSql) -CaseSensitive) { throw 'Profile changed during sheet reads' }
 if (Compare-Object $before @(Get-SeedSnapshot) -CaseSensitive) { throw 'Character changed' }

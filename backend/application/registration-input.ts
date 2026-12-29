@@ -1,3 +1,4 @@
+import { validDisplayName } from "./display-name.ts";
 export interface RegistrationFields {
   displayName: string;
   password: string;
@@ -26,11 +27,7 @@ const blocked = new Set(
 
 export function registrationInput(fields: RegistrationFields) {
   const displayName = fields.displayName.trim();
-  const nameInvalid =
-    !displayName ||
-    !displayName.isWellFormed() ||
-    /[\p{Cc}\p{Zl}\p{Zp}]/u.test(fields.displayName) ||
-    [...displayName].length > 64;
+  const nameInvalid = !validDisplayName(fields.displayName);
   const password = fields.password.normalize("NFC");
   const length = [...password].length;
   const passwordError =

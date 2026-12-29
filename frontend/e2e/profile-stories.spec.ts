@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 for (const [id, de, en] of [
   ["erstaufruf", "Keine Rolle ausgewählt", "No role selected"],
+  ["entwurf", "Dein Entwurf", "Your draft"],
+  ["konflikt", "inzwischen geändert", "has changed"],
+  ["unbestaetigt", "Speicherung unbestätigt", "Save unconfirmed"],
   ["lang", "Spieler und Spielleitung", "Player and Dungeon Master"],
   ["laden", "Dein Profil wird geladen", "Loading your profile"],
   ["lesefehler", "Erneut versuchen", "Try again"],

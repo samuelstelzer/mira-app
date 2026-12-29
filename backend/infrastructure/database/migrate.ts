@@ -171,6 +171,16 @@ async function assertMigrationTarget(client: Client) {
       "Zieldatenbank ist nicht leer und die Profilrollen passen nicht zum Journal",
     );
 
+  const changes = await client.query(`
+    SELECT relkind='r' AND relowner=current_user::regrole AND
+      (SELECT count(*)=3 FROM information_schema.columns WHERE table_schema='app' AND table_name='profile_changes' AND is_nullable='NO'
+      AND ((column_name IN ('account_id','operation') AND data_type='uuid') OR (column_name='revision' AND data_type='integer'))) AS valid
+    FROM pg_class WHERE oid=to_regclass('app.profile_changes')`);
+  if (applied.length >= 13 ? !changes.rows[0]?.valid : changes.rows.length)
+    throw Error(
+      "Zieldatenbank ist nicht leer und die Profiländerungen passen nicht zum Journal",
+    );
+
   // Migration 0001 introduces the importer's only write operation.
   const installer = await client.query(`
     SELECT proowner = current_user::regrole AND prosecdef AS owned

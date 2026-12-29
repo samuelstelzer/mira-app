@@ -29,6 +29,7 @@ const route = backend("http/character.ts");
 const profile = backend("application/account-profile.ts");
 const profileReader = backend("infrastructure/database/account-profile.ts");
 const profileApi = backend("http/account-profile.ts");
+const displayName = backend("application/display-name.ts");
 const registrationInput = backend("application/registration-input.ts");
 const registration = backend("application/registration.ts");
 const registrationStore = backend("infrastructure/database/registration.ts");
@@ -171,6 +172,11 @@ export default [
             runtimePool,
           ],
         },
+      },
+      { from: [registrationInput, profile], allow: { to: displayName } },
+      {
+        from: backend("application/__tests__/account-profile.spec.ts"),
+        allow: { to: [profile, external("vitest")] },
       },
       { from: registration, allow: { to: [signIn, registrationInput] } },
       {

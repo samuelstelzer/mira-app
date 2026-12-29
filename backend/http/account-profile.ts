@@ -1,44 +1,100 @@
 import Fastify from "fastify";
-import type { AccountProfileRead } from "../application/account-profile.ts";
+import type {
+  AccountProfileAccess,
+  Edit,
+} from "../application/account-profile.ts";
 import { readCookie } from "./session.ts";
 
+const path = "/api/account-profile";
+function reference(value: unknown): value is string {
+  return typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
+}
+function input(value: unknown): value is Edit {
+  if (!value || typeof value !== "object" || Object.keys(value).length !== 4)
+    return false;
+  return (
+    "displayName" in value &&
+    typeof value.displayName === "string" &&
+    "owner" in value &&
+    reference(value.owner) &&
+    "version" in value &&
+    reference(value.version) &&
+    "operation" in value &&
+    typeof value.operation === "string" &&
+    /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(
+      value.operation,
+    )
+  );
+}
 export function accountProfileApi(
-  read: AccountProfileRead,
+  access: AccountProfileAccess,
+  origin: string,
   api = Fastify({ exposeHeadRoutes: false }),
 ) {
-  api.get("/api/account-profile", async (request, reply) => {
-    reply.header("Cache-Control", "no-store");
-    const headers = request.headers;
-    const browser = readCookie(headers.cookie, "__Host-mira-browser");
-    const token = readCookie(headers.cookie, "__Host-mira-session");
-    const session = headers["x-mira-session"];
-    const unauthorized = () =>
-      reply.code(401).send({ code: "session_changed" });
-    if (
-      !browser ||
-      !token ||
-      typeof session !== "string" ||
-      !/^[a-f0-9]{64}$/.test(session)
-    )
-      return unauthorized();
-    if (
-      request.url !== "/api/account-profile" ||
-      headers["x-mira-account"] !== undefined ||
-      headers["x-mira-owner"] !== undefined
-    )
-      return reply.code(404).send({ code: "not_found" });
-    const unavailable = () =>
-      reply.code(503).send({ code: "profile_unavailable" });
-    try {
-      const result = await read({ browser, token, session });
-      if (result.kind === "unauthorized") return unauthorized();
-      if (result.kind === "unavailable") return unavailable();
-      reply.header("X-Mira-Remaining-Ms", result.remainingMs);
-      const { displayName, player, dungeonMaster } = result.profile;
-      return { displayName, player, dungeonMaster };
-    } catch {
-      return unavailable();
-    }
+  api.route({
+    method: ["GET", "POST"],
+    url: path,
+    async handler(request, reply) {
+      reply.header("Cache-Control", "no-store");
+      const headers = request.headers;
+      const writing = request.method === "POST";
+      if (
+        writing &&
+        (headers.origin !== origin ||
+          headers["x-mira-request"] !== "change-name")
+      )
+        return reply.code(403).send({ code: "forbidden" });
+      const browser = readCookie(headers.cookie, "__Host-mira-browser");
+      const token = readCookie(headers.cookie, "__Host-mira-session");
+      const session = headers["x-mira-session"];
+      const unauthorized = () =>
+        reply.code(401).send({ code: "session_changed" });
+      if (!browser || !token || !reference(session)) return unauthorized();
+      const missing = () => reply.code(404).send({ code: "not_found" });
+      if (
+        request.url !== path ||
+        headers["x-mira-account"] !== undefined ||
+        headers["x-mira-owner"] !== undefined
+      )
+        return missing();
+      let edit: Edit | undefined;
+      if (writing) {
+        if (!input(request.body))
+          return reply.code(400).send({ code: "invalid_request" });
+        edit = request.body;
+      }
+      const unavailable = () =>
+        reply.code(503).send({ code: "profile_unavailable" });
+      try {
+        const result = await access({
+          browser,
+          token,
+          session,
+          ...(edit ? { edit } : {}),
+        });
+        switch (result.kind) {
+          case "unauthorized":
+            return unauthorized();
+          case "foreign":
+            return missing();
+          case "invalid":
+            return reply.code(422).send({ code: "invalid_name" });
+          case "unavailable":
+            return unavailable();
+        }
+        reply.header("X-Mira-Remaining-Ms", result.remainingMs);
+        reply.header("X-Mira-Profile", result.owner);
+        reply.header("X-Mira-Version", result.profile.version);
+        if (!writing) reply.header("X-Mira-Draft-Key", result.draftKey);
+        if (result.kind === "conflict") reply.code(409);
+        const { displayName, player, dungeonMaster } = result.profile;
+        return { displayName, player, dungeonMaster };
+      } catch {
+        return writing
+          ? reply.code(503).send({ code: "unconfirmed" })
+          : unavailable();
+      }
+    },
   });
   return api;
 }

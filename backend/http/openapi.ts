@@ -23,6 +23,23 @@ const deadline = {
     schema: { type: "integer", minimum: 1, maximum: 14400000 },
   },
 };
+const profileSchema = object({
+  displayName: { type: "string", minLength: 1, maxLength: 64 },
+  player: { type: "boolean" },
+  dungeonMaster: { type: "boolean" },
+});
+const profileHeaders = {
+  ...deadline,
+  "X-Mira-Profile": { required: true, schema: signOutId },
+  "X-Mira-Version": { required: true, schema: signOutId },
+};
+const previousSession = {
+  in: "header",
+  name: "X-Mira-Previous",
+  schema: signOutId,
+  description:
+    "Previous signOutId for protected work after loss of the transient session cookie. Requires the matching browser binding. Does not authenticate.",
+};
 export const openapi = {
   openapi: "3.1.0",
   info: { title: "Mira", version: "1.0.0" },
@@ -220,6 +237,7 @@ export const openapi = {
     "/api/session": {
       get: {
         operationId: "checkSession",
+        parameters: [previousSession],
         description:
           "Check this browser without renewing the session. A signed-out response can set an HttpOnly browser binding.",
         responses: {
@@ -227,7 +245,7 @@ export const openapi = {
             headers: {
               "X-Mira-Expired": {
                 description:
-                  "Original reference only for a matching expired session",
+                  "Original reference for a matching expired session or a known browser restart",
                 schema: signOutId,
               },
             },
@@ -282,6 +300,7 @@ export const openapi = {
         description:
           "Same-origin JSON request using the browser cookie from GET. Sets a fresh HttpOnly session cookie on success.",
         parameters: [
+          previousSession,
           {
             in: "header",
             name: "X-Mira-Request",
@@ -327,6 +346,72 @@ export const openapi = {
       },
     },
     "/api/account-profile": {
+      post: {
+        operationId: "changeDisplayName",
+        description:
+          "Change only the display name. Supply the original X-Mira-Profile as owner and X-Mira-Version as version. A conflict returns the latest profile. Only profile_unavailable confirms a failed write on 503.",
+        parameters: [
+          {
+            in: "header",
+            name: "Origin",
+            required: true,
+            schema: { type: "string" },
+          },
+          {
+            in: "header",
+            name: "X-Mira-Request",
+            required: true,
+            schema: { type: "string", const: "change-name" },
+          },
+          {
+            in: "header",
+            name: "X-Mira-Session",
+            required: true,
+            schema: signOutId,
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: object({
+                displayName: { type: "string" },
+                owner: signOutId,
+                version: signOutId,
+                operation: {
+                  type: "string",
+                  format: "uuid",
+                  description: "Fresh UUID v4",
+                },
+              }),
+            },
+          },
+        },
+        responses: {
+          200: {
+            ...response("Saved profile", profileSchema),
+            headers: profileHeaders,
+          },
+          400: error("invalid_request"),
+          401: error("session_changed"),
+          403: forbidden,
+          404: error("not_found"),
+          409: {
+            ...response("Newer profile", profileSchema),
+            headers: profileHeaders,
+          },
+          422: error("invalid_name"),
+          503: response(
+            "Write failure or uncertain result",
+            object({
+              code: {
+                type: "string",
+                enum: ["profile_unavailable", "unconfirmed", "unavailable"],
+              },
+            }),
+          ),
+        },
+      },
       get: {
         operationId: "readAccountProfile",
         description:
@@ -349,7 +434,15 @@ export const openapi = {
                 dungeonMaster: { type: "boolean" },
               }),
             ),
-            headers: deadline,
+            headers: {
+              ...profileHeaders,
+              "X-Mira-Draft-Key": {
+                required: true,
+                description:
+                  "Browser and account specific key for protected profile work. Keep in memory only.",
+                schema: signOutId,
+              },
+            },
           },
           401: error("session_changed"),
           403: forbidden,

@@ -37,7 +37,7 @@ export async function startServer(clock: () => number) {
     registration,
   );
   characterApi(characterStore(pool, clock), api);
-  accountProfileApi(accountProfileStore(pool, clock), api);
+  accountProfileApi(accountProfileStore(pool, clock), origin, api);
   api.addHook("onClose", async () => {
     await registration.drain();
     await pool.end();

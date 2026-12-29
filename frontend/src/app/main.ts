@@ -3,6 +3,7 @@ import { createPinia } from "pinia";
 import {
   createApp,
   h,
+  watch,
   watchEffect,
   shallowRef,
   provide,
@@ -11,7 +12,8 @@ import {
 import PlayFrame from "./PlayFrame.vue";
 import AccountEntry from "./AccountEntry.vue";
 import ProfileNavigation from "./ProfileNavigation.vue";
-import { personalProfile } from "./profileAdapter";
+import { hasProfileWork } from "./sessionAdapter";
+import { createProfileAdapter } from "./profileAdapter";
 import { AsyncAccountProfile, profileSourceKey } from "@/features/auth/ui";
 import { personalCharacter } from "./characterAdapter";
 import { personalAccess } from "./personalAccess";
@@ -74,6 +76,7 @@ function start() {
         : "invalid"
       : undefined,
   );
+  const personalProfile = createProfileAdapter();
   const Account = {
     props: {
       session: { type: String, required: true as const },
@@ -88,8 +91,27 @@ function start() {
           binding.notify({ kind: "expired" }),
         ),
       );
+      watch(access.state, (current) => {
+        if (
+          current === "expired" &&
+          navigator.onLine &&
+          hasProfileWork(props.session)
+        )
+          props.recheck();
+      });
       function navigation(e: Event) {
-        if (!e.isTrusted || !access.loaded.value) return;
+        if (!e.isTrusted) return;
+        if (
+          access.profilePosition.value !== undefined &&
+          (e.type === "input" ||
+            (e.type === "click" &&
+              e.target instanceof Element &&
+              e.target.closest("button")))
+        ) {
+          void access.interact(recordActivity);
+          return;
+        }
+        if (!access.loaded.value || e.type === "input") return;
         if (e instanceof KeyboardEvent) {
           if (
             e.repeat ||
@@ -130,7 +152,7 @@ function start() {
           return;
         void access.interact(recordActivity);
       }
-      const events = ["click", "keydown", "touchend", "wheel"];
+      const events = ["click", "keydown", "touchend", "wheel", "input"];
       for (const event of events)
         document.addEventListener(event, navigation, { passive: true });
       viewing.value = true;

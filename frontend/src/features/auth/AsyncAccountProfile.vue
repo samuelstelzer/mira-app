@@ -1,10 +1,41 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
-import { ref, onMounted } from "vue";
+import { ref, onMounted, watch } from "vue";
 import { useProfile } from "@/features/auth/composables/useProfile";
 const heading = ref<HTMLHeadingElement>();
 onMounted(() => heading.value?.focus());
-const { profile, error, isLoading, retry } = useProfile();
+const {
+  profile,
+  error,
+  isLoading,
+  retry,
+  state,
+  draft,
+  saving,
+  blocked,
+  offline,
+  edit,
+  change,
+  cancel,
+  save,
+} = useProfile();
+const field = ref<HTMLInputElement>();
+const editButton = ref<HTMLButtonElement>();
+watch(
+  () => Boolean(draft.value),
+  (editing) => {
+    if (editing) field.value?.focus();
+    else editButton.value?.focus();
+  },
+  { flush: "post" },
+);
+watch(
+  state,
+  (current) => {
+    if (current === "invalid") field.value?.focus();
+  },
+  { flush: "post" },
+);
 const { t } = useI18n({
   useScope: "local",
   messages: {
@@ -20,6 +51,24 @@ const { t } = useI18n({
       error: "Dein Profil lässt sich gerade nicht laden.",
       retry: "Erneut versuchen",
       back: "Zurück",
+      edit: "Namen ändern",
+      cancel: "Abbrechen",
+      save: "Speichern",
+      saving: "Wird gespeichert …",
+      saved: "Anzeigename gespeichert.",
+      draft: "Dein Entwurf",
+      current: "Gespeicherter Name",
+      invalid: "Gib 1 bis 64 Zeichen in einer Zeile ein, ohne Steuerzeichen.",
+      multiline: "Text nicht eingefügt. Verwende nur eine Zeile.",
+      failed: "Der Name wurde nicht gespeichert. Versuche es erneut.",
+      offline:
+        "Du bist offline. Sobald du wieder online bist, kannst du speichern.",
+      conflict:
+        "Dein Profil wurde inzwischen geändert. Dein Entwurf bleibt erhalten.",
+      unconfirmed:
+        "Speicherung unbestätigt. Der Name wurde möglicherweise schon geändert. Mira sendet ihn nicht erneut.",
+      storage:
+        "Der Browser konnte deine Eingabe nicht sichern. Prüfe den verfügbaren Speicher.",
     },
     en: {
       title: "Account profile",
@@ -33,9 +82,43 @@ const { t } = useI18n({
       error: "We couldn’t load your profile.",
       retry: "Try again",
       back: "Back",
+      edit: "Edit name",
+      cancel: "Cancel",
+      save: "Save",
+      saving: "Saving…",
+      saved: "Display name saved.",
+      draft: "Your draft",
+      current: "Saved name",
+      invalid:
+        "Enter 1 to 64 characters on one line without control characters.",
+      multiline: "Text not inserted. Use a single line.",
+      failed: "Your name wasn’t saved. Please try again.",
+      offline: "You’re offline. You can save when you’re back online.",
+      conflict: "Your profile has changed. Your draft is still here.",
+      unconfirmed:
+        "Save unconfirmed. Your name may already have changed. Mira won’t send it again.",
+      storage:
+        "Your browser couldn’t protect this input. Check your available storage.",
     },
   },
 });
+const insertionRejected = ref(false);
+watch([draft, saving], () => {
+  insertionRejected.value = false;
+});
+// Reject line breaks before a single-line input can silently strip them.
+function checkInsertion(event: ClipboardEvent | DragEvent) {
+  const data =
+    "clipboardData" in event ? event.clipboardData : event.dataTransfer;
+  if (!data || !/[\r\n]/.test(data.getData("text/plain"))) return;
+  event.preventDefault();
+  insertionRejected.value = true;
+}
+function submitName(event: KeyboardEvent) {
+  if (event.isComposing) return;
+  event.preventDefault();
+  void save();
+}
 defineEmits<{ back: [] }>();
 </script>
 <template>
@@ -47,38 +130,108 @@ defineEmits<{ back: [] }>();
         <p>{{ t("error") }}</p>
         <button type="button" @click="retry()">{{ t("retry") }}</button>
       </div>
-      <dl v-else-if="profile">
-        <dt>{{ t("name") }}</dt>
-        <dd dir="auto">{{ profile.displayName }}</dd>
-        <dt>{{ t("roles") }}</dt>
-        <dd>
-          {{
-            t(
-              profile.player
-                ? profile.dungeonMaster
-                  ? "both"
-                  : "player"
-                : profile.dungeonMaster
-                  ? "dm"
-                  : "none",
-            )
-          }}
-        </dd>
-      </dl>
-      <button type="button" class="back" @click="$emit('back')">
-        <svg
-          aria-hidden="true"
-          width="18"
-          height="18"
-          viewBox="0 0 20 20"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.6"
+      <template v-else-if="profile">
+        <p v-if="state === 'storage' && !draft" role="alert">
+          {{ t("storage") }}
+        </p>
+        <form v-if="draft && !blocked" @submit.prevent="save">
+          <label for="profile-name">{{ t("name") }} · {{ t("draft") }}</label>
+          <input
+            id="profile-name"
+            ref="field"
+            type="text"
+            dir="auto"
+            autocomplete="off"
+            :value="draft.displayName"
+            :disabled="saving"
+            :aria-invalid="state === 'invalid'"
+            :aria-describedby="
+              state === 'invalid' ? 'profile-error' : undefined
+            "
+            @paste="checkInsertion"
+            @drop="checkInsertion"
+            @input="change(($event.target as HTMLInputElement).value)"
+            @keydown.enter.exact="submitName"
+          />
+          <p v-if="insertionRejected" role="alert">{{ t("multiline") }}</p>
+          <p
+            v-if="
+              state === 'invalid' || state === 'failed' || state === 'storage'
+            "
+            id="profile-error"
+            role="alert"
+          >
+            {{ t(state) }}
+          </p>
+          <p v-if="offline" role="status">{{ t("offline") }}</p>
+          <div class="actions">
+            <button class="primary" :disabled="saving || offline" type="submit">
+              {{ t(saving ? "saving" : state === "failed" ? "retry" : "save") }}
+            </button>
+            <button
+              type="button"
+              :disabled="saving"
+              @click="
+                cancel();
+                $emit('back');
+              "
+            >
+              {{ t("cancel") }}
+            </button>
+          </div>
+        </form>
+        <p v-if="blocked" role="alert">{{ t(state) }}</p>
+        <p v-if="state === 'saved'" role="status">{{ t("saved") }}</p>
+        <dl>
+          <template v-if="blocked && draft">
+            <dt>{{ t("draft") }}</dt>
+            <dd dir="auto">{{ draft.displayName }}</dd>
+          </template>
+          <template v-if="!draft || blocked">
+            <dt>{{ t(blocked ? "current" : "name") }}</dt>
+            <dd dir="auto">{{ profile.displayName }}</dd>
+          </template>
+          <dt>{{ t("roles") }}</dt>
+          <dd>
+            {{
+              t(
+                profile.player
+                  ? profile.dungeonMaster
+                    ? "both"
+                    : "player"
+                  : profile.dungeonMaster
+                    ? "dm"
+                    : "none",
+              )
+            }}
+          </dd>
+        </dl>
+      </template>
+      <div v-if="!draft || blocked" class="actions">
+        <button
+          v-if="profile && !blocked"
+          ref="editButton"
+          type="button"
+          class="primary"
+          @click="edit"
         >
-          <path d="M17 10H3m6-6-6 6 6 6" />
-        </svg>
-        {{ t("back") }}
-      </button>
+          {{ t("edit") }}
+        </button>
+        <button type="button" class="back" @click="$emit('back')">
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+          >
+            <path d="M17 10H3m6-6-6 6 6 6" />
+          </svg>
+          {{ t("back") }}
+        </button>
+      </div>
     </section>
   </main>
 </template>
@@ -104,7 +257,9 @@ h1 {
 dl {
   margin: 0;
 }
-dt {
+dt,
+label {
+  display: block;
   font: var(--font-label);
   color: var(--color-primary);
   letter-spacing: var(--tracking-label);
@@ -121,6 +276,30 @@ dd {
 p {
   font: 1rem/1.5 var(--font-ui);
 }
+[role="status"] {
+  color: var(--color-success);
+}
+input {
+  display: block;
+  width: 100%;
+  min-height: var(--control-height);
+  margin-top: var(--space-sm);
+  padding: var(--space-sm);
+  box-sizing: border-box;
+  font: 1rem/1.5 var(--font-ui);
+  color: var(--color-text);
+  background: var(--color-background);
+  border: var(--panel-border);
+  border-radius: var(--radius-control);
+}
+input:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 3px;
+}
+input[aria-invalid="true"] {
+  border-color: var(--color-error);
+}
+p[role="alert"],
 [role="alert"] p {
   color: var(--color-error);
 }
@@ -128,11 +307,21 @@ button {
   padding: var(--space-sm) var(--space-md);
   border: var(--panel-border);
 }
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-top: var(--space-lg);
+}
+button:disabled {
+  opacity: 0.65;
+}
 .back {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  margin-top: var(--space-xl);
+}
+.primary {
   background: var(--color-primary);
   color: var(--color-background);
   &:enabled:hover {

@@ -63,10 +63,10 @@ query mira_app -c 'SELECT id,rule_context_id,revision,type,source,data FROM home
     -c 'SELECT source_id,compendium_entry_id,homebrew_entry_id,relationship,expected_type FROM homebrew.entry_references' >/dev/null
 echo 'Kontext- und Homebrew-Rechte geprüft'
 
-for table in accounts account_profiles sign_in_failures sign_in_sessions registration_sources registration_links; do
+for table in accounts account_profiles profile_changes sign_in_failures sign_in_sessions registration_sources registration_links; do
     key=bucket
     if [ "$table" = accounts ]; then key=email; fi
-    if [ "$table" = account_profiles ]; then key=display_name; fi
+    if [ "$table" = account_profiles ] || [ "$table" = profile_changes ]; then key=account_id; fi
     if [ "$table" = registration_links ]; then key=token_digest; fi
     if [ "$table" = sign_in_sessions ]; then key=browser_digest; fi
     query mira_migrator -c 'SET ROLE mira_owner' -c "ALTER TABLE app.$table ADD COLUMN hidden text"
@@ -79,7 +79,7 @@ for table in accounts account_profiles sign_in_failures sign_in_sessions registr
     deny mira_app "SELECT hidden FROM app.$table"
     deny mira_app "INSERT INTO app.$table(hidden) VALUES ('probe')"
     deny mira_app "UPDATE app.$table SET hidden=NULL"
-    deny mira_app "UPDATE app.$table SET $key='other'"
+    deny mira_app "UPDATE app.$table SET $key=NULL"
     for role in mira_app mira_importer; do
         deny "$role" "DELETE FROM app.$table"
         deny "$role" "TRUNCATE app.$table"
@@ -98,6 +98,12 @@ query mira_app -c "WITH saved AS (INSERT INTO app.accounts(id,email,password_has
 deny mira_app "INSERT INTO app.accounts(id,email,password_hash,suspended) VALUES(gen_random_uuid(),'Other@example.test','fixture',false)"
 deny mira_app "UPDATE app.accounts SET id=gen_random_uuid()"
 query mira_app -c 'SELECT account_id,display_name,player,dungeon_master FROM app.account_profiles' >/dev/null
+query mira_app -c "UPDATE app.account_profiles SET display_name='Ana Kim'"
+query mira_app -c "INSERT INTO app.profile_changes(account_id,revision,operation) SELECT account_id,1,gen_random_uuid() FROM app.account_profiles"
+query mira_app -c 'SELECT account_id,revision FROM app.profile_changes' >/dev/null
+deny mira_app 'SELECT operation FROM app.profile_changes'
+deny mira_app 'UPDATE app.profile_changes SET revision=2'
+deny mira_app 'UPDATE app.profile_changes SET operation=gen_random_uuid()'
 deny mira_app "SELECT email_verified_at FROM app.account_profiles"
 deny mira_app "UPDATE app.account_profiles SET player=true"
 deny mira_app "UPDATE app.account_profiles SET dungeon_master=true"
@@ -127,7 +133,7 @@ done
 session=$(query mira_app -c "SELECT session_digest FROM app.sign_in_sessions JOIN app.accounts ON account_id=id
     WHERE browser_digest='browser' AND signed_in_at=last_active_at AND email='Sam@example.test'")
 [ "$session" = '1797714975882' ] || exit 1
-echo 'Konten und Profile nur anlegbar, Anmeldung mit gezielten Schreibrechten geprüft'
+echo 'Kontoanlage, Namensänderung, Profilnachweis und gezielte Anmelderechte geprüft'
 
 tables='packages entry_identities package_entries entry_references'
 for table in $tables; do

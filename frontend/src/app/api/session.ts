@@ -17,9 +17,12 @@ export function sessionDeadline(started: number, remaining: unknown) {
 function reference(value: unknown): value is string {
   return typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 }
-export async function fetchSession(signal: AbortSignal) {
+export async function fetchSession(signal: AbortSignal, previous?: string) {
   const started = Date.now();
-  const response = await sessionRequest({ signal });
+  const response = await sessionRequest({
+    signal,
+    ...(previous ? { headers: { "X-Mira-Previous": previous } } : {}),
+  });
   if (response.status !== 200) throw new InvalidResponse();
   const { authenticated, signOutId, returnFrom, remainingMs } = object(
     await response.json(),
@@ -97,12 +100,14 @@ export async function postCredentials(
   email: string,
   password: string,
   signal: AbortSignal,
+  previous?: string,
 ) {
   const response = await sessionRequest({
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "X-Mira-Request": "sign-in",
+      ...(previous ? { "X-Mira-Previous": previous } : {}),
     },
     body: JSON.stringify({ email, password }),
     signal,

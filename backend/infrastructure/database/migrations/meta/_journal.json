@@ -85,6 +85,13 @@
       "when": 1798514997280,
       "tag": "0011_account_profile",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798530503271,
+      "tag": "0012_profile_changes",
+      "breakpoints": true
     }
   ]
 }

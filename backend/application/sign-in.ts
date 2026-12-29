@@ -141,7 +141,7 @@ export function sessions(
         },
       );
     },
-    async check(browser?: string, token?: string) {
+    async check(browser?: string, token?: string, previous?: string) {
       const session = browser
         ? await store.session(secrets.digest(browser))
         : undefined;
@@ -153,6 +153,20 @@ export function sessions(
           signOutId: secrets.digest("sign-out:" + session.sessionDigest),
           returnFrom: session.returnFrom ?? null,
           remainingMs: sessionDeadline(session) - now,
+        } as const;
+      // On browser restart only a known predecessor can preserve sealed work.
+      // Never restore authentication without both cookies.
+      if (
+        !token &&
+        session &&
+        !session.suspended &&
+        previous &&
+        previous === secrets.digest("sign-out:" + session.sessionDigest)
+      )
+        return {
+          authenticated: false,
+          expired: previous,
+          browser: undefined,
         } as const;
       // If a committed sign-in lost its cookie, start over without disclosing the orphan session.
       return {
@@ -180,6 +194,7 @@ export function sessions(
       source: string,
       email: string,
       password: string,
+      restart?: string,
     ) {
       const token = secrets.create();
       const result = await store.attempt(
@@ -191,7 +206,11 @@ export function sessions(
         },
         async (state, existing) => {
           const now = clock();
-          if (existing && sessionActive(existing, now))
+          if (
+            existing &&
+            sessionActive(existing, now) &&
+            restart !== secrets.digest("sign-out:" + existing.sessionDigest)
+          )
             return { kind: "session-changed" };
           const decision = await decideSignIn(
             state,

@@ -10,12 +10,17 @@ import type { SessionSource } from "@/features/auth";
 import {
   accessKey,
   clearPersonal,
+  previousProfileSession,
+  transferProfileWork,
   browserSignOut,
   currentNonce,
   reserveSignOut,
   requireCurrent,
 } from "@/app/api/browserSignOut";
 
+export function hasProfileWork(session: string) {
+  return previousProfileSession() === session;
+}
 const lockName = "mira-session";
 export async function recordActivity(session: string, target?: string) {
   const nonce = currentNonce();
@@ -78,7 +83,7 @@ export function createSessionAdapter(
         { signal: timeout },
         async () => {
           const nonce = currentNonce();
-          const state = await fetchSession(timeout);
+          const state = await fetchSession(timeout, previousProfileSession());
           requireCurrent(nonce);
           timeout.throwIfAborted();
           const previous = localStorage.getItem(accessKey);
@@ -87,6 +92,8 @@ export function createSessionAdapter(
             previous !== state.session &&
             previous !== state.expired
           ) {
+            if (state.session && state.returnFrom === previous)
+              transferProfileWork(previous, state.session);
             await clearPersonal(previous);
             requireCurrent(nonce);
             timeout.throwIfAborted();
@@ -113,10 +120,11 @@ export function createSessionAdapter(
       return navigator.locks.request(lockName, { signal }, async () => {
         // A different tab may have signed in while this form was open.
         requireCurrent(nonce);
-        const active = await fetchSession(signal);
+        const previous = previousProfileSession();
+        const active = await fetchSession(signal, previous);
         requireCurrent(nonce);
         if (active.session) return "verify" as const;
-        return postCredentials(email, password, signal);
+        return postCredentials(email, password, signal, previous);
       });
     },
   };

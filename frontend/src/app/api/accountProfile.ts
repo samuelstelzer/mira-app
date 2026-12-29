@@ -1,20 +1,12 @@
 import { sessionDeadline } from "./session";
 import { InvalidResponse, object, text } from "./validation";
 
-export async function fetchAccountProfile(
-  session: string,
-  signal: AbortSignal,
-) {
-  const started = Date.now();
-  const response = await fetch("/api/account-profile", {
-    signal,
-    cache: "no-store",
-    mode: "same-origin",
-    redirect: "error",
-    headers: { "X-Mira-Session": session },
-  });
-  if (response.status === 401) return;
-  if (response.status !== 200) throw Error("Profilabruf fehlgeschlagen");
+function reference(response: Response, header: string) {
+  const value = response.headers.get(header);
+  if (!value || !/^[a-f0-9]{64}$/.test(value)) throw new InvalidResponse();
+  return value;
+}
+async function decode(response: Response, started: number) {
   const deadline = sessionDeadline(
     started,
     Number(response.headers.get("X-Mira-Remaining-Ms")),
@@ -28,6 +20,77 @@ export async function fetchAccountProfile(
     throw new InvalidResponse();
   return {
     deadline,
-    profile: { displayName: text(displayName), player, dungeonMaster },
+    profile: {
+      displayName: text(displayName),
+      player,
+      dungeonMaster,
+      owner: reference(response, "X-Mira-Profile"),
+      version: reference(response, "X-Mira-Version"),
+    },
   };
+}
+const options = {
+  cache: "no-store",
+  mode: "same-origin",
+  redirect: "error",
+} as const;
+export async function fetchAccountProfile(
+  session: string,
+  signal: AbortSignal,
+) {
+  const started = Date.now();
+  const response = await fetch("/api/account-profile", {
+    ...options,
+    signal,
+    headers: { "X-Mira-Session": session },
+  });
+  if (response.status === 401) return;
+  if (response.status !== 200) throw Error("Profilabruf fehlgeschlagen");
+  return {
+    ...(await decode(response, started)),
+    draftKey: reference(response, "X-Mira-Draft-Key"),
+  };
+}
+export async function postDisplayName(
+  session: string,
+  edit: {
+    displayName: string;
+    owner: string;
+    version: string;
+    operation: string;
+  },
+) {
+  const started = Date.now();
+  const response = await fetch("/api/account-profile", {
+    ...options,
+    method: "POST",
+    signal: AbortSignal.timeout(15000),
+    headers: {
+      "X-Mira-Session": session,
+      "X-Mira-Request": "change-name",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(edit),
+  });
+  if (response.status === 401) return;
+  if (response.status === 200 || response.status === 409) {
+    const result = await decode(response, started);
+    if (
+      edit.owner !== result.profile.owner ||
+      (response.status === 200 &&
+        result.profile.displayName !== edit.displayName.trim())
+    )
+      throw new InvalidResponse();
+    return {
+      ...result,
+      kind:
+        response.status === 200 ? ("saved" as const) : ("conflict" as const),
+    };
+  }
+  const { code } = object(await response.json(), ["code"]);
+  if (response.status === 422 && code === "invalid_name")
+    return { kind: "invalid" } as const;
+  if (response.status === 503 && code === "profile_unavailable")
+    return { kind: "failed" } as const;
+  throw new InvalidResponse();
 }

@@ -13,12 +13,30 @@ const meta = {
   component: AsyncAccountProfile,
 } satisfies Meta<typeof AsyncAccountProfile>;
 export default meta;
-const sam = { displayName: "Sam", player: false, dungeonMaster: false };
+const sam = {
+  displayName: "Sam",
+  player: false,
+  dungeonMaster: false,
+  owner: "sam",
+  version: "one",
+};
 function scene(read: ProfileSource["read"]): StoryObj<typeof meta> {
   return {
     render: () => ({
       setup() {
-        provide(profileSourceKey, { session: "fixture", read });
+        provide(profileSourceKey, {
+          session: "fixture",
+          read,
+          reserve() {},
+          async protect() {},
+          discard() {},
+          async save(edit) {
+            return {
+              kind: "saved",
+              profile: { ...sam, displayName: edit.displayName },
+            };
+          },
+        });
         return () => h(AsyncAccountProfile);
       },
     }),
@@ -26,11 +44,29 @@ function scene(read: ProfileSource["read"]): StoryObj<typeof meta> {
 }
 export const Erstaufruf = scene(async () => sam);
 export const Lang = scene(async () => ({
+  ...sam,
   displayName: "É".repeat(64),
   player: true,
   dungeonMaster: true,
 }));
 export const Laden = scene(() => new Promise(() => {}));
+export const Entwurf = scene(async () => ({
+  ...sam,
+  draft: { owner: "sam", displayName: "É".repeat(64), version: "one" },
+}));
+export const Konflikt = scene(async () => ({
+  ...sam,
+  draft: { owner: "sam", displayName: "Léa  Kim", version: "old" },
+}));
+export const Unbestaetigt = scene(async () => ({
+  ...sam,
+  draft: {
+    owner: "sam",
+    displayName: "Léa  Kim",
+    version: "one",
+    operation: "save",
+  },
+}));
 export const Lesefehler = scene(async () => {
   throw Error();
 });

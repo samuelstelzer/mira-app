@@ -28,6 +28,15 @@ export function readCookie(header: string | undefined, name: string) {
   return value && /^[a-f0-9]{64}$/.test(value) ? value : undefined;
 }
 
+function restart(headers: Record<string, string | string[] | undefined>) {
+  const previous = headers["x-mira-previous"];
+  return typeof previous === "string" &&
+    /^[a-f0-9]{64}$/.test(previous) &&
+    typeof headers.cookie === "string" &&
+    !headers.cookie.includes(sessionCookie + "=")
+    ? previous
+    : undefined;
+}
 export function sessionApi(
   access: ReturnType<typeof sessions>,
   origin: string,
@@ -78,6 +87,7 @@ export function sessionApi(
     const state = await access.check(
       readCookie(header, browserCookie),
       readCookie(header, sessionCookie),
+      restart(request.headers),
     );
     if (!state.authenticated && state.browser)
       reply.header("Set-Cookie", cookie(browserCookie, state.browser));
@@ -253,6 +263,7 @@ export function sessionApi(
       request.ip,
       input.email,
       input.password,
+      restart(request.headers),
     );
     switch (result.kind) {
       case "session-changed":

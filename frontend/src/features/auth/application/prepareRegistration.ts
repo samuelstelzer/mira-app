@@ -1,12 +1,12 @@
+import { prepareName } from "./prepareName";
 // Bound the request before transport. The server still checks every submitted field.
 export function prepareRegistration(fields: {
   displayName: string;
   password: string;
 }) {
-  const displayName = fields.displayName.trim();
-  const nameInvalid =
-    /[\p{Cc}\p{Zl}\p{Zp}]/u.test(fields.displayName) ||
-    [...displayName].length > 64;
+  // Let the server report an empty name alongside password errors.
+  const displayName = prepareName(fields.displayName, true);
+  const nameInvalid = displayName === undefined;
   const passwordTooLong = [...fields.password.normalize("NFC")].length > 128;
   if (nameInvalid || passwordTooLong) {
     return {

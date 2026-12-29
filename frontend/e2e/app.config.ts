@@ -14,7 +14,11 @@ export default defineConfig({
   testDir: ".",
   testMatch:
     scenario === "profile"
-      ? ["empty-profile.spec.ts", "sheet-profile.spec.ts"]
+      ? [
+          "empty-profile.spec.ts",
+          "sheet-profile.spec.ts",
+          "display-name.spec.ts",
+        ]
       : scenario === "registration"
         ? "registration.spec.ts"
         : signIn
