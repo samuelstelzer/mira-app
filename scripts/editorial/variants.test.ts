@@ -44,6 +44,231 @@ function workspace(t: TestContext) {
   return { save, run, directory: join(cwd, "editorial") };
 }
 
+test("reopens exactly two related alternatives alongside the corrected original", (t) => {
+  const { save, run } = workspace(t);
+  save("variants", fixture("variants"));
+  const result = run("variant", variant);
+  assert.equal(result.status, 0, result.stderr);
+  const choice = JSON.parse(result.stdout);
+  assert.equal(choice.variant.id, variant);
+  assert.equal(choice.concept.id, "c-lantern-ward");
+  assert.deepEqual(choice.occurrences[0].comparison.corrections, ["e1"]);
+  assert.deepEqual(choice.alternatives, [
+    {
+      id: "v-ward-expedition",
+      label: "Lantern Ward (Expedition)",
+      rulesEdition: "2024",
+      publication: "Expedition Almanac",
+    },
+    {
+      id: "v-ward-legacy",
+      label: "Lantern Ward",
+      rulesEdition: "2014",
+      publication: "Threshold Handbook",
+    },
+  ]);
+  assert.deepEqual(run(...assignment), result);
+  const expedition = JSON.parse(run("variant", "v-ward-expedition").stdout);
+  assert.match(
+    expedition.occurrences[0].observations.requirements,
+    /brass hook/,
+  );
+  assert.deepEqual(
+    expedition.alternatives.map((a: { id: string }) => a.id),
+    [variant, "v-ward-legacy"],
+  );
+});
+
+test("keeps a namesake separate with the evidence for and against grouping", (t) => {
+  const { save, run } = workspace(t);
+  save("variants", fixture("variants"));
+  const other = run("assignment", "harbour-v1-en-signal", "signal");
+  assert.equal(other.status, 0, other.stderr);
+  const choice = JSON.parse(other.stdout);
+  assert.equal(choice.concept.id, "c-harbour-signal");
+  assert.equal(choice.variant.label, "Lantern Ward");
+  assert.equal(choice.variant.rulesEdition, "2024");
+  assert.equal(choice.occurrences[0].evidence.copy.issuer, "Tide Press");
+  assert.deepEqual(choice.alternatives, []);
+  assert.equal(choice.comparisons.length, 1);
+  const [comparison] = choice.comparisons;
+  assert.equal(comparison.result, "separate");
+  assert.match(comparison.reason, /Tide Press/);
+  assert.match(comparison.differences, /vessel/);
+  assert.match(comparison.counterevidence, /lantern/);
+  const original = JSON.parse(run(...assignment).stdout);
+  assert.deepEqual(
+    original.comparisons.find(
+      (c: { result: string }) => c.result === "separate",
+    ),
+    comparison,
+  );
+});
+
+test("preserves every choice and its local names through renaming and reordering", (t) => {
+  const { save, run } = workspace(t);
+  const records = parse(fixture("variants"));
+  save("variants", fixture("variants"));
+  const before = records.variants.map(({ id }: { id: string }) => {
+    const result = run("variant", id);
+    assert.equal(result.status, 0, result.stderr);
+    return JSON.parse(result.stdout);
+  });
+  const label = "Ward of the Door";
+  records.variants[0].label = label;
+  for (const list of Object.values(records) as unknown[][]) list.reverse();
+  save("variants", stringify(records));
+  save("sources", stringify(parse(fixture("sources")).reverse()));
+  for (const expected of before) {
+    if (expected.variant.id === variant) expected.variant.label = label;
+    for (const option of expected.alternatives)
+      if (option.id === variant) option.label = label;
+    const result = run("variant", expected.variant.id);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), expected);
+  }
+});
+
+test("withholds only the expedition option after withdrawal of its identity permission", (t) => {
+  const { save, run } = workspace(t);
+  const sources = parse(fixture("sources"));
+  const source = sources.find(
+    (s: { id: string }) => s.id === "expedition-v1-en-ward",
+  );
+  source.decisions.push({
+    id: "withdrawn",
+    use: "identity",
+    result: "excluded",
+    supersedes: "record-identity",
+    reason: "PRIVATE SENTINEL",
+  });
+  save("sources", stringify(sources));
+  save("variants", fixture("variants"));
+  const result = run("variant", variant);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /expedition-v1-en-ward.*permission excluded/);
+  assert.doesNotMatch(
+    result.stdout + result.stderr,
+    /PRIVATE SENTINEL|brass hook|Almanac/,
+  );
+  const choice = JSON.parse(result.stdout);
+  assert.deepEqual(
+    choice.alternatives.map((a: { id: string }) => a.id),
+    ["v-ward-legacy"],
+  );
+  assert.equal(choice.occurrences.length, 3);
+  assert.equal(choice.comparisons.length, 2);
+  assert.equal(run("variant", "v-ward-expedition").status, 1);
+  assert.equal(run().status, 1);
+});
+
+test("locates an incomplete comparison on the original side of a relationship", () => {
+  const sources = parse(fixture("sources"));
+  const source = sources.find(
+    (s: { id: string }) => s.id === "harbour-v1-en-signal",
+  );
+  delete source.inventory.comparison;
+  const { reports, findings } = assess(sources);
+  assert.deepEqual(findings, []);
+  const result = checkVariants(parse(fixture("variants")), reports, () =>
+    assert.fail(),
+  );
+  assert.deepEqual(result.findings, []);
+  assert.match(
+    result.withheld.join("\n"),
+    /relationships\[2\].*harbour-v1-en-signal.*inventory comparison/,
+  );
+  const choice = result.variants.find((s) => s.variant.id === variant)!;
+  assert.equal(choice.alternatives.length, 2);
+  assert.equal(choice.comparisons.length, 2);
+});
+
+test("withholds a stale comparison but retains the independently identified spell", (t) => {
+  const { save, run } = workspace(t);
+  const records = parse(fixture("variants"));
+  records.occurrences[4].observations.requirements += " Revised.";
+  save("variants", stringify(records));
+  const audit = run();
+  assert.equal(audit.status, 1);
+  const basis = audit.stderr.match(
+    /relationships\[1\].basis: .*?([a-f0-9]{64})/,
+  );
+  assert.ok(basis);
+  const standalone = JSON.parse(run("variant", "v-ward-expedition").stdout);
+  assert.equal(standalone.original, "o-ward-expedition");
+  assert.equal(standalone.concept, undefined);
+  assert.equal(standalone.variant.concept, undefined);
+  assert.deepEqual(standalone.alternatives, []);
+  const independent = JSON.parse(run(...assignment).stdout);
+  assert.equal(independent.alternatives.length, 1);
+  assert.equal(independent.comparisons.length, 2);
+  records.relationships[1].basis = basis[1];
+  save("variants", stringify(records));
+  assert.equal(run().status, 0);
+  assert.equal(JSON.parse(run(...assignment).stdout).alternatives.length, 2);
+});
+
+for (const [label, change, reason] of [
+  [
+    "no membership evidence",
+    (v) => v.relationships.shift(),
+    /variants\[1\].concept.*missing alternative/,
+  ],
+  [
+    "unknown subject",
+    (v) => (v.relationships[0].subject = "missing"),
+    /relationships\[0\].*distinct known/,
+  ],
+  [
+    "self comparison",
+    (v) => (v.relationships[0].subject = variant),
+    /relationships\[0\].*distinct known/,
+  ],
+  [
+    "wrong reference",
+    (v) => (v.concepts[0].reference = "v-harbour-signal"),
+    /concepts\[0\].reference/,
+  ],
+  [
+    "repeated pair",
+    (v) => v.relationships.push({ ...v.relationships[0], id: "again" }),
+    /relationships\[3\].*duplicate comparison/,
+  ],
+  [
+    "unrelated alternative",
+    (v) => (v.relationships[2].result = "alternative"),
+    /relationships\[2\].result.*separate/,
+  ],
+  [
+    "unjustified separation",
+    (v) => delete v.relationships[2].counterevidence,
+    /relationships\[2\].counterevidence/,
+  ],
+  [
+    "missing differences",
+    (v) => delete v.relationships[0].differences,
+    /relationships\[0\].differences/,
+  ],
+  [
+    "contradictory separation",
+    (v) => (v.relationships[1].result = "separate"),
+    /relationships\[1\].result.*alternative/,
+  ],
+] as const satisfies readonly [
+  string,
+  (data: ReturnType<typeof parse>) => unknown,
+  RegExp,
+][]) {
+  test("rejects an option comparison with " + label, () => {
+    const records = parse(fixture("variants"));
+    change(records);
+    const { reports } = assess(parse(fixture("sources")));
+    const invalid = checkVariants(records, reports, () => assert.fail());
+    assert.match(invalid.findings.join("\n"), reason);
+    assert.deepEqual(invalid.variants, []);
+  });
+}
+
 test("reopens three printings as one choice from each locator in either order", (t) => {
   const { save, run } = workspace(t);
   const records = parse(fixture("variants"));
@@ -75,8 +300,12 @@ test("reopens three printings as one choice from each locator in either order", 
   records.occurrences.reverse();
   save("variants", stringify(records));
   save("sources", stringify(sources.reverse()));
-  for (const { scope, item } of records.occurrences)
-    assert.deepEqual(run("assignment", scope, item), result);
+  for (const occurrence of records.occurrences)
+    if (occurrence.variant === variant)
+      assert.deepEqual(
+        run("assignment", occurrence.scope, occurrence.item),
+        result,
+      );
 });
 
 test("keeps the earlier observation and the governing correction at both locators", (t) => {
@@ -209,6 +438,8 @@ test("keeps a revised original available while dependent comparisons await reche
   assert.equal(result.status, 0, result.stderr);
   const original = JSON.parse(result.stdout);
   assert.equal(original.occurrences.length, 1);
+  assert.deepEqual(original.alternatives, []);
+  assert.deepEqual(original.comparisons, []);
   assert.deepEqual(original.discrepancies, []);
   records.occurrences[1].printing.originalBasis = original.originalBasis;
   save("variants", stringify(records));

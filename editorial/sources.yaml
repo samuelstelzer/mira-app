@@ -656,3 +656,270 @@
         - { kind: spell, id: guard, parent: beacons, order: 1, page: "40", locator: First spell below chapter marker, endBefore: Next spell on page 40 }
         - { kind: paragraph, parent: guard, order: 1, page: "40", locator: Protection and scaling }
         - { kind: paragraph, parent: guard, order: 2, page: "40", locator: Duration and indoor restriction }
+
+- id: threshold-v1-en-ward
+  publication: Threshold Handbook
+  issuer: Lantern Press
+  version: "1"
+  language: en
+  location: Chapter 5, first spell on p. 16
+  rulesEdition: "2014"
+  published: "2014-10-02"
+  revision: First printing
+  copyRef: Lantern Press archive, TH-1-EN-A, deposit copy
+  termsRef: TH-1-EN-A, simulated insert
+  captures:
+    - id: printed-index
+      from: threshold-v1-en-ward
+      method: Publisher's printed entry index
+      changes: Reduced to titles and page references
+      limits: Cannot establish meaning
+      currency: First printing
+      reliability: Checked against TH-1-EN-A
+      saves: Browsing chapter 5
+      result: useful
+      reason: Locates the entry on page 16
+  evidence: []
+  terms:
+    - id: inventory-notice
+      effect: permits
+      use: inventory
+      appliesTo: threshold-v1-en-ward
+      version: "1"
+      language: en
+      revision: First printing
+      ref: TH-1-EN-A, insert on inventory
+      material: Order and structural positions
+      restrictions: Private editorial notes in our own words only
+      credit: Cite Lantern Press, deposit copy and page
+      changes: Mark discrepancies separately
+    - id: identity-notice
+      effect: permits
+      use: identity
+      appliesTo: threshold-v1-en-ward
+      version: "1"
+      language: en
+      revision: First printing
+      ref: TH-1-EN-A, insert on identity
+      material: Local spell name and comparison of the option
+      restrictions: Private editorial notes in our own words only
+      credit: Cite Lantern Press, deposit copy and page
+      changes: Mark discrepancies separately
+  decisions:
+    - id: record-inventory
+      use: inventory
+      result: usable
+      termsRef: inventory-notice
+      reason: Insert permits private inventory notes on the first spell on page 16
+    - id: record-identity
+      use: identity
+      result: usable
+      termsRef: identity-notice
+      reason: Insert permits private identity notes on the first spell on page 16
+  inventoryScope: { chapter: thresholds, item: old-ward, page: "16" }
+  inventory:
+    appliesTo: threshold-v1-en-ward
+    decision: record-inventory
+    publication: Threshold Handbook
+    version: "1"
+    language: en
+    revision: First printing
+    entries:
+      - { kind: chapter, id: thresholds, order: 5, locator: Chapter 5 }
+      - { kind: spell, id: old-ward, parent: thresholds, order: 1, page: "16", locator: First spell below chapter marker, endBefore: Next spell on page 16 }
+      - { kind: paragraph, parent: old-ward, order: 1, page: "16", locator: Single door and oil lamp }
+      - { kind: paragraph, parent: old-ward, order: 2, page: "16", locator: Indoor shelter and rain }
+    comparison:
+      ref: Simulated log TH-1-EN-A, checked up to the next spell on page 16
+      appliesTo: threshold-v1-en-ward
+      item: old-ward
+      copyRef: Lantern Press archive, TH-1-EN-A, deposit copy
+      publication: Threshold Handbook
+      version: "1"
+      language: en
+      revision: First printing
+      result: complete
+      gaps: []
+      examined:
+        - { kind: chapter, id: thresholds, order: 5, locator: Chapter 5 }
+        - { kind: spell, id: old-ward, parent: thresholds, order: 1, page: "16", locator: First spell below chapter marker, endBefore: Next spell on page 16 }
+        - { kind: paragraph, parent: old-ward, order: 1, page: "16", locator: Single door and oil lamp }
+        - { kind: paragraph, parent: old-ward, order: 2, page: "16", locator: Indoor shelter and rain }
+
+- id: expedition-v1-en-ward
+  publication: Expedition Almanac
+  issuer: Lantern Press
+  version: "1"
+  language: en
+  location: Chapter 5, first spell on p. 24
+  rulesEdition: "2024"
+  published: "2025-08-21"
+  revision: First printing
+  copyRef: Lantern Press archive, EA-1-EN-A, deposit copy
+  termsRef: EA-1-EN-A, simulated insert
+  captures:
+    - id: printed-index
+      from: expedition-v1-en-ward
+      method: Publisher's printed entry index
+      changes: Reduced to titles and page references
+      limits: Cannot establish meaning
+      currency: First printing
+      reliability: Checked against EA-1-EN-A
+      saves: Browsing chapter 5
+      result: useful
+      reason: Locates the entry on page 24
+  evidence: []
+  terms:
+    - id: inventory-notice
+      effect: permits
+      use: inventory
+      appliesTo: expedition-v1-en-ward
+      version: "1"
+      language: en
+      revision: First printing
+      ref: EA-1-EN-A, insert on inventory
+      material: Order and structural positions
+      restrictions: Private editorial notes in our own words only
+      credit: Cite Lantern Press, deposit copy and page
+      changes: Mark discrepancies separately
+    - id: identity-notice
+      effect: permits
+      use: identity
+      appliesTo: expedition-v1-en-ward
+      version: "1"
+      language: en
+      revision: First printing
+      ref: EA-1-EN-A, insert on identity
+      material: Local spell name and comparison of the option
+      restrictions: Private editorial notes in our own words only
+      credit: Cite Lantern Press, deposit copy and page
+      changes: Mark discrepancies separately
+  decisions:
+    - id: record-inventory
+      use: inventory
+      result: usable
+      termsRef: inventory-notice
+      reason: Insert permits private inventory notes on the first spell on page 24
+    - id: record-identity
+      use: identity
+      result: usable
+      termsRef: identity-notice
+      reason: Insert permits private identity notes on the first spell on page 24
+  inventoryScope: { chapter: expeditions, item: camp-ward, page: "24" }
+  inventory:
+    appliesTo: expedition-v1-en-ward
+    decision: record-inventory
+    publication: Expedition Almanac
+    version: "1"
+    language: en
+    revision: First printing
+    entries:
+      - { kind: chapter, id: expeditions, order: 5, locator: Chapter 5 }
+      - { kind: spell, id: camp-ward, parent: expeditions, order: 1, page: "24", locator: First spell below chapter marker, endBefore: Next spell on page 24 }
+      - { kind: paragraph, parent: camp-ward, order: 1, page: "24", locator: Brass hook and a lit lantern }
+      - { kind: paragraph, parent: camp-ward, order: 2, page: "24", locator: Tent entrance and rain }
+    comparison:
+      ref: Simulated log EA-1-EN-A, checked up to the next spell on page 24
+      appliesTo: expedition-v1-en-ward
+      item: camp-ward
+      copyRef: Lantern Press archive, EA-1-EN-A, deposit copy
+      publication: Expedition Almanac
+      version: "1"
+      language: en
+      revision: First printing
+      result: complete
+      gaps: []
+      examined:
+        - { kind: chapter, id: expeditions, order: 5, locator: Chapter 5 }
+        - { kind: spell, id: camp-ward, parent: expeditions, order: 1, page: "24", locator: First spell below chapter marker, endBefore: Next spell on page 24 }
+        - { kind: paragraph, parent: camp-ward, order: 1, page: "24", locator: Brass hook and a lit lantern }
+        - { kind: paragraph, parent: camp-ward, order: 2, page: "24", locator: Tent entrance and rain }
+
+- id: harbour-v1-en-signal
+  publication: Harbour Signals
+  issuer: Tide Press
+  version: "1"
+  language: en
+  location: Chapter 5, first spell on p. 32
+  rulesEdition: "2024"
+  published: "2025-09-10"
+  revision: First printing
+  copyRef: Tide Press archive, HS-1-EN-A, deposit copy
+  termsRef: HS-1-EN-A, simulated insert
+  captures:
+    - id: printed-index
+      from: harbour-v1-en-signal
+      method: Publisher's printed entry index
+      changes: Reduced to titles and page references
+      limits: Cannot establish meaning
+      currency: First printing
+      reliability: Checked against HS-1-EN-A
+      saves: Browsing chapter 5
+      result: useful
+      reason: Locates the entry on page 32
+  evidence: []
+  terms:
+    - id: inventory-notice
+      effect: permits
+      use: inventory
+      appliesTo: harbour-v1-en-signal
+      version: "1"
+      language: en
+      revision: First printing
+      ref: HS-1-EN-A, insert on inventory
+      material: Order and structural positions
+      restrictions: Private editorial notes in our own words only
+      credit: Cite Tide Press, deposit copy and page
+      changes: Mark discrepancies separately
+    - id: identity-notice
+      effect: permits
+      use: identity
+      appliesTo: harbour-v1-en-signal
+      version: "1"
+      language: en
+      revision: First printing
+      ref: HS-1-EN-A, insert on identity
+      material: Local spell name and comparison of the option
+      restrictions: Private editorial notes in our own words only
+      credit: Cite Tide Press, deposit copy and page
+      changes: Mark discrepancies separately
+  decisions:
+    - id: record-inventory
+      use: inventory
+      result: usable
+      termsRef: inventory-notice
+      reason: Insert permits private inventory notes on the first spell on page 32
+    - id: record-identity
+      use: identity
+      result: usable
+      termsRef: identity-notice
+      reason: Insert permits private identity notes on the first spell on page 32
+  inventoryScope: { chapter: signals, item: signal, page: "32" }
+  inventory:
+    appliesTo: harbour-v1-en-signal
+    decision: record-inventory
+    publication: Harbour Signals
+    version: "1"
+    language: en
+    revision: First printing
+    entries:
+      - { kind: chapter, id: signals, order: 5, locator: Chapter 5 }
+      - { kind: spell, id: signal, parent: signals, order: 1, page: "32", locator: First spell below chapter marker, endBefore: Next spell on page 32 }
+      - { kind: paragraph, parent: signal, order: 1, page: "32", locator: Lit lantern and selected vessel }
+      - { kind: paragraph, parent: signal, order: 2, page: "32", locator: Fog signal and daylight }
+    comparison:
+      ref: Simulated log HS-1-EN-A, checked up to the next spell on page 32
+      appliesTo: harbour-v1-en-signal
+      item: signal
+      copyRef: Tide Press archive, HS-1-EN-A, deposit copy
+      publication: Harbour Signals
+      version: "1"
+      language: en
+      revision: First printing
+      result: complete
+      gaps: []
+      examined:
+        - { kind: chapter, id: signals, order: 5, locator: Chapter 5 }
+        - { kind: spell, id: signal, parent: signals, order: 1, page: "32", locator: First spell below chapter marker, endBefore: Next spell on page 32 }
+        - { kind: paragraph, parent: signal, order: 1, page: "32", locator: Lit lantern and selected vessel }
+        - { kind: paragraph, parent: signal, order: 2, page: "32", locator: Fog signal and daylight }

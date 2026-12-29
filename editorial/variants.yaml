@@ -2,12 +2,59 @@
 concepts:
   - id: c-lantern-ward
     kind: spell
+    reference: v-lantern-ward
+  - id: c-harbour-signal
+    kind: spell
+    reference: v-harbour-signal
 variants:
   - id: v-lantern-ward
     concept: c-lantern-ward
     kind: spell
     rulesEdition: "2024"
     label: Lantern Ward
+  - id: v-ward-legacy
+    concept: c-lantern-ward
+    kind: spell
+    rulesEdition: "2014"
+    label: Lantern Ward
+  - id: v-ward-expedition
+    concept: c-lantern-ward
+    kind: spell
+    rulesEdition: "2024"
+    label: Lantern Ward (Expedition)
+  - id: v-harbour-signal
+    concept: c-harbour-signal
+    kind: spell
+    rulesEdition: "2024"
+    label: Lantern Ward
+relationships:
+  - id: r-ward-legacy
+    reference: v-lantern-ward
+    subject: v-ward-legacy
+    result: alternative
+    ref: Simulated log A1, FG-1-EN-A 2.1 with E1 against TH-1-EN-A 5.1
+    differences: The oil lamp protects one indoor door only. The new lantern option adds a door at higher levels and restricts only the steady-light timing to indoors. Both fail in rain.
+    reason: Lantern Press lists the older threshold ward as the 2014 predecessor and preserves the option for that edition.
+    counterevidence: Shared door protection and rain exception suggest a reprint, but the equipment and scaling rules differ.
+    basis: 7aec617a45c0693452c4b4b2c9364c380ca979ade322e2aa4032c465589b4e70
+  - id: r-ward-expedition
+    reference: v-lantern-ward
+    subject: v-ward-expedition
+    result: alternative
+    ref: Simulated log A2, FG-1-EN-A 2.1 with E1 against EA-1-EN-A 5.1
+    differences: The expedition option adds a compulsory brass hook and protects one tent entrance outdoors. The door option can scale and has an indoor timing rule. Rain defeats either ward.
+    reason: Lantern Press offers both wards separately for 2024. The camp entry changes the required kit and protected entrance.
+    counterevidence: The same edition, lantern and rain exception do not establish a correction. E1 changes timing only.
+    basis: b68359530bc44be31c9fd17cc095d588d5e9517d904decc01f3b624b01ed35f7
+  - id: r-harbour-signal
+    reference: v-lantern-ward
+    subject: v-harbour-signal
+    result: separate
+    ref: Simulated log A3, FG-1-EN-A 2.1 with E1 against HS-1-EN-A 5.1
+    differences: A vessel receives a signal in fog until daylight. No door is protected, no scaling applies and rain does not stop the signal.
+    reason: Tide Press assigns the spell to navigation signals. Its register identifies an independent maritime rule with a different target and purpose.
+    counterevidence: Both 2024 spells have the same title and require a lit lantern. Neither fact identifies the publisher's option.
+    basis: 26ea00ba2621d28c258a933cc4264a9a5c8df0e8b3da7375e3b379a5e6587311
 occurrences:
   - id: o-ward-first
     name: Lantern Ward
@@ -89,3 +136,66 @@ occurrences:
       meaning: A single lit lantern guards the selected door and scaling adds one. Rain defeats the ward. The corrected steady-light timing applies indoors only.
       differences: New heading and prose in place of the timing table. The timing and its restriction agree with the corrected original.
       reason: The publisher lists a rename of the same option and both paragraphs preserve its operation.
+  - id: o-ward-legacy
+    name: Lantern Ward
+    scope: threshold-v1-en-ward
+    item: old-ward
+    variant: v-ward-legacy
+    observations:
+      publisherRef: Lantern Press, TH-1-EN-A entry 5.1, cross-listed as the 2014 predecessor of FG-1-EN-A 2.1
+      requirements: Light an oil lamp and select one door.
+      effects: Protect one threshold without scaling.
+      conditions: The door must be indoors.
+      exceptions: Rain cancels the protection.
+    comparison:
+      ref: Simulated editorial log I5, Threshold Handbook p. 16, both paragraphs
+      decision: record-identity
+      copyRef: Lantern Press archive, TH-1-EN-A, deposit copy
+      corrections: []
+      basis: afb4faa81355ece338a396264b40ed3df8fbad1735e2b1c909ece79ec3c20d58
+      role: The original 2014 threshold spell for sheltered buildings.
+      meaning: A burning oil lamp protects a single indoor door unless exposed to rain.
+      differences: No additional door or lantern requirement.
+      reason: The publisher identifies a self-contained option for the previous rules edition.
+  - id: o-ward-expedition
+    name: Lantern Ward (Expedition)
+    scope: expedition-v1-en-ward
+    item: camp-ward
+    variant: v-ward-expedition
+    observations:
+      publisherRef: Lantern Press, EA-1-EN-A entry 5.1, separately offered expedition adaptation of FG-1-EN-A 2.1
+      requirements: Hang a lit lantern from a brass hook at a tent entrance.
+      effects: Protect one tent entrance without scaling.
+      conditions: The tent must be outdoors.
+      exceptions: Rain cancels the protection.
+    comparison:
+      ref: Simulated editorial log I6, Expedition Almanac p. 24, both paragraphs
+      decision: record-identity
+      copyRef: Lantern Press archive, EA-1-EN-A, deposit copy
+      corrections: []
+      basis: d91ac375205d733d817a45557a14a5ad85b37cbf33243ffd851b9611fefb084f
+      role: Optional camp protection spell in the 2024 expedition rules.
+      meaning: Protect a single outdoor tent entrance with a lantern on a brass hook unless it rains.
+      differences: The hook is mandatory and a door cannot substitute for a tent entrance.
+      reason: The expedition entry has its own equipment and target requirements and remains available beside the door ward.
+  - id: o-harbour-signal
+    name: Lantern Ward
+    scope: harbour-v1-en-signal
+    item: signal
+    variant: v-harbour-signal
+    observations:
+      publisherRef: Tide Press, HS-1-EN-A navigation register 5.1, original harbour signal
+      requirements: Light one lantern and choose a vessel.
+      effects: Send a beacon to the vessel.
+      conditions: Fog is required.
+      exceptions: Daylight ends the signal. Rain has no effect.
+    comparison:
+      ref: Simulated editorial log I7, Harbour Signals p. 32, both paragraphs
+      decision: record-identity
+      copyRef: Tide Press archive, HS-1-EN-A, deposit copy
+      corrections: []
+      basis: 058b38078e00e97ce4cd7b16e58bf9c1b0cb28dee71f119c39378b69c518e825
+      role: A 2024 navigation spell for pilots in fog.
+      meaning: A lit lantern signals a single vessel in fog until daylight, even in rain.
+      differences: This signal has no protective effect or additional target at higher levels.
+      reason: The navigation register and the vessel target identify the harbour spell independently.

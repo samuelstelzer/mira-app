@@ -127,6 +127,22 @@ mise run editorial:check duration v-lantern-ward steady-light indoors
 - **P5 · Recheck** The general check fails on a retained unsupported claim. Targeted queries report withheld printings on standard error and return the remaining supported occurrences. Losing the original blocks its dependent comparisons. After a change, check the affected evidence before renewing its references and digests. Preserve earlier reasoning only where permitted.
 - **P6 · Local evidence** Compare the entire bounded spell in the translation or reprint, including the paragraph on timing. Leave the printing unsupported if a cited position is open. Set `printing.localBasis` to `pending` for a new comparison. Run the general check and review the local publisher reference, observations, differences and fidelity against that printing. Only then record the digest reported for `localBasis` and rerun the check. It detects later changes to those records independently of the original.
 
+## Distinguish alternatives
+
+Open the selected spell by its stable ID or by a local occurrence. Read `alternatives` for the other confirmed options in the same concept. Follow their IDs to inspect the original observations, printings and corrections. The 2014 predecessor and 2024 expedition spell each have their own original. The correction to the 2024 door ward adds no choice. The identically named navigation spell in _Harbour Signals_ has a separate concept and an empty list of alternatives.
+
+```sh
+mise run editorial:check variant v-lantern-ward
+mise run editorial:check variant v-ward-legacy
+mise run editorial:check assignment expedition-v1-en-ward camp-ward
+mise run editorial:check variant v-harbour-signal
+```
+
+- **O1 · Identify each option** Follow V1–V4 and P2 for each independent original. Set the concept's `reference` to one of its variant IDs as the common point of comparison. This carries no preference for play. Keep local names on occurrences. Use the label or original publication to distinguish options within one edition.
+- **O2 · Compare both originals** In [the catalogue](variants.yaml), record each pair once in `relationships`. Use an empty list for a first option alone. Give the comparison a stable ID and cite both originals in `ref`. Check their publisher references, roles, requirements, effects, conditions and exceptions. Record `differences`, the `reason` for the decision and `counterevidence` that could suggest another interpretation.
+- **O3 · Decide** For each additional member, set `reference` to the concept's reference variant, `subject` to the new variant and `result` to `alternative`. For a demonstrated distinction between concepts, use `separate`. The latter comparison appears at both endpoints without offering a switch. A matching name or similar effect alone establishes neither result.
+- **O4 · Recheck** Set `basis` to `pending` and run `mise run editorial:check`. After reviewing both complete inventories, the applicable corrections and the decision, record the reported digest and rerun. A changed basis withholds the comparison from `comparisons`. A variant whose membership needs review remains retrievable by ID without its concept or alternatives if its own identification still holds. Loss of identity permission also withholds the affected original and its dependent printings. The general check fails until the claims are reconciled.
+
 ## Verify a qualified duration
 
 The [synthetic duration](durations/v-lantern-ward.json) records one [rule property](../specs/features/rule-properties.md) for the confirmed 2024 variant. The first command shows the qualified fact with its evidence. The second checks a specific situation. The third exits with status 1 because the footnote excludes outdoor use.
