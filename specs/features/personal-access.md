@@ -20,6 +20,10 @@ For `DELETE /api/session`, send the configured `Origin`, `X-Mira-Request: sign-o
 
 Use 401 for a credential failure and 429 with `retryAfterSeconds` and `Retry-After` during a pause, including the attempt that triggers it. In addition to the address limit, pause a direct peer for 15 minutes after 30 failures across addresses within 15 minutes. A success resets only the address. Recheck the session on 409 or an uncertain result. An unavailable check offers retry.
 
+Authenticated checks also return `remainingMs` and `returnFrom`. The latter is the preceding sign-out reference only after expiry and a new sign-in to the same account in this browser, otherwise null. A matching expired cookie pair receives `X-Mira-Expired` with the expired reference on the signed-out response. These references grant no access. Keep the tab's target only for a [verified return](../../docs/adr/0047-session-return.md).
+
+Send `POST /api/session/activity` without a body on deliberate navigation. Require both cookies, the configured `Origin`, `X-Mira-Request: activity` and `X-Mira-Session`. Include `X-Mira-Character` for the open sheet. Only 204 with `X-Mira-Remaining-Ms` confirms activity. Count from request start. On 401 protect the session. On 404 clear the affected character. Never retry activity or infer an extension on failure.
+
 ## Resolve access
 
 **REQ-072** The server derives the account from the current session, checks its status and verifies ownership on every personal read and change. Each character has exactly one owner [outside character JSON](../domains/persistence.md#character-document). Check nested objects against their actual parent and owner, including notes, inventory and media. Neither a known identifier, a client-supplied owner nor a player or DM profile role confers access. Return the same unavailable result for a foreign and an unknown target. Disclose no metadata and make no change.

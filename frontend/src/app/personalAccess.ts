@@ -2,47 +2,123 @@ import { ref } from "vue";
 
 export type EntryState = "empty" | "multiple" | "denied" | "expired";
 
-// One browser view. A resumed tab must verify the same target even if the
-// account's single character was replaced while the tab was asleep.
 export function personalAccess(
   destination?: string,
   channel = new BroadcastChannel("mira-access"),
 ) {
   const state = ref<EntryState>();
+  const interrupted = ref(!navigator.onLine);
+  const loaded = ref(false);
+  const revision = ref(0);
   const denied = new Set<string>();
   let session: string | undefined;
   let target = destination;
+  let generation = 0;
+  let deadline = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  function protect(reason: "expired" | "denied") {
-    clearTimeout(timer);
+  let disposed = false;
+  let replacement: { id: string; from?: string; until?: number } | undefined;
+
+  function protect(reason: "expired" | "denied", forget = false) {
+    generation++;
+    loaded.value = false;
     state.value = reason;
-    target = undefined;
+    if (reason === "denied" || forget) target = undefined;
+    if (reason === "expired") {
+      clearTimeout(timer);
+      deadline = 0;
+    }
+  }
+  function revoke(reason: "expired" | "denied") {
+    channel.postMessage({ reason, session, target });
+    protect(reason);
+  }
+  function timeout() {
+    channel.postMessage({ reason: "timeout", session, deadline });
+    protect("expired");
+  }
+  function schedule(until: number) {
+    // Older reads may have started before activity in another tab.
+    if (until <= deadline) return;
+    clearTimeout(timer);
+    deadline = until;
+    if (deadline <= Date.now()) return timeout();
+    timer = setTimeout(timeout, deadline - Date.now());
   }
   channel.onmessage = ({ data }) => {
     if (!session) return;
-    if (data?.reason === "checked" && data.session !== session)
-      protect("expired");
+    if (data?.reason === "checked" && data.session !== session) {
+      if (data.previous && data.previous !== session) return;
+      protect("expired", data.from !== session && data.expired !== session);
+    }
     if (session !== data?.session) return;
     if (data.reason === "expired") protect("expired");
+    if (state.value === "expired") return;
+    if (data.reason === "timeout" && data.deadline >= deadline)
+      return protect("expired");
+    if (
+      (data.reason === "activity" || data.reason === "checked") &&
+      Number.isSafeInteger(data.deadline)
+    )
+      // Clocks in separate tabs can differ slightly. Never exceed four hours locally.
+      schedule(Math.min(data.deadline, Date.now() + 14400000));
     if (data.reason === "denied" && typeof data.target === "string") {
-      // Ordinary entry doesn't know which character is in flight yet.
       if (target === undefined) denied.add(data.target);
       if (target === data.target) protect("denied");
     }
   };
-  function revoke(id: string, reason: "expired" | "denied") {
-    if (session !== id) return;
-    channel.postMessage({ reason, session, target });
-    protect(reason);
+  function select(id: string, from?: string) {
+    if (session === id) return;
+    if (session && session !== from) target = undefined;
+    generation++;
+    loaded.value = false;
+    denied.clear();
+    clearTimeout(timer);
+    deadline = 0;
+    state.value = undefined;
+    session = id;
+  }
+  function checked(
+    current: string | false,
+    from?: string,
+    expired?: string,
+    until?: number,
+    previous?: string,
+  ) {
+    if (disposed) return;
+    channel.postMessage({
+      reason: "checked",
+      session: current,
+      from,
+      expired,
+      previous,
+      deadline: until,
+    });
+    if (!current) {
+      if (session) protect("expired", expired !== session);
+      return;
+    }
+    interrupted.value = !navigator.onLine;
+    if (current !== session) {
+      // The old account slot can still be mounted until the query publishes its result.
+      if (session) protect("expired", session !== from);
+      replacement = { id: current, from, until };
+      return;
+    }
+    if (state.value === "expired") {
+      revision.value++;
+      state.value = undefined;
+    }
+    if (until) schedule(until);
   }
   function bind(id: string) {
-    if (session !== id) {
-      if (session) target = undefined;
-      denied.clear();
-      clearTimeout(timer);
-      state.value = undefined;
-      session = id;
-    } else if (state.value === "empty" || state.value === "multiple")
+    const confirmed = replacement?.id === id ? replacement : undefined;
+    select(id, confirmed?.from);
+    replacement = undefined;
+    if (confirmed?.until) schedule(confirmed.until);
+    const bound = ++generation;
+    loaded.value = false;
+    if (state.value === "empty" || state.value === "multiple")
       state.value = undefined;
     return {
       session: id,
@@ -53,40 +129,71 @@ export function personalAccess(
         reference?: string;
       }) {
         if (
-          id !== session ||
+          bound !== generation ||
           state.value === "denied" ||
           state.value === "expired"
         )
           return;
         if (result.kind === "denied" || result.kind === "expired")
-          return revoke(id, result.kind);
-        if (!result.deadline || result.deadline <= Date.now())
-          return revoke(id, "expired");
-        clearTimeout(timer);
-        timer = setTimeout(
-          () => revoke(id, "expired"),
-          result.deadline - Date.now(),
-        );
+          return revoke(result.kind);
+        if (!result.deadline || result.deadline <= Date.now()) return;
+        schedule(result.deadline);
         if (result.kind === "sheet" && result.reference) {
           if (denied.has(result.reference)) return protect("denied");
           target = result.reference;
+          loaded.value = true;
           denied.clear();
         } else if (result.kind !== "sheet") state.value = result.kind;
       },
     };
   }
+  async function interact(
+    record: (
+      id: string,
+      ref?: string,
+    ) => Promise<number | "denied" | "expired">,
+  ) {
+    if (
+      !session ||
+      !deadline ||
+      state.value === "expired" ||
+      state.value === "denied" ||
+      document.hidden ||
+      !navigator.onLine
+    )
+      return;
+    if (Date.now() >= deadline) return timeout();
+    const bound = generation;
+    try {
+      const result = await record(session, target);
+      if (bound !== generation) return;
+      if (typeof result !== "number") return revoke(result);
+      if (Date.now() >= deadline) return timeout();
+      interrupted.value = false;
+      schedule(result);
+      channel.postMessage({ reason: "activity", session, deadline: result });
+    } catch {
+      if (bound === generation) interrupted.value = true;
+    }
+  }
+  function offline() {
+    interrupted.value = true;
+  }
+  addEventListener("offline", offline);
   return {
     state,
+    revision,
+    loaded,
+    interrupted,
     bind,
-    checked(current: string | false) {
-      // A newly opened tab can be the first to observe a server-side revocation.
-      // Its result can invalidate other views, never authorize one.
-      channel.postMessage({ reason: "checked", session: current });
-      if (session && session !== current) protect("expired");
-    },
+    checked,
+    interact,
     dispose() {
+      disposed = true;
+      generation++;
       clearTimeout(timer);
       channel.close();
+      removeEventListener("offline", offline);
     },
   };
 }

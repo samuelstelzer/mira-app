@@ -24,6 +24,7 @@ async function state(context: BrowserContext) {
   return response.json() as Promise<{
     authenticated: boolean;
     signOutId: string;
+    remainingMs: number;
   }>;
 }
 async function seedWork(peer: Page, id: string) {
@@ -271,7 +272,10 @@ test("retries a lost acknowledgement and leaves a new session intact", async ({
     },
   });
   expect(delayed.status()).toBe(204);
-  expect(await state(context)).toEqual(current);
+  const after = await state(context);
+  expect(after.remainingMs).toBeGreaterThan(0);
+  expect(after.remainingMs).toBeLessThanOrEqual(current.remainingMs);
+  expect(after).toEqual({ ...current, remainingMs: after.remainingMs });
   await page.reload();
   await expect(leave(page)).toBeVisible();
   await old.close();

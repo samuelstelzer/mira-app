@@ -5,7 +5,9 @@ const scenario = process.env.MIRA_TEST_CASE;
 const signIn = scenario === "sign-in" || scenario === "registration";
 if (
   !scenario ||
-  !/^(T0[234]|T14|E[123]|STR9|missing|own|sign-in|registration)$/.test(scenario)
+  !/^(T0[234]|T14|E[123]|STR9|missing|own|return|sign-in|registration)$/.test(
+    scenario,
+  )
 )
   throw new Error("Run mise run test:e2e with an isolated seed");
 export default defineConfig({
@@ -17,13 +19,18 @@ export default defineConfig({
         ? ["sign-in.spec.ts", "sign-out.spec.ts"]
         : scenario === "own"
           ? "own-sheet.spec.ts"
-          : "app.spec.ts",
+          : scenario === "return"
+            ? "session-return.spec.ts"
+            : "app.spec.ts",
   outputDir: "../test-results/app/" + scenario,
   workers: 1,
   timeout: 45000,
   webServer: [
     {
-      command: "mise run backend:dev",
+      command:
+        scenario === "return"
+          ? "mise exec -- node backend/app/__tests__/session-clock.ts"
+          : "mise run backend:dev",
       cwd: "../..",
       port: 13000,
       env: {

@@ -142,6 +142,22 @@ async function assertMigrationTarget(client: Client) {
       "Zieldatenbank ist nicht leer und die Kontoprofile passen nicht zum Journal",
     );
 
+  const suspension = await client.query(`
+    SELECT EXISTS (SELECT FROM information_schema.columns WHERE table_schema='app'
+      AND table_name='sign_in_sessions' AND column_name='return_from') AS column_present,
+      to_regprocedure('app.end_suspended_sessions()') IS NOT NULL AS function_present,
+      EXISTS (SELECT FROM pg_trigger WHERE tgrelid=to_regclass('app.accounts')
+        AND tgname='end_suspended_sessions' AND tgenabled='O'
+        AND tgfoid=to_regprocedure('app.end_suspended_sessions()')) AS trigger_present`);
+  if (
+    Object.values(suspension.rows[0]).some(
+      (present) => present !== applied.length >= 11,
+    )
+  )
+    throw new Error(
+      "Zieldatenbank ist nicht leer und die Sitzungssperre passt nicht zum Journal",
+    );
+
   // Migration 0001 introduces the importer's only write operation.
   const installer = await client.query(`
     SELECT proowner = current_user::regrole AND prosecdef AS owned

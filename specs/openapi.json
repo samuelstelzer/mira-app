@@ -593,12 +593,158 @@
         }
       }
     },
+    "/api/session/activity": {
+      "post": {
+        "operationId": "recordActivity",
+        "description": "Record one deliberate interaction for the original session. Never replay or send on passive reads.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Mira-Request",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "activity"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Mira-Session",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Mira-Character",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Activity recorded",
+            "headers": {
+              "X-Mira-Remaining-Ms": {
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 14400000
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "session_changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "session_changed"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "forbidden"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "character_missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "character_missing"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "unavailable"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/session": {
       "get": {
         "operationId": "checkSession",
         "description": "Check this browser without renewing the session. A signed-out response can set an HttpOnly browser binding.",
         "responses": {
           "200": {
+            "headers": {
+              "X-Mira-Expired": {
+                "description": "Original reference only for a matching expired session",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
+            },
             "description": "Session state",
             "content": {
               "application/json": {
@@ -627,11 +773,29 @@
                         "signOutId": {
                           "type": "string",
                           "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "returnFrom": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "remainingMs": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 14400000
                         }
                       },
                       "required": [
                         "authenticated",
-                        "signOutId"
+                        "signOutId",
+                        "returnFrom",
+                        "remainingMs"
                       ],
                       "additionalProperties": false
                     }

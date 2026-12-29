@@ -78,17 +78,27 @@ test("keyboard and touch sign in with exact credentials across tabs and devices"
         c.name === "__Host-mira-session" && c.value !== desktopCookie?.value,
     ),
   ).toBe(true);
+  const confirmedSession = await (await page.request.get(path)).json();
+  expect(confirmedSession.signOutId).toMatch(/^[a-f0-9]{64}$/);
   expect(
     await page.evaluate(() => [
       document.cookie,
-      Object.keys(localStorage),
+      Object.keys(localStorage).sort(),
+      localStorage.getItem("mira:access"),
       /^ready:[a-f0-9-]{36}\.+$/.test(
         localStorage.getItem("mira:sign-out") ?? "",
       ),
       JSON.stringify(sessionStorage),
       location.search,
     ]),
-  ).toEqual(["", ["mira:sign-out"], true, "{}", ""]);
+  ).toEqual([
+    "",
+    ["mira:access", "mira:sign-out"],
+    confirmedSession.signOutId,
+    true,
+    "{}",
+    "",
+  ]);
   await phone.close();
 });
 

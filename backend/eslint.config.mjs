@@ -54,6 +54,15 @@ export default [
     importX,
     checkAllOrigins: true,
     policies: [
+      {
+        from: backend("app/__tests__/session-clock.ts"),
+        allow: {
+          to: [
+            backend("app/server.ts"),
+            { module: { origin: "core", source: "node:fs" } },
+          ],
+        },
+      },
       { from: character, allow: { to: [homebrew, rules] } },
       {
         from: backend("application/__tests__/character.spec.ts"),

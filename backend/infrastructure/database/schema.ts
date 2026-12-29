@@ -75,6 +75,7 @@ export const signInSessions = app.table("sign_in_sessions", {
     .references(() => accounts.id),
   signedInAt: timestamp("signed_in_at", { withTimezone: true }).notNull(),
   lastActiveAt: timestamp("last_active_at", { withTimezone: true }).notNull(),
+  returnFrom: text("return_from"),
 });
 
 export const packages = compendium.table(

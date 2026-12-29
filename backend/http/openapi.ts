@@ -182,21 +182,67 @@ export const openapi = {
         },
       },
     },
+    "/api/session/activity": {
+      post: {
+        operationId: "recordActivity",
+        description:
+          "Record one deliberate interaction for the original session. Never replay or send on passive reads.",
+        parameters: [
+          {
+            in: "header",
+            name: "Origin",
+            required: true,
+            schema: { type: "string" },
+          },
+          {
+            in: "header",
+            name: "X-Mira-Request",
+            required: true,
+            schema: { type: "string", const: "activity" },
+          },
+          {
+            in: "header",
+            name: "X-Mira-Session",
+            required: true,
+            schema: signOutId,
+          },
+          { in: "header", name: "X-Mira-Character", schema: signOutId },
+        ],
+        responses: {
+          204: { description: "Activity recorded", headers: deadline },
+          401: error("session_changed"),
+          403: forbidden,
+          404: error("character_missing"),
+          503: unavailable,
+        },
+      },
+    },
     "/api/session": {
       get: {
         operationId: "checkSession",
         description:
           "Check this browser without renewing the session. A signed-out response can set an HttpOnly browser binding.",
         responses: {
-          200: response("Session state", {
-            oneOf: [
-              object({ authenticated: { type: "boolean", const: false } }),
-              object({
-                authenticated: { type: "boolean", const: true },
-                signOutId,
-              }),
-            ],
-          }),
+          200: {
+            headers: {
+              "X-Mira-Expired": {
+                description:
+                  "Original reference only for a matching expired session",
+                schema: signOutId,
+              },
+            },
+            ...response("Session state", {
+              oneOf: [
+                object({ authenticated: { type: "boolean", const: false } }),
+                object({
+                  authenticated: { type: "boolean", const: true },
+                  signOutId,
+                  returnFrom: { oneOf: [signOutId, { type: "null" }] },
+                  remainingMs: deadline["X-Mira-Remaining-Ms"].schema,
+                }),
+              ],
+            }),
+          },
           403: forbidden,
           503: unavailable,
         },

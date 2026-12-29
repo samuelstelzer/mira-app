@@ -85,7 +85,6 @@ const { t } = useI18n({
 const props = defineProps<{ registration?: RegistrationLink }>();
 const emit = defineEmits<{
   signedOut: [];
-  checked: [session: string | false];
   remember: [reference: string];
   dismiss: [];
 }>();
@@ -167,9 +166,6 @@ watch(
   },
   { flush: "post" },
 );
-watch(authenticated, (session) => {
-  if (session !== undefined) emit("checked", session);
-});
 // A reconnect alone must not tear down the current sheet. A background
 // tab, however, stays covered until a successful check after its return.
 const covered = ref(document.hidden);
@@ -234,7 +230,7 @@ function signIn(e: SubmitEvent) {
         {{ t("retry") }}
       </button>
     </aside>
-    <slot name="account" :session="authenticated" />
+    <slot name="account" :session="authenticated" :recheck="retry" />
     <footer>
       <button
         type="button"

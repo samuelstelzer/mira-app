@@ -1,5 +1,25 @@
 import { test, expect } from "@playwright/test";
 import { checkPresentation } from "./presentation";
+test("explains the read-only save state during an interruption", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto(
+    "/iframe.html?id=konto-verbindung--unterbrochen&viewMode=story",
+  );
+  await expect(page.getByRole("status")).toContainText(
+    "Keine Änderungen ausstehend",
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page.screenshot({ path: info.outputPath("offline-de.png") });
+  await page.getByRole("button", { name: "English" }).click();
+  await page.getByRole("switch").click();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.getByRole("status")).toContainText("No changes pending");
+  await page.screenshot({ path: info.outputPath("offline-en.png") });
+});
 test("warns before signing out and offers retry on a narrow touch screen", async ({
   page,
 }, info) => {

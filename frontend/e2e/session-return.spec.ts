@@ -1,0 +1,459 @@
+import { test, expect, type Page } from "@playwright/test";
+import { writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+
+const sam = "Sam.a+Table@example.test",
+  jo = "Jo@example.test",
+  many = "Many@example.test";
+const hour = 3600000,
+  start = Date.UTC(2026, 11, 29, 17);
+const activity = "/api/session/activity";
+const target = process.env.MIRA_TEST_TARGET;
+const clock = process.env.MIRA_TEST_CLOCK;
+const project = process.env.MIRA_TEST_PROJECT;
+if (
+  !clock ||
+  !target ||
+  !project ||
+  !/^mira-app-test-[a-f0-9]{32}$/.test(project)
+)
+  throw Error("Missing isolated session fixture");
+function sql(statement: string) {
+  return execFileSync(
+    "docker",
+    [
+      "compose",
+      "--env-file",
+      ".env.example",
+      "-f",
+      "compose.yaml",
+      "-p",
+      String(project),
+      "exec",
+      "-T",
+      "db",
+      "sh",
+      "/migrator-psql.sh",
+      "-qAt",
+      "-c",
+      "SET ROLE mira_owner",
+      "-c",
+      statement,
+    ],
+    { cwd: "..", encoding: "utf8" },
+  ).trim();
+}
+function at(hours: number) {
+  writeFileSync(String(clock), String(start + hours * hour));
+}
+const heading = (page: Page, name: string) =>
+  page.getByRole("heading", { name, exact: true });
+async function enter(
+  page: Page,
+  account = sam,
+  password = "Café at the table ",
+) {
+  await page.getByLabel("E-Mail-Adresse").fill(account);
+  await page.locator("input[name=password]").fill(password);
+  await page.getByRole("button", { name: "Anmelden", exact: true }).click();
+}
+async function status(page: Page) {
+  return (await page.request.get("/api/session")).json() as Promise<{
+    authenticated: boolean;
+    signOutId: string;
+    returnFrom: string | null;
+    remainingMs: number;
+  }>;
+}
+async function navigate(page: Page) {
+  const done = page.waitForResponse((r) => r.url().endsWith(activity));
+  await page.keyboard.press("PageDown");
+  return (await done).status();
+}
+async function visibility(page: Page, hidden: boolean) {
+  await page.evaluate((value) => {
+    Object.defineProperty(document, "hidden", { value, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, hidden);
+}
+async function open(page: Page, account = sam, name = "Nera", ref?: string) {
+  await page.goto(ref ? "/#character=" + ref : "/");
+  await enter(page, account);
+  await expect(heading(page, name)).toBeVisible();
+}
+test.beforeEach(() => at(0));
+
+test("shares received navigation but never extends through visibility, retries or offline use", async ({
+  page,
+  context,
+}, info) => {
+  await page.clock.install({ time: new Date(start) });
+  await open(page);
+  const peer = await context.newPage();
+  await peer.goto("/");
+  await expect(heading(peer, "Nera")).toBeVisible();
+  const id = (await status(page)).signOutId;
+  at(1.5);
+  await page.clock.fastForward(1.5 * hour);
+  for (const tab of [page, peer])
+    expect(
+      Math.abs((await tab.evaluate(() => Date.now())) - start - 1.5 * hour),
+    ).toBeLessThan(60000);
+  const notice = page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        const channel = new BroadcastChannel("mira-access");
+        channel.onmessage = ({ data }) => {
+          if (data.reason === "activity") {
+            channel.close();
+            resolve(data.deadline - Date.now());
+          }
+        };
+      }),
+  );
+  expect(await navigate(peer)).toBe(204);
+  expect(await notice).toBeGreaterThan(4 * hour - 60000);
+  const last = () =>
+    sql(
+      "SELECT extract(epoch from last_active_at-signed_in_at)::integer FROM app.sign_in_sessions WHERE encode(sha256(convert_to('sign-out:'||session_digest,'UTF8')),'hex')='" +
+        id +
+        "'",
+    );
+  expect(last()).toBe("5400");
+  at(2);
+  await page.clock.fastForward(hour / 2);
+  await visibility(peer, true);
+  await visibility(peer, false);
+  await expect(heading(peer, "Nera")).toBeVisible();
+  await peer.route("**/api/character", (route) => route.abort(), { times: 1 });
+  at(2 + 61 / 3600);
+  await page.clock.fastForward(61000);
+  await peer.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(peer.getByRole("alert")).toBeVisible();
+  await peer.getByRole("button", { name: "Erneut versuchen" }).tap();
+  await expect(peer.getByRole("alert")).toHaveCount(0);
+  expect(last()).toBe("5400");
+  await context.setOffline(true);
+  await page.setViewportSize({ width: 320, height: 780 });
+  await expect(page.getByRole("status")).toContainText(
+    "Keine Änderungen ausstehend",
+  );
+  await page.screenshot({
+    path: info.outputPath("offline.png"),
+    fullPage: true,
+  });
+  await peer.getByRole("switch").tap();
+  await peer.getByRole("button", { name: "English" }).tap();
+  await expect(peer.getByRole("status")).toContainText("No changes pending");
+  await peer.screenshot({ path: info.outputPath("offline-en.png") });
+  at(5);
+  await page.clock.fastForward(3 * hour - 61000);
+  await expect(heading(page, "Nera")).toBeVisible();
+  expect(last()).toBe("5400");
+  at(5.5);
+  await page.clock.fastForward(hour / 2);
+  await expect(heading(page, "Sitzung beendet")).toBeVisible();
+  await expect(heading(peer, "Session ended")).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("Nera");
+  await page.screenshot({ path: info.outputPath("expiry.png") });
+  await context.setOffline(false);
+  await expect(page.getByLabel("E-Mail-Adresse")).toBeVisible();
+  expect((await status(page)).authenticated).toBe(false);
+  expect(last()).toBe("5400");
+});
+
+test("ends after 24 hours despite hourly navigation and rejects the boundary", async ({
+  page,
+  baseURL,
+}) => {
+  await page.clock.install({ time: new Date(start) });
+  await open(page);
+  const id = (await status(page)).signOutId;
+  for (let i = 1; i < 24; i++) {
+    at(i);
+    await page.clock.fastForward(hour);
+    expect(await navigate(page)).toBe(204);
+    expect((await status(page)).remainingMs).toBe(Math.min(4, 24 - i) * hour);
+  }
+  at(24);
+  await page.clock.fastForward(hour);
+  await expect(heading(page, "Sitzung beendet")).toBeVisible();
+  const result = await page.request.post(activity, {
+    headers: {
+      origin: String(baseURL),
+      "X-Mira-Request": "activity",
+      "X-Mira-Session": id,
+    },
+  });
+  expect(result.status()).toBe(401);
+  expect((await status(page)).authenticated).toBe(false);
+});
+
+test("protects the previous specific sheet until fresh authorization and successful retry", async ({
+  page,
+}, info) => {
+  await page.clock.install();
+  await open(page, many, "Ash", target);
+  const old = await status(page);
+  at(4);
+  await page.clock.fastForward(4 * hour);
+  await page.getByRole("button", { name: "Zur Anmeldung" }).click();
+  await enter(page, many, "wrong");
+  await expect(page.getByRole("alert")).toContainText("falsch");
+  await expect(page.locator("body")).not.toContainText("Ash");
+  await page.route("**/api/character", (route) => route.abort(), { times: 1 });
+  await enter(page, many);
+  await expect(page.getByRole("alert")).toContainText("nicht geladen");
+  expect((await status(page)).returnFrom).toBe(old.signOutId);
+  await expect(page.locator("body")).not.toContainText("Ash");
+  await page.screenshot({ path: info.outputPath("retry.png") });
+  await page.getByRole("button", { name: "Erneut versuchen" }).press("Enter");
+  await expect(heading(page, "Ash")).toBeVisible();
+});
+
+test("shares a passive confirmation after an activity acknowledgement was lost", async ({
+  page,
+  context,
+}) => {
+  await page.clock.install();
+  await open(page);
+  const peer = await context.newPage();
+  await peer.goto("/");
+  await expect(heading(peer, "Nera")).toBeVisible();
+  at(2);
+  await page.clock.fastForward(2 * hour);
+  await page.route(
+    "**/api/session/activity",
+    async (route) => {
+      expect((await route.fetch()).status()).toBe(204);
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  await page.keyboard.press("PageDown");
+  await expect(page.getByRole("status")).toContainText(
+    "Verbindung unterbrochen",
+  );
+  at(3);
+  await page.clock.fastForward(hour);
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(page.getByRole("status")).toHaveCount(0);
+  expect((await status(page)).remainingMs).toBe(3 * hour);
+  await context.setOffline(true);
+  at(5);
+  await page.clock.fastForward(2 * hour);
+  for (const tab of [page, peer])
+    await expect(heading(tab, "Nera")).toBeVisible();
+  at(6);
+  await page.clock.fastForward(hour);
+  for (const tab of [page, peer])
+    await expect(heading(tab, "Sitzung beendet")).toBeVisible();
+});
+
+test("records keyboard scrolling on the sheet without treating Space on retry as activity", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  await page.clock.install();
+  await open(page);
+  let count = 0;
+  page.on("request", (r) => {
+    if (r.url().endsWith(activity)) count++;
+  });
+  for (const key of ["ArrowDown", "ArrowUp", "Space"]) {
+    await expect(page.locator("body")).toBeFocused();
+    const sent = page.waitForResponse((r) => r.url().endsWith(activity), {
+      timeout: 3000,
+    });
+    await page.keyboard.press(key);
+    expect((await sent).status()).toBe(204);
+  }
+  await page.route("**/api/character", (route) => route.abort(), { times: 1 });
+  await page.clock.fastForward(61000);
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  const retry = page.getByRole("button", { name: "Erneut versuchen" });
+  await retry.press("Space");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  expect(count).toBe(3);
+});
+
+test("discards a delayed snapshot without cancelling a later confirmed deadline", async ({
+  page,
+  context,
+}) => {
+  await page.clock.install();
+  await open(page);
+  const peer = await context.newPage();
+  let release!: () => void, received!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const ready = new Promise<void>((resolve) => {
+    received = resolve;
+  });
+  await peer.route(
+    "**/api/character",
+    async (route) => {
+      const response = await route.fetch();
+      received();
+      await gate;
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
+  await peer.goto("/");
+  await ready;
+  at(2);
+  await page.clock.fastForward(2 * hour);
+  expect(await navigate(page)).toBe(204);
+  expect((await status(page)).remainingMs).toBe(4 * hour);
+  at(5);
+  await page.clock.fastForward(3 * hour);
+  release();
+  await expect(peer.getByRole("alert")).toContainText("nicht geladen");
+  await expect(heading(page, "Nera")).toBeVisible();
+  await peer.getByRole("button", { name: "Erneut versuchen" }).click();
+  await expect(heading(peer, "Nera")).toBeVisible();
+  expect((await status(page)).remainingMs).toBe(hour);
+});
+
+for (const account of [sam, jo])
+  test(
+    "discards delayed same-browser reads after expiry and sign-in as " +
+      account,
+    async ({ page, context }) => {
+      await page.clock.install();
+      await open(page);
+      const previous = await status(page);
+      const peer = await context.newPage();
+      await peer.goto("/");
+      await expect(heading(peer, "Nera")).toBeVisible();
+      await visibility(peer, true);
+      await expect(heading(peer, "Nera")).toHaveCount(0);
+      const late = await context.newPage();
+      let release!: () => void, received!: () => void, settle!: () => void;
+      const gate = new Promise<void>((r) => {
+        release = r;
+      });
+      const ready = new Promise<void>((r) => {
+        received = r;
+      });
+      const done = new Promise<void>((r) => {
+        settle = r;
+      });
+      await late.route(
+        "**/api/character",
+        async (route) => {
+          const response = await route.fetch();
+          const body = await response.json();
+          body.character.name = "Old response";
+          received();
+          await gate;
+          await route.fulfill({ response, json: body });
+          settle();
+        },
+        { times: 1 },
+      );
+      await late.goto("/");
+      await ready;
+      await page.evaluate(async (id) => {
+        const prefix = "mira:personal:" + id + ":";
+        localStorage.setItem(prefix + "navigation:test", "synthetic");
+        await caches.open(prefix + "responses");
+      }, previous.signOutId);
+      at(4);
+      await page.clock.fastForward(4 * hour);
+      await page.getByRole("button", { name: "Zur Anmeldung" }).click();
+      await enter(page, account);
+      const name = account === sam ? "Nera" : "Sora";
+      await expect(heading(page, name)).toBeVisible();
+      expect((await status(page)).signOutId).not.toBe(previous.signOutId);
+      expect(
+        await page.evaluate(async () =>
+          [...Object.keys(localStorage), ...(await caches.keys())].filter((k) =>
+            k.startsWith("mira:personal:"),
+          ),
+        ),
+      ).toEqual([]);
+      release();
+      await done;
+      await expect(late.locator("body")).not.toContainText("Old response");
+      const targets: string[] = [];
+      peer.on("request", (r) => {
+        if (r.url().endsWith("/api/character"))
+          targets.push(r.headers()["x-mira-character"] ?? "entry");
+      });
+      await visibility(peer, false);
+      await expect(heading(peer, name)).toBeVisible();
+      if (account === jo) expect(targets).toEqual(["entry"]);
+      await peer.reload();
+      await expect(heading(peer, name)).toBeVisible();
+      await peer.goto("about:blank");
+      await peer.goBack();
+      await expect(heading(peer, name)).toBeVisible();
+      if (account === jo)
+        await expect(peer.locator("body")).not.toContainText("Nera");
+    },
+  );
+
+test("revokes only the lost character and stops its refresh", async ({
+  page,
+  context,
+}) => {
+  await open(page, many, "Ash", target);
+  const other = await context.newPage();
+  const elm = sql(
+    "SELECT encode(sha256(convert_to('character:'||id::text,'UTF8')),'hex') FROM app.characters WHERE name='Elm'",
+  );
+  await other.goto("/#character=" + elm);
+  await expect(heading(other, "Elm")).toBeVisible();
+  const move = (email: string) =>
+    sql(
+      "UPDATE app.characters SET owner_id=(SELECT id FROM app.accounts WHERE email='" +
+        email +
+        "') WHERE name='Ash'",
+    );
+  try {
+    move(jo);
+    expect(await navigate(page)).toBe(404);
+    await expect(heading(page, "Figur nicht verfügbar")).toBeVisible();
+    await expect(page.locator("body")).not.toContainText("Ash");
+    let retries = 0;
+    page.on("request", (r) => {
+      if (r.url().endsWith("/api/character")) retries++;
+    });
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    expect(await navigate(other)).toBe(204);
+    await expect(heading(other, "Elm")).toBeVisible();
+    expect(retries).toBe(0);
+  } finally {
+    move(many);
+  }
+});
+
+test("suspension irreversibly ends all devices even when a phone missed it", async ({
+  page,
+  browser,
+}) => {
+  await open(page);
+  const phone = await browser.newPage({ locale: "de-DE" });
+  await open(phone);
+  const suspend = (value: boolean) =>
+    sql(
+      "UPDATE app.accounts SET suspended=" +
+        String(value) +
+        " WHERE email='Sam.a+Table@example.test'",
+    );
+  try {
+    suspend(true);
+    expect(await navigate(page)).toBe(401);
+    await expect(heading(page, "Sitzung beendet")).toBeVisible();
+  } finally {
+    suspend(false);
+  }
+  expect((await status(phone)).authenticated).toBe(false);
+  expect((await status(page)).authenticated).toBe(false);
+  await phone.reload();
+  await expect(phone.getByLabel("E-Mail-Adresse")).toBeVisible();
+  await phone.close();
+});

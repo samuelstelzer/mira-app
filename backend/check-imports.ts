@@ -3,6 +3,18 @@ import { ESLint } from "eslint";
 import { checkImport } from "./check-import.ts";
 
 const eslint = new ESLint();
+await checkImport(
+  eslint,
+  "app/__tests__/session-clock.ts",
+  'import {startServer} from "../server.ts"',
+  [],
+);
+await checkImport(
+  eslint,
+  "app/server.ts",
+  'import "./__tests__/session-clock.ts"',
+  ["import-x/no-cycle", "boundaries/dependencies"],
+);
 const filePath = "check-imports.ts";
 for (const [source, expected] of [
   [

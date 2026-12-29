@@ -118,7 +118,14 @@ $snapshot = Get-RowSnapshotSql $tables
 $dropRegistration = 'DROP TABLE app.registration_sources, app.registration_links, app.registration_approvals;'
 $forgetOwnership = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[8].when);"
 $forgetProfiles = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[9].when);"
-$dropProfiles = "DROP TABLE app.account_profiles; $forgetProfiles"
+$forgetReturn = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[10].when);"
+$dropReturn = "DROP TRIGGER end_suspended_sessions ON app.accounts; DROP FUNCTION app.end_suspended_sessions(); ALTER TABLE app.sign_in_sessions DROP COLUMN return_from; $forgetReturn"
+$dropProfiles = "$dropReturn DROP TABLE app.account_profiles; $forgetProfiles"
+Invoke-OwnerSql $forgetReturn
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[10])',$($journal[10].when)); ALTER TABLE app.accounts DISABLE TRIGGER end_suspended_sessions"
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql $dropReturn
 Invoke-OwnerSql $forgetProfiles
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[9])',$($journal[9].when)); DROP TABLE app.account_profiles"
@@ -217,7 +224,7 @@ $signInTables = 'app.accounts','app.sign_in_sessions','app.sign_in_failures'
 Invoke-OwnerSql "$dropRegistration $forgetRegistration"
 $characterRows = "SELECT id,rule_context_id,name,data,schema_version,revision,created_at,updated_at FROM app.characters"
 $priorCharacters = @(Invoke-OwnerSql $characterRows)
-$oldRows = "$(Get-RowSnapshotSql ($contextTables + 'app.items' + $signInTables + $tables)) WHERE created_at < $($journal[6].when)"
+$oldRows = "$(Get-RowSnapshotSql ($contextTables + 'app.items' + $signInTables + $tables)) WHERE created_at < $($journal[6].when)" -replace 'to_jsonb\(t\) FROM app.sign_in_sessions', "to_jsonb(t)-'return_from' FROM app.sign_in_sessions"
 $previous = @(Invoke-OwnerSql $oldRows)
 Invoke-Migration
 Assert-Journal

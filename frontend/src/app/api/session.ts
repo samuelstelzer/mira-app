@@ -9,21 +9,79 @@ async function sessionRequest(init: RequestInit) {
   });
 }
 
+export function sessionDeadline(started: number, remaining: unknown) {
+  const ms = integer(remaining, 1);
+  if (ms > 14400000) throw new InvalidResponse();
+  return started + ms;
+}
+function reference(value: unknown): value is string {
+  return typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
+}
 export async function fetchSession(signal: AbortSignal) {
+  const started = Date.now();
   const response = await sessionRequest({ signal });
   if (response.status !== 200) throw new InvalidResponse();
-  const { authenticated, signOutId } = object(await response.json(), [
-    "authenticated",
-    "signOutId",
-  ]);
-  if (authenticated === false && signOutId === undefined) return false;
+  const { authenticated, signOutId, returnFrom, remainingMs } = object(
+    await response.json(),
+    ["authenticated", "signOutId", "returnFrom", "remainingMs"],
+  );
+  const expired = response.headers.get("X-Mira-Expired") ?? undefined;
+  if (
+    authenticated === false &&
+    signOutId === undefined &&
+    remainingMs === undefined &&
+    returnFrom === undefined &&
+    (expired === undefined || reference(expired))
+  )
+    return {
+      session: false,
+      expired,
+      returnFrom: undefined,
+      deadline: undefined,
+    } as const;
   if (
     authenticated !== true ||
-    typeof signOutId !== "string" ||
-    !/^[a-f0-9]{64}$/.test(signOutId)
+    expired !== undefined ||
+    !reference(signOutId) ||
+    (returnFrom !== null && !reference(returnFrom))
   )
     throw new InvalidResponse();
-  return signOutId;
+  const deadline = sessionDeadline(started, remainingMs);
+  if (deadline <= Date.now()) throw new InvalidResponse();
+  return {
+    session: signOutId,
+    deadline,
+    returnFrom: returnFrom ?? undefined,
+    expired: undefined,
+  };
+}
+
+export async function postActivity(session: string, target?: string) {
+  const started = Date.now();
+  const response = await fetch("/api/session/activity", {
+    method: "POST",
+    cache: "no-store",
+    redirect: "error",
+    mode: "same-origin",
+    signal: AbortSignal.timeout(15000),
+    headers: {
+      "X-Mira-Request": "activity",
+      "X-Mira-Session": session,
+      ...(target ? { "X-Mira-Character": target } : {}),
+    },
+  });
+  if (response.status === 401) return "expired" as const;
+  if (
+    response.status === 404 &&
+    target &&
+    object(await response.json(), ["code"]).code === "character_missing"
+  )
+    return "denied" as const;
+  if (response.status !== 204) throw new InvalidResponse();
+  return sessionDeadline(
+    started,
+    Number(response.headers.get("X-Mira-Remaining-Ms")),
+  );
 }
 
 export async function endSession(id: string, signal: AbortSignal) {

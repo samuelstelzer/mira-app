@@ -1,5 +1,6 @@
 import { endSession } from "@/app/api/session";
 
+export const accessKey = "mira:access";
 const pendingKey = "mira:sign-out";
 const prefix = (id: string) => "mira:personal:" + id + ":";
 function personalKeys(id: string) {
@@ -30,6 +31,17 @@ export function requireCurrent(nonce: string | null) {
     throw Error("Session changed");
 }
 
+export async function clearPersonal(id: string) {
+  if ("caches" in window) {
+    const names = await caches.keys();
+    await Promise.all(
+      names
+        .filter((name) => name.startsWith(prefix(id)))
+        .map((name) => caches.delete(name)),
+    );
+  }
+  for (const key of personalKeys(id)) localStorage.removeItem(key);
+}
 export const browserSignOut = {
   pending,
   hasWork(id: string) {
@@ -49,15 +61,9 @@ export const browserSignOut = {
     // A slow reply must not remove a later lock or newer work.
     return navigator.locks.request("mira-sign-out-cleanup", {}, async () => {
       if (localStorage.getItem(pendingKey) !== id) return false;
-      if ("caches" in window) {
-        const names = await caches.keys();
-        await Promise.all(
-          names
-            .filter((name) => name.startsWith(prefix(id)))
-            .map((name) => caches.delete(name)),
-        );
-      }
-      for (const key of personalKeys(id)) localStorage.removeItem(key);
+      await clearPersonal(id);
+      if (localStorage.getItem(accessKey) === id)
+        localStorage.removeItem(accessKey);
       localStorage.removeItem(pendingKey);
       return true;
     });

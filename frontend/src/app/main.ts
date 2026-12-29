@@ -18,7 +18,8 @@ import {
   createSheetI18n,
 } from "@/features/character-sheet/ui";
 import { AsyncSignIn, sessionSourceKey } from "@/features/auth/ui";
-import { sessionAdapter } from "./sessionAdapter";
+import { createSessionAdapter, recordActivity } from "./sessionAdapter";
+import ConnectionNotice from "./ConnectionNotice.vue";
 import "./theme.scss";
 
 const i18n = createSheetI18n(navigator.language);
@@ -71,20 +72,78 @@ function start() {
       : undefined,
   );
   const Account = {
-    props: { session: { type: String, required: true as const } },
-    setup(props: { session: string }) {
+    props: {
+      session: { type: String, required: true as const },
+      recheck: { type: Function, required: true as const },
+    },
+    setup(props: { session: string; recheck: () => void }) {
       provide(
         characterSourceKey,
         personalCharacter(access.bind(props.session)),
       );
+      function navigation(e: Event) {
+        if (!e.isTrusted || !access.loaded.value) return;
+        if (e instanceof KeyboardEvent) {
+          if (
+            e.repeat ||
+            e.defaultPrevented ||
+            e.metaKey ||
+            e.ctrlKey ||
+            e.altKey
+          )
+            return;
+          if (e.key === " ") {
+            if (e.target !== document.body) return;
+          } else if (
+            ![
+              "Tab",
+              "ArrowUp",
+              "ArrowDown",
+              "PageUp",
+              "PageDown",
+              "Home",
+              "End",
+            ].includes(e.key)
+          )
+            return;
+        }
+        if (
+          e.type === "click" &&
+          !(e.target instanceof Element && e.target.closest(".masthead button"))
+        )
+          return;
+        if (
+          e.type === "touchend" &&
+          !(
+            e.target instanceof Element &&
+            e.target.closest("main") &&
+            !e.target.closest("button")
+          )
+        )
+          return;
+        void access.interact(recordActivity);
+      }
+      const events = ["click", "keydown", "touchend", "wheel"];
+      for (const event of events)
+        document.addEventListener(event, navigation, { passive: true });
       viewing.value = true;
       onUnmounted(() => {
+        for (const event of events)
+          document.removeEventListener(event, navigation);
         viewing.value = false;
       });
       return () =>
         access.state.value
-          ? h(AccountEntry, { state: access.state.value, onBack: reset })
-          : h(AsyncCharacterSheet);
+          ? h(AccountEntry, {
+              state: access.state.value,
+              onBack: access.state.value === "expired" ? props.recheck : reset,
+            })
+          : [
+              access.interrupted.value && access.loaded.value
+                ? h(ConnectionNotice)
+                : null,
+              h(AsyncCharacterSheet),
+            ];
     },
   };
   app = createApp({
@@ -96,14 +155,23 @@ function start() {
             AsyncSignIn,
             {
               onSignedOut: reset,
-              onChecked: access.checked,
               registration: startView.value,
               onRemember: remember,
               onDismiss: dismiss,
             },
             {
-              account: ({ session }: { session: string }) =>
-                h(Account, { key: session, session }),
+              account: ({
+                session,
+                recheck,
+              }: {
+                session: string;
+                recheck: () => void;
+              }) =>
+                h(Account, {
+                  key: session + access.revision.value,
+                  session,
+                  recheck,
+                }),
             },
           ),
         );
@@ -112,7 +180,7 @@ function start() {
     .use(i18n)
     .use(createPinia())
     .use(PiniaColada)
-    .provide(sessionSourceKey, sessionAdapter);
+    .provide(sessionSourceKey, createSessionAdapter(access.checked));
   app.mount("#app");
 }
 addEventListener("hashchange", () => {

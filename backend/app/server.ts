@@ -13,14 +13,16 @@ import { registrationStore } from "../infrastructure/database/registration.ts";
 import { runtimePool } from "../infrastructure/database/runtime-pool.ts";
 import { testMailbox } from "../infrastructure/test-mailbox.ts";
 
-if (import.meta.main) {
+if (import.meta.main) await startServer(Date.now);
+
+export async function startServer(clock: () => number) {
   const pool = runtimePool();
   const store = signInStore(pool);
   const origin = process.env.MIRA_ORIGIN ?? "http://127.0.0.1:5173";
   const registration = registrationLinks(
     registrationStore(pool, readSession),
     sessionSecrets,
-    Date.now,
+    clock,
     origin.replace(/^http:\/\/127\.0\.0\.1(?=:|$)/, "https://127.0.0.1"),
     testMailbox(process.env.MIRA_TEST_MAILBOX),
     () =>
@@ -28,11 +30,11 @@ if (import.meta.main) {
     store,
   );
   const api = sessionApi(
-    sessions(store, sessionSecrets, Date.now),
+    sessions(store, sessionSecrets, clock),
     origin,
     registration,
   );
-  characterApi(characterStore(pool, Date.now), api);
+  characterApi(characterStore(pool, clock), api);
   api.addHook("onClose", async () => {
     await registration.drain();
     await pool.end();

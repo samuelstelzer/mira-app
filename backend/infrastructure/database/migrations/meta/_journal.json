@@ -71,6 +71,13 @@
       "when": 1798509907187,
       "tag": "0009_happy_the_renegades",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798512979018,
+      "tag": "0010_session_return",
+      "breakpoints": true
     }
   ]
 }

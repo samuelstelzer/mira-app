@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   sessions,
+  sessionDeadline,
   type SignInStore,
   type StoredSession,
 } from "../../application/sign-in.ts";
@@ -27,6 +28,18 @@ function fixture(registration?: Parameters<typeof sessionApi>[2]) {
   let session: StoredSession | undefined;
   let now = 0;
   const store: SignInStore = {
+    async activity(binding, secret, _target, accept) {
+      if (
+        !session ||
+        binding !== digest(browser) ||
+        secret !== session.sessionDigest
+      )
+        return;
+      const at = accept(session);
+      if (at === undefined) return;
+      session.lastActiveAt = at;
+      return sessionDeadline(session) - at;
+    },
     async signOutTarget(id) {
       if (session && digest("sign-out:" + session.sessionDigest) === id)
         return { ...session, browserDigest: digest(browser) };
@@ -252,6 +265,66 @@ describe("registration request", () => {
     const response = await api.inject(link);
     expect(response.statusCode).toBe(503);
     expect(response.json()).toEqual({ code: "unavailable" });
+    await api.close();
+  });
+});
+describe("session activity", () => {
+  const hour = 3600000;
+  const activity = {
+    method: "POST",
+    url: "/api/session/activity",
+    headers: {
+      ...headers,
+      cookie: headers.cookie + "; __Host-mira-session=" + token,
+      "x-mira-request": "activity",
+      "x-mira-session": "d".repeat(64),
+    },
+  } as const;
+  it("counts a deliberate interaction before testing the next idle boundary", async () => {
+    const { api, setTime, store } = fixture();
+    await api.inject(post);
+    setTime(1.5 * hour);
+    const renewed = await api.inject(activity);
+    expect(renewed.statusCode).toBe(204);
+    expect(renewed.headers["x-mira-remaining-ms"]).toBe("14400000");
+    setTime(5.5 * hour);
+    expect((await api.inject(activity)).statusCode).toBe(401);
+    expect((await store.session(browser))?.lastActiveAt).toBe(1.5 * hour);
+    await api.close();
+  });
+  it("caps hourly activity at 24 hours", async () => {
+    const { api, setTime } = fixture();
+    await api.inject(post);
+    for (let i = 1; i < 24; i++) {
+      setTime(i * hour);
+      const result = await api.inject(activity);
+      expect(result.statusCode).toBe(204);
+      expect(Number(result.headers["x-mira-remaining-ms"])).toBe(
+        Math.min(4, 24 - i) * hour,
+      );
+    }
+    setTime(24 * hour);
+    expect((await api.inject(activity)).statusCode).toBe(401);
+    await api.close();
+  });
+  it.each([
+    [{ origin: "null" }, 403],
+    [{ "x-mira-request": "sign-in" }, 403],
+    [{ cookie: headers.cookie }, 401],
+    [{ "x-mira-session": "c".repeat(64) }, 401],
+  ] as const)("rejects an unbound interaction %#", async (changes, status) => {
+    const { api, setTime, store } = fixture();
+    await api.inject(post);
+    setTime(hour);
+    expect(
+      (
+        await api.inject({
+          ...activity,
+          headers: { ...activity.headers, ...changes },
+        })
+      ).statusCode,
+    ).toBe(status);
+    expect((await store.session(browser))?.lastActiveAt).toBe(0);
     await api.close();
   });
 });

@@ -20,6 +20,20 @@ describe("characterAdapter", () => {
   });
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+  it("discards a late positive response without revoking a possibly extended session", async () => {
+    vi.useFakeTimers();
+    const notify = vi.fn();
+    vi.stubGlobal("fetch", async () => {
+      vi.advanceTimersByTime(1001);
+      return Response.json(characterResponse(), { headers });
+    });
+    const source = personalCharacter({ session, notify });
+    await expect(
+      source.read(new AbortController().signal),
+    ).rejects.toMatchObject({ reason: "unavailable" });
+    expect(notify).not.toHaveBeenCalled();
   });
 
   it.each([

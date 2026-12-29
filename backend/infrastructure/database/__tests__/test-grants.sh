@@ -107,6 +107,8 @@ query mira_app -c "INSERT INTO app.registration_sources(bucket,requests) VALUES(
 [ "$(query mira_app -c "SELECT requests FROM app.registration_sources WHERE bucket='peer'")" = '{2}' ] || exit 1
 query mira_app -c 'SELECT id,email,password_hash,suspended FROM app.accounts' >/dev/null
 deny mira_app 'UPDATE app.accounts SET suspended=true'
+deny mira_app "INSERT INTO app.sign_in_sessions(return_from) VALUES ('foreign')"
+query mira_app -c "UPDATE app.sign_in_sessions SET return_from=NULL WHERE return_from IS NOT NULL"
 deny mira_app "UPDATE app.accounts SET password_hash='other'"
 for value in 1797714975881 1797714975882; do
     query mira_app -c "INSERT INTO app.sign_in_failures(bucket,failures) VALUES ('source',ARRAY[$value])

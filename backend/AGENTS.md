@@ -25,6 +25,8 @@ Read the [repo rules](../AGENTS.md), [quality matrix](../docs/development/qualit
 
 ## Test ownership
 
+- **BE-800** Inject the controlled clock only from the [isolated session test entry](app/__tests__/session-clock.ts). Keep production startup on the system clock. Do not expose clock or permission controls over HTTP.
+
 - **BE-8** Follow the [testing guide](../docs/development/testing.md). Keep focused tests next to their owner in `__tests__/`. Run `mise run backend:test`. Test domain decisions directly, use cases with fake ports and HTTP mapping in process.
 - **BE-9** Use isolated PostgreSQL for persistence, migrations and the API-to-database path. Check the new OpenAPI contract and its consumers together. Verify actual discovery and execution. Keep missing checks open.
 - **BE-901** Run `mise run test:roles`, `mise run test:migration` and `mise run test:import` for changes to migrations or database permissions. Use the isolated Compose setup only. Check relational constraints with direct synthetic SQL and grants with actual logins.

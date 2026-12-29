@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
-import { sessionAdapter } from "@/app/sessionAdapter";
+import { sessionAdapter, recordActivity } from "@/app/sessionAdapter";
 
 describe("sessionAdapter", () => {
   const request = vi.fn<typeof fetch>();
@@ -22,6 +22,36 @@ describe("sessionAdapter", () => {
   afterEach(() => {
     localStorage.clear();
     vi.unstubAllGlobals();
+  });
+  describe("activity", () => {
+    const id = "a".repeat(64);
+    beforeEach(() => localStorage.setItem("mira:access", id));
+    it("never sends an event from an older tab", async () => {
+      await expect(recordActivity("b".repeat(64))).resolves.toBe("expired");
+      expect(request).not.toHaveBeenCalled();
+    });
+    it.each(["", "0", "14400001", "1.5"])(
+      "does not extend access with invalid remaining time %s",
+      async (remaining) => {
+        request.mockResolvedValueOnce(
+          new Response(null, {
+            status: 204,
+            headers: { "X-Mira-Remaining-Ms": remaining },
+          }),
+        );
+        await expect(recordActivity(id)).rejects.toThrow();
+      },
+    );
+    it("discards confirmation after an account switch", async () => {
+      request.mockImplementationOnce(async () => {
+        localStorage.setItem("mira:access", "b".repeat(64));
+        return new Response(null, {
+          status: 204,
+          headers: { "X-Mira-Remaining-Ms": "14400000" },
+        });
+      });
+      await expect(recordActivity(id)).resolves.toBe("expired");
+    });
   });
   describe("registration preview", () => {
     const fields = { displayName: " Ada ", password: " PhrasE  " };
@@ -115,7 +145,12 @@ describe("sessionAdapter", () => {
   describe("given an active session in another tab", () => {
     beforeEach(() => {
       request.mockResolvedValueOnce(
-        Response.json({ authenticated: true, signOutId: "a".repeat(64) }),
+        Response.json({
+          authenticated: true,
+          signOutId: "a".repeat(64),
+          remainingMs: 10000,
+          returnFrom: null,
+        }),
       );
     });
     it("rechecks without submitting any credentials", async () => {
@@ -133,7 +168,12 @@ describe("sessionAdapter", () => {
     let resolve: (r: Response) => void;
     beforeEach(async () => {
       request.mockResolvedValueOnce(
-        Response.json({ authenticated: true, signOutId: id }),
+        Response.json({
+          authenticated: true,
+          signOutId: id,
+          remainingMs: 10000,
+          returnFrom: null,
+        }),
       );
       await sessionAdapter.read(new AbortController().signal);
       request.mockReturnValueOnce(
@@ -150,7 +190,14 @@ describe("sessionAdapter", () => {
     it("does not restore even the reserved slot on a late authenticated read", async () => {
       const stale = sessionAdapter.read(new AbortController().signal);
       await signOut();
-      resolve(Response.json({ authenticated: true, signOutId: id }));
+      resolve(
+        Response.json({
+          authenticated: true,
+          signOutId: id,
+          remainingMs: 10000,
+          returnFrom: null,
+        }),
+      );
       await expect(stale).rejects.toThrow();
       expect(localStorage.length).toBe(0);
     });

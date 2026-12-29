@@ -9,7 +9,11 @@ import {
   InvalidJson,
   type CharacterDto,
 } from "@/app/api/character";
-import { currentNonce, requireCurrent } from "@/app/api/browserSignOut";
+import {
+  accessKey,
+  currentNonce,
+  requireCurrent,
+} from "@/app/api/browserSignOut";
 import portrait from "@mondwacht/mira.png";
 import illustration from "@mondwacht/reise.png";
 
@@ -129,13 +133,22 @@ export function personalCharacter({
     async read(signal) {
       try {
         const nonce = currentNonce();
-        const result = await fetchCharacter(signal, session, target);
-        signal.throwIfAborted();
-        requireCurrent(nonce);
-        if (result.deadline !== undefined && result.deadline <= Date.now()) {
+        const original = localStorage.getItem(accessKey);
+        if (original !== null && original !== session) {
           notify({ kind: "expired" });
           throw new CharacterReadError("missing");
         }
+        const result = await fetchCharacter(signal, session, target);
+        signal.throwIfAborted();
+        requireCurrent(nonce);
+        if (localStorage.getItem(accessKey) !== original) {
+          notify({ kind: "expired" });
+          throw new CharacterReadError("missing");
+        }
+        // A later interaction can have extended this session in another tab.
+        // Discard the stale snapshot. Only the current timer or a denial locks access.
+        if (result.deadline !== undefined && result.deadline <= Date.now())
+          throw new CharacterReadError("unavailable");
         if (result.kind !== "sheet") {
           notify(result);
           throw new CharacterReadError("missing");

@@ -8,6 +8,7 @@ const previewCookie = "__Host-mira-registration";
 const registrationPath = "/api/registration-links";
 const browserCookie = "__Host-mira-browser";
 const sessionCookie = "__Host-mira-session";
+const activityPath = "/api/session/activity";
 function cookie(name: string, value: string) {
   return name + "=" + value + "; Path=/; Secure; HttpOnly; SameSite=Strict";
 }
@@ -46,6 +47,7 @@ export function sessionApi(
     const site = request.headers["sec-fetch-site"];
     if (
       request.url !== "/api/session" &&
+      request.url !== activityPath &&
       request.url !== "/api/character" &&
       request.url !== registrationPath &&
       request.url !== completionPath &&
@@ -78,7 +80,41 @@ export function sessionApi(
     );
     if (!state.authenticated && state.browser)
       reply.header("Set-Cookie", cookie(browserCookie, state.browser));
-    return state.authenticated ? state : { authenticated: false };
+    if (!state.authenticated) {
+      if (state.expired) reply.header("X-Mira-Expired", state.expired);
+      return { authenticated: false };
+    }
+    return state;
+  });
+  api.post(activityPath, async (request, reply) => {
+    const headers = request.headers;
+    if (headers.origin !== origin || headers["x-mira-request"] !== "activity")
+      return reply.code(403).send({ code: "forbidden" });
+    const browser = readCookie(headers.cookie, browserCookie);
+    const token = readCookie(headers.cookie, sessionCookie);
+    const session = headers["x-mira-session"];
+    const target = headers["x-mira-character"];
+    if (
+      !browser ||
+      !token ||
+      typeof session !== "string" ||
+      !/^[a-f0-9]{64}$/.test(session)
+    )
+      return reply.code(401).send({ code: "session_changed" });
+    if (
+      target !== undefined &&
+      (typeof target !== "string" || !/^[a-f0-9]{64}$/.test(target))
+    )
+      return reply.code(404).send({ code: "character_missing" });
+    const remaining = await access.activity(browser, token, session, target);
+    if (remaining === undefined)
+      return reply.code(401).send({ code: "session_changed" });
+    if (remaining === "denied")
+      return reply.code(404).send({ code: "character_missing" });
+    return reply
+      .header("X-Mira-Remaining-Ms", String(remaining))
+      .code(204)
+      .send();
   });
   api.delete("/api/session", async (request, reply) => {
     const id = request.headers["x-mira-sign-out"];

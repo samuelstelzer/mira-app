@@ -83,8 +83,15 @@ export type Decision =
   | { kind: "session-changed" };
 export interface StoredSession extends Session {
   sessionDigest: string;
+  returnFrom?: string;
 }
 export interface SignInStore {
+  activity(
+    browser: string,
+    token: string,
+    target: string | undefined,
+    accept: (current: StoredSession) => number | undefined,
+  ): Promise<number | "denied" | undefined>;
   session(browserDigest: string): Promise<StoredSession | undefined>;
   signOutTarget(
     id: string,
@@ -113,19 +120,50 @@ export function sessions(
   clock: () => number,
 ) {
   return {
+    async activity(
+      browser: string,
+      token: string,
+      id: string,
+      target?: string,
+    ) {
+      return store.activity(
+        secrets.digest(browser),
+        secrets.digest(token),
+        target,
+        (current) => {
+          const now = clock();
+          if (
+            !sessionActive(current, now) ||
+            secrets.digest("sign-out:" + current.sessionDigest) !== id
+          )
+            return;
+          return now;
+        },
+      );
+    },
     async check(browser?: string, token?: string) {
       const session = browser
         ? await store.session(secrets.digest(browser))
         : undefined;
-      const active = session && sessionActive(session, clock());
+      const now = clock();
+      const active = session && sessionActive(session, now);
       if (active && token && session.sessionDigest === secrets.digest(token))
         return {
           authenticated: true,
           signOutId: secrets.digest("sign-out:" + session.sessionDigest),
+          returnFrom: session.returnFrom ?? null,
+          remainingMs: sessionDeadline(session) - now,
         } as const;
       // If a committed sign-in lost its cookie, start over without disclosing the orphan session.
       return {
         authenticated: false,
+        expired:
+          session &&
+          !session.suspended &&
+          token &&
+          secrets.digest(token) === session.sessionDigest
+            ? secrets.digest("sign-out:" + session.sessionDigest)
+            : undefined,
         browser: !browser || active ? secrets.create() : undefined,
       } as const;
     },

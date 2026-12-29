@@ -1,3 +1,4 @@
+import { sessionDeadline } from "./session";
 import { characterDocument, inventory } from "./characterDocument";
 import { definitions } from "./definitions";
 import { InvalidResponse, object } from "./validation";
@@ -32,15 +33,10 @@ export async function fetchCharacter(
     },
   });
   function deadline() {
-    const remaining = Number(response.headers.get("X-Mira-Remaining-Ms"));
-    if (
-      !Number.isSafeInteger(remaining) ||
-      remaining <= 0 ||
-      remaining > 14400000
-    )
-      throw new InvalidResponse();
-    // Count the entire round trip against the server's remaining lifetime.
-    return started + remaining;
+    return sessionDeadline(
+      started,
+      Number(response.headers.get("X-Mira-Remaining-Ms")),
+    );
   }
   if (response.status === 401) return { kind: "expired" } as const;
   if (response.status === 204 && target === undefined)
