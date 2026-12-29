@@ -40,10 +40,10 @@ export function identityEvidence(
   if (
     inventory.item !== itemId ||
     item?.id !== itemId ||
-    item.kind !== "spell" ||
+    (item.kind !== "spell" && item.kind !== "equipment") ||
     !item.endBefore
   )
-    return "expected the bounded spell in this scope";
+    return "expected the bounded spell or equipment in this scope";
   const { comparison } = inventory;
   // The printing comparison cites the entire bounded spell, including its timing.
   if (report.originalScope && inventory.completeness !== "complete")
@@ -104,7 +104,19 @@ export function identityEvidence(
     ),
   };
   // Keep the observed positions independent of labels and YAML order.
-  const positions = inventory.entries.map(({ label, ...entry }) => entry);
+  // The equipment identity cites the entry and its first row. The weight
+  // comparisons below that level check the headings, note and adjacent row.
+  const firstRow = inventory.entries.find((e) => e.kind === "row");
+  const positions = inventory.entries
+    .filter(
+      (entry) =>
+        item.kind !== "equipment" ||
+        entry === chapter ||
+        entry === item ||
+        entry.kind === "table" ||
+        entry === firstRow,
+    )
+    .map(({ label, ...entry }) => entry);
   const basis = digest({
     ...evidence,
     inventory: permissions.inventory,

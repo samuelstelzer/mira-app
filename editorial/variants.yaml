@@ -6,6 +6,9 @@ concepts:
   - id: c-harbour-signal
     kind: spell
     reference: v-harbour-signal
+  - id: c-signal-rods
+    kind: equipment
+    reference: v-signal-rods
 variants:
   - id: v-lantern-ward
     concept: c-lantern-ward
@@ -27,6 +30,11 @@ variants:
     kind: spell
     rulesEdition: "2024"
     label: Lantern Ward
+  - id: v-signal-rods
+    concept: c-signal-rods
+    kind: equipment
+    rulesEdition: "2024"
+    label: Signal rods
 relationships:
   - id: r-ward-legacy
     reference: v-lantern-ward
@@ -209,3 +217,24 @@ occurrences:
       meaning: A lit lantern signals a single vessel in fog until daylight, even in rain.
       differences: This signal has no protective effect or additional target at higher levels.
       reason: The navigation register and the vessel target identify the harbour spell independently.
+  - id: o-rods
+    name: Signal rods
+    scope: guide-v1-en-rods
+    item: rods
+    variant: v-signal-rods
+    observations:
+      publisherRef: Lantern Press, FG-1-EN-A equipment register 4.1
+      requirements: Select the first entry in the gear table.
+      effects: The rods mark a trail.
+      conditions: The carrying case is optional.
+      exceptions: The next row describes a different tool.
+    comparison:
+      ref: Simulated log I8, Field Guide first printing p. 16, equipment register and first row
+      decision: record-identity
+      copyRef: Lantern Press archive, FG-1-EN-A, print copy 17
+      corrections: []
+      basis: db9ffc7dc4a6cf3d5a7bd5475583e551dc6dd3ea00fe0560cfd36aef9b13ad50
+      role: Trail markers in the 2024 equipment list.
+      meaning: The optional case changes the configuration of the same equipment.
+      differences: The adjacent whistle has its own entry.
+      reason: The register gives the rods one designation covering both configurations.

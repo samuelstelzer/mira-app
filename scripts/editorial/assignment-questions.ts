@@ -69,6 +69,14 @@ export function assignmentQuestions(
       continue;
     }
     const { concept, ...question } = record;
+    if (
+      assignments.some(
+        (a) =>
+          candidates.includes(a.variant.id) &&
+          a.variant.kind !== evidence.item.kind,
+      )
+    )
+      findings.push(at + ".candidates: incompatible rule kind");
     let confirmed;
     if ("concept" in record) {
       const claim = fields(
