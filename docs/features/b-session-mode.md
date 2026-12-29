@@ -66,7 +66,7 @@ The [mobile experience](../concepts/session-mode.md#finding-what-matters-on-a-ph
 
 ### Managing consequences
 
-MIR-1 includes temporary hit points and the Bloodied indicator. [Player control](../concepts/session-mode.md#keeping-the-player-in-control) applies throughout. Mira applies known consequences, asks about choices and allows corrections. Automation can expand without making a complete rules check necessary for every action.
+[Damage and healing (MIR-1)](../../specs/features/damage-and-healing.md) includes temporary hit points and the Bloodied indicator. [Player control](../concepts/session-mode.md#keeping-the-player-in-control) applies throughout. Mira applies known consequences, asks about choices and allows corrections. Automation can expand without making a complete rules check necessary for every action.
 
 | Feature                                                     | Name            | Player outcome and boundary                                                                                                                                                                   |
 | ----------------------------------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

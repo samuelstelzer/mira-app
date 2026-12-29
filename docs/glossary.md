@@ -18,7 +18,9 @@ The [chosen operation](../specs/features/personal-session.md#gameplay-and-correc
 
 **Account** identifies a user and their preferences. A **character** belongs to an account and may later participate in a campaign. The read-only **character sheet** explains values. **Session mode** tracks the changing **game state**, including HP, supplies and uses. Unknown, empty and full are distinct.
 
-**Bloodied** is a visual hint when known current HP are below half maximum. It has no mechanical effect and is never persisted. **Initiative** on the sheet means the signed bonus. The rolled result belongs to the tracker. **Dark mode** is the active moon switch state. The sun indicates light mode. Mondwacht is the design for both.
+[**Current hit points (HP)**](../specs/features/damage-and-healing.md#applying-an-amount) track health from zero to the effective maximum. **Temporary HP** absorb damage first and are separate from both values. **Bloodied** is a visual hint when known current HP are below half maximum. It has no mechanical effect and is never persisted.
+
+**Initiative** on the sheet means the signed bonus. The rolled result belongs to the tracker. **Dark mode** is the active moon switch state. The sun indicates light mode. Mondwacht is the design for both.
 
 An **item definition** describes a type. An **inventory entry** records ownership, quantity, instance properties and a unique definition reference. Planned **loot** becomes property upon award.
 

@@ -4,7 +4,7 @@ These documents define intended behavior unless marked proposed or open. [Produc
 
 ## Player goals
 
-These [MIR-A](../docs/epics.md#a--character-management) specifications describe the read-only sheet. For [session mode (MIR-B)](../docs/epics.md#b--session-mode), see [personal sessions (MIR-7)](features/personal-session.md).
+These [MIR-A](../docs/epics.md#a--character-management) specifications describe the read-only sheet. For [session mode (MIR-B)](../docs/epics.md#b--session-mode), see [personal sessions (MIR-7)](features/personal-session.md) and [damage and healing (MIR-1)](features/damage-and-healing.md).
 
 | Goal                                      | Specification                                                        |
 | ----------------------------------------- | -------------------------------------------------------------------- |
