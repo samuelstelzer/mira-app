@@ -447,7 +447,7 @@ function workspace(t: TestContext) {
       run("compare", [scope, "ward"], input),
     resume: () => run("check", ["resume", scope, "ward"]),
     read: () => run("check", ["draft", scope, "ward"]),
-    check: () => run("check", []),
+    check: (...args: string[]) => run("check", args),
   };
 }
 
@@ -832,6 +832,26 @@ test("reopens the credited English spell after one approval and leaves package A
   assert.equal(drafts[7].wording, "3*");
   assert.equal(drafts[8].entry.qualifies, "r1c2");
   assert.equal(drafts[8].wording, "* Indoors only.");
+  const identity = w.check("identity", scope, "ward", "--wording");
+  assert.equal(identity.status, 0, identity.stderr);
+  assert.doesNotMatch(identity.stdout, /Indoors only/);
+  const records = parse(
+    readFileSync(
+      new URL("../../editorial/variants.yaml", import.meta.url),
+      "utf8",
+    ),
+  );
+  const comparisonEvidence = records.occurrences[0].comparison;
+  comparisonEvidence.wordingRef = original.ref;
+  comparisonEvidence.basis = JSON.parse(identity.stdout).basis;
+  writeFileSync(join(w.directory, "variants.yaml"), stringify(records));
+  const assigned = w.check("assignment", scope, "ward");
+  assert.equal(assigned.status, 0, assigned.stderr);
+  assert.equal(
+    JSON.parse(assigned.stdout).occurrences[0].evidence.wording.ref,
+    original.ref,
+  );
+  assert.doesNotMatch(assigned.stdout, /Indoors only/);
   const general = w.check();
   assert.equal(general.status, 0, general.stderr);
   assert.doesNotMatch(general.stdout, /Indoors only/);
@@ -849,11 +869,18 @@ test("reopens the credited English spell after one approval and leaves package A
   assert.deepEqual(w.read(), first);
   const after = build();
   assert.deepEqual(after, before);
-  assert.doesNotMatch(after.toString(), /Lantern Ward|guide-v1|Indoors only/);
+  assert.doesNotMatch(
+    after.toString(),
+    /Lantern Ward|guide-v1|Indoors only|v-lantern-ward/,
+  );
   const path = join(w.directory, "drafts", scope + ".duration.json");
   const draft = JSON.parse(readFileSync(path, "utf8"));
   writeFileSync(path, JSON.stringify({ ...draft, wording: "8*" }));
-  for (const failed of [w.read(), w.check()]) {
+  for (const failed of [
+    w.read(),
+    w.check(),
+    w.check("assignment", scope, "ward"),
+  ]) {
     assert.equal(failed.status, 1);
     assert.match(failed.stderr, /duration.*changed/);
     assert.equal(failed.stdout, "");

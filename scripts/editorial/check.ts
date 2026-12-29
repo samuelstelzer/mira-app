@@ -1,7 +1,14 @@
-import { file, readSources } from "./source-file.ts";
+import {
+  file,
+  readSources,
+  readEditorialFile,
+  variantFile,
+} from "./source-file.ts";
+import { checkVariants } from "./variants.ts";
 import { readDrafts } from "./draft-files.ts";
 import { checkDrafts } from "./drafts.ts";
 import { resumeWording, wordingRange } from "./wording.ts";
+import { identityEvidence } from "./identity-evidence.ts";
 
 function reject(reason: string) {
   console.error(file + ": " + reason);
@@ -16,8 +23,62 @@ function check([use, scope, ...requested]: string[]) {
     return;
   }
   const report = reports.find((item) => item.origin === scope);
+  let savedDrafts: ReturnType<typeof readDrafts> | undefined;
+  const drafts = () => (savedDrafts ??= readDrafts(reports));
+  if (use === undefined || use === "assignment" || use === "variant") {
+    const records = readEditorialFile(variantFile);
+    const { findings, variants } = checkVariants(
+      records.value,
+      reports,
+      drafts,
+    );
+    findings.push(...records.findings);
+    if (findings.length) {
+      for (const finding of findings)
+        console.error(variantFile + ":" + finding);
+      process.exitCode = 1;
+      return;
+    }
+    if (use !== undefined) {
+      const selected = variants.find(({ variant, occurrences }) =>
+        use === "variant"
+          ? !requested.length && variant.id === scope
+          : requested.length === 1 &&
+            occurrences.some(
+              ({ evidence }) =>
+                evidence.origin === scope && evidence.item.id === requested[0],
+            ),
+      );
+      if (!selected) {
+        console.error(
+          variantFile +
+            ": expected a confirmed assignment <scope> <item> or variant <id>",
+        );
+        process.exitCode = 1;
+        return;
+      }
+      console.log(JSON.stringify(selected, null, 2));
+      return;
+    }
+  }
+  if (use === "identity") {
+    const withWording = requested.length === 2 && requested[1] === "--wording";
+    if (!report || (!withWording && requested.length !== 1))
+      return reject(
+        "expected identity <scope> <item> [--wording] with a known scope",
+      );
+    const result = identityEvidence(
+      report,
+      requested[0],
+      withWording ? drafts() : undefined,
+    );
+    if (typeof result === "string")
+      return reject(report.origin + ": " + result);
+    console.log(JSON.stringify(result, null, 2));
+    return;
+  }
   if (use === undefined || use === "draft" || use === "resume") {
-    const saved = readDrafts(reports);
+    const saved = drafts();
     if (use === undefined) {
       for (const source of reports) {
         const review = saved.reviews.get(source.origin);
@@ -88,7 +149,7 @@ function check([use, scope, ...requested]: string[]) {
   }
   if (use !== "excerpt")
     return reject(
-      "expected draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
+      "expected identity <scope> <item>, assignment <scope> <item>, variant <id>, draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
     );
   if (!report) return reject("excerpt: missing or unknown scope");
   if (!requested.length)

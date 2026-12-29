@@ -1,0 +1,25 @@
+# Synthetic identity evidence only. No transcription.
+concepts:
+  - id: c-lantern-ward
+    kind: spell
+variants:
+  - id: v-lantern-ward
+    concept: c-lantern-ward
+    kind: spell
+    rulesEdition: "2024"
+    label: Lantern Ward
+occurrences:
+  - id: o-ward-first
+    scope: guide-v1-en-lantern
+    item: ward
+    variant: v-lantern-ward
+    comparison:
+      ref: Simulated editorial log I2, chapter 2, pp. 8–9 through the last note
+      decision: identify-spell
+      copyRef: Lantern Press archive, FG-1-EN-A, print copy 17
+      corrections: [e1]
+      basis: a81b3284a1e3d7c6e11cc673dcfa00d75fc2a2e1a1d6fec4d85ea358f219a1e7
+      role: Lantern Press identifies one 2024 spell in the first entry. Its scaling belongs to it. The reference to Light and the next spell define no part of this option.
+      meaning: A single lit lantern protects a chosen doorway. Rain defeats the ward. Scaling adds a door. The steady-light duration has an indoor restriction.
+      differences: E1 corrects the duration in copy 17. The printed value alone cannot establish the corrected duration.
+      reason: The correction amends the same spell and its qualified duration. The publisher identifies no separate option at the continuation.

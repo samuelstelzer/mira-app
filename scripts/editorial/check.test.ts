@@ -32,6 +32,18 @@ function workspace(t: TestContext) {
   };
 }
 
+test("checks identity against the corrected original while storage remains disputed", (t) => {
+  const run = workspace(t);
+  const result = run(fixture, "identity", "guide-v1-en-lantern", "ward");
+  assert.equal(result.status, 0, result.stderr);
+  const evidence = JSON.parse(result.stdout);
+  assert.equal(evidence.permission.id, "identify-spell");
+  assert.equal(evidence.permission.terms.use, "identity");
+  assert.equal(evidence.item.id, "ward");
+  assert.equal(evidence.errata[0].id, "e1");
+  assert.match(evidence.basis, /^[a-f0-9]{64}$/);
+});
+
 test("reopens the Field Guide in a fresh process with no inventory or source texts", (t) => {
   const run = workspace(t);
   const [original] = parse(fixture);

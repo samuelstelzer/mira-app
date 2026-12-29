@@ -3,6 +3,7 @@ import { fields, identity, type Fields } from "./record.ts";
 const uses = [
   "lookup",
   "inventory",
+  "identity",
   "storage",
   "translation",
   "redistribution",
