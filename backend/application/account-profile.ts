@@ -6,22 +6,22 @@ export interface Profile {
   dungeonMaster: boolean;
   version: string;
 }
-export interface Edit {
-  displayName: string;
-  version: string;
+export interface Edit extends Profile {
   owner: string;
   operation: string;
 }
-export function changeName(
-  current: Profile,
-  edit: Pick<Edit, "displayName" | "version">,
-) {
+export function changeProfile(current: Profile, edit: Profile) {
   if (!validDisplayName(edit.displayName)) return { kind: "invalid" } as const;
   if (edit.version !== current.version) return { kind: "conflict" } as const;
   const displayName = edit.displayName.trim();
-  if (displayName === current.displayName)
+  const { player, dungeonMaster } = edit;
+  if (
+    displayName === current.displayName &&
+    player === current.player &&
+    dungeonMaster === current.dungeonMaster
+  )
     return { kind: "unchanged" } as const;
-  return { kind: "change", displayName } as const;
+  return { kind: "change", displayName, player, dungeonMaster } as const;
 }
 export type AccountProfileAccess = (access: {
   browser: string;

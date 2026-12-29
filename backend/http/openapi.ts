@@ -347,9 +347,9 @@ export const openapi = {
     },
     "/api/account-profile": {
       post: {
-        operationId: "changeDisplayName",
+        operationId: "changeAccountProfile",
         description:
-          "Change only the display name. Supply the original X-Mira-Profile as owner and X-Mira-Version as version. A conflict returns the latest profile. Only profile_unavailable confirms a failed write on 503.",
+          "Save the display name and both role selections together. Roles grant no permissions. Supply the original X-Mira-Profile as owner and X-Mira-Version as version. A conflict returns the latest profile. Only profile_unavailable confirms a failed write on 503.",
         parameters: [
           {
             in: "header",
@@ -361,7 +361,7 @@ export const openapi = {
             in: "header",
             name: "X-Mira-Request",
             required: true,
-            schema: { type: "string", const: "change-name" },
+            schema: { type: "string", const: "change-profile" },
           },
           {
             in: "header",
@@ -376,6 +376,8 @@ export const openapi = {
             "application/json": {
               schema: object({
                 displayName: { type: "string" },
+                player: { type: "boolean" },
+                dungeonMaster: { type: "boolean" },
                 owner: signOutId,
                 version: signOutId,
                 operation: {
@@ -400,7 +402,12 @@ export const openapi = {
             ...response("Newer profile", profileSchema),
             headers: profileHeaders,
           },
-          422: error("invalid_name"),
+          422: response(
+            "Invalid profile field",
+            object({
+              code: { type: "string", enum: ["invalid_name", "invalid_roles"] },
+            }),
+          ),
           503: response(
             "Write failure or uncertain result",
             object({

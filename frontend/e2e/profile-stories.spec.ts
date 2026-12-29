@@ -18,6 +18,16 @@ for (const [id, de, en] of [
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(320);
+    if (id === "entwurf") {
+      await expect(
+        page.getByRole("checkbox", { name: "Spieler" }),
+      ).toBeChecked();
+      await page.getByRole("checkbox", { name: "Spielleitung" }).focus();
+      await page.keyboard.press("Space");
+      await expect(
+        page.getByRole("checkbox", { name: "Spielleitung" }),
+      ).toBeChecked();
+    }
     await page.screenshot({
       path: info.outputPath(id + "-de.png"),
       fullPage: true,
@@ -27,5 +37,12 @@ for (const [id, de, en] of [
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(page.getByRole("main")).toContainText(en);
     await page.screenshot({ path: info.outputPath(id + "-en.png") });
+    if (id === "entwurf") {
+      await page.getByRole("button", { name: "Save", exact: true }).click();
+      await expect(page.getByRole("definition")).toHaveText([
+        "É".repeat(64),
+        "Player and Dungeon Master",
+      ]);
+    }
   });
 }

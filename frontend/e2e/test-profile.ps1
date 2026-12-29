@@ -29,7 +29,7 @@ $env:MIRA_TEST_PROJECT = $project
 try {
     Invoke-IsolatedTask 'MIRA_DB_PASSWORD' @('exec','--','pnpm','--dir','frontend','exec','playwright','test','-c','e2e/app.config.ts','display-name')
 } finally { Remove-Item Env:MIRA_TEST_PROJECT }
-Invoke-ProfileSql "UPDATE app.account_profiles p SET display_name=split_part(a.email,'@',1) FROM app.accounts a WHERE a.id=p.account_id"
+Invoke-ProfileSql "UPDATE app.account_profiles p SET player=a.email='Jo@example.test',dungeon_master=a.email='Jo@example.test',display_name=split_part(a.email,'@',1) FROM app.accounts a WHERE a.id=p.account_id"
 Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character','T02')
 Invoke-ProfileSql "UPDATE app.characters SET name='Nera',owner_id=(SELECT id FROM app.accounts WHERE email='Sam@example.test'),data=data-'portraitId'-'illustrationId'"
 $before = @(Get-SeedSnapshot)

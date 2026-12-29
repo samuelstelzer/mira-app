@@ -5,7 +5,7 @@ import { profileQuery } from "@/features/auth/profileQuery";
 import { prepareName } from "@/features/auth/application/prepareName";
 import type {
   AccountProfile,
-  NameDraft,
+  ProfileDraft,
 } from "@/features/auth/ports/profileSource";
 
 export function useProfile() {
@@ -16,11 +16,12 @@ export function useProfile() {
   const cache = useQueryCache();
   const { data, error, isLoading, refetch } = useQuery(options);
   const profile = ref<AccountProfile>();
-  const draft = ref<NameDraft>();
+  const draft = ref<ProfileDraft>();
   const state = ref<
     | "idle"
     | "saving"
     | "invalid"
+    | "invalidRoles"
     | "saved"
     | "failed"
     | "conflict"
@@ -71,17 +72,27 @@ export function useProfile() {
       state.value = "storage";
       return;
     }
-    const { displayName, owner, version } = profile.value;
-    draft.value = { displayName, owner, version };
+    const { displayName, player, dungeonMaster, owner, version } =
+      profile.value;
+    draft.value = { displayName, player, dungeonMaster, owner, version };
     state.value = "idle";
   }
-  function change(displayName: string) {
+  function change(
+    update:
+      | Pick<ProfileDraft, "displayName">
+      | Pick<ProfileDraft, "player">
+      | Pick<ProfileDraft, "dungeonMaster">,
+  ) {
     if (!draft.value || saving.value || blocked.value) return;
-    state.value = "idle";
-    draft.value = { ...draft.value, displayName };
+    if (
+      (state.value !== "invalid" || "displayName" in update) &&
+      (state.value !== "invalidRoles" || !("displayName" in update))
+    )
+      state.value = "idle";
+    draft.value = { ...draft.value, ...update };
     const input = draft.value;
     void source.protect(input).catch(() => {
-      if (draft.value === input && state.value === "idle")
+      if (draft.value === input && !saving.value && !blocked.value)
         state.value = "storage";
     });
   }
@@ -105,7 +116,11 @@ export function useProfile() {
       state.value = "invalid";
       return;
     }
-    if (displayName === profile.value.displayName) {
+    if (
+      displayName === profile.value.displayName &&
+      pending.player === profile.value.player &&
+      pending.dungeonMaster === profile.value.dungeonMaster
+    ) {
       cancel();
       state.value = "idle";
       return;

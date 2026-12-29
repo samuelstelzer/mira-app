@@ -1,11 +1,5 @@
 import { profilePrefix } from "@/app/api/browserSignOut";
-
-interface NameDraft {
-  owner: string;
-  version: string;
-  displayName: string;
-  operation?: string;
-}
+import type { ProfileDraft } from "./accountProfile";
 
 // A separate slot per open document keeps simultaneous edits independent.
 const tab = crypto.randomUUID();
@@ -19,7 +13,7 @@ async function keyFor(secret: string) {
     "decrypt",
   ]);
 }
-async function seal(secret: string, draft: NameDraft) {
+async function seal(secret: string, draft: ProfileDraft) {
   const key = await keyFor(secret);
   const bytes = new TextEncoder().encode(JSON.stringify(draft));
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -53,7 +47,7 @@ export function profileWork(session: string, verify: () => void) {
     sequence++;
     localStorage.removeItem(slot);
   }
-  async function protect(draft: NameDraft) {
+  async function protect(draft: ProfileDraft) {
     reserve();
     if (!secret) throw Error("Profil fehlt");
     const order = ++sequence;
@@ -63,7 +57,7 @@ export function profileWork(session: string, verify: () => void) {
     localStorage.setItem(slot, value);
   }
   async function begin(
-    edit: NameDraft & { operation: string },
+    edit: ProfileDraft & { operation: string },
     signal: AbortSignal,
   ) {
     verify();
@@ -88,7 +82,7 @@ export function profileWork(session: string, verify: () => void) {
       else localStorage.setItem(slot, draft);
     };
   }
-  async function restore(key: string, owner: string) {
+  async function restore(key: string, profile: ProfileDraft) {
     secret = key;
     const own = localStorage.getItem(slot);
     if (own?.startsWith("editing")) {
@@ -111,10 +105,15 @@ export function profileWork(session: string, verify: () => void) {
       await keyFor(key),
       payload.slice(12),
     );
-    const draft: NameDraft = JSON.parse(new TextDecoder().decode(bytes));
-    if (draft.owner !== owner || (!own && !draft.operation))
+    const draft: ProfileDraft = JSON.parse(new TextDecoder().decode(bytes));
+    if (draft.owner !== profile.owner || (!own && !draft.operation))
       throw Error("Profil gewechselt");
-    return draft;
+    // Older, name-only edits did not change either selection.
+    return {
+      ...draft,
+      player: draft.player ?? profile.player,
+      dungeonMaster: draft.dungeonMaster ?? profile.dungeonMaster,
+    };
   }
   return { protect, reserve, discard, restore, begin };
 }

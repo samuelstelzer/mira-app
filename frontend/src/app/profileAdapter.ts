@@ -1,5 +1,8 @@
 import type { ProfileSource } from "@/features/auth";
-import { fetchAccountProfile, postDisplayName } from "@/app/api/accountProfile";
+import {
+  fetchAccountProfile,
+  postAccountProfile,
+} from "@/app/api/accountProfile";
 import { profileWork } from "@/app/api/profileWork";
 import {
   accessKey,
@@ -69,7 +72,7 @@ function personalProfile(session: string, expired: () => void): ProfileSource {
       const response = await fetchAccountProfile(session, timeout);
       timeout.throwIfAborted();
       const result = check(nonce, response);
-      const draft = await work.restore(result.draftKey, result.profile.owner);
+      const draft = await work.restore(result.draftKey, result.profile);
       timeout.throwIfAborted();
       check(nonce, result);
       return { ...result.profile, draft };
@@ -88,7 +91,7 @@ function personalProfile(session: string, expired: () => void): ProfileSource {
           finish(false);
           return { kind: "failed" };
         }
-        const result = await postDisplayName(session, {
+        const result = await postAccountProfile(session, {
           ...edit,
           displayName: edit.displayName.trim(),
         });

@@ -41,6 +41,39 @@ function open(
 }
 
 describe("AsyncAccountProfile", () => {
+  it("protects and saves role-only changes together with the original name", async () => {
+    const protect = vi.fn(async () => {});
+    const save = vi.fn().mockResolvedValue({ kind: "invalidRoles" });
+    const view = open(async () => ({ ...saved, player: true }), {
+      protect,
+      save,
+    });
+    await vi.waitFor(() =>
+      expect(view.find("button.primary").exists()).toBe(true),
+    );
+    await view.get("button.primary").trigger("click");
+    await view.get("input[name=dungeonMaster]").setValue(true);
+    const both = { ...saved, player: true, dungeonMaster: true };
+    expect(protect).toHaveBeenCalledWith(both);
+    await view.get("form").trigger("submit");
+    await vi.waitFor(() =>
+      expect(view.get('[role="alert"]').text()).toContain("Rollen"),
+    );
+    expect(save.mock.calls[0]?.[0]).toEqual({
+      ...both,
+      operation: expect.any(String),
+    });
+    await view.get("#profile-name").setValue("Ana");
+    expect(view.get('[role="alert"]').text()).toContain("Rollen");
+    await view.get("input[name=player]").setValue(false);
+    expect(view.find('[role="alert"]').exists()).toBe(false);
+    expect(protect).toHaveBeenLastCalledWith({
+      ...both,
+      displayName: "Ana",
+      player: false,
+    });
+    view.unmount();
+  });
   it("only handles Enter after composition ends", async () => {
     const save = vi.fn().mockResolvedValue({
       kind: "saved",
@@ -49,7 +82,7 @@ describe("AsyncAccountProfile", () => {
     const view = open(
       async () => ({
         ...saved,
-        draft: { owner: "sam", version: "one", displayName: "花" },
+        draft: { ...saved, displayName: "花" },
       }),
       { save },
     );
@@ -73,7 +106,7 @@ describe("AsyncAccountProfile", () => {
     const view = open(
       async () => ({
         ...saved,
-        draft: { owner: "sam", version: "one", displayName: "Ana" },
+        draft: { ...saved, displayName: "Ana" },
       }),
       { save },
     );
@@ -100,7 +133,7 @@ describe("AsyncAccountProfile", () => {
     const view = open(
       async () => ({
         ...saved,
-        draft: { owner: "sam", version: "one", displayName: "Ana" },
+        draft: { ...saved, displayName: "Ana" },
       }),
       { protect, save, discard },
     );

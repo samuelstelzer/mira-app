@@ -1,7 +1,7 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { sql } from "drizzle-orm";
 import {
-  changeName,
+  changeProfile,
   type AccountProfileAccess,
 } from "../../application/account-profile.ts";
 import { sessionActive, sessionDeadline } from "../../application/sign-in.ts";
@@ -69,7 +69,7 @@ export function accountProfileStore(
             draftKey: digest("profile-draft:" + browser + ":" + account),
           };
           if (edit) {
-            const decision = changeName(snapshot(), edit);
+            const decision = changeProfile(snapshot(), edit);
             if (decision.kind === "invalid") return decision;
             if (decision.kind === "conflict")
               return {
@@ -84,8 +84,10 @@ export function accountProfileStore(
               );
               if (!receipt.rowCount) return { kind: "unavailable" } as const;
               row.displayName = decision.displayName;
+              row.player = decision.player;
+              row.dungeonMaster = decision.dungeonMaster;
               const saved = await tx.execute(
-                sql`UPDATE app.account_profiles SET display_name=${row.displayName} WHERE account_id=${account}`,
+                sql`UPDATE app.account_profiles SET display_name=${row.displayName}, player=${row.player}, dungeon_master=${row.dungeonMaster} WHERE account_id=${account}`,
               );
               if (saved.rowCount !== 1)
                 throw Error("Profil nicht aktualisiert");

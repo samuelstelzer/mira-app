@@ -5,23 +5,22 @@ export interface AccountProfile {
   owner: string;
   version: string;
 }
-export interface NameDraft {
-  displayName: string;
-  owner: string;
-  version: string;
+export interface ProfileDraft extends AccountProfile {
   operation?: string;
 }
 export interface ProfileSource {
   session: string;
-  read(signal: AbortSignal): Promise<AccountProfile & { draft?: NameDraft }>;
+  read(signal: AbortSignal): Promise<AccountProfile & { draft?: ProfileDraft }>;
   reserve(): void;
-  protect(draft: NameDraft): Promise<void>;
+  protect(draft: ProfileDraft): Promise<void>;
   discard(): void;
   save(
-    draft: NameDraft & { operation: string },
+    draft: ProfileDraft & { operation: string },
     signal: AbortSignal,
   ): Promise<
     | { kind: "saved" | "conflict"; profile: AccountProfile }
-    | { kind: "failed" | "invalid" | "unconfirmed" | "storage" }
+    | {
+        kind: "failed" | "invalid" | "invalidRoles" | "unconfirmed" | "storage";
+      }
   >;
 }

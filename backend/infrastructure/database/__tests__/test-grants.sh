@@ -105,8 +105,8 @@ deny mira_app 'SELECT operation FROM app.profile_changes'
 deny mira_app 'UPDATE app.profile_changes SET revision=2'
 deny mira_app 'UPDATE app.profile_changes SET operation=gen_random_uuid()'
 deny mira_app "SELECT email_verified_at FROM app.account_profiles"
-deny mira_app "UPDATE app.account_profiles SET player=true"
-deny mira_app "UPDATE app.account_profiles SET dungeon_master=true"
+query mira_app -c "UPDATE app.account_profiles SET player=true,dungeon_master=true"
+deny mira_app "UPDATE app.account_profiles SET account_id=gen_random_uuid()"
 deny mira_app "INSERT INTO app.account_profiles(player) VALUES(true)"
 deny mira_app "INSERT INTO app.account_profiles(dungeon_master) VALUES(true)"
 deny mira_app "UPDATE app.account_profiles SET email_verified_at=now()"

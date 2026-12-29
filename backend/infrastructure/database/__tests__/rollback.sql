@@ -2,6 +2,7 @@
 BEGIN;
 DROP TRIGGER end_suspended_sessions ON app.accounts;
 DROP FUNCTION app.end_suspended_sessions();
+REVOKE UPDATE (player,dungeon_master) ON app.account_profiles FROM mira_app;
 DROP TABLE app.profile_changes;
 DROP TABLE app.account_profiles;
 ALTER TABLE app.characters DROP COLUMN owner_id;

@@ -1140,8 +1140,8 @@
     },
     "/api/account-profile": {
       "post": {
-        "operationId": "changeDisplayName",
-        "description": "Change only the display name. Supply the original X-Mira-Profile as owner and X-Mira-Version as version. A conflict returns the latest profile. Only profile_unavailable confirms a failed write on 503.",
+        "operationId": "changeAccountProfile",
+        "description": "Save the display name and both role selections together. Roles grant no permissions. Supply the original X-Mira-Profile as owner and X-Mira-Version as version. A conflict returns the latest profile. Only profile_unavailable confirms a failed write on 503.",
         "parameters": [
           {
             "in": "header",
@@ -1157,7 +1157,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "const": "change-name"
+              "const": "change-profile"
             }
           },
           {
@@ -1180,6 +1180,12 @@
                   "displayName": {
                     "type": "string"
                   },
+                  "player": {
+                    "type": "boolean"
+                  },
+                  "dungeonMaster": {
+                    "type": "boolean"
+                  },
                   "owner": {
                     "type": "string",
                     "pattern": "^[a-f0-9]{64}$"
@@ -1196,6 +1202,8 @@
                 },
                 "required": [
                   "displayName",
+                  "player",
+                  "dungeonMaster",
                   "owner",
                   "version",
                   "operation"
@@ -1393,7 +1401,7 @@
             }
           },
           "422": {
-            "description": "invalid_name",
+            "description": "Invalid profile field",
             "content": {
               "application/json": {
                 "schema": {
@@ -1401,7 +1409,10 @@
                   "properties": {
                     "code": {
                       "type": "string",
-                      "const": "invalid_name"
+                      "enum": [
+                        "invalid_name",
+                        "invalid_roles"
+                      ]
                     }
                   },
                   "required": [

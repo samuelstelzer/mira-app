@@ -47,6 +47,35 @@ describe("profile adapter", () => {
     await expect(read()).rejects.toThrow();
     expect(expired).not.toHaveBeenCalled();
   });
+  it.each([false, true])(
+    "restores a name-only draft from the previous editor, pending %s",
+    async (pending) => {
+      const fetch = vi.fn(async () => Response.json(saved, { headers }));
+      vi.stubGlobal("fetch", fetch);
+      await read();
+      const legacy = {
+        displayName: "Ana",
+        owner,
+        version,
+        ...(pending ? { operation: crypto.randomUUID() } : {}),
+      };
+      // @ts-expect-error The previous editor sealed drafts before the role fields existed.
+      await source.protect(legacy);
+      const latest = { displayName: "Jo", player: true, dungeonMaster: false };
+      const currentVersion = "e".repeat(64);
+      fetch.mockResolvedValueOnce(
+        Response.json(latest, {
+          headers: { ...headers, "X-Mira-Version": currentVersion },
+        }),
+      );
+      expect(await read()).toEqual({
+        ...latest,
+        owner,
+        version: currentVersion,
+        draft: { ...legacy, player: true, dungeonMaster: false },
+      });
+    },
+  );
   it("locks the view when authorization is lost", async () => {
     vi.stubGlobal("fetch", async () => new Response(null, { status: 401 }));
     await expect(read()).rejects.toThrow();
@@ -84,6 +113,7 @@ describe("profile adapter", () => {
     const fetch = vi.fn(async () => Response.json({ code }, { status: 503 }));
     vi.stubGlobal("fetch", fetch);
     const edit = {
+      ...saved,
       displayName: "Ana",
       version,
       owner,
@@ -98,6 +128,44 @@ describe("profile adapter", () => {
       expect.objectContaining({ method: "POST", body: JSON.stringify(edit) }),
     );
   });
+  it.each([
+    ["invalid_name", "invalid"],
+    ["invalid_roles", "invalidRoles"],
+  ])("returns %s to the editor with both inputs intact", async (code, kind) => {
+    const fetch = vi.fn(async () => Response.json(saved, { headers }));
+    vi.stubGlobal("fetch", fetch);
+    await read();
+    fetch.mockResolvedValueOnce(Response.json({ code }, { status: 422 }));
+    const draft = {
+      ...saved,
+      owner,
+      version,
+      displayName: "Ana",
+      player: true,
+    };
+    expect(
+      await source.save(
+        { ...draft, operation: crypto.randomUUID() },
+        new AbortController().signal,
+      ),
+    ).toEqual({ kind });
+    expect((await read()).draft).toEqual(draft);
+  });
+  it("does not confirm a save with different roles", async () => {
+    vi.stubGlobal("fetch", async () => Response.json(saved, { headers }));
+    await read();
+    const edit = {
+      ...saved,
+      owner,
+      version,
+      player: true,
+      operation: crypto.randomUUID(),
+    };
+    expect(await source.save(edit, new AbortController().signal)).toEqual({
+      kind: "unconfirmed",
+    });
+    expect((await read()).draft).toEqual(edit);
+  });
   it("retains the original operation when confirmation is already stale", async () => {
     const fetch = vi.fn(async () => Response.json(saved, { headers }));
     vi.stubGlobal("fetch", fetch);
@@ -105,6 +173,7 @@ describe("profile adapter", () => {
     const edit = {
       owner,
       version,
+      ...saved,
       displayName: "Ana",
       operation: crypto.randomUUID(),
     };
@@ -137,7 +206,13 @@ describe("profile adapter", () => {
     );
     const view = new AbortController();
     const saving = source.save(
-      { owner, version, displayName: "Ana", operation: crypto.randomUUID() },
+      {
+        ...saved,
+        owner,
+        version,
+        displayName: "Ana",
+        operation: crypto.randomUUID(),
+      },
       view.signal,
     );
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
@@ -150,7 +225,12 @@ describe("profile adapter", () => {
     await saving;
     const restored = await fresh;
     expect(callsBeforeReply).toBe(2);
-    expect(restored.draft).toEqual({ owner, version, displayName: "Ana" });
+    expect(restored.draft).toEqual({
+      ...saved,
+      owner,
+      version,
+      displayName: "Ana",
+    });
   });
   it("keeps a draft when the editor closes before dispatch", async () => {
     const fetch = vi.fn(async () => Response.json(saved, { headers }));
@@ -158,7 +238,13 @@ describe("profile adapter", () => {
     await read();
     const view = new AbortController();
     const saving = source.save(
-      { owner, version, displayName: "Ana", operation: crypto.randomUUID() },
+      {
+        ...saved,
+        owner,
+        version,
+        displayName: "Ana",
+        operation: crypto.randomUUID(),
+      },
       view.signal,
     );
     view.abort();
@@ -167,6 +253,7 @@ describe("profile adapter", () => {
     expect((await read()).draft).toEqual({
       owner,
       version,
+      ...saved,
       displayName: "Ana",
     });
   });

@@ -43,4 +43,4 @@ Use [the template](template.md) for one independently changeable decision. Choos
 | [ADR-0046](0046-registration.md)    | Account creation before session start  | accepted   | 2026-12-29 |
 | [ADR-0047](0047-session-return.md)  | Returning to a protected sheet         | accepted   | 2026-12-29 |
 | [ADR-0048](0048-profile.md)         | Read the signed-in account profile     | accepted   | 2026-12-29 |
-| [ADR-0049](0049-profile-changes.md) | Protect display name changes           | accepted   | 2026-12-29 |
+| [ADR-0049](0049-profile-changes.md) | Protect account profile changes        | accepted   | 2026-12-29 |

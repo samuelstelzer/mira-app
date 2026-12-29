@@ -83,7 +83,8 @@ describe("account profile read", () => {
 });
 describe("account profile write", () => {
   const edit = {
-    displayName: "Sam",
+    ...profile,
+    player: true,
     operation: crypto.randomUUID(),
     owner: metadata.owner,
     version,
@@ -91,7 +92,7 @@ describe("account profile write", () => {
   const post = {
     method: "POST" as const,
     url,
-    headers: { ...headers, origin, "x-mira-request": "change-name" },
+    headers: { ...headers, origin, "x-mira-request": "change-profile" },
     payload: edit,
   };
   it.each([{ origin: "null" }, { "x-mira-request": "activity" }])(
@@ -106,7 +107,7 @@ describe("account profile write", () => {
       expect(save).not.toHaveBeenCalled();
     },
   );
-  it.each(["email", "permission", "player", "dungeonMaster"])(
+  it.each(["email", "permission", "role", "admin"])(
     "rejects extra field %s",
     async (field) => {
       const save = vi.fn();
@@ -115,6 +116,19 @@ describe("account profile write", () => {
         payload: { ...edit, [field]: true },
       });
       expect(response.statusCode).toBe(400);
+      expect(save).not.toHaveBeenCalled();
+    },
+  );
+  it.each([{ player: "admin" }, { dungeonMaster: 1 }, { player: null }])(
+    "identifies invalid role values %# without saving",
+    async (roles) => {
+      const save = vi.fn();
+      const response = await accountProfileApi(save, origin).inject({
+        ...post,
+        payload: { ...edit, ...roles },
+      });
+      expect(response.statusCode).toBe(422);
+      expect(response.json()).toEqual({ code: "invalid_roles" });
       expect(save).not.toHaveBeenCalled();
     },
   );

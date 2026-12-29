@@ -33,7 +33,7 @@ function scene(read: ProfileSource["read"]): StoryObj<typeof meta> {
           async save(edit) {
             return {
               kind: "saved",
-              profile: { ...sam, displayName: edit.displayName },
+              profile: { ...edit, displayName: edit.displayName.trim() },
             };
           },
         });
@@ -52,16 +52,24 @@ export const Lang = scene(async () => ({
 export const Laden = scene(() => new Promise(() => {}));
 export const Entwurf = scene(async () => ({
   ...sam,
-  draft: { owner: "sam", displayName: "É".repeat(64), version: "one" },
+  draft: { ...sam, player: true, displayName: "É".repeat(64) },
 }));
 export const Konflikt = scene(async () => ({
   ...sam,
-  draft: { owner: "sam", displayName: "Léa  Kim", version: "old" },
+  player: true,
+  draft: {
+    ...sam,
+    dungeonMaster: true,
+    displayName: "Léa  Kim",
+    version: "old",
+  },
 }));
 export const Unbestaetigt = scene(async () => ({
   ...sam,
   draft: {
-    owner: "sam",
+    ...sam,
+    player: true,
+    dungeonMaster: true,
     displayName: "Léa  Kim",
     version: "one",
     operation: "save",

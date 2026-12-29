@@ -181,6 +181,20 @@ async function assertMigrationTarget(client: Client) {
       "Zieldatenbank ist nicht leer und die Profiländerungen passen nicht zum Journal",
     );
 
+  if (applied.length >= 12) {
+    const grants = await client.query(`
+      SELECT has_column_privilege('mira_app','app.account_profiles','player','UPDATE') AS player,
+             has_column_privilege('mira_app','app.account_profiles','dungeon_master','UPDATE') AS dm`);
+    if (
+      Object.values(grants.rows[0]).some(
+        (allowed) => allowed !== applied.length >= 14,
+      )
+    )
+      throw Error(
+        "Zieldatenbank ist nicht leer und die Schreibrechte für Profilrollen passen nicht zum Journal",
+      );
+  }
+
   // Migration 0001 introduces the importer's only write operation.
   const installer = await client.query(`
     SELECT proowner = current_user::regrole AND prosecdef AS owned

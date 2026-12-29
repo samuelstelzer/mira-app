@@ -2,6 +2,7 @@
 import { useI18n } from "vue-i18n";
 import { ref, onMounted, watch } from "vue";
 import { useProfile } from "@/features/auth/composables/useProfile";
+import ProfileRoles from "./ProfileRoles.vue";
 const heading = ref<HTMLHeadingElement>();
 onMounted(() => heading.value?.focus());
 const {
@@ -51,22 +52,22 @@ const { t } = useI18n({
       error: "Dein Profil lässt sich gerade nicht laden.",
       retry: "Erneut versuchen",
       back: "Zurück",
-      edit: "Namen ändern",
+      edit: "Profil bearbeiten",
       cancel: "Abbrechen",
       save: "Speichern",
       saving: "Wird gespeichert …",
-      saved: "Anzeigename gespeichert.",
+      saved: "Profil gespeichert.",
       draft: "Dein Entwurf",
-      current: "Gespeicherter Name",
+      current: "Gespeichertes Profil",
       invalid: "Gib 1 bis 64 Zeichen in einer Zeile ein, ohne Steuerzeichen.",
       multiline: "Text nicht eingefügt. Verwende nur eine Zeile.",
-      failed: "Der Name wurde nicht gespeichert. Versuche es erneut.",
+      failed: "Dein Profil wurde nicht gespeichert. Versuche es erneut.",
       offline:
         "Du bist offline. Sobald du wieder online bist, kannst du speichern.",
       conflict:
         "Dein Profil wurde inzwischen geändert. Dein Entwurf bleibt erhalten.",
       unconfirmed:
-        "Speicherung unbestätigt. Der Name wurde möglicherweise schon geändert. Mira sendet ihn nicht erneut.",
+        "Speicherung unbestätigt. Dein Profil wurde möglicherweise schon geändert. Mira sendet den Entwurf nicht erneut.",
       storage:
         "Der Browser konnte deine Eingabe nicht sichern. Prüfe den verfügbaren Speicher.",
     },
@@ -82,21 +83,21 @@ const { t } = useI18n({
       error: "We couldn’t load your profile.",
       retry: "Try again",
       back: "Back",
-      edit: "Edit name",
+      edit: "Edit profile",
       cancel: "Cancel",
       save: "Save",
       saving: "Saving…",
-      saved: "Display name saved.",
+      saved: "Profile saved.",
       draft: "Your draft",
-      current: "Saved name",
+      current: "Saved profile",
       invalid:
         "Enter 1 to 64 characters on one line without control characters.",
       multiline: "Text not inserted. Use a single line.",
-      failed: "Your name wasn’t saved. Please try again.",
+      failed: "Your profile wasn’t saved. Please try again.",
       offline: "You’re offline. You can save when you’re back online.",
       conflict: "Your profile has changed. Your draft is still here.",
       unconfirmed:
-        "Save unconfirmed. Your name may already have changed. Mira won’t send it again.",
+        "Save unconfirmed. Your profile may already have changed. Mira won’t send the draft again.",
       storage:
         "Your browser couldn’t protect this input. Check your available storage.",
     },
@@ -114,7 +115,17 @@ function checkInsertion(event: ClipboardEvent | DragEvent) {
   event.preventDefault();
   insertionRejected.value = true;
 }
-function submitName(event: KeyboardEvent) {
+function selection({
+  player,
+  dungeonMaster,
+}: {
+  player: boolean;
+  dungeonMaster: boolean;
+}) {
+  if (player) return t(dungeonMaster ? "both" : "player");
+  return t(dungeonMaster ? "dm" : "none");
+}
+function submitProfile(event: KeyboardEvent) {
   if (event.isComposing) return;
   event.preventDefault();
   void save();
@@ -150,17 +161,24 @@ defineEmits<{ back: [] }>();
             "
             @paste="checkInsertion"
             @drop="checkInsertion"
-            @input="change(($event.target as HTMLInputElement).value)"
-            @keydown.enter.exact="submitName"
+            @input="
+              change({ displayName: ($event.target as HTMLInputElement).value })
+            "
+            @keydown.enter.exact="submitProfile"
           />
           <p v-if="insertionRejected" role="alert">{{ t("multiline") }}</p>
-          <p
-            v-if="
-              state === 'invalid' || state === 'failed' || state === 'storage'
-            "
-            id="profile-error"
-            role="alert"
-          >
+          <p v-if="state === 'invalid'" id="profile-error" role="alert">
+            {{ t(state) }}
+          </p>
+          <ProfileRoles
+            class="roles"
+            :player="draft.player"
+            :dungeon-master="draft.dungeonMaster"
+            :disabled="saving"
+            :invalid="state === 'invalidRoles'"
+            @change="change"
+          />
+          <p v-if="state === 'failed' || state === 'storage'" role="alert">
             {{ t(state) }}
           </p>
           <p v-if="offline" role="status">{{ t("offline") }}</p>
@@ -182,29 +200,16 @@ defineEmits<{ back: [] }>();
         </form>
         <p v-if="blocked" role="alert">{{ t(state) }}</p>
         <p v-if="state === 'saved'" role="status">{{ t("saved") }}</p>
-        <dl>
+        <dl v-if="!draft || blocked">
           <template v-if="blocked && draft">
             <dt>{{ t("draft") }}</dt>
             <dd dir="auto">{{ draft.displayName }}</dd>
+            <dd>{{ selection(draft) }}</dd>
           </template>
-          <template v-if="!draft || blocked">
-            <dt>{{ t(blocked ? "current" : "name") }}</dt>
-            <dd dir="auto">{{ profile.displayName }}</dd>
-          </template>
-          <dt>{{ t("roles") }}</dt>
-          <dd>
-            {{
-              t(
-                profile.player
-                  ? profile.dungeonMaster
-                    ? "both"
-                    : "player"
-                  : profile.dungeonMaster
-                    ? "dm"
-                    : "none",
-              )
-            }}
-          </dd>
+          <dt>{{ t(blocked ? "current" : "name") }}</dt>
+          <dd dir="auto">{{ profile.displayName }}</dd>
+          <dt v-if="!blocked">{{ t("roles") }}</dt>
+          <dd>{{ selection(profile) }}</dd>
         </dl>
       </template>
       <div v-if="!draft || blocked" class="actions">
@@ -306,6 +311,9 @@ p[role="alert"],
 button {
   padding: var(--space-sm) var(--space-md);
   border: var(--panel-border);
+}
+.roles {
+  margin-top: var(--space-lg);
 }
 .actions {
   display: flex;

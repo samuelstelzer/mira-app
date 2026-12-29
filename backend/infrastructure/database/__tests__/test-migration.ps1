@@ -123,7 +123,14 @@ $dropReturn = "DROP TRIGGER end_suspended_sessions ON app.accounts; DROP FUNCTIO
 $forgetRoles = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[11].when);"
 $dropRoles = "REVOKE SELECT (account_id,display_name) ON app.account_profiles FROM mira_app; ALTER TABLE app.account_profiles DROP COLUMN player, DROP COLUMN dungeon_master; $forgetRoles"
 $forgetChanges = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[12].when);"
-$dropChanges = "DROP TABLE app.profile_changes; REVOKE UPDATE(display_name) ON app.account_profiles FROM mira_app; $forgetChanges"
+$forgetRoleWrites = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[13].when);"
+$dropRoleWrites = "REVOKE UPDATE(player,dungeon_master) ON app.account_profiles FROM mira_app; $forgetRoleWrites"
+$dropChanges = "$dropRoleWrites DROP TABLE app.profile_changes; REVOKE UPDATE(display_name) ON app.account_profiles FROM mira_app; $forgetChanges"
+Invoke-OwnerSql "REVOKE UPDATE(player) ON app.account_profiles FROM mira_app"
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql $forgetRoleWrites
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql $dropRoleWrites
 Invoke-OwnerSql $forgetChanges
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[12])',$($journal[12].when)); ALTER TABLE app.profile_changes ALTER COLUMN operation DROP NOT NULL"
@@ -276,6 +283,12 @@ if ((Invoke-OwnerSql "SELECT bool_and(NOT player AND NOT dungeon_master) FROM ap
 Invoke-OwnerSql "INSERT INTO app.profile_changes SELECT account_id,1,gen_random_uuid() FROM app.account_profiles"
 $signInTables += 'app.account_profiles','app.profile_changes'
 $allRows = Get-RowSnapshotSql ($tables + $characterTables + $signInTables + $registrationTables)
+Invoke-OwnerSql $dropRoleWrites
+$existingRecords = Get-RowSnapshotSql ($packageTables + $characterTables + $signInTables + $registrationTables)
+$beforeRoleWrites = @(Invoke-OwnerSql $existingRecords)
+Invoke-Migration
+Assert-Journal
+if (Compare-Object $beforeRoleWrites @(Invoke-OwnerSql $existingRecords) -CaseSensitive) { throw '0013 changed existing records.' }
 $beforeRepeat = @(Invoke-OwnerSql $allRows)
 foreach ($table in ($signInTables + $registrationTables)) {
     if (!($beforeRepeat -like "$table|*")) { throw "0006 ohne Testbestand in $table." }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changeName } from "../account-profile.ts";
+import { changeProfile } from "../account-profile.ts";
 
 const current = {
   displayName: "Sam",
@@ -7,35 +7,47 @@ const current = {
   dungeonMaster: true,
   version: "current",
 };
-const edit = { displayName: "  Léa  Kim  ", version: "current" };
-describe("changeName", () => {
+const edit = { ...current, displayName: "  Léa  Kim  " };
+describe("changeProfile", () => {
+  it("saves a role change even when the name matches", () => {
+    expect(changeProfile(current, { ...current, player: false })).toEqual({
+      kind: "change",
+      displayName: "Sam",
+      player: false,
+      dungeonMaster: true,
+    });
+  });
   it("preserves both roles and internal spaces", () => {
-    expect(changeName(current, edit)).toEqual({
+    expect(changeProfile(current, edit)).toEqual({
       kind: "change",
       displayName: "Léa  Kim",
+      player: true,
+      dungeonMaster: true,
     });
   });
   it.each(["🎲", "É".repeat(63) + "🎲"])("accepts %s", (displayName) => {
-    expect(changeName(current, { ...edit, displayName })).toEqual({
+    expect(changeProfile(current, { ...edit, displayName })).toEqual({
       kind: "change",
       displayName,
+      player: true,
+      dungeonMaster: true,
     });
   });
   it.each([" ", "A\nB", "A\u0001B", "\ud800", "🎲".repeat(65)])(
     "rejects invalid input %#",
     (displayName) => {
-      expect(changeName(current, { ...edit, displayName })).toEqual({
+      expect(changeProfile(current, { ...edit, displayName })).toEqual({
         kind: "invalid",
       });
     },
   );
   it("refuses a stale base even when the name matches", () => {
-    expect(changeName(current, { displayName: "Sam", version: "old" })).toEqual(
-      { kind: "conflict" },
-    );
+    expect(changeProfile(current, { ...current, version: "old" })).toEqual({
+      kind: "conflict",
+    });
   });
   it("leaves a trimmed match untouched", () => {
-    expect(changeName(current, { ...edit, displayName: " Sam " })).toEqual({
+    expect(changeProfile(current, { ...edit, displayName: " Sam " })).toEqual({
       kind: "unchanged",
     });
   });

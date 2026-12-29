@@ -92,6 +92,13 @@
       "when": 1798530503271,
       "tag": "0012_profile_changes",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798547507341,
+      "tag": "0013_profile_roles",
+      "breakpoints": true
     }
   ]
 }

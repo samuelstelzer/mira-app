@@ -51,14 +51,17 @@ export async function fetchAccountProfile(
     draftKey: reference(response, "X-Mira-Draft-Key"),
   };
 }
-export async function postDisplayName(
+export interface ProfileDraft {
+  displayName: string;
+  player: boolean;
+  dungeonMaster: boolean;
+  owner: string;
+  version: string;
+  operation?: string;
+}
+export async function postAccountProfile(
   session: string,
-  edit: {
-    displayName: string;
-    owner: string;
-    version: string;
-    operation: string;
-  },
+  edit: ProfileDraft & { operation: string },
 ) {
   const started = Date.now();
   const response = await fetch("/api/account-profile", {
@@ -67,7 +70,7 @@ export async function postDisplayName(
     signal: AbortSignal.timeout(15000),
     headers: {
       "X-Mira-Session": session,
-      "X-Mira-Request": "change-name",
+      "X-Mira-Request": "change-profile",
       "Content-Type": "application/json",
     },
     body: JSON.stringify(edit),
@@ -78,7 +81,9 @@ export async function postDisplayName(
     if (
       edit.owner !== result.profile.owner ||
       (response.status === 200 &&
-        result.profile.displayName !== edit.displayName.trim())
+        (result.profile.displayName !== edit.displayName.trim() ||
+          result.profile.player !== edit.player ||
+          result.profile.dungeonMaster !== edit.dungeonMaster))
     )
       throw new InvalidResponse();
     return {
@@ -90,6 +95,8 @@ export async function postDisplayName(
   const { code } = object(await response.json(), ["code"]);
   if (response.status === 422 && code === "invalid_name")
     return { kind: "invalid" } as const;
+  if (response.status === 422 && code === "invalid_roles")
+    return { kind: "invalidRoles" } as const;
   if (response.status === 503 && code === "profile_unavailable")
     return { kind: "failed" } as const;
   throw new InvalidResponse();

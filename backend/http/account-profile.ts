@@ -9,10 +9,18 @@ const path = "/api/account-profile";
 function reference(value: unknown): value is string {
   return typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 }
-function input(value: unknown): value is Edit {
-  if (!value || typeof value !== "object" || Object.keys(value).length !== 4)
+function input(value: unknown): value is Omit<
+  Edit,
+  "player" | "dungeonMaster"
+> & {
+  player: unknown;
+  dungeonMaster: unknown;
+} {
+  if (!value || typeof value !== "object" || Object.keys(value).length !== 6)
     return false;
   return (
+    "player" in value &&
+    "dungeonMaster" in value &&
     "displayName" in value &&
     typeof value.displayName === "string" &&
     "owner" in value &&
@@ -41,7 +49,7 @@ export function accountProfileApi(
       if (
         writing &&
         (headers.origin !== origin ||
-          headers["x-mira-request"] !== "change-name")
+          headers["x-mira-request"] !== "change-profile")
       )
         return reply.code(403).send({ code: "forbidden" });
       const browser = readCookie(headers.cookie, "__Host-mira-browser");
@@ -61,7 +69,10 @@ export function accountProfileApi(
       if (writing) {
         if (!input(request.body))
           return reply.code(400).send({ code: "invalid_request" });
-        edit = request.body;
+        const { player, dungeonMaster } = request.body;
+        if (typeof player !== "boolean" || typeof dungeonMaster !== "boolean")
+          return reply.code(422).send({ code: "invalid_roles" });
+        edit = { ...request.body, player, dungeonMaster };
       }
       const unavailable = () =>
         reply.code(503).send({ code: "profile_unavailable" });
