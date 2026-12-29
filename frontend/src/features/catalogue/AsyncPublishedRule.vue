@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { usePublishedRule } from "@/features/catalogue/composables/usePublishedRule";
+import { useReadingLanguageStore } from "@/features/catalogue/composables/useReadingLanguageStore";
 import PublishedRuleDetail from "./PublishedRuleDetail.vue";
 
 const props = defineProps<{
@@ -9,8 +10,13 @@ const props = defineProps<{
   fromSearch?: boolean;
   previousVariant?: boolean;
   readingTop?: number;
+  readingId?: string;
 }>();
-const emit = defineEmits<{ back: []; variant: [id: string, top: number] }>();
+const emit = defineEmits<{
+  back: [];
+  results: [];
+  variant: [id: string, top: number];
+}>();
 let readingTop = 0;
 function switchTo(id: string) {
   if (!switching.value || target.value !== id) readingTop = scrollY;
@@ -75,7 +81,14 @@ const { t, locale } = useI18n({
     },
   },
 });
-const language = ref<"de" | "en">(locale.value === "en" ? "en" : "de");
+const languages = useReadingLanguageStore();
+const language = ref(
+  languages.choices.get(props.readingId ?? "") ??
+    (locale.value === "en" ? "en" : "de"),
+);
+watch(language, (code) => {
+  if (props.readingId) languages.choices.set(props.readingId, code);
+});
 const candidate = computed(() =>
   data.value?.related?.find((item) => item.id === target.value),
 );
@@ -94,10 +107,22 @@ watch(
 </script>
 <template>
   <main>
-    <button ref="back" class="back" type="button" @click="$emit('back')">
-      <span aria-hidden="true">←</span>
-      {{ t(previousVariant ? "previous" : fromSearch ? "back" : "start") }}
-    </button>
+    <div class="returns">
+      <button ref="back" class="back" type="button" @click="$emit('back')">
+        <span aria-hidden="true">←</span>
+        {{ t(previousVariant ? "previous" : fromSearch ? "back" : "start") }}
+      </button>
+      <button
+        v-if="fromSearch && previousVariant"
+        type="button"
+        @click="$emit('results')"
+      >
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+          <path d="M2 5h2m3 0h11M2 10h2m3 0h11M2 15h2m3 0h11" />
+        </svg>
+        {{ t("back") }}
+      </button>
+    </div>
     <template v-if="data">
       <p v-if="offline && (switching || !error)" role="status">
         {{ t("offline") }}
@@ -181,12 +206,22 @@ main {
   overflow-wrap: anywhere;
   font: var(--font-message);
 }
-.back {
+.returns {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 var(--space-md);
+  margin-bottom: var(--space-sm);
+}
+.returns button {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  margin-bottom: var(--space-sm);
   padding: 0;
+}
+.returns svg {
+  stroke: currentColor;
+  stroke-width: 1.6;
 }
 .back span {
   font-size: 1.4rem;

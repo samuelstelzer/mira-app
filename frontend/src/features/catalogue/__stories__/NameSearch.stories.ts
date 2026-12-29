@@ -341,6 +341,11 @@ function scene(
                   readingTop.value = prior?.top;
                   active.value = prior?.id;
                 },
+                onResults: () => {
+                  previous.value = [];
+                  readingTop.value = undefined;
+                  active.value = undefined;
+                },
               })
             : h(AsyncNameSearch, {
                 restore: restore.value,
