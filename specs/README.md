@@ -11,6 +11,7 @@ The [editorial workflow (MIR-C)](../docs/features/c-compendium-authoring.md#sour
 - [MIR-122 · Preserve and verify source wording in one language](features/source-texts.md)
 - [MIR-124 · Identify a variant across languages, revisions and publications](features/concepts-and-variants.md)
 - [MIR-127 · Verify a spell or equipment property with its qualifications](features/rule-properties.md)
+- [MIR-128 · Assess coverage and locate gaps by content kind and language](features/coverage-assessment.md)
 
 ## Player goals
 

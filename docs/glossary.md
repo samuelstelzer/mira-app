@@ -34,6 +34,8 @@ A [rule property](../specs/features/rule-properties.md) describes a fact about a
 
 An **editorial work package** is a bounded piece of [compendium authoring](concepts/compendium-authoring.md), such as reviewing the material requirements of one group of spells. It can close with documented gaps.
 
+A [coverage assessment](../specs/features/coverage-assessment.md) compares expected material with what editors have inventoried and established and what Mira can display or apply. Each result names its scope, counting unit and gaps.
+
 The **compendium** contains edited sources, localized texts, schemas and builder. A **collection** shares a namespace. A **rule package** is an immutable JSON version of a collection and can span editions. An **entry** is addressable by variant ID. Its **content hash** uses `SHA-256` over schema version and full domain data. Its ID and hash identify a revision. The **package checksum** covers all delivered JSON bytes including manifest and hashes with `SHA-256`.
 
 An **entry schema** defines data and reference fields in TypeBox. A **PostgreSQL schema** groups database objects. A **rule** supplies parameters such as carrying factors. A **rule set** selects rules through typed references. A **rule context** combines selected versions, permitted custom definitions, rule set and replacements for a character or future campaign. **Homebrew** records UUID, revision and any template provenance. An **override** explains an exception to a rule or result.
