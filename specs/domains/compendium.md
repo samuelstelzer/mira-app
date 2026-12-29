@@ -4,7 +4,7 @@
 
 **RULE-110** Keep general definitions in Git under [sources](../../compendium/sources/). One addressable variant per JSON file. Only the builder derives identity from `namespace/type/slug[/edition].json`, e.g. `core:class:ranger:2024` or `core:damage-type:fire`. Omit redundant IDs in authored data. Validate unique English kebab-case segments without UUIDs. Allocate a free key such as `moon-shield-2` on collision. A numeric suffix in a slug does not imply an edition. Preserve keys across translations and renames. Migrate references explicitly when changing keys. Never merge unrelated imports by spelling alone.
 
-Keep 2014 and 2024 variants individually addressable. No mandatory shared variant ID. Treat IDs as opaque outside the build. Use explicit type, edition and origin. Published collections such as `core` are independent of dynamic [Homebrew](homebrew.md). Additional collection management, grouping variants and path conventions for further variants remain open.
+Keep 2014 and 2024 variants individually addressable. No mandatory shared variant ID. Treat IDs as opaque outside the build. Use explicit type, edition and origin. Published collections such as `core` are independent of dynamic [Homebrew](homebrew.md). [Editorial grouping](../features/concepts-and-variants.md) records related variants outside the package. Additional collection management, package representation of groups and path conventions for further variants remain open.
 
 ## Editorial content
 

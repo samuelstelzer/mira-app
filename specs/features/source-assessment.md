@@ -25,7 +25,7 @@
 
 ## Shared editorial checks
 
-These checks also apply to [publication inventory (MIR-121)](publication-inventory.md) and [source texts (MIR-122)](source-texts.md).
+These checks also apply to [publication inventory (MIR-121)](publication-inventory.md), [source texts (MIR-122)](source-texts.md), [concepts and variants (MIR-124)](concepts-and-variants.md) and [rule properties (MIR-127)](rule-properties.md).
 
 - **R09** Keep versioned, machine-checkable editorial records in the Mira repository. A later Codex session can retrieve the same decision, scope, evidence and open issues without relying on chat history. Keep editorial records outside runtime content and the [package build](../domains/compendium.md#package-contract).
 - **R10** Automatically check record identity, required evidence references, relationships and scope against recorded decisions. Distinguish a valid record of an open issue from an invalid claim of readiness. Report the affected record, failed condition and relevant location without reproducing restricted wording. Rechecking unchanged inputs gives the same findings.

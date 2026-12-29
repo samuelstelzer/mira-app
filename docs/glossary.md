@@ -30,7 +30,9 @@ A **capture path** traces a scan, index or other derivative back to the original
 
 A [publication inventory](../specs/features/publication-inventory.md) identifies expected material, its order and locations. A [source text](../specs/features/source-texts.md) preserves the permitted wording and context of an inventoried passage. A [source text draft](../editorial/README.md#capture-an-independent-paragraph) links a permitted passage to its evidence. A [verified source text](../editorial/README.md#compare-a-complete-spell) has a recorded comparison of its wording and structure against the original for that range and language.
 
-A **publication** is a source with its own version and language editions. A **rule concept** groups related **variants**, such as the 2014 and 2024 versions of `Bless`. Translations of the same variant describe the same rule. A correction can change a revision without creating a different variant.
+A **publication** is a source with its own version and language editions. A **rule concept** groups related **variants**, such as the 2014 and 2024 versions of `Bless`. Each variant is a distinct rule option. An [assignment](../specs/features/concepts-and-variants.md) identifies which variant a particular occurrence describes. Translations and corrections of that option preserve its identity.
+
+A [rule property](../specs/features/rule-properties.md) describes a fact about a particular variant, such as a minimum material value or an item's weight. Its units, conditions and exceptions qualify the fact. Recording it does not apply an effect.
 
 An **editorial work package** is a bounded piece of [compendium authoring](concepts/compendium-authoring.md), such as reviewing the material requirements of one group of spells. It can close with documented gaps.
 
