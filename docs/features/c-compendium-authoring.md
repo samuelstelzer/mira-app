@@ -8,6 +8,8 @@ The first [editorial specifications](../../specs/README.md#compendium-authoring)
 
 Use [Concepts and variants (MIR-124)](../../specs/features/concepts-and-variants.md) to establish which occurrences describe the same rule and when an apparent match must stay open.
 
+Use the [bilingual glossary (MIR-125)](../../specs/features/bilingual-glossary.md) to check which names apply to a concept or variant in each language and distinguish unrelated meanings of the same name.
+
 | Feature                                                                 | Name                      | Editorial outcome                                                                                                                                                                         |
 | ----------------------------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [MIR-116](../../planning/Features/MIR-116-source-assessment.md)         | Source assessment         | Decide what a source can support, for which uses and under what terms. Record provenance, reliability, currency, attribution, restrictions and value, including a decision to exclude it. |
