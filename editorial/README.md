@@ -21,9 +21,9 @@ The first command prints a JSON report for each assessed scope. Find the matchin
 
 ## Record another assessment
 
-Use a YAML list with one record per scoped English original. Keep IDs stable. Start with a lowercase ASCII letter and use up to 64 lowercase letters, digits or hyphens. Source IDs are unique across the file. Within a record, use distinct IDs for the original, captures, evidence, terms, decisions, excerpt parts and approval. Use nonblank text for scalar fields except the inventory's numeric `order`. Quote page numbers and dates. Omit aliases and extra fields. Write only safe editorial summaries in reasons, terms and questions.
+Use a YAML list with one record per assessed passage and printing. Keep IDs stable. Start with a lowercase ASCII letter and use up to 64 lowercase letters, digits or hyphens. Source IDs are unique across the file. Within a record, use distinct IDs for the original, captures, evidence, terms, decisions, excerpt parts and approval. Use nonblank text for scalar fields except the inventory's numeric `order`. Quote page numbers and dates. Omit aliases and extra fields. Write only safe editorial summaries in reasons, terms and questions.
 
-- **B1 · Original** Assign an `id` to this specific copy and passage. Identify the publication, issuer, version, language (`en`) and location. Record the rules edition, publication date and revision separately. Include retrievable references to the copy and terms. A changed scope requires a new identity.
+- **B1 · Copy** Assign an `id` to this specific copy and passage. Identify the publication, issuer, version, language and location. Record the rules edition, publication date and revision separately. Include retrievable references to the copy and terms. A changed scope requires a new identity. For a German translation or English reprint, set `originalScope` to the English original's ID. Only the original has a governing `basis`.
 - **B2 · Captures** Record at least one path. Set `from` to the original or another capture in the same record. Describe the method, changes, limits, currency, reliability and work saved. Explain every `useful` or `excluded` result.
 - **B3 · Evidence** Use an empty list if there is no additional evidence. For each item give a reference, contribution and role as in the example. Set `appliesTo` to the exact source ID after checking applicability. Record only applicable official corrections as `erratum`. Add a `question` for editorial review. A `conflictsWith` link to the original or another evidence item requires a question.
 
@@ -109,6 +109,23 @@ mise run editorial:check variant v-lantern-ward
 - **V3 · Compare** Apply the [identity criteria](../specs/features/concepts-and-variants.md#decide-what-belongs-together) to the corrected original. Record a traceable log reference, publisher's designation and context, governing meaning, differences and reason in `comparison`. Copy the checked decision ID, copy reference, list of erratum IDs and `basis` from the first result after review. The digest detects changes to the evidence. Only the editor can judge meaning.
 - **V4 · Cite wording when used** If the comparison relies on a [verified source text](#compare-a-complete-spell), append `--wording` to the first command. Record its `wording.ref` in `comparison.wordingRef` and use the resulting `basis`. The checker verifies the current text and approval without printing the text. Direct comparison with the original needs no saved wording.
 - **V5 · Reopen** The last two commands return the same choice with its evidence. An unknown selection or unsupported comparison exits with status 1. The general check also validates saved assignments. Preserve the previous reasoning in version control where permitted. Resolve the reported issue and repeat the comparison before renewing the evidence.
+
+## Compare printings
+
+These queries reopen one choice from the German translation and the renamed English reprint. The last query follows the variant to the [separately permitted duration](#verify-a-qualified-duration).
+
+```sh
+mise run editorial:check assignment guide-v1-de-wacht wacht
+mise run editorial:check assignment beacon-v1-en-guard guard
+mise run editorial:check duration v-lantern-ward steady-light indoors
+```
+
+- **P1 · Locate** Check each copy against its own inventory, terms and decisions. Use `identity <scope> <item>` as in V1 for each printing. The two indexes in _Beacon Manual_ both locate the same entry on page 40. They add no independent support.
+- **P2 · Compare** Give each occurrence its local `name`. Record the publisher's identification, requirements, effects, conditions and exceptions in `observations`. Compare the role, meaning and differences in V3 on both sides. For a translation or reprint, record its own `scope` in `printing` and take `original` and `originalBasis` from the checked variant. Explain the assignment in `comparison.reason` and fidelity separately in `printing.reason`.
+- **P3 · Revisions** Use `matches` for faithful meaning. For `earlier`, cite the governing `correction`, the permitted historical observation in `observed` and the affected printing and `change`. Check the publisher's correspondence and erratum scope. Publication order alone cannot establish either. List only local errata in `comparison.corrections`.
+- **P4 · Reopen** Follow both occurrence IDs in `discrepancies`. The German notice permits the historical count on page 12 for comparison only. The English correction applies to the first printing on page 9. Only that original can establish the current duration. No wording, translation or redistribution permission follows.
+- **P5 · Recheck** The general check fails on a retained unsupported claim. Targeted queries report withheld printings on standard error and return the remaining supported occurrences. Losing the original blocks its dependent comparisons. After a change, check the affected evidence before renewing its references and digests. Preserve earlier reasoning only where permitted.
+- **P6 · Local evidence** Compare the entire bounded spell in the translation or reprint, including the paragraph on timing. Leave the printing unsupported if a cited position is open. Set `printing.localBasis` to `pending` for a new comparison. Run the general check and review the local publisher reference, observations, differences and fidelity against that printing. Only then record the digest reported for `localBasis` and rerun the check. It detects later changes to those records independently of the original.
 
 ## Verify a qualified duration
 

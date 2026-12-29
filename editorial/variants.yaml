@@ -10,9 +10,16 @@ variants:
     label: Lantern Ward
 occurrences:
   - id: o-ward-first
+    name: Lantern Ward
     scope: guide-v1-en-lantern
     item: ward
     variant: v-lantern-ward
+    observations:
+      publisherRef: Lantern Press, FG-1-EN-A entry register 2.1, original 2024 option
+      requirements: Light one lantern and choose a door.
+      effects: Protect the threshold and add a door at higher levels.
+      conditions: The steady-light row applies indoors only.
+      exceptions: Rain defeats protection.
     comparison:
       ref: Simulated editorial log I2, chapter 2, pp. 8–9 through the last note
       decision: identify-spell
@@ -23,3 +30,62 @@ occurrences:
       meaning: A single lit lantern protects a chosen doorway. Rain defeats the ward. Scaling adds a door. The steady-light duration has an indoor restriction.
       differences: E1 corrects the duration in copy 17. The printed value alone cannot establish the corrected duration.
       reason: The correction amends the same spell and its qualified duration. The publisher identifies no separate option at the continuation.
+  - id: o-ward-german
+    name: Laternenwacht
+    scope: guide-v1-de-wacht
+    item: wacht
+    variant: v-lantern-ward
+    observations:
+      publisherRef: Lantern Press, FG-1-DE-A concordance 2.1 to FG-1-EN-A 2.1, issued before E1
+      requirements: One lantern must be lit and a door selected.
+      effects: Guard the threshold, extending to another door at higher levels.
+      conditions: Steady light indoors is required for the stated timing.
+      exceptions: The protection fails in rain.
+    printing:
+      scope: guide-v1-de-wacht
+      localBasis: 0e91fbe47c4bf76c7483899b96f8ede2f9284eea2c43b912d0d435c9a85932a0
+      original: o-ward-first
+      originalBasis: e4de509d2891e1feb375b92dddc13e1c2c9b340962280e41666705e8367eca44
+      fidelity: earlier
+      reason: The German concordance identifies the state before E1. Only the count is out of date.
+      correction: e1
+      observed: The second paragraph on page 12 gives two rounds for steady light indoors.
+      change: E1 lengthens the duration for that case in the English first printing on page 9 only. The German printing has no local erratum.
+    comparison:
+      ref: Simulated editorial log I3, first German entry on p. 12 against copy 17 with E1
+      decision: record-identity
+      copyRef: Lantern Press archive, FG-1-DE-A, deposit copy
+      corrections: []
+      basis: c90d72c8993ed430f649b91ca4e89e80efd5d2d4b721acf2ebf1cb77e15f8433
+      role: Official German rendering of the first 2024 protection spell in chapter 2.
+      meaning: One lit lantern guards a chosen door, with one more at higher levels. Rain ends protection. The steady-light timing is limited to indoor use.
+      differences: The second paragraph preserves the shorter count before the English correction.
+      reason: The publisher pairs the spells and confirms the translation was prepared before E1. The count differs within the same option.
+  - id: o-ward-reprint
+    name: Beacon Guard
+    scope: beacon-v1-en-guard
+    item: guard
+    variant: v-lantern-ward
+    observations:
+      publisherRef: Lantern Press, BM-1-EN-B reprint index 5.1 to FG-1-EN-A 2.1, revised heading
+      requirements: A single lit lantern and a chosen door.
+      effects: Guard the selected threshold and one more door at higher levels.
+      conditions: The prose limits steady-light timing to indoor use.
+      exceptions: Rain cancels the protection.
+    printing:
+      scope: beacon-v1-en-guard
+      localBasis: 1c2aae2d8cd67957407e33c65f2eecb18c35397747696bde272d16097a664e0f
+      original: o-ward-first
+      originalBasis: e4de509d2891e1feb375b92dddc13e1c2c9b340962280e41666705e8367eca44
+      fidelity: matches
+      reason: The second paragraph agrees with the corrected row, unit and footnote. E1 applies only to the Field Guide printing.
+    comparison:
+      ref: Simulated editorial log I4, Beacon Manual p. 40 against copy 17 with E1
+      decision: record-identity
+      copyRef: Lantern Press archive, BM-1-EN-B, deposit copy
+      corrections: []
+      basis: f05961b50846cbc1e3c649cc60dc0df70b33c316ff696507e95d41e4085c113a
+      role: Renamed English reprint of the 2024 protection spell in a collection of wards.
+      meaning: A single lit lantern guards the selected door and scaling adds one. Rain defeats the ward. The corrected steady-light timing applies indoors only.
+      differences: New heading and prose in place of the timing table. The timing and its restriction agree with the corrected original.
+      reason: The publisher lists a rename of the same option and both paragraphs preserve its operation.

@@ -447,6 +447,27 @@ test("an original without recorded corrections stands alone", () => {
   assert.deepEqual(assess([example()]).reports[0].basis, ["guide"]);
 });
 
+test("keeps a translation dependent on the English original in either order", () => {
+  const german = {
+    ...example(),
+    id: "wacht",
+    language: "de",
+    originalScope: "guide",
+    captures: [{ ...example().captures[0], from: "wacht" }],
+  };
+  const { reports, findings } = assess([german, example()]);
+  assert.deepEqual(findings, []);
+  assert.deepEqual(reports[0].basis, []);
+  assert.equal(reports[0].originalScope, "guide");
+  assert.match(assess([german]).findings.join("\n"), /originalScope/);
+  assert.match(
+    assess([example(), { ...german, originalScope: "wacht" }]).findings.join(
+      "\n",
+    ),
+    /originalScope/,
+  );
+});
+
 for (const [label, change, path] of [
   ["missing copy", { copyRef: " " }, "copyRef"],
   ["missing terms locator", { termsRef: null }, "termsRef"],

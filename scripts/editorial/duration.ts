@@ -128,7 +128,7 @@ function compareDuration(
   const occurrence = selection?.occurrences.find(
     (o) => o.id === review.occurrence,
   );
-  if (!occurrence)
+  if (!occurrence || occurrence.id !== selection?.original)
     return "review.occurrence: expected a confirmed assignment for this variant";
   const report = context.reports.find(
     (r) => r.origin === occurrence.evidence.origin,

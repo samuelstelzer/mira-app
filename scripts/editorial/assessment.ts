@@ -159,12 +159,19 @@ export function assess(records: unknown) {
         "excerptApproval",
         "inventory",
         "inventoryScope",
+        "originalScope",
       ],
       findings,
     );
     const origin = identity(source.id, path, sources, findings);
-    if (source.language !== "en")
-      findings.push(path + ".language: expected the English original");
+    const originalScope = source.originalScope;
+    if (
+      source.language !== "en" &&
+      !(source.language === "de" && originalScope)
+    )
+      findings.push(
+        path + ".language: expected English or German with an English original",
+      );
     const ids = new Map([[origin, path]]);
     const captures = capturesFor(
       source.captures,
@@ -190,7 +197,8 @@ export function assess(records: unknown) {
       purpose: "locate-and-assess",
       origin,
       captures,
-      basis: [origin, ...corrections],
+      originalScope,
+      basis: originalScope ? [] : [origin, ...corrections],
       errata: evidence.filter((e) => e.kind === "erratum"),
       sourceDetails: {
         location: source.location,
@@ -219,6 +227,20 @@ export function assess(records: unknown) {
     };
     return { source, path, ids, corrections, report };
   });
+  for (const { report, path } of assessments) {
+    if (report.originalScope === undefined) continue;
+    const original = assessments.find(
+      ({ report: r }) => r.origin === report.originalScope,
+    );
+    if (
+      !original ||
+      original.report.copy.language !== "en" ||
+      original.report.originalScope !== undefined
+    )
+      findings.push(
+        path + ".originalScope: expected an independent English original",
+      );
+  }
   const inventories = inventoriesFor(assessments, findings);
   const reports = assessments.map(
     ({ source, path, ids, corrections, report }, index) => ({

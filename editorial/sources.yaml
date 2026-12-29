@@ -466,3 +466,193 @@
         order: 1
         page: "9"
         locator: Below the third chapter marker
+
+- id: guide-v1-de-wacht
+  originalScope: guide-v1-en-lantern
+  publication: Field Guide
+  issuer: Lantern Press
+  version: "1"
+  language: de
+  location: Chapter 2, first spell on p. 12
+  rulesEdition: "2024"
+  published: "2025-04-04"
+  revision: First German printing
+  copyRef: Lantern Press archive, FG-1-DE-A, deposit copy
+  termsRef: FG-1-DE-A, simulated insert
+  captures:
+    - id: printed-index
+      from: guide-v1-de-wacht
+      method: Publisher's printed entry index
+      changes: Reduced to titles and page references
+      limits: Cannot establish meaning
+      currency: First German printing
+      reliability: Checked against FG-1-DE-A
+      saves: Browsing chapter 2
+      result: useful
+      reason: Locates the entry on page 12
+  evidence: []
+  terms:
+    - id: inventory-notice
+      effect: permits
+      use: inventory
+      appliesTo: guide-v1-de-wacht
+      version: "1"
+      language: de
+      revision: First German printing
+      ref: FG-1-DE-A, insert on inventory
+      material: Order and structural positions
+      restrictions: Private editorial notes in our own words only
+      credit: Cite Lantern Press, deposit copy and page
+      changes: Mark discrepancies separately
+    - id: identity-notice
+      effect: permits
+      use: identity
+      appliesTo: guide-v1-de-wacht
+      version: "1"
+      language: de
+      revision: First German printing
+      ref: FG-1-DE-A, insert on identity
+      material: Local spell name and comparison of the option, including the historical round count for comparison only
+      restrictions: Private editorial notes in our own words only
+      credit: Cite Lantern Press, deposit copy and page
+      changes: Mark discrepancies separately
+  decisions:
+    - id: record-inventory
+      use: inventory
+      result: usable
+      termsRef: inventory-notice
+      reason: Insert permits private inventory notes on the first spell on page 12
+    - id: record-identity
+      use: identity
+      result: usable
+      termsRef: identity-notice
+      reason: Insert permits private identity notes on the first spell on page 12
+  inventoryScope: { chapter: kap-b, item: wacht, page: "12" }
+  inventory:
+    appliesTo: guide-v1-de-wacht
+    decision: record-inventory
+    publication: Field Guide
+    version: "1"
+    language: de
+    revision: First German printing
+    entries:
+      - { kind: chapter, id: kap-b, order: 2, locator: Chapter 2 }
+      - { kind: spell, id: wacht, parent: kap-b, order: 1, page: "12", locator: First spell below chapter marker, endBefore: Next spell on page 12 }
+      - { kind: paragraph, parent: wacht, order: 1, page: "12", locator: Protection and scaling }
+      - { kind: paragraph, parent: wacht, order: 2, page: "12", locator: Duration and indoor restriction }
+    comparison:
+      ref: Simulated log FG-1-DE-A, checked through next spell on page 12
+      appliesTo: guide-v1-de-wacht
+      item: wacht
+      copyRef: Lantern Press archive, FG-1-DE-A, deposit copy
+      publication: Field Guide
+      version: "1"
+      language: de
+      revision: First German printing
+      result: complete
+      gaps: []
+      examined:
+        - { kind: chapter, id: kap-b, order: 2, locator: Chapter 2 }
+        - { kind: spell, id: wacht, parent: kap-b, order: 1, page: "12", locator: First spell below chapter marker, endBefore: Next spell on page 12 }
+        - { kind: paragraph, parent: wacht, order: 1, page: "12", locator: Protection and scaling }
+        - { kind: paragraph, parent: wacht, order: 2, page: "12", locator: Duration and indoor restriction }
+
+- id: beacon-v1-en-guard
+  originalScope: guide-v1-en-lantern
+  publication: Beacon Manual
+  issuer: Lantern Press
+  version: "1"
+  language: en
+  location: Chapter 5, first spell on p. 40
+  rulesEdition: "2024"
+  published: "2025-07-18"
+  revision: Second printing
+  copyRef: Lantern Press archive, BM-1-EN-B, deposit copy
+  termsRef: BM-1-EN-B, simulated insert
+  captures:
+    - id: printed-index
+      from: beacon-v1-en-guard
+      method: Publisher's printed entry index
+      changes: Reduced to titles and page references
+      limits: Cannot establish meaning
+      currency: Second printing
+      reliability: Checked against BM-1-EN-B
+      saves: Browsing chapter 5
+      result: useful
+      reason: Locates the entry on page 40
+    - id: digital-index
+      from: beacon-v1-en-guard
+      method: Publisher's digital entry index
+      changes: Reduced to titles and page references
+      limits: Cannot establish meaning
+      currency: Second printing
+      reliability: Checked against BM-1-EN-B
+      saves: Browsing chapter 5
+      result: useful
+      reason: Locates the entry on page 40
+  evidence: []
+  terms:
+    - id: inventory-notice
+      effect: permits
+      use: inventory
+      appliesTo: beacon-v1-en-guard
+      version: "1"
+      language: en
+      revision: Second printing
+      ref: BM-1-EN-B, insert on inventory
+      material: Order and structural positions
+      restrictions: Private editorial notes in our own words only
+      credit: Cite Lantern Press, deposit copy and page
+      changes: Mark discrepancies separately
+    - id: identity-notice
+      effect: permits
+      use: identity
+      appliesTo: beacon-v1-en-guard
+      version: "1"
+      language: en
+      revision: Second printing
+      ref: BM-1-EN-B, insert on identity
+      material: Local spell name and comparison of the option
+      restrictions: Private editorial notes in our own words only
+      credit: Cite Lantern Press, deposit copy and page
+      changes: Mark discrepancies separately
+  decisions:
+    - id: record-inventory
+      use: inventory
+      result: usable
+      termsRef: inventory-notice
+      reason: Insert permits private inventory notes on the first spell on page 40
+    - id: record-identity
+      use: identity
+      result: usable
+      termsRef: identity-notice
+      reason: Insert permits private identity notes on the first spell on page 40
+  inventoryScope: { chapter: beacons, item: guard, page: "40" }
+  inventory:
+    appliesTo: beacon-v1-en-guard
+    decision: record-inventory
+    publication: Beacon Manual
+    version: "1"
+    language: en
+    revision: Second printing
+    entries:
+      - { kind: chapter, id: beacons, order: 5, locator: Chapter 5 }
+      - { kind: spell, id: guard, parent: beacons, order: 1, page: "40", locator: First spell below chapter marker, endBefore: Next spell on page 40 }
+      - { kind: paragraph, parent: guard, order: 1, page: "40", locator: Protection and scaling }
+      - { kind: paragraph, parent: guard, order: 2, page: "40", locator: Duration and indoor restriction }
+    comparison:
+      ref: Simulated log BM-1-EN-B, checked through next spell on page 40
+      appliesTo: beacon-v1-en-guard
+      item: guard
+      copyRef: Lantern Press archive, BM-1-EN-B, deposit copy
+      publication: Beacon Manual
+      version: "1"
+      language: en
+      revision: Second printing
+      result: complete
+      gaps: []
+      examined:
+        - { kind: chapter, id: beacons, order: 5, locator: Chapter 5 }
+        - { kind: spell, id: guard, parent: beacons, order: 1, page: "40", locator: First spell below chapter marker, endBefore: Next spell on page 40 }
+        - { kind: paragraph, parent: guard, order: 1, page: "40", locator: Protection and scaling }
+        - { kind: paragraph, parent: guard, order: 2, page: "40", locator: Duration and indoor restriction }

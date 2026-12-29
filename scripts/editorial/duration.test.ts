@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { parse, stringify } from "yaml";
+import { originalCatalogue } from "./original-catalogue.fixture.ts";
 
 const variant = "v-lantern-ward";
 
@@ -21,6 +22,10 @@ function workspace(t: TestContext) {
   cpSync(new URL("../../editorial/", import.meta.url), directory, {
     recursive: true,
   });
+  writeFileSync(
+    join(directory, "variants.yaml"),
+    stringify(originalCatalogue()),
+  );
   const path = join(directory, "durations", variant + ".json");
   const sourceFile = join(directory, "sources.yaml");
   const [source] = parse(readFileSync(sourceFile, "utf8"));
@@ -74,6 +79,22 @@ test("reopens the corrected duration with its column, row and note in fresh proc
     assert.equal(evidence[part].qualifies, "r1c2");
   assert.equal(evidence.correction.id, "e1");
   assert.doesNotMatch(first.stdout, /3\*|Indoors only|Steady light/);
+});
+
+test("rejects a translation as the governing occurrence before checking its table", (t) => {
+  const w = workspace(t);
+  cpSync(
+    new URL("../../editorial/variants.yaml", import.meta.url),
+    join(w.directory, "variants.yaml"),
+  );
+  const { fact, review } = w.saved();
+  const result = w.review({
+    fact,
+    review: { ...review, occurrence: "o-ward-german", ref: "D3" },
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /review.occurrence/);
+  assert.equal(w.saved().review.occurrence, "o-ward-first");
 });
 
 test("withholds the value outside the reviewed circumstances", (t) => {
