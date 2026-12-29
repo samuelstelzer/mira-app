@@ -12,6 +12,8 @@ A **gaming group** is the people who play together. A **campaign** is the ongoin
 
 An **account** identifies one user and can own zero or more characters. Its [**account profile**](../specs/features/account-profile.md) holds a display name and an optional selection of player, Dungeon Master (DM), or both. The selection has no effect on access in 1.0.0. A **sign-in session** gives one browser access to the account until sign-out, expiry or revocation. See [accounts and access](concepts/accounts-and-access.md).
 
+**Revocation** permanently ends a sign-in session. A [password change](../specs/features/change-password.md) revokes the account's other sessions. [**Account suspension**](../specs/features/account-suspension.md) lets the operator revoke all sessions and prevent new sign-ins until access is restored. The registration allowlist controls who can create an account.
+
 A **character** belongs to exactly one account and may later participate in a campaign. The read-only **character sheet** explains values. **Session mode** tracks the changing **game state** during play, including HP, supplies and uses. Unknown, empty and full are distinct.
 
 **Bloodied** is a visual hint when known current HP are below half maximum. It has no mechanical effect and is never persisted. **Initiative** on the sheet means the signed bonus. The rolled result belongs to the tracker. **Dark mode** is the active moon switch state. The sun indicates light mode. Mondwacht is the design for both.

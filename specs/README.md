@@ -4,7 +4,7 @@ These documents define intended behavior unless marked proposed or open. [Produc
 
 ## Player goals
 
-The [character management specifications (MIR-A)](../docs/epics.md#a--character-management) describe the read-only sheet. [Accounts and access (MIR-K)](../docs/features/k-accounts-and-access.md#first-release) covers registration, personal access and account profiles. The [session mode concept (MIR-B)](../docs/epics.md#b--session-mode) covers changes during play.
+The [character management specifications (MIR-A)](../docs/epics.md#a--character-management) describe the read-only sheet. [Accounts and access (MIR-K)](../docs/features/k-accounts-and-access.md#first-release) covers registration, personal access, account profiles, password changes and account suspension. The [session mode concept (MIR-B)](../docs/epics.md#b--session-mode) covers changes during play.
 
 | Goal                                      | Specification                                                               |
 | ----------------------------------------- | --------------------------------------------------------------------------- |
@@ -15,6 +15,8 @@ The [character management specifications (MIR-A)](../docs/epics.md#a--character-
 | MIR-136 · Register by email               | [Mailbox verification and account creation](features/email-registration.md) |
 | MIR-137 · Access my own characters        | [Sign-in, ownership and sign-out](features/personal-access.md)              |
 | MIR-138 · Edit my account profile         | [Display name and role selection](features/account-profile.md)              |
+| MIR-139 · Change my password              | [Current password and other sessions](features/change-password.md)          |
+| MIR-140 · Suspend and restore access      | [Operator actions and fresh sign-in](features/account-suspension.md)        |
 
 ## Domains
 

@@ -1,0 +1,45 @@
+# Suspend and restore account access
+
+[Account suspension (MIR-140)](../../planning/Features/MIR-140-account-suspension.md) lets the operator stop access to an existing account and later allow a fresh sign-in. The [agreed scope](../../docs/concepts/accounts-and-access.md#changing-a-password-or-suspending-access) keeps the account and its characters. [Platform administration (MIR-142)](../../docs/features/k-accounts-and-access.md#later-access-features) remains separate.
+
+## Select an account
+
+**REQ-330** Only the operator can manually suspend or restore access, outside the player application. Provide no in-app administrator role or controls. Neither a signed-in player nor a Dungeon Master (DM) can set the status of any account, including their own. Knowing an account or character identifier confers no authority.
+
+Require one unambiguous existing account and an explicit desired state. A display name can be shared. Never guess a target or create an account. If using a sign-in address, apply the [registration comparison (REQ-060)](email-registration.md#request-a-link). Let the operator verify the target and current state without disclosing passwords, session secrets or character contents.
+
+**REQ-331** Report the confirmed state to the operator. Repeating the same instruction against that state leaves it unchanged. An unknown or ambiguous target or a confirmed failure leaves all accounts and sessions as they were. If confirmation is lost, check the actual state before any further change. Report an unavailable check as uncertain. Never toggle on retry or automatically reverse a later operator decision.
+
+## Suspend access
+
+**REQ-332** Suspend the account and permanently revoke all its sign-in sessions together. The server must enforce both effects as soon as the suspension takes effect. A sign-in that completed first loses its session. One that reaches its final access check during suspension fails. Earlier credential verification alone cannot establish access. Apply the same boundary to personal reads, writes and retries. Keep changes committed before suspension. No pending write may commit under a revoked session.
+
+While suspended, deny sign-in even with the correct password. Use the same public failure, timing and attempt limits as for [other failed sign-ins (REQ-070)](personal-access.md#sign-in). Return no personal data on session checks or direct requests. Reject changes to the profile, [password](change-password.md#choose-a-new-password), characters and notes. Follow [account isolation (AC-005)](../../docs/product.md#synthetic-acceptance-scenarios) across all devices.
+
+**REQ-333** Keep [registration approval](email-registration.md#request-a-link) separate. Withdrawing approval alone leaves an existing account usable. Granting it cannot lift a suspension. Registration requests for an existing account retain their neutral response and send no link. An old link cannot create a replacement, change the password or restore access.
+
+## Protect open work
+
+**REQ-334** Apply [session revocation (REQ-075)](personal-access.md#protect-a-session) on every affected browser. On notice of revocation, immediately hide personal content across tabs, clear cached data, destinations, drafts, conflict comparisons and unconfirmed operations, and stop retries. A pending edit cannot delay or cancel suspension. Ignore late responses. A [pending sign-out](personal-access.md#sign-out) stays locked until the end of the original session is confirmed.
+
+A network interruption alone leaves the open sheet readable until a known session deadline. Revalidate on reconnection or before showing a resumed tab. A device that missed the entire suspension must still detect that its session ended. Never treat a revoked session as an ordinary timeout eligible for [profile recovery](account-profile.md#recover-edits), even if expiry had already hidden the draft.
+
+## Restore access
+
+**REQ-335** Lift only the suspension. Neither transition changes the account identity, address, password, profile, roles, registration approval, ownership, characters, revisions, notes or saved game state. Leave other accounts untouched. Restoration creates no session and revives none. Require a fresh [sign-in and ownership check](personal-access.md#resolve-access) under the ordinary attempt limits. An empty account remains empty. Sam can reopen Nera with the last saved changes, without re-registering or recovering any revoked local work.
+
+## Acceptance
+
+Use synthetic accounts Sam and Jo with the same display name. Check the operator result, browser behavior, server decisions and stored state independently. Sign Sam in on a computer with two tabs and on a phone.
+
+| Case                               | Expected result                                                                                                                                                                                                                                                                                                                                                             |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **AC-330** · Authority and target  | As a player, DM and both, try setting either account's status, including through a profile save. No change succeeds. As operator, try the shared name and a missing account. Neither affects a session. Select Sam unambiguously and suspend twice. Only Sam is suspended. Jo retains access.                                                                               |
+| **AC-331** · Registration boundary | Withdraw Sam's registration approval. Password sign-in still works. Suspend Sam, then restore approval. Compare sign-in with correct credentials against wrong credentials and an unknown account, including the pause. Request registration and follow a used link. No new mail, access or account results.                                                                |
+| **AC-332** · All sessions          | Suspend Sam with Nera open on both devices. Check each original session and try a direct character read, a note change and a password change. All fail without personal data or writes. Jo can still open Jo's own sheet.                                                                                                                                                   |
+| **AC-333** · Open edits            | Leave a profile conflict open in one tab and an unconfirmed save in another. Suspend Sam. On notice both tabs clear. Deliver a late response, navigate back and reload. No draft, comparison, cached sheet or retry returns. A save committed before suspension remains stored exactly once.                                                                                |
+| **AC-334** · Missed suspension     | Disconnect the phone while its sheet is open. Suspend and restore Sam before reconnecting. The phone can read the open sheet only within the interruption rules. Reconnect and verify denial before reuse. Repeat with an expired session awaiting return. Even a fresh sign-in as Sam cannot recover the old input.                                                        |
+| **AC-335** · Concurrent access     | Pause a sign-in after the password check and a profile save before commit. Suspend Sam first, then resume both. Neither succeeds. Reverse the order. The saved profile stands and the new session is revoked. No revoked request can commit after restoration.                                                                                                              |
+| **AC-336** · Operator failure      | Fail session revocation during suspension. Sam remains active on both devices. Fail restoration of a suspended account. Sam remains blocked. Lose confirmation of a successful suspension. Verify the state after service recovery. A delayed retry must never undo a later restoration.                                                                                    |
+| **AC-337** · Fresh start           | Restore Sam with registration approval withdrawn. After any sign-in pause, use the same credentials on both devices. Compare the account, profile, Nera, ownership, revisions, notes and saved game state with the last committed values. Old sessions still fail. Repeat restoration with Sam active. Fresh sessions remain valid. Repeat the cycle with an empty account. |
+| **AC-338** · Sign-out in progress  | Confirm sign-out on the offline phone with pending input. Suspend and restore Sam. Reopen offline. Both tabs stay locked. Reconnect and confirm the original session ended. Clear local work before offering a fresh sign-in. A late sign-out response cannot end the new session.                                                                                          |
