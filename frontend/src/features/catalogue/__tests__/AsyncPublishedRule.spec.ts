@@ -32,13 +32,17 @@ const rule = {
     },
   ],
 };
-function setup(read: CatalogueSource["read"]) {
+function setup(
+  read: CatalogueSource["read"],
+  pinia = createPinia(),
+  readingId?: string,
+) {
   return mount(AsyncPublishedRule, {
-    props: { id: "ward" },
+    props: { id: "ward", readingId },
     global: {
       plugins: [
         createI18n({ legacy: false, locale: "de" }),
-        createPinia(),
+        pinia,
         PiniaColada,
       ],
       provide: { [catalogueSourceKey]: { read } },
@@ -46,6 +50,56 @@ function setup(read: CatalogueSource["read"]) {
   });
 }
 describe("AsyncPublishedRule", () => {
+  it("remembers a language chosen in a later variant only when resuming the same reading", async () => {
+    const pinia = createPinia();
+    const read: CatalogueSource["read"] = async (target) => {
+      if (typeof target !== "object" || !("id" in target)) throw Error();
+      return { kind: "rule", rule: { ...rule, id: target.id } };
+    };
+    const detail = setup(read, pinia, "first");
+    try {
+      await vi.waitFor(() => detail.get("article"));
+      await detail.setProps({ id: "new" });
+      await vi.waitFor(() => detail.get("article"));
+      await detail.get("button[lang=en]").trigger("click");
+      expect(detail.get("h1").text()).toBe("Moon Ward");
+    } finally {
+      detail.unmount();
+    }
+    for (const [visit, expected] of [
+      ["first", "Moon Ward"],
+      ["second", "Mondschutz"],
+    ] as const) {
+      const resumed = setup(read, pinia, visit);
+      try {
+        await vi.waitFor(() => resumed.get("article"));
+        expect(resumed.get("h1").text()).toBe(expected);
+      } finally {
+        resumed.unmount();
+      }
+    }
+  });
+  it("offers a separate return to results only after following a match to another variant", async () => {
+    const wrapper = setup(async () => ({ kind: "rule", rule }));
+    try {
+      await vi.waitFor(() => wrapper.get("article"));
+      await wrapper.setProps({ previousVariant: true });
+      expect(wrapper.text()).toContain("Zurück zur vorigen Variante");
+      expect(wrapper.text()).not.toContain("Zurück zu den Treffern");
+      await wrapper.setProps({ fromSearch: true });
+      const results = wrapper
+        .findAll("button")
+        .find((button) => button.text().includes("Zurück zu den Treffern"));
+      expect(results).toBeDefined();
+      await results?.trigger("click");
+      expect(wrapper.emitted("results")).toHaveLength(1);
+      expect(wrapper.emitted("back")).toBeUndefined();
+      await wrapper.setProps({ previousVariant: false });
+      expect(wrapper.text().match(/Zurück zu den Treffern/g)).toHaveLength(1);
+    } finally {
+      wrapper.unmount();
+    }
+  });
   it("recovers a visited variant when Back selects the already failed switch target", async () => {
     const read = vi
       .fn<CatalogueSource["read"]>()

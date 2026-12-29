@@ -349,7 +349,135 @@ export async function checkReadingLanguages(page: Page) {
   await expect(article.getByRole("heading", { level: 1 })).toHaveText("Nebel");
   await expect(article).toContainText("Salzatlas");
 }
+export async function checkDirectReturn(page: Page) {
+  const field = page.getByRole("searchbox");
+  const choices = page.getByRole("listitem").getByRole("button");
+  const article = page.getByRole("article");
+  const previous = page.getByRole("button", {
+    name: /Zurück zur vorigen Variante|Back to previous variant/,
+  });
+  const results = page.getByRole("button", {
+    name: /Zurück zu den Treffern|Back to results/,
+  });
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 640 });
+    for (const theme of ["dark", "light"]) {
+      for (const language of ["de", "en"]) {
+        const de = language === "de";
+        await field.fill("Silver Shelter");
+        await expect(choices).toHaveText([/Silver Shelter.*2014/]);
+        await choices.tap();
+        await expect(article).toContainText("2014");
+        await page.getByRole("navigation").getByRole("button").tap();
+        await expect(article.locator("header")).toContainText("2024");
+        await expect(previous).toBeInViewport();
+        await expect(previous).toBeFocused();
+        await previous.press("Tab");
+        await expect(results).toBeFocused();
+        await expect(results).not.toHaveCSS("outline-style", "none");
+        await expect(results).toBeInViewport();
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBe(width);
+        await page.screenshot({
+          path: test
+            .info()
+            .outputPath([width, theme, language].join("-") + ".png"),
+        });
+        await results.tap();
+        await expect(field).toHaveValue("Silver Shelter");
+        await expect(choices).toHaveText([/Silver Shelter.*2014/]);
+        await expect(choices).toBeFocused();
+        await expect(choices).toHaveAttribute("aria-pressed", "true");
+        await page
+          .getByRole("button", { name: de ? "English" : "Deutsch" })
+          .tap();
+      }
+      await page.getByRole("switch").tap();
+    }
+  }
+}
+
 export function searchTests() {
+  test("returns directly to the single former-name match", async ({ page }) => {
+    await page.goto("/#/search");
+    await checkDirectReturn(page);
+  });
+  test("restores the original list stepwise and directly, keeping skipped details for Forward", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 450 });
+    await page.goto("/#/search");
+    const field = page.getByRole("searchbox");
+    const items = page.getByRole("listitem");
+    const match = items.getByRole("button", { name: /Mondschutz.*2014/ });
+    const article = page.getByRole("article");
+    const related = page.getByRole("navigation").getByRole("button");
+    const results = page.getByRole("button", {
+      name: "Zurück zu den Treffern",
+    });
+    const position = () => page.evaluate(() => scrollY);
+    await field.fill("  O ");
+    await expect(match).not.toBeInViewport();
+    await match.focus();
+    const top = await position();
+    expect(top).toBeGreaterThan(0);
+    const labels = items.locator(".heading, .entry");
+    const order = await labels.allTextContents();
+    expect(order.join(" ")).toContain("Sternenobservatoriums");
+    async function expectList() {
+      await expect(match).toBeFocused();
+      await expect(match).toHaveAttribute("aria-pressed", "true");
+      await expect(field).toHaveValue("  O ");
+      expect(await labels.allTextContents()).toEqual(order);
+      expect(await position()).toBe(top);
+    }
+    for (const direct of [false, true]) {
+      await match.press("Enter");
+      await expect(article).toContainText("Ein blasser Ring");
+      await page
+        .getByRole("group", { name: "Lesesprache" })
+        .getByRole("button", { name: "English" })
+        .press("Enter");
+      await expect(article).toContainText("A pale ring");
+      await related.focus();
+      const readingTop = await position();
+      expect(readingTop).toBeGreaterThan(0);
+      await related.press("Enter");
+      await expect(article).toContainText("A silver circle");
+      if (!direct) {
+        await page.goBack();
+        await expect(article).toContainText("A pale ring");
+        await expect(related).toBeFocused();
+        expect(await position()).toBe(readingTop);
+        await page.goBack();
+        await expectList();
+        continue;
+      }
+      await related.press("Enter");
+      await expect(article).toContainText("A pale ring");
+      await results.press("Enter");
+      await expectList();
+      await page.screenshot({ path: test.info().outputPath("selection.png") });
+      await page.goForward();
+      await expect(article).toContainText("A pale ring");
+      await expect(related).toBeFocused();
+      expect(await position()).toBe(readingTop);
+      await page.goForward();
+      await expect(article).toContainText("A silver circle");
+      await page
+        .getByRole("group", { name: "Lesesprache" })
+        .getByRole("button", { name: "Deutsch" })
+        .press("Enter");
+      await expect(article).toContainText("Ein silberner Kreis");
+      await page.goForward();
+      await expect(article).toContainText("Ein blasser Ring");
+      await results.press("Enter");
+      await expectList();
+      await page.goForward();
+      await expect(article).toContainText("Ein blasser Ring");
+    }
+  });
   test("goes Back offline after a failed switch to the previous variant", async ({
     page,
     context,
@@ -470,6 +598,8 @@ export function searchTests() {
     await expect(detail).toContainText("2014");
     await expect(detail).toContainText("Salzatlas");
     await expect(detail).toContainText("Hill Almanac");
+    await page.getByRole("navigation").getByRole("button").tap();
+    await expect(detail).toContainText("Ein silberner Kreis");
     await page.route(
       "**/api/name-search?*",
       async (route) => {
@@ -482,7 +612,7 @@ export function searchTests() {
       },
       { times: 1 },
     );
-    await page.goBack();
+    await page.getByRole("button", { name: "Zurück zu den Treffern" }).tap();
     await expect(page.getByRole("alert")).toContainText("nicht mehr verfügbar");
     await expect(
       page

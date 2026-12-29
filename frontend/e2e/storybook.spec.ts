@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { checkPresentation } from "./presentation";
 import {
+  checkDirectReturn,
   checkPublishedDetail,
   checkRelated,
   checkReadingLanguages,
@@ -18,6 +19,10 @@ test("retries the same variant and restores reading position", async ({
 });
 test.describe("touch reading", () => {
   test.use({ hasTouch: true });
+  test("returns directly to the single former-name match", async ({ page }) => {
+    await page.goto("/iframe.html?id=namenssuche--suchen&viewMode=story");
+    await checkDirectReturn(page);
+  });
   test("changes reading language independently", async ({ page }) => {
     await page.goto("/iframe.html?id=namenssuche--suchen&viewMode=story");
     await checkReadingLanguages(page);

@@ -43,19 +43,24 @@ function openRule(id: string, input: string) {
   void router.push({
     name: "rule",
     params: { id },
-    state: { fromSearch: true },
+    state: { searchDepth: 1, readingId: crypto.randomUUID() },
   });
 }
 function openVariant(id: string, readingTop: number) {
+  const depth = history.state?.searchDepth;
   history.replaceState({ ...history.state, readingTop }, "");
   void router.push({
     name: "rule",
     params: { id },
-    state: { previousVariant: true },
+    state: {
+      previousVariant: true,
+      searchDepth: depth ? depth + 1 : 0,
+      readingId: history.state?.readingId,
+    },
   });
 }
 function backFromRule() {
-  if (history.state?.fromSearch || history.state?.previousVariant)
+  if (history.state?.searchDepth || history.state?.previousVariant)
     router.back();
   else void router.replace("/search");
 }
@@ -74,11 +79,13 @@ const router = createRouter({
       component: AsyncPublishedRule,
       props: (route) => ({
         id: route.params.id,
-        fromSearch: history.state?.fromSearch,
+        fromSearch: !!history.state?.searchDepth,
         previousVariant: history.state?.previousVariant,
         readingTop: history.state?.readingTop,
+        readingId: history.state?.readingId,
         onVariant: openVariant,
         onBack: backFromRule,
+        onResults: () => router.go(-history.state.searchDepth),
       }),
     },
     { path: "/sheet", component: AsyncCharacterSheet },
