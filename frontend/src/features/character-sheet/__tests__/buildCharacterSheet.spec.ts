@@ -1,4 +1,5 @@
 import { mapCharacterSheet } from "@/features/character-sheet/overview/characterSheetMapper";
+import { mapMovement } from "@/features/character-sheet/movementMapper";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createSheetBuilder } from "@/features/character-sheet/application/buildCharacterSheet";
 import { mira } from "@/features/character-sheet/__stories__/mira";
@@ -20,6 +21,10 @@ describe("buildCharacterSheet", () => {
         armorClass: 16,
         initiativeBonus: 3,
         speedFeet: 35,
+        movement: {
+          baseFeet: 30,
+          sources: [{ itemId: "boots", boots: true, active: true, feet: 5 }],
+        },
         abilities: {
           strength: { score: 12, modifier: 1 },
           dexterity: { score: 16, modifier: 3 },
@@ -28,6 +33,46 @@ describe("buildCharacterSheet", () => {
           wisdom: { score: 15, modifier: 2 },
           charisma: { score: 8, modifier: -1 },
         },
+      });
+    });
+  });
+});
+describe("walking speed sources", () => {
+  describe("given an inactive pair first and another equipped pair", () => {
+    it("keeps the active instance and the excluded contribution distinct", () => {
+      const sheet = createSheetBuilder()({
+        ...mira,
+        input: {
+          ...mira.input,
+          items: [
+            { id: "spare", definitionId: "moon-boots", equipped: false },
+            ...mira.input.items,
+          ],
+        },
+      });
+      expect(sheet.movement.sources).toEqual([
+        { itemId: "boots", boots: true, active: true, feet: 5 },
+        { itemId: "spare", boots: true, active: false, feet: 5 },
+      ]);
+    });
+  });
+});
+describe("mapMovement", () => {
+  const steps = [
+    { value: 0, source: { definitionId: "species" } },
+    { value: -5, source: { definitionId: "other", itemId: "pack" } },
+  ];
+  describe.each([
+    ["minimal", { steps, inactive: [] }],
+    ["extended", { steps, inactive: [], value: 99, spells: ["ignored"] }],
+  ] as const)("given a %s input", (_, input) => {
+    it("keeps supplied distances and does not label unrelated sources as boots", () => {
+      expect(
+        mapMovement(input, { bootsDefinitionId: "moon-boots", flyingFeet: 0 }),
+      ).toEqual({
+        baseFeet: 0,
+        flyingFeet: 0,
+        sources: [{ itemId: "pack", boots: false, feet: -5, active: true }],
       });
     });
   });

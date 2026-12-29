@@ -15,6 +15,34 @@ const meta = {
 export default meta;
 
 export const Mira: StoryObj<typeof meta> = { args: { character: overview } };
+export const Unequipped: StoryObj<typeof meta> = {
+  args: {
+    character: buildCharacterSheet({
+      ...mira,
+      input: {
+        ...mira.input,
+        items: mira.input.items.map((item) =>
+          item.id === "boots" ? { ...item, equipped: false } : item,
+        ),
+      },
+    }),
+  },
+};
+export const TwoPairs: StoryObj<typeof meta> = {
+  args: {
+    character: buildCharacterSheet({
+      ...mira,
+      flyingFeet: 60,
+      input: {
+        ...mira.input,
+        items: [
+          { id: "spare", definitionId: "moon-boots", equipped: false },
+          ...mira.input.items,
+        ],
+      },
+    }),
+  },
+};
 export const Nera: StoryObj<typeof meta> = {
   args: { character: buildCharacterSheet(nera) },
 };

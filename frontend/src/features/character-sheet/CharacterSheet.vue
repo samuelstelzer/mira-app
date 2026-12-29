@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
-import { nextTick, provide, ref, watch } from "vue";
+import { computed, nextTick, provide, ref, watch } from "vue";
+import MovementDetail from "./MovementDetail.vue";
+import type { MovementViewModel } from "./movementViewModel";
+import { useMovementHistory } from "./useMovementHistory";
 import RefreshValue from "@/shared/RefreshValue.vue";
 import { refreshKey } from "@/shared/refreshKey";
 import { SpellList } from "@/features/spells/ui";
@@ -12,11 +15,44 @@ import CombatStats from "./CombatStats.vue";
 import AbilityScores from "./AbilityScores.vue";
 
 const props = defineProps<{
-  character: CharacterSheetViewModel & { spells: SpellRowViewModel[] };
+  character: CharacterSheetViewModel & {
+    spells: SpellRowViewModel[];
+    movement: MovementViewModel;
+    reference?: string;
+  };
+  initialDetail?: string;
 }>();
+const emit = defineEmits<{
+  navigate: [detail?: string];
+  traverse: [event: PopStateEvent];
+}>();
+const stats = ref<InstanceType<typeof CombatStats>>();
+const panel = ref<InstanceType<typeof MovementDetail>>();
+const speedLink = computed(() =>
+  props.character.reference
+    ? "/#character=" + props.character.reference + "&detail=walking"
+    : "#walking",
+);
+const {
+  detail,
+  open,
+  back: closeDetail,
+} = useMovementHistory(
+  props.initialDetail,
+  (current, previous) => {
+    emit("navigate", current);
+    if (current) panel.value?.focus(previous);
+    else stats.value?.focusSpeed();
+  },
+  (event) => emit("traverse", event),
+);
 const { t, locale } = useI18n();
 provide(refreshKey, { snapshot: () => props.character, locale });
 const showSpells = ref(false);
+watch(detail, (destination) => {
+  // Forward can revisit an explanation after opening the spell list.
+  if (destination) showSpells.value = false;
+});
 const entry = ref<HTMLButtonElement>();
 const back = ref<HTMLButtonElement>();
 async function switchView(open: boolean) {
@@ -33,7 +69,7 @@ watch(
 </script>
 
 <template>
-  <main :class="{ 'spell-page': showSpells }">
+  <main :class="{ 'spell-page': showSpells, 'with-detail': detail }">
     <div v-if="!showSpells" class="sheet">
       <CharacterHeader
         class="identity"
@@ -43,6 +79,9 @@ watch(
         :max-hit-points="character.maxHitPoints"
       />
       <CombatStats
+        ref="stats"
+        :speed-link="speedLink"
+        @explain="open('walking', $event)"
         class="stats"
         :armor-class="character.armorClass"
         :initiative-bonus="character.initiativeBonus"
@@ -54,6 +93,7 @@ watch(
         ref="entry"
         type="button"
         class="spell-entry"
+        :disabled="!!detail"
         @click="switchView(true)"
       >
         <svg
@@ -85,6 +125,18 @@ watch(
         </svg>
       </button>
     </div>
+    <MovementDetail
+      v-if="detail"
+      class="detail"
+      ref="panel"
+      :key="detail"
+      :detail="detail"
+      :movement="character.movement"
+      :speed-feet="character.speedFeet"
+      :speed-link="speedLink"
+      @open="open"
+      @back="closeDetail"
+    />
     <img
       class="journey"
       v-if="!showSpells && character.illustrationUrl"
@@ -189,7 +241,26 @@ nav {
   display: none;
 }
 
+@media (width < 55rem) {
+  .with-detail {
+    min-height: 100dvh;
+    box-sizing: border-box;
+    .sheet {
+      display: none;
+    }
+  }
+}
 @media (min-width: 55rem) {
+  // Keep the illustration's intrinsic size while reading a detail.
+  // Reinserting the image can move the scroll anchor after focus returns.
+  .journey,
+  .detail {
+    grid-area: 1 / 2;
+  }
+  .with-detail .journey {
+    visibility: hidden;
+  }
+  main.with-detail,
   main:has(.journey) {
     grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
   }

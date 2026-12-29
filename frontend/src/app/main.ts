@@ -13,6 +13,7 @@ import PlayFrame from "./PlayFrame.vue";
 import AccountEntry from "./AccountEntry.vue";
 import { personalCharacter } from "./characterAdapter";
 import { personalAccess } from "./personalAccess";
+import { sheetDestination } from "./sheetDestination";
 import {
   AsyncCharacterSheet,
   characterSourceKey,
@@ -63,14 +64,12 @@ function reset() {
   start();
 }
 function start() {
-  const match = location.hash.match(/^#character=(.*)$/);
-  if (match) history.replaceState(null, "", "/");
+  const destination = sheetDestination(location.hash);
+  if (destination) history.replaceState(null, "", "/");
   const access = personalAccess(
-    match
-      ? /^[a-f0-9]{64}$/.test(match[1] ?? "")
-        ? match[1]
-        : "invalid"
-      : undefined,
+    destination?.target,
+    undefined,
+    destination?.detail,
   );
   const Account = {
     props: {
@@ -79,10 +78,8 @@ function start() {
       recheck: { type: Function, required: true as const },
     },
     setup(props: { covered: boolean; session: string; recheck: () => void }) {
-      provide(
-        characterSourceKey,
-        personalCharacter(access.bind(props.session)),
-      );
+      const binding = access.bind(props.session);
+      provide(characterSourceKey, personalCharacter(binding));
       watch(
         () => props.covered,
         (hidden) => {
@@ -125,7 +122,7 @@ function start() {
           !(
             e.target instanceof Element &&
             e.target.closest(
-              ".masthead button, main:not(.request-state) button",
+              ".masthead button, main:not(.request-state) button, main a",
             )
           )
         )
@@ -135,7 +132,7 @@ function start() {
           !(
             e.target instanceof Element &&
             e.target.closest("main") &&
-            !e.target.closest("button,input,label")
+            !e.target.closest("button,input,label,a")
           )
         )
           return;
@@ -167,7 +164,12 @@ function start() {
               !props.covered && access.interrupted.value && access.loaded.value
                 ? h(ConnectionNotice)
                 : null,
-              h(AsyncCharacterSheet, { covered: props.covered }),
+              h(AsyncCharacterSheet, {
+                covered: props.covered,
+                initialDetail: binding.detail,
+                onNavigate: binding.rememberDetail,
+                onTraverse: navigation,
+              }),
             ];
     },
   };

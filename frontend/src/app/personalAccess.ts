@@ -5,6 +5,7 @@ export type EntryState = "empty" | "multiple" | "denied" | "expired";
 export function personalAccess(
   destination?: string,
   channel = new BroadcastChannel("mira-access"),
+  detail?: string,
 ) {
   const state = ref<EntryState>();
   // The sheet reports network loss. This notice covers a lost activity response.
@@ -24,7 +25,7 @@ export function personalAccess(
     generation++;
     loaded.value = false;
     state.value = reason;
-    if (reason === "denied" || forget) target = undefined;
+    if (reason === "denied" || forget) target = detail = undefined;
     if (reason === "expired") {
       clearTimeout(timer);
       deadline = 0;
@@ -70,7 +71,7 @@ export function personalAccess(
   };
   function select(id: string, from?: string) {
     if (session === id) return;
-    if (session && session !== from) target = undefined;
+    if (session && session !== from) target = detail = undefined;
     generation++;
     loaded.value = false;
     denied.clear();
@@ -124,6 +125,11 @@ export function personalAccess(
     return {
       session: id,
       target,
+      detail,
+      item: detail === "walking" ? undefined : detail,
+      rememberDetail(next?: string) {
+        if (bound === generation && loaded.value) detail = next;
+      },
       notify(result: {
         kind: EntryState | "sheet";
         deadline?: number;

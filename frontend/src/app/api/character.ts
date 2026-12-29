@@ -21,6 +21,7 @@ export async function fetchCharacter(
   signal: AbortSignal,
   session: string,
   target?: string,
+  item?: string,
 ) {
   const started = Date.now();
   const response = await fetch("/api/character", {
@@ -31,6 +32,7 @@ export async function fetchCharacter(
     headers: {
       "X-Mira-Session": session,
       ...(target === undefined ? {} : { "X-Mira-Character": target }),
+      ...(item === undefined ? {} : { "X-Mira-Item": item }),
     },
   });
   function deadline() {

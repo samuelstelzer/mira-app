@@ -10,6 +10,8 @@ The local app sends [registration links to a test mailbox](docs/development/star
 
 Open the connection indicator above the sheet to see the last successful refresh or refresh manually. The read-only sheet has no pending changes and the last save time is unknown. A refresh briefly underlines and highlights changed values in the current view.
 
+Open **Speed** to see how the species and equipped items contribute to walking speed. Follow the boots to the exact pair. **Back** and browser Back retrace the same steps. Copy either link before opening it to start there directly after sign-in.
+
 During an interruption, the sheet shows the last valid values and when they were loaded. Mira retries temporary outages automatically. You can try again immediately. Data errors stop automatic retries. A confirmed denial clears the affected sheet.
 
 The [Nera example](docs/development/database.md#neras-spell-list) adds a read-only list of class spells to the overview. Open **Spielansicht → Nera** in Storybook to search by name, show only prepared spells and select a row. The default local character has no spells.

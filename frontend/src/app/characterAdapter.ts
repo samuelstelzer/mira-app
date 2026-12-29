@@ -81,6 +81,8 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
   let armored = false;
   const result = {
     name: character.name,
+    // The sample item definition, like the two images, has no display name in the snapshot.
+    bootsDefinitionId: "00000000-0000-4000-8000-000000000103",
     spells: levels.flatMap(({ classId, selections }) =>
       (selections?.spells ?? []).map((grant) => {
         const source = lookup(classId);
@@ -156,10 +158,12 @@ type Access =
 export function personalCharacter({
   session,
   target,
+  item,
   notify,
 }: {
   session: string;
   target?: string;
+  item?: string;
   notify: (result: Access) => void;
 }): CharacterSource {
   return {
@@ -172,7 +176,7 @@ export function personalCharacter({
           notify({ kind: "expired" });
           throw new CharacterReadError("missing");
         }
-        const result = await fetchCharacter(signal, session, target);
+        const result = await fetchCharacter(signal, session, target, item);
         signal.throwIfAborted();
         requireCurrent(nonce);
         if (localStorage.getItem(accessKey) !== original) {
@@ -189,8 +193,9 @@ export function personalCharacter({
         }
         target = result.reference;
         const character = mapCharacter(result.dto);
+        item = undefined;
         notify({ kind: "sheet", reference: target, deadline: result.deadline });
-        return character;
+        return { ...character, reference: target };
       } catch (error) {
         if (
           signal.aborted ||

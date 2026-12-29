@@ -4,6 +4,7 @@ import illustrationUrl from "@mondwacht/reise.png";
 
 export const mira: CharacterData = {
   name: "Mira Thalwind",
+  bootsDefinitionId: "moon-boots",
   portraitUrl,
   illustrationUrl,
   input: {

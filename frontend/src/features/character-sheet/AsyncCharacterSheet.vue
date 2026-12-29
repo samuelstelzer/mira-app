@@ -3,7 +3,11 @@ import { useI18n } from "vue-i18n";
 import CharacterSheet from "./CharacterSheet.vue";
 import ConnectionStatus from "./ConnectionStatus.vue";
 import { useCharacterSheet } from "@/features/character-sheet/composables/useCharacterSheet";
-const props = defineProps<{ covered?: boolean }>();
+const props = defineProps<{ covered?: boolean; initialDetail?: string }>();
+defineEmits<{
+  navigate: [detail?: string];
+  traverse: [event: PopStateEvent];
+}>();
 const { character, loadedAt, problem, isLoading, retry } = useCharacterSheet(
   () => props.covered,
 );
@@ -50,7 +54,13 @@ const { t, locale } = useI18n();
     @refresh="retry"
   />
   <KeepAlive v-if="problem !== 'missing'">
-    <CharacterSheet v-if="!covered && character" :character="character" />
+    <CharacterSheet
+      v-if="!covered && character"
+      :character="character"
+      :initial-detail="initialDetail"
+      @navigate="$emit('navigate', $event)"
+      @traverse="$emit('traverse', $event)"
+    />
   </KeepAlive>
 </template>
 

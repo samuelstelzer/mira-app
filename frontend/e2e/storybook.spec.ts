@@ -2,6 +2,47 @@ import { test, expect } from "@playwright/test";
 import { checkPresentation } from "./presentation";
 import { checkWarning, pauseClock } from "./recovery";
 import { checkConnection } from "./connection";
+import { movement } from "./movement";
+
+for (const story of ["mira", "unequipped"]) {
+  test("movement in " + story, async ({ page }) => {
+    await movement(
+      page,
+      "/iframe.html?id=spielansicht--" + story + "&viewMode=story",
+      story === "mira",
+      "boots",
+    );
+  });
+}
+test("movement separates two pairs and keeps flight in the explanation", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  await page.goto("/iframe.html?id=spielansicht--two-pairs&viewMode=story");
+  const speed = page.getByRole("link", { name: "Bewegung 35 Fuß" });
+  await expect(speed).toBeVisible();
+  await expect(page.getByText("60 Fuß")).toHaveCount(0);
+  await speed.press("Enter");
+  const panel = page.locator("main aside");
+  await expect(panel).toContainText("60 Fuß");
+  await page.screenshot({ path: info.outputPath("pairs.png"), fullPage: true });
+  for (const id of ["spare", "boots"]) {
+    const link = panel.getByRole("link", { name: new RegExp(id) });
+    await link.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const top = await page.evaluate(() => window.scrollY);
+    expect(top).toBeGreaterThan(0);
+    await link.tap();
+    await expect(panel.getByText(id, { exact: true })).toBeVisible();
+    await expect(
+      panel.getByText(id === "boots" ? "Angelegt" : "Abgelegt", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await page.goBack();
+    await expect(link).toBeFocused();
+    expect(await page.evaluate(() => window.scrollY)).toBe(top);
+  }
+});
 test("explains an unconfirmed activity", async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 780 });
   await page.goto(

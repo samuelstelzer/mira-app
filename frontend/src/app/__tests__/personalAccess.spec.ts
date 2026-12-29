@@ -84,9 +84,17 @@ describe("personalAccess", () => {
     expect(peer.state.value).toBeUndefined();
   });
   it("discards the previous target even after a return when the account changes", () => {
-    peer.bind("old");
+    const binding = peer.bind("old");
+    binding.notify({
+      kind: "sheet",
+      reference: "nera",
+      deadline: Date.now() + 10000,
+    });
+    binding.rememberDetail("boots");
     peer.checked("other");
-    expect(peer.bind("other").target).toBeUndefined();
+    const other = peer.bind("other");
+    expect(other.target).toBeUndefined();
+    expect(other.item).toBeUndefined();
   });
   it("does not restore a revoked target or a superseded request", () => {
     const old = peer.bind("sam");

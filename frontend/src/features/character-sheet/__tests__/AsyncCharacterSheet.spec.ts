@@ -650,6 +650,23 @@ describe("AsyncCharacterSheet", () => {
     });
   });
 
+  it("reuses the read and calculation through movement, its source, language switch and return", async () => {
+    first.resolve(mira);
+    await waitFor("dd a");
+    await sheet.get("dd a").trigger("click");
+    await sheet.get("aside a").trigger("click");
+    await language("en");
+    expect(sheet.get("aside h2").text()).toBe("Boots");
+    expect(sheet.get("main aside").text()).toContain("Equipped");
+    await sheet.get("main aside button").trigger("click");
+    await waitFor("main aside a");
+    await sheet.get("main aside button").trigger("click");
+    await vi.waitFor(() =>
+      expect(sheet.find("main aside").exists()).toBe(false),
+    );
+    expect(attempts).toBe(1);
+    expect(calculateCharacter).toHaveBeenCalledTimes(1);
+  });
   describe("when changing language after loading", () => {
     beforeEach(async () => {
       first.resolve(mira);

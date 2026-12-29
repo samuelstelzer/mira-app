@@ -10,7 +10,15 @@ The [spells feature](../../frontend/src/features/spells/) owns the list mapper, 
 
 The [connection indicator](../../frontend/src/features/character-sheet/ConnectionStatus.vue) shares the successful read time and refresh action with the failure notice. A read cannot supply a save time. The [value highlight](../../frontend/src/shared/RefreshValue.vue) compares individual values across successful reads using the sheet ViewModel identity. Render only the active view's fields so values revealed later start without a highlight. A new read, language change or leaving a field clears its mark within the two-second window.
 
+## Walking speed
+
+The [movement mapper](../../frontend/src/features/character-sheet/movementMapper.ts) takes the species base, active item steps and excluded steps from the same calculation as the overview. The sample definition has no name. The adapter identifies the known boots definition for display. Other contributions keep a generic equipment label. Match a pair by its item ID, including after a refresh. The optional flight value in Storybook is presentation data only.
+
+Use the [personal entry contract](../../specs/features/personal-access.md#resolve-access) with `/#character=<reference>&detail=walking` or append `&item=<item UUID>`. Copy the link from the value or source. The app removes the fragment before authentication and sends the item header on the initial read and its retries. A successful response pins the character. Subsequent refreshes check the source against the new snapshot. [History](../../frontend/src/features/character-sheet/useMovementHistory.ts) keeps only an opaque scope and position in the browser. Destinations and scroll offsets belong to the mounted sheet. A fresh link starts with the overview as the return destination.
+
 ## Verification
+
+- **Movement** Run `mise run test:stories -g movement`, `mise run test:e2e T02` and `mise run test:e2e E1`. Check [both steps](../../frontend/e2e/movement.ts) at 320 and 1280 px in both languages and themes. Return by touch and browser history. Verify focus, scroll, the single read and unchanged rows. Open both links independently and reject an absent item. Expect no session activity on initial load and one event per deliberate Back or Forward action, including the on-screen Back control. The two-pair story places the unequipped pair first in the inputs and adds flight in detail only.
 
 - **Inputs** Run each child mapper with its minimum public input and again with unrelated extra fields changed. Results must agree. Avoid copying solely to remove extras. Test signed presentation with a supplied modifier and distinct availability reasons for two spell sources.
 - **Access** Exercise real resolved imports. Permit public Character Mechanics types only in the adapter, ports, application and mappers. Permit operations only through the application. Check the actual export used. Importing a ViewModel type cannot authorize its mapper. Probe aliases, type paths, re-exports, dynamic imports, self-entry imports and indirect paths through helpers. Ensure forbidden paths resolve before testing rejection.

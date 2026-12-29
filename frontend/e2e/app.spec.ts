@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { checkPresentation } from "./presentation";
+import { movement } from "./movement";
 import { visibility } from "./visibility";
 import { checkRefresh } from "./refresh";
 import { checkWarning, pauseClock } from "./recovery";
@@ -16,6 +17,70 @@ test.beforeEach(async ({ page, baseURL }) => {
   });
   expect(login.status()).toBe(200);
 });
+if (scenario === "T02" || scenario === "E1") {
+  const item = "00000000-0000-4000-8000-000000000105";
+  test("movement and source reuse one protected snapshot", async ({ page }) => {
+    await movement(page, "/", scenario === "T02", item);
+  });
+  test("opens either movement link directly and rejects an unknown item", async ({
+    page,
+    context,
+  }) => {
+    await page.goto("/");
+    const speed = page.getByRole("link", { name: /Bewegung/ });
+    const link = await speed.getAttribute("href");
+    expect(link).toMatch(/^\/#character=[a-f0-9]{64}&detail=walking$/);
+    await speed.click();
+    const source = await page.locator("main aside a").getAttribute("href");
+    expect(source).toBe(link + "&item=" + item);
+    if (!link || !source) throw Error("Missing movement link");
+    for (const url of [
+      link,
+      source,
+      source.replace(item, "00000000-0000-4000-8000-000000000198"),
+    ]) {
+      const tab = await context.newPage();
+      const requests: string[] = [];
+      const activities: string[] = [];
+      tab.on("request", (r) => {
+        if (r.url().endsWith("/api/character")) requests.push(r.method());
+        if (r.url().endsWith("/api/session/activity"))
+          activities.push(r.method());
+      });
+      await tab.setViewportSize({ width: 320, height: 380 });
+      await tab.goto(url);
+      if (url === link || url === source) {
+        const detail = tab.locator("main aside");
+        await expect(
+          detail.getByRole("heading", {
+            name: url === link ? "Gehen" : "Stiefel",
+          }),
+        ).toBeVisible();
+        if (url === source) await expect(detail).toContainText(item);
+        expect(activities).toEqual([]);
+        if (url === link) await tab.goBack();
+        else await detail.getByRole("button", { name: "Zurück" }).tap();
+        await expect(tab.getByRole("link", { name: /Bewegung/ })).toBeFocused();
+        await expect(
+          tab.getByRole("link", { name: /Bewegung/ }),
+        ).toBeInViewport();
+        await expect(detail).toHaveCount(0);
+        await expect.poll(() => activities).toEqual(["POST"]);
+        await tab.goForward();
+        await expect(detail).toBeVisible();
+        await expect.poll(() => activities).toEqual(["POST", "POST"]);
+      } else {
+        await expect(
+          tab.getByRole("heading", { name: "Figur nicht verfügbar" }),
+        ).toBeVisible();
+        await expect(tab.getByText("Mira Thalwind")).toHaveCount(0);
+      }
+      expect(tab.url()).not.toContain("#character=");
+      expect(requests).toEqual(["GET"]);
+      await tab.close();
+    }
+  });
+}
 const reference = {
   hp: 42,
   armor: 16,

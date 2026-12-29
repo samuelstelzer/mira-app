@@ -74,6 +74,37 @@ describe("characterAdapter", () => {
     await expect(read(dto)).rejects.toMatchObject({ reason: "contract" });
   });
   let result: Awaited<ReturnType<typeof read>>;
+  it("binds the initial source link to its parent until a successful read", async () => {
+    const target = headers["X-Mira-Character"];
+    const item = "00000000-0000-4000-8000-000000000105";
+    const source = personalCharacter({
+      session,
+      target,
+      item,
+      notify: () => {},
+    });
+    const requests: Headers[] = [];
+    vi.stubGlobal("fetch", async (_: string, init: RequestInit) => {
+      requests.push(new Headers(init.headers));
+      return requests.length === 1
+        ? new Response(null, { status: 502 })
+        : Response.json(characterResponse(), { headers });
+    });
+    const signal = new AbortController().signal;
+    await expect(source.read(signal)).rejects.toMatchObject({
+      reason: "unavailable",
+    });
+    await source.read(signal);
+    await source.read(signal);
+    expect(requests.map((h) => h.get("X-Mira-Item"))).toEqual([
+      item,
+      item,
+      null,
+    ]);
+    expect(requests.every((h) => h.get("X-Mira-Character") === target)).toBe(
+      true,
+    );
+  });
   let error: unknown;
   describe("given a class spell", () => {
     const grant = { grantKey: "dawn", spellId: "opaque", prepared: false };
