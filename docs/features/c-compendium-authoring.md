@@ -33,6 +33,8 @@ Use [Rule properties (MIR-127)](../../specs/features/rule-properties.md) to trac
 
 ## Review and maintenance
 
+Use [Quality review (MIR-134)](../../specs/features/quality-review.md) to reproduce a finding, test a competing explanation and recheck affected claims after a change.
+
 | Feature                                                                 | Name                      | Editorial outcome                                                                                                                                                                           |
 | ----------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [MIR-128](../../planning/Features/MIR-128-coverage-assessment.md)       | Coverage assessment       | Compare the inventory with what is covered, what has been established editorially and what Mira can display or apply. Identify gaps by language and content type.                           |
