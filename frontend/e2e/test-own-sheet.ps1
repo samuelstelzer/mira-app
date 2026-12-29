@@ -30,10 +30,14 @@ END $$;
 '@
 $env:MIRA_TEST_TARGET = Invoke-AccessSql "SELECT encode(sha256(convert_to('character:'||id::text,'UTF8')),'hex') FROM app.characters WHERE name='Ash'"
 $env:MIRA_TEST_NERA = Invoke-AccessSql "SELECT encode(sha256(convert_to('character:'||id::text,'UTF8')),'hex') FROM app.characters WHERE name='Nera'"
-if ($scenario -eq 'return') {
+if ($scenario -in 'return','suspension') {
     $env:MIRA_TEST_PROJECT = $project
     $env:MIRA_TEST_CLOCK = [IO.Path]::GetTempFileName()
     try {
+        if ($scenario -eq 'suspension') {
+            . "$PSScriptRoot/test-suspension.ps1"
+            return
+        }
         Invoke-IsolatedTask 'MIRA_DB_PASSWORD' @('exec','--','pnpm','--dir','frontend','exec','playwright','test','-c','e2e/app.config.ts')
     } finally {
         Remove-Item -LiteralPath $env:MIRA_TEST_CLOCK

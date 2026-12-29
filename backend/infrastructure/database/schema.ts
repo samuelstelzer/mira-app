@@ -24,6 +24,7 @@ export const accounts = app.table("accounts", {
   email: text().notNull().unique(),
   passwordHash: text("password_hash").notNull(),
   suspended: boolean().notNull().default(false),
+  suspensionVersion: integer("suspension_version").notNull().default(0),
 });
 
 export const accountProfiles = app.table("account_profiles", {

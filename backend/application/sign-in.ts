@@ -62,6 +62,10 @@ export async function decideSignIn(
   );
   if (correct && account && !account.suspended)
     return { kind: "signed-in", accountId: account.id } as const;
+  return failedAttempt(attempt, now);
+}
+
+function failedAttempt(attempt: Attempt, now: number) {
   const includeFailure = (previous: number[]) => [
     ...previous.filter((time) => time > now - windowMs),
     now,
@@ -79,7 +83,12 @@ export async function decideSignIn(
 
 export type Decision =
   | Exclude<Awaited<ReturnType<typeof decideSignIn>>, { kind: "signed-in" }>
-  | { kind: "signed-in"; accountId: string; signedInAt: number }
+  | {
+      kind: "signed-in";
+      accountId: string;
+      signedInAt: number;
+      onRejection?: () => ReturnType<typeof failedAttempt>;
+    }
   | { kind: "session-changed" };
 export interface StoredSession extends Session {
   sessionDigest: string;
@@ -200,7 +209,11 @@ export function sessions(
             now,
           );
           return decision.kind === "signed-in"
-            ? { ...decision, signedInAt: clock() }
+            ? {
+                ...decision,
+                signedInAt: clock(),
+                onRejection: () => failedAttempt(state, clock()),
+              }
             : decision;
         },
       );

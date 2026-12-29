@@ -23,6 +23,8 @@ Read the [repo rules](../AGENTS.md), [quality matrix](../docs/development/qualit
 
 - **BE-702** Wire the personal server in `app/server.ts` with the session HTTP adapter and a shared runtime pool for sign-in and registration. Keep name and password policy in `application/registration-input.ts`. Only the registration use case may invoke it, after validating the link. Keep approval changes in `app/registration-approval.ts` and delivery in the [local mailbox](../docs/adr/0042-registration.md). Require both cookies and the non-authorizing session reference for every personal read. Use the explicit synthetic account seed only on isolated development or test data. Follow [sign-in privileges](../docs/adr/0041-sign-in.md) and [registration writes](../docs/adr/0046-registration.md). Inject the session reader into the registration adapter to check the browser inside the write transaction.
 
+- **BE-703** Wire [account suspension](app/account-access.ts) only in the operator command. Keep the version and status writes restricted to the owner session. Follow [operator decisions](../docs/adr/0051-suspension.md) and test the command with `mise run test:e2e suspension`.
+
 ## Test ownership
 
 - **BE-800** Inject the controlled clock only from the [isolated session test entry](app/__tests__/session-clock.ts). Keep production startup on the system clock. Do not expose clock or permission controls over HTTP.

@@ -12,7 +12,7 @@ Set distinct local passwords per [.env.example](../../.env.example) in the Compo
 | --------------- | --------------------------- | --------------------------------------------------------------------------------------- |
 | `postgres`      | `MIRA_DB_ADMIN_PASSWORD`    | Cluster initialization and administration                                               |
 | `mira_owner`    | No login                    | Database and object ownership                                                           |
-| `mira_migrator` | `MIRA_DB_MIGRATOR_PASSWORD` | Migration and synthetic preparation with explicit `SET ROLE mira_owner`                 |
+| `mira_migrator` | `MIRA_DB_MIGRATOR_PASSWORD` | Migration, seeds and operator commands with explicit `SET ROLE mira_owner`              |
 | `mira_importer` | `MIRA_DB_IMPORTER_PASSWORD` | Package verification and [atomic installation](../adr/0017-installer.md)                |
 | `mira_app`      | `MIRA_DB_PASSWORD`          | [Sign-in state](../adr/0041-sign-in.md) and [registration](../adr/0046-registration.md) |
 
@@ -20,11 +20,26 @@ Run `mise run db:up` and `mise run db:check` in the Compose shell. Verify databa
 
 ## Migrations
 
-Run `mise run db:migrate` with the migrator. The first run requires an empty target, including no unexpected functions or types in `public`. On repeat, [target validation](../../backend/infrastructure/database/migrate.ts) checks schemas, five base tables including the journal, the installation function from `0001`, three context tables from `0002`, two Homebrew tables from `0003`, characters and items from `0004`, the three sign-in tables from `0005`, three registration tables from `0006`, the consumption column from `0007`, ownership from `0008`, account profiles from `0009` and the [return reference and suspension trigger](../adr/0047-session-return.md) from `0010`. Check owner, security-definer privileges, ordered journal timestamps and SQL hashes. Investigate empty or inconsistent journals and interrupted runs before retrying. Never reset a database to resolve a mismatch.
+Run `mise run db:migrate` with the migrator. The first run requires an empty target, including no unexpected functions or types in `public`. On repeat, [target validation](../../backend/infrastructure/database/migrate.ts) checks schemas, five base tables including the journal, the installation function from `0001`, three context tables from `0002`, two Homebrew tables from `0003`, characters and items from `0004`, the three sign-in tables from `0005`, three registration tables from `0006`, the consumption column from `0007`, ownership from `0008`, account profiles from `0009`, the [return reference and suspension trigger](../adr/0047-session-return.md) from `0010` and the suspension version from `0011`. Check owner, security-definer privileges, ordered journal timestamps and SQL hashes. Investigate empty or inconsistent journals and interrupted runs before retrying. Never reset a database to resolve a mismatch.
 
 Migration `0008` requires an explicit [owner](../adr/0045-ownership.md) for each existing character. A fresh database needs no preparation. For an older database, first verify a backup and the existing accounts. As `mira_owner` prepare `app.character_owner_mapping(character_id uuid PRIMARY KEY, account_id uuid NOT NULL)` with verified pairs. Never infer ownership from row order, a name or the sample ID. Without a complete mapping to existing accounts the migration rolls back. Verify the result before removing the mapping. If accounts are missing, preserve the original database and prepare a separate fresh project for local checks.
 
 Edit the [Drizzle schema](../../backend/infrastructure/database/schema.ts), then run `mise run db:generate`. Inspect SQL, add explicit column grants, update target checks and [isolated rollback](../../backend/infrastructure/database/__tests__/rollback.sql). Version SQL and metadata together. Keep applied migrations unchanged.
+
+## Account access
+
+Only the operator uses the [account access command](../../backend/app/account-access.ts). In a private migrator shell verify the intended database and port, including migration `0011`. Set `MIRA_DB_PORT`, `MIRA_DB_MIGRATOR_PASSWORD` and `MIRA_ACCOUNT_EMAIL`. Use the exact sign-in address. Surrounding whitespace and domain case are ignored. Local case, dots and plus tags matter. Keep output private and clear the address variable afterwards.
+
+Run `mise run db:account-access inspect`. Check the returned address, account UUID, suspension version and state (`aktiv` or `gesperrt`). A shared display name cannot identify the account. Substitute the verified UUID and version in **one** command for the desired state.
+
+| Action                       | Command                                               |
+| ---------------------------- | ----------------------------------------------------- |
+| Suspend and end all sessions | `mise run db:account-access suspend <uuid> <version>` |
+| Permit fresh sign-in         | `mise run db:account-access restore <uuid> <version>` |
+
+Exit zero confirms the observed state. Repeating an already satisfied command preserves the version and sessions. An unknown target, mismatched UUID or stale version cannot change access. A failed transition rolls back as a unit. The command checks again on a new connection after a write error. On a nonzero exit, missing reply or `ungewiss`, stop and run `inspect` once connectivity returns. Verify the current state and make a fresh decision before any further change. Never automate a retry or reversal.
+
+Both operations preserve credentials, ownership and [registration approval](start.md#registration-test-mail). Restoration leaves old sessions invalid and attempt limits in force. See [operator decisions](../adr/0051-suspension.md).
 
 ## Packages and seeds
 

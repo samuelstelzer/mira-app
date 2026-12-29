@@ -113,7 +113,7 @@ export function signInStore(pool: ReturnType<typeof runtimePool>): SignInStore {
           }>(sql`
  SELECT id,password_hash AS "passwordHash",suspended FROM app.accounts WHERE email=${email}`)
         ).rows[0];
-        const result = await decide(
+        let result = await decide(
           {
             account,
             addressFailures: failures(addressKey),
@@ -121,10 +121,6 @@ export function signInStore(pool: ReturnType<typeof runtimePool>): SignInStore {
           },
           current,
         );
-        if (result.kind === "invalid") {
-          await recordFailures(tx, addressKey, result.addressFailures);
-          await recordFailures(tx, sourceKey, result.sourceFailures);
-        }
         if (result.kind === "signed-in") {
           // Serialize the final eligibility check with account suspension.
           await tx.execute(
@@ -139,9 +135,17 @@ export function signInStore(pool: ReturnType<typeof runtimePool>): SignInStore {
  return_from=CASE WHEN sign_in_sessions.account_id=excluded.account_id AND sign_in_sessions.last_active_at <> '-infinity'
  THEN encode(sha256(convert_to('sign-out:'||sign_in_sessions.session_digest,'UTF8')),'hex') END,
  account_id=excluded.account_id,signed_in_at=excluded.signed_in_at,last_active_at=excluded.last_active_at`);
-          if (saved.rowCount !== 1) return { kind: "session-changed" } as const;
-          if (failures(addressKey).length)
+          if (saved.rowCount !== 1) {
+            // Registration starts a session without making a password attempt.
+            if (!result.onRejection)
+              return { kind: "session-changed" } as const;
+            result = result.onRejection();
+          } else if (failures(addressKey).length)
             await recordFailures(tx, addressKey, []);
+        }
+        if (result.kind === "invalid") {
+          await recordFailures(tx, addressKey, result.addressFailures);
+          await recordFailures(tx, sourceKey, result.sourceFailures);
         }
         return result;
       });

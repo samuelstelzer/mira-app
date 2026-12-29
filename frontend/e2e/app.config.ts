@@ -5,7 +5,7 @@ const scenario = process.env.MIRA_TEST_CASE;
 const signIn = scenario === "sign-in" || scenario === "registration";
 if (
   !scenario ||
-  !/^(T0[234]|T14|E[123]|STR9|missing|own|return|sign-in|registration)$/.test(
+  !/^(T0[234]|T14|E[123]|STR9|missing|own|return|sign-in|registration|suspension)$/.test(
     scenario,
   )
 )
@@ -21,19 +21,22 @@ export default defineConfig({
           ? "own-sheet.spec.ts"
           : scenario === "return"
             ? "session-return.spec.ts"
-            : "app.spec.ts",
+            : scenario === "suspension"
+              ? "suspension.spec.ts"
+              : "app.spec.ts",
   outputDir: "../test-results/app/" + scenario,
   workers: 1,
   timeout: 45000,
   webServer: [
     {
       command:
-        scenario === "return"
+        scenario === "return" || scenario === "suspension"
           ? "mise exec -- node backend/app/__tests__/session-clock.ts"
           : "mise run backend:dev",
       cwd: "../..",
       port: 13000,
       env: {
+        MIRA_TEST_OPERATOR: "",
         PORT: "13000",
         HOST: "127.0.0.1",
         MIRA_DB_HOST: "127.0.0.1",
@@ -45,7 +48,11 @@ export default defineConfig({
         "mise exec -- pnpm exec vite preview --host 127.0.0.1 --port 14173 --strictPort",
       cwd: "..",
       url: baseURL,
-      env: { MIRA_API_PORT: "13000", MIRA_DB_PASSWORD: "" },
+      env: {
+        MIRA_API_PORT: "13000",
+        MIRA_DB_PASSWORD: "",
+        MIRA_TEST_OPERATOR: "",
+      },
     },
   ],
   use: { baseURL, locale: "de-DE", hasTouch: true, reducedMotion: "reduce" },

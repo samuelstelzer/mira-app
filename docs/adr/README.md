@@ -42,3 +42,4 @@ Use [the template](template.md) for one independently changeable decision. Choos
 | [ADR-0045](0045-ownership.md)      | Owner-bound character snapshots        | accepted   | 2026-12-29 |
 | [ADR-0046](0046-registration.md)   | Account creation before session start  | accepted   | 2026-12-29 |
 | [ADR-0047](0047-session-return.md) | Returning to a protected sheet         | accepted   | 2026-12-29 |
+| [ADR-0051](0051-suspension.md)     | Versioned account suspension           | accepted   | 2026-12-29 |

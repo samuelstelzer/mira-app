@@ -41,6 +41,9 @@ run = "node backend/app/seed.ts"
 [tasks."db:seed-character"]
 run = "node backend/app/seed-character.ts"
 
+[tasks."db:account-access"]
+run = "node backend/app/account-access.ts"
+
 [tasks."db:registration"]
 run = "node backend/app/registration-approval.ts"
 

@@ -78,6 +78,13 @@
       "when": 1798512979018,
       "tag": "0010_session_return",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798573258481,
+      "tag": "0011_account_suspension",
+      "breakpoints": true
     }
   ]
 }

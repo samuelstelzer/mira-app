@@ -170,6 +170,22 @@ for (const [file, source] of [
     "app/registration-approval.ts",
     'import "../infrastructure/database/registration-approval.ts"',
   ],
+  ["app/account-access.ts", 'import "../application/account-access.ts"'],
+  [
+    "app/account-access.ts",
+    'import "../infrastructure/database/account-access.ts"',
+  ],
+  ["application/account-access.ts", 'import "./registration.ts"'],
+  ["infrastructure/database/account-access.ts", 'import "./owner.ts"'],
+  [
+    "infrastructure/database/account-access.ts",
+    'import "../../application/account-access.ts"',
+  ],
+  [
+    "application/__tests__/account-access.spec.ts",
+    'import "../account-access.ts"',
+  ],
+  ["application/__tests__/account-access.spec.ts", 'import "vitest"'],
   ["infrastructure/database/registration-approval.ts", 'import "./owner.ts"'],
   [
     "infrastructure/database/registration.ts",
@@ -241,6 +257,18 @@ for (const [file, source] of [
   [command, 'import {isEntry} from "@mira/compendium-schema"'],
   [server, 'import "./seed-character.ts"'],
   [server, 'import "../infrastructure/database/seed-character.ts"'],
+  [server, 'import "./account-access.ts"'],
+  [server, 'import "../infrastructure/database/account-access.ts"'],
+  ["http/session.ts", 'import "../application/account-access.ts"'],
+  [
+    "application/account-access.ts",
+    'import "../infrastructure/database/account-access.ts"',
+  ],
+  ["infrastructure/database/account-access.ts", 'import "./runtime-pool.ts"'],
+  [
+    "application/__tests__/account-access.spec.ts",
+    'import "../../infrastructure/database/account-access.ts"',
+  ],
   [server, 'import "./seed-sign-in.ts"'],
   [server, 'import "../infrastructure/database/registration-approval.ts"'],
   ["application/registration.ts", 'import "../infrastructure/test-mailbox.ts"'],

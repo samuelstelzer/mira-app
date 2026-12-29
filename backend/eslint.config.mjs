@@ -31,6 +31,8 @@ const registration = backend("application/registration.ts");
 const registrationStore = backend("infrastructure/database/registration.ts");
 const testMailbox = backend("infrastructure/test-mailbox.ts");
 const approval = backend("infrastructure/database/registration-approval.ts");
+const accountAccess = backend("application/account-access.ts");
+const accessStore = backend("infrastructure/database/account-access.ts");
 const signIn = backend("application/sign-in.ts");
 const sessionApi = backend("http/session.ts");
 const sessionSecrets = backend("infrastructure/session-secrets.ts");
@@ -161,6 +163,16 @@ export default [
       },
       { from: testMailbox, allow: { to: registration } },
       { from: approval, allow: { to: [owner, registration, sessionSecrets] } },
+      { from: accountAccess, allow: { to: registration } },
+      { from: accessStore, allow: { to: [owner, accountAccess] } },
+      {
+        from: backend("app/account-access.ts"),
+        allow: { to: [accountAccess, accessStore] },
+      },
+      {
+        from: backend("application/__tests__/account-access.spec.ts"),
+        allow: { to: [accountAccess, external("vitest")] },
+      },
       {
         from: backend("app/registration-approval.ts"),
         allow: { to: approval },

@@ -14,6 +14,12 @@ export async function withOwner(work: (client: Client) => Promise<void>) {
     password,
   });
 
+  // pg emits a connection error before rejecting outstanding queries. Also
+  // surface failures between queries when the last operation already returned.
+  let connectionError: Error | undefined;
+  client.on("error", (error) => {
+    connectionError ??= error;
+  });
   try {
     await client.connect();
     const login = await client.query("SELECT session_user, current_user");
@@ -27,4 +33,5 @@ export async function withOwner(work: (client: Client) => Promise<void>) {
   } finally {
     await client.end();
   }
+  if (connectionError) throw connectionError;
 }
