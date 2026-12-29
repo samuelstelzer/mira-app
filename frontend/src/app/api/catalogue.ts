@@ -15,10 +15,29 @@ function label(value: unknown) {
 }
 function entry(value: unknown) {
   const row = object(value, ["id", "de", "en"]);
+  return names(row);
+}
+function names(row: Record<string, unknown>) {
   const de = label(row.de),
     en = label(row.en);
   if (!de && !en) throw new InvalidResponse();
-  return { id: text(row.id), de, en };
+  const id = label(row.id);
+  if (!id) throw new InvalidResponse();
+  return { id, de, en };
+}
+function match(value: unknown) {
+  const row = object(value, ["id", "de", "en", "category", "matched", "exact"]);
+  const { category, matched, exact } = row;
+  const entry = names(row);
+  if (
+    (category !== "class" && category !== "spell") ||
+    typeof exact !== "boolean" ||
+    (matched !== "de" && matched !== "en" && matched !== "both") ||
+    (matched !== "de" && !entry.en) ||
+    (matched !== "en" && !entry.de)
+  )
+    throw new InvalidResponse();
+  return { ...entry, category, matched, exact } as const;
 }
 function category(value: unknown) {
   const row = object(value, ["id", "count"]);
@@ -27,13 +46,23 @@ function category(value: unknown) {
   return { id, count: integer(row.count, 0) } as const;
 }
 export async function fetchCatalogue(
-  target: "spell" | "class" | undefined,
+  target: "spell" | "class" | { query: string } | undefined,
   signal: AbortSignal,
 ) {
-  const url = target ? "/api/catalogue/" + target : "/api/catalogue";
+  const url =
+    typeof target === "object"
+      ? "/api/name-search?q=" + encodeURIComponent(target.query)
+      : target
+        ? "/api/catalogue/" + target
+        : "/api/catalogue";
   const response = await fetch(url, { signal, cache: "no-store" });
   if (response.status !== 200) throw new Error("Catalogue unavailable");
   const rows = array(await response.json());
+  if (typeof target === "object") {
+    const matches = rows.map(match);
+    unique(matches);
+    return { matches };
+  }
   if (target) {
     const entries = rows.map(entry);
     unique(entries);

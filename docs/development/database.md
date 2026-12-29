@@ -42,9 +42,15 @@ Use `@mira/compendium-schema` through its public exports. Check `isCollectionMan
 
 ### Independent catalogue
 
-Build the [synthetic sample](../../compendium/fixtures/lantern/sources/lantern/) with `mise run builder:build lantern`. Import `compendium/dist/lantern-B.json` with `mise run import-compendium compendium/dist/lantern-B.json` as importer. The [reading grants](../../backend/application/catalogue.ts) select sixteen spells across two publications by namespace, version, kind and exact ID. They exclude the sealed entry and all of Lantern A (`mise run builder:build lantern-old`). With Trail A installed, only its class joins the catalogue. This fixed sample has no account-specific grants.
+Build the [synthetic sample](../../compendium/fixtures/lantern/sources/lantern/) with `mise run builder:build lantern`. Import `compendium/dist/lantern-C.json` with `mise run import-compendium compendium/dist/lantern-C.json` as importer. The [reading grants](../../backend/application/catalogue.ts) select seventeen spells across two publications by namespace, version, kind and exact ID. They exclude the sealed entry and all of Lantern A (`mise run builder:build lantern-old`). With Trail A installed, only its class joins the catalogue. This fixed sample has no account-specific grants.
 
 Open `/#/catalogue` without a character seed. The [HTTP contract](../../specs/openapi.json) exposes category counts at `GET /api/catalogue` and names at `GET /api/catalogue/spell` and `GET /api/catalogue/class`. Each request reads the current selection in one query. No parameters select a revision or a private context. A successful empty result is an empty array. A failed read returns 503. Each list item has an opaque ID and both language fields, with null for an unavailable name.
+
+### Name search
+
+Open `/#/search` without a character seed or a catalogue request. The same reader and grants supply `GET /api/name-search?q=Bless` across categories. Pass one nonblank `q` value. Missing, repeated or blank input returns 400. A failed read returns 503. Each result includes the catalogue names, ID, category, whether the match is exact and the strongest matching language (`de`, `en` or `both`). The client puts exact matches first and sorts ties by displayed name and then ID.
+
+After upgrading from Lantern B, repeat setup to install C alongside the existing packages. C adds `A Blessing` from the Hill Almanac. The Salt Atlas includes `Bless` and a description mentioning it in `Dawn`. Only the first two names match. Install Trail A to also find the class `Pathfinder`. The selection excludes its spells.
 
 ### Nera's spell list
 

@@ -34,6 +34,32 @@ describe("catalogueAdapter", () => {
       catalogueAdapter.read(undefined, signal),
     ).rejects.toMatchObject({ reason: "contract" });
   });
+  const match = { ...entry, category: "spell", matched: "en", exact: true };
+  it("encodes the full query independently of the catalogue", async () => {
+    const fetch = vi.fn(async () => Response.json([match]));
+    vi.stubGlobal("fetch", fetch);
+    expect(await catalogueAdapter.read({ query: "B & ?" }, signal)).toEqual({
+      kind: "matches",
+      entries: [match],
+    });
+    expect(fetch).toHaveBeenCalledWith("/api/name-search?q=B%20%26%20%3F", {
+      signal,
+      cache: "no-store",
+    });
+  });
+  it.each([
+    { ...match, category: "unknown" },
+    { ...match, exact: 1 },
+    { ...match, matched: "de" },
+    { ...match, matched: "both" },
+    { ...match, matched: "fr" },
+    { ...match, notes: "private" },
+  ])("rejects malformed search data %#", async (row) => {
+    vi.stubGlobal("fetch", async () => Response.json([row]));
+    await expect(
+      catalogueAdapter.read({ query: "B" }, signal),
+    ).rejects.toMatchObject({ reason: "contract" });
+  });
   it("maps a failed request separately", async () => {
     vi.stubGlobal("fetch", async () => new Response(null, { status: 503 }));
     await expect(

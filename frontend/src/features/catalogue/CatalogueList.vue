@@ -1,11 +1,17 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { displayEntries } from "./displayEntries";
+import { displayEntries, type Entry } from "./displayEntries";
 const props = defineProps<{
-  entries: { id: string; de: string | null; en: string | null }[];
+  entries: Entry[];
 }>();
-const { locale } = useI18n();
+const { locale, t } = useI18n({
+  useScope: "local",
+  messages: {
+    de: { spell: "Zauber", class: "Klasse", en: "Englisch", de: "Deutsch" },
+    en: { spell: "Spell", class: "Class", en: "English", de: "German" },
+  },
+});
 const rows = computed(() => displayEntries(props.entries, locale.value));
 const selected = ref<string>();
 </script>
@@ -17,10 +23,17 @@ const selected = ref<string>();
         :aria-pressed="selected === row.id"
         @click="selected = selected === row.id ? undefined : row.id"
       >
-        <span :lang="row.language">{{ row.name }}</span>
-        <small v-if="locale !== row.language">{{
-          row.language.toUpperCase()
-        }}</small>
+        <span class="entry">
+          <span v-if="row.category" class="kind">{{ t(row.category) }}</span>
+          <span :lang="row.language">{{ row.name }}</span>
+          <small v-if="locale !== row.language">{{
+            row.language.toUpperCase()
+          }}</small>
+          <span v-if="row.reason" class="reason"
+            >{{ t(row.reason.language) }} ·
+            <span :lang="row.reason.language">{{ row.reason.name }}</span></span
+          >
+        </span>
         <span v-if="selected === row.id" aria-hidden="true">✓</span>
       </button>
     </li>
@@ -58,7 +71,27 @@ li button {
     outline-offset: 0;
   }
 }
+.entry {
+  min-width: 0;
+}
+.kind,
+.reason {
+  display: block;
+  font: var(--font-control);
+}
+.kind {
+  font: var(--font-label);
+  color: var(--color-accent);
+}
+.reason {
+  color: var(--color-primary);
+}
+[aria-pressed="true"] .kind,
+[aria-pressed="true"] .reason {
+  color: inherit;
+}
 small {
+  margin-left: var(--space-sm);
   font: var(--font-label);
   border: 1px solid currentColor;
   padding: 0.1rem 0.3rem;

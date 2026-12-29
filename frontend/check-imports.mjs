@@ -40,9 +40,24 @@ await check(
   "boundaries/dependencies",
 );
 
+const vueScript = (source) => '<script setup lang="ts">' + source + "</script>";
 const role = "mira/frontend-roles";
 const boundary = "boundaries/dependencies";
-await check(app, 'import {AsyncCatalogue} from "@/features/catalogue/ui"');
+await check(
+  app,
+  'import {AsyncCatalogue,AsyncNameSearch} from "@/features/catalogue/ui"',
+);
+await check(
+  "src/features/catalogue/composables/useNameSearch.ts",
+  'import {nameSearchQuery} from "@/features/catalogue/nameSearchQuery"',
+);
+await check(
+  "src/features/catalogue/AsyncNameSearch.vue",
+  vueScript(
+    'import {nameSearchQuery} from "@/features/catalogue/nameSearchQuery"',
+  ),
+  role,
+);
 await check(
   "src/app/catalogueAdapter.ts",
   'import type {CatalogueSource} from "@/features/catalogue"',
@@ -90,7 +105,6 @@ const composable = root + "composables/useCharacterSheet.ts";
 const mapper = root + "overview/characterSheetMapper.ts";
 const model = root + "overview/characterSheetViewModel.ts";
 const alias = "@/features/character-sheet";
-const vueScript = (source) => '<script setup lang="ts">' + source + "</script>";
 
 await check(application, 'import {mapSpellList} from "@/features/spells"');
 await check(

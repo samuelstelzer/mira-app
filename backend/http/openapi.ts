@@ -3,6 +3,8 @@ import {
   categories,
   entries,
   unavailable,
+  matches,
+  invalidQuery,
 } from "../infrastructure/catalogue-contract.ts";
 function catalogue(
   operationId: string,
@@ -32,6 +34,28 @@ export const openapi = {
     "/api/catalogue": catalogue("listCategories", categories),
     "/api/catalogue/spell": catalogue("listSpells", entries),
     "/api/catalogue/class": catalogue("listClasses", entries),
+    "/api/name-search": {
+      get: {
+        operationId: "searchNames",
+        description:
+          "Search permitted German and English names. Each identity appears once with the language(s) of its strongest match. Exact matches take precedence over substrings.",
+        parameters: [
+          {
+            name: "q",
+            in: "query",
+            required: true,
+            description:
+              "A single contiguous name fragment. Case and surrounding whitespace are ignored.",
+            schema: { type: "string", pattern: "\\S" },
+          },
+        ],
+        responses: {
+          200: response("Matching names across available categories", matches),
+          400: response("Missing, blank or repeated query", invalidQuery),
+          503: response("Catalogue unavailable", unavailable),
+        },
+      },
+    },
     "/api/character": {
       get: {
         operationId: "readCharacter",

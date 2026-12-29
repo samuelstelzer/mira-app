@@ -254,6 +254,229 @@
         }
       }
     },
+    "/api/name-search": {
+      "get": {
+        "operationId": "searchNames",
+        "description": "Search permitted German and English names. Each identity appears once with the language(s) of its strongest match. Exact matches take precedence over substrings.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "description": "A single contiguous name fragment. Case and surrounding whitespace are ignored.",
+            "schema": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching names across available categories",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "category",
+                          "exact",
+                          "de",
+                          "en",
+                          "matched"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "category": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "const": "spell"
+                              },
+                              {
+                                "type": "string",
+                                "const": "class"
+                              }
+                            ]
+                          },
+                          "exact": {
+                            "type": "boolean"
+                          },
+                          "de": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "en": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "matched": {
+                            "type": "string",
+                            "const": "de"
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "category",
+                          "exact",
+                          "de",
+                          "en",
+                          "matched"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "category": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "const": "spell"
+                              },
+                              {
+                                "type": "string",
+                                "const": "class"
+                              }
+                            ]
+                          },
+                          "exact": {
+                            "type": "boolean"
+                          },
+                          "de": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "en": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "matched": {
+                            "type": "string",
+                            "const": "en"
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "category",
+                          "exact",
+                          "de",
+                          "en",
+                          "matched"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "category": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "const": "spell"
+                              },
+                              {
+                                "type": "string",
+                                "const": "class"
+                              }
+                            ]
+                          },
+                          "exact": {
+                            "type": "boolean"
+                          },
+                          "de": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "en": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "matched": {
+                            "type": "string",
+                            "const": "both"
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing, blank or repeated query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "invalid_query"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Catalogue unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "catalogue_unavailable"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/character": {
       "get": {
         "operationId": "readCharacter",

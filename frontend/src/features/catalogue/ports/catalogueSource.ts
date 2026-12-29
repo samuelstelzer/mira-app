@@ -1,5 +1,16 @@
 export type Category = "spell" | "class";
 export type CatalogueData =
+  | {
+      kind: "matches";
+      entries: {
+        id: string;
+        category: Category;
+        de: string | null;
+        en: string | null;
+        matched: "de" | "en" | "both";
+        exact: boolean;
+      }[];
+    }
   | { kind: "categories"; categories: { id: Category; count: number }[] }
   | {
       kind: "entries";
@@ -7,7 +18,7 @@ export type CatalogueData =
     };
 export interface CatalogueSource {
   read(
-    category: Category | undefined,
+    target: Category | { query: string } | undefined,
     signal: AbortSignal,
   ): Promise<CatalogueData>;
 }

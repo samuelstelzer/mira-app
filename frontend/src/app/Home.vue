@@ -6,6 +6,8 @@ const { t } = useI18n({
   messages: {
     de: {
       heading: "Wohin geht’s?",
+      search: "Namenssuche",
+      find: "Deutsche und englische Namen finden",
       sheet: "Charakterbogen",
       catalogue: "Nachschlagewerk",
       browse: "Regeln nach Kategorien durchstöbern",
@@ -13,6 +15,8 @@ const { t } = useI18n({
     },
     en: {
       heading: "Where to?",
+      search: "Name search",
+      find: "Find German and English names",
       sheet: "Character sheet",
       catalogue: "Compendium",
       browse: "Browse rules by category",
@@ -33,6 +37,13 @@ const { t } = useI18n({
         </svg>
         {{ t("catalogue") }}<small>{{ t("browse") }}</small></RouterLink
       >
+      <RouterLink to="/search">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="13" cy="13" r="10" />
+          <path d="M20 20L30 30" />
+        </svg>
+        {{ t("search") }}<small>{{ t("find") }}</small>
+      </RouterLink>
       <RouterLink to="/sheet">
         <svg viewBox="0 0 32 32" aria-hidden="true">
           <path d="M5 4H27V20L16 29L5 20Z M10 21Q10 13 16 15Q22 13 22 21" />
@@ -45,7 +56,7 @@ const { t } = useI18n({
 </template>
 <style scoped lang="scss">
 main {
-  max-width: 48rem;
+  max-width: 68rem;
   padding: clamp(2rem, 10vh, 6rem) var(--page-gutter);
   margin: auto;
 }
@@ -56,7 +67,7 @@ h1 {
 }
 nav {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
   gap: var(--space-md);
 }
 a {

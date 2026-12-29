@@ -9,7 +9,11 @@ import {
   characterSourceKey,
   createSheetI18n,
 } from "@/features/character-sheet/ui";
-import { AsyncCatalogue, catalogueSourceKey } from "@/features/catalogue/ui";
+import {
+  AsyncNameSearch,
+  AsyncCatalogue,
+  catalogueSourceKey,
+} from "@/features/catalogue/ui";
 import type { Category } from "@/features/catalogue";
 import { characterAdapter } from "./characterAdapter";
 import { catalogueAdapter } from "./catalogueAdapter";
@@ -34,6 +38,7 @@ const router = createRouter({
   history: createWebHashHistory(),
   routes: [
     { path: "/", component: Home },
+    { path: "/search", component: AsyncNameSearch },
     { path: "/sheet", component: AsyncCharacterSheet },
     {
       path: "/catalogue",
@@ -57,11 +62,15 @@ watchEffect(() => {
   document.title =
     path === "/sheet"
       ? i18n.global.t("title")
-      : path.startsWith("/catalogue")
+      : path === "/search"
         ? i18n.global.locale.value === "de"
-          ? "Mira · Nachschlagewerk"
-          : "Mira · Compendium"
-        : "Mira";
+          ? "Mira · Namenssuche"
+          : "Mira · Name search"
+        : path.startsWith("/catalogue")
+          ? i18n.global.locale.value === "de"
+            ? "Mira · Nachschlagewerk"
+            : "Mira · Compendium"
+          : "Mira";
 });
 
 createApp(() =>

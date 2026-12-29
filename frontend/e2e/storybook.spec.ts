@@ -1,5 +1,37 @@
 import { test, expect } from "@playwright/test";
 import { checkPresentation } from "./presentation";
+import { checkSearch } from "./nameSearch";
+test("searches in both languages and keeps focus on clearing", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/iframe.html?id=namenssuche--suchen&viewMode=story");
+  await checkSearch(page);
+  await page.getByRole("searchbox").fill("Bless");
+  await expect(page.getByRole("status")).toHaveText("2 Treffer");
+  await page.screenshot({ path: test.info().outputPath("matches.png") });
+});
+for (const state of ["laden", "wiederholen"]) {
+  test("name search " + state, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto(
+      "/iframe.html?id=namenssuche--" + state + "&viewMode=story",
+    );
+    const input = page.getByRole("searchbox");
+    await input.fill("Bless");
+    if (state === "laden")
+      await expect(page.getByRole("status")).toHaveText("Suche läuft …");
+    else await expect(page.getByRole("alert")).toBeVisible();
+    await expect(input).toBeFocused();
+    await page.screenshot({ path: test.info().outputPath(state + ".png") });
+    if (state === "wiederholen") {
+      await page
+        .getByRole("button", { name: "Erneut versuchen" })
+        .press("Enter");
+      await expect(page.getByRole("status")).toHaveText("2 Treffer");
+    }
+  });
+}
 for (const [id, message] of [
   ["laden", "Einträge werden geladen …"],
   ["leer", "Noch keine Kategorien verfügbar."],
