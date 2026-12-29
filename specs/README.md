@@ -4,7 +4,7 @@ These documents define intended behavior unless marked proposed or open. [Produc
 
 ## Player goals
 
-The [character management specifications (MIR-A)](../docs/epics.md#a--character-management) describe the read-only sheet. [Accounts and access (MIR-K)](../docs/features/k-accounts-and-access.md#first-release) covers registration and personal access. The [session mode concept (MIR-B)](../docs/epics.md#b--session-mode) covers changes during play.
+The [character management specifications (MIR-A)](../docs/epics.md#a--character-management) describe reading and editing a character. [Accounts and access (MIR-K)](../docs/features/k-accounts-and-access.md#first-release) covers registration and personal access. The [session mode concept (MIR-B)](../docs/epics.md#b--session-mode) covers changes during play.
 
 | Goal                                      | Specification                                                               |
 | ----------------------------------------- | --------------------------------------------------------------------------- |
@@ -12,6 +12,7 @@ The [character management specifications (MIR-A)](../docs/epics.md#a--character-
 | MIR-4 · Trace bonuses and compare actions | [Training, grants and attacks](features/actions.md)                         |
 | MIR-5 · Read personal details             | [Profile and linked notes](features/profile.md)                             |
 | MIR-6 · Load, refresh and recover         | [Read contract](features/read.md) and [active OpenAPI](openapi.json)        |
+| MIR-16 · Enter and edit my character      | [Manual entry, corrections and gains](features/character-editing.md)        |
 | MIR-136 · Register by email               | [Mailbox verification and account creation](features/email-registration.md) |
 | MIR-137 · Access my own characters        | [Sign-in, ownership and sign-out](features/personal-access.md)              |
 
@@ -27,4 +28,4 @@ For [Compendium usage (MIR-D)](../docs/epics.md#d--compendium-usage), [lookup fr
 | What could the character use?    | [Resources](domains/resources.md) and [spells](domains/spells.md)                                           |
 | What is linked to the character? | [Notes](domains/notes.md) and [media](domains/media.md)                                                     |
 
-Keep the first independently verifiable contract small. Add fields, mechanics and integration evidence with their first consumer. Future editing, inventory management, preparation, resource configuration, advancement and note editing are separate proposals. Their exact order is open.
+Keep the first independently verifiable contract small. Add fields, mechanics and integration evidence with their first consumer. Inventory management, preparation, resource configuration, guided advancement and note editing have separate scopes. Their exact order is open.
