@@ -79,6 +79,21 @@ mise run editorial:check range guide-v1-en-lantern ward
 - **G4 · Recheck** After locating the continuation, update the entries and recheck the affected observations under the same item ID. Set `result` to `complete` only after checking all parts and boundaries. Supply `gaps: []`. The checker rejects unsupported completion. It cannot certify the editor's judgment or permit taking wording.
 - **G5 · Selection** The `range` command exits with status 1 for an open, blocked or mismatched selection. For the example it returns the ordered parts of `ward` and their chapter context. The spell's `completeness` is `complete` while `publicationCompleteness` stays `open`. Neither transcription nor another language is required. [Check excerpt approval](#check-excerpt-approval) separately.
 
+## Extend a spell inventory to its chapter
+
+The two chapter assessments in [sources.yaml](sources.yaml) use the same synthetic print copy. Both contain an example on page 9. Find each by its stable ID, parent and locator. The display label `Example` and the order of records in the file can change independently of publication order.
+
+```sh
+mise run editorial:check parts guide-v1-en-chapter-two
+mise run editorial:check parts guide-v1-en-chapter-three
+mise run editorial:check range guide-v1-en-lantern ward
+```
+
+- **J1 · Scope** Assess the chapter under its own source ID and inventory decision. Set both `inventoryScope.chapter` and `inventoryScope.item` to the chapter ID. Record the chapter's boundaries and new parts in `inventory.entries`. Put the source IDs of complete bounded items in `inventory.includes`. Use the same copy, edition, language and chapter context. An unavailable or incomplete item withholds the extension. The checker still validates the chapter entries and comparison. A complete chapter must include every known bounded item for that chapter and copy. No wording approval carries over.
+- **J2 · Reuse** Store the spell and its parts once in their original scope. The checker assembles the chapter on every read. A repeated entry matches by ID or, for dependent parts without an ID, by parent and sibling order. Keep the original IDs and publication order. The chapter report lists each retained comparison reference and its ordered positions under `extension.retained`. The expanded chapter boundary, second spell and example remain in `extension.unexamined` until checked. The chapter context in the spell comparison alone cannot establish the chapter boundary.
+- **J3 · Conflict** If a new location disagrees, record it as a proposed entry in the chapter with the same identity and structure. Inspect `extension.conflicts` for the previous position in the ordered chapter, the proposed file path and changed fields. The report keeps the earlier facts and comparison. The affected item's `recheck.conflicts` locates each dispute in that item's own order, even when a second, incomplete item prevents assembling the chapter. Both ranges remain open and the affected spell cannot supply a draft. Recheck structural changes in the bounded inventory first.
+- **J4 · Recheck** Compare the disputed part with the original. If the earlier finding holds, correct the proposal and record the confirmed observation in the chapter's `comparison.examined` with a new reference. If the earlier finding was wrong, correct the bounded inventory and its comparison against the original before reconciling the chapter. Preserve the earlier evidence in version control. Recheck both scopes. The chapter report lists only observations confirmed by the new reference in `comparison.examined`. Both new and retained checks count towards completeness. Keep gaps for the remaining unchecked parts and leave the publication open.
+
 ## Capture an independent paragraph
 
 The [source text workflow](../specs/features/source-texts.md) starts with one self-contained paragraph. Use only simulated decisions and synthetic wording here. The checked-in example still blocks storage. Run the first command before preparing any input. The second command illustrates the input format in PowerShell and should fail on the checked-in example.

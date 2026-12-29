@@ -9,8 +9,11 @@ const basisFields = [
   "revision",
 ];
 
+const gapStates = ["missing", "ambiguous", "restricted", "unexamined"] as const;
+type Completeness = "open" | "complete";
+
 function readGaps(value: unknown[], path: string, findings: string[]) {
-  return value.map((gap, index) => {
+  return value.flatMap((gap, index) => {
     const at = path + "[" + index + "]";
     const detail = fields(
       gap,
@@ -19,16 +22,14 @@ function readGaps(value: unknown[], path: string, findings: string[]) {
       [],
       findings,
     );
-    if (
-      typeof detail.status !== "string" ||
-      !["missing", "ambiguous", "restricted", "unexamined"].includes(
-        detail.status,
-      )
-    )
+    const status = gapStates.find((state) => state === detail.status);
+    if (!status) {
       findings.push(
         at + ".status: expected missing, ambiguous, restricted or unexamined",
       );
-    return detail;
+      return [];
+    }
+    return [{ ...detail, part: detail.part, status }];
   });
 }
 
@@ -61,13 +62,14 @@ export function compareInventory(
   path: string,
   source: Fields,
   scope: Fields,
-  entries: Fields[],
+  entries: Fields[] | undefined,
   findings: string[],
+  retained: number[] = [],
 ) {
   const open = {
     item: scope.item,
-    completeness: "open",
-    publicationCompleteness: "open",
+    completeness: "open" as const,
+    publicationCompleteness: "open" as const,
     comparison: undefined,
   };
   if (value === undefined) return open;
@@ -87,20 +89,31 @@ export function compareInventory(
   if (comparison.item !== scope.item)
     findings.push(path + ".item: outside the assessed range");
   const { result, examined, gaps } = comparison;
-  if (result !== "complete" && result !== "open")
+  if (result !== "complete" && result !== "open") {
     findings.push(path + ".result: expected open or complete");
+    return open;
+  }
   if (!Array.isArray(examined) || !Array.isArray(gaps)) {
     findings.push(path + ": expected examined and gaps lists");
     return open;
   }
   const issues = readGaps(gaps, path + ".gaps", findings);
+  if (result === "open" && !issues.length)
+    findings.push(path + ".gaps: explain what remains open");
+  // Observations can refer to retained parts that are currently withheld.
+  if (!entries) {
+    if (result === "complete")
+      findings.push(path + ".result: cannot complete with an unavailable item");
+    return open;
+  }
   const checked = examinedEntries(
     examined,
     entries,
     path + ".examined",
     findings,
   );
-  const unexamined = entries.flatMap((_, i) => (checked.has(i) ? [] : [i]));
+  const covered = new Set([...checked, ...retained]);
+  const unexamined = entries.flatMap((_, i) => (covered.has(i) ? [] : [i]));
   const selected = entries.find((entry) => entry.id === scope.item);
   if (!selected) findings.push(path + ".item: missing selected inventory item");
   if (result === "complete") {
@@ -116,14 +129,15 @@ export function compareInventory(
         (selected.pageTo ?? selected.page) !== (scope.pageTo ?? scope.page))
     )
       findings.push(path + ".item: does not cover the assessed page range");
-  } else if (!issues.length) {
-    findings.push(path + ".gaps: explain what remains open");
   }
+  const completeness: Completeness = result;
   return {
     ...open,
-    completeness: result,
+    completeness,
     comparison: {
       ...comparison,
+      result: completeness,
+      ref: comparison.ref,
       examined: [...checked],
       unexamined,
       gaps: issues,

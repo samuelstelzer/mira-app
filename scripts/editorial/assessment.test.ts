@@ -618,6 +618,65 @@ function chapterInventory() {
   };
 }
 
+function assessedChapter(id: string, order: number) {
+  const chapter = "ch-" + order;
+  return {
+    ...example(),
+    id,
+    captures: [{ ...example().captures[0], from: id }],
+    terms: [{ ...terms, appliesTo: id }],
+    decisions: [facts],
+    inventoryScope: { chapter, item: chapter, page: "8" },
+    inventory: {
+      ...chapterInventory().inventory,
+      appliesTo: id,
+      entries: [
+        { id: chapter, kind: "chapter", order, locator: "Chapter " + order },
+        {
+          id: "example-" + order,
+          kind: "example",
+          label: "Example",
+          order: 1,
+          page: "8",
+          parent: chapter,
+          locator: order === 1 ? "Left" : "Right",
+        },
+      ],
+    },
+  };
+}
+
+test("keeps same-page examples distinct by chapter and location after display changes", () => {
+  const first = assessedChapter("first", 1);
+  const second = assessedChapter("second", 2);
+  const locations = () => {
+    const result = assess([first, second]);
+    assert.deepEqual(result.findings, []);
+    return result.reports.map(({ inventory }) => {
+      const example = inventory?.entries[1];
+      return [example?.id, example?.parent, example?.page, example?.locator];
+    });
+  };
+  const expected = [
+    ["example-1", "ch-1", "8", "Left"],
+    ["example-2", "ch-2", "8", "Right"],
+  ];
+  assert.deepEqual(locations(), expected);
+  second.inventory.entries[1].label = "New label";
+  second.inventory.entries.reverse();
+  assert.deepEqual(locations(), expected);
+});
+
+test("rejects assigning one example identity to two chapters of the same copy", () => {
+  const second = assessedChapter("second", 2);
+  second.inventory.entries[1].id = "example-1";
+  const result = assess([assessedChapter("first", 1), second]);
+  assert.match(
+    result.findings.join("\n"),
+    /sources\[1\].*duplicate.*sources\[0\]/,
+  );
+});
+
 function reviewedSpell() {
   const source = example();
   const chapter = {
@@ -680,6 +739,364 @@ function reviewedSpell() {
     },
   };
 }
+
+function extension() {
+  const spell = reviewedSpell();
+  const chapter = assessedChapter("chapter", 2);
+  const entries: Record<string, unknown>[] = [
+    { ...spell.inventory.entries[0], page: "8", pageTo: "10" },
+    { ...chapter.inventory.entries[1], parent: "ch-b", order: 2, page: "10" },
+  ];
+  return {
+    ...chapter,
+    inventoryScope: { chapter: "ch-b", item: "ch-b", page: "8", pageTo: "10" },
+    inventory: { ...chapter.inventory, includes: ["guide"], entries },
+  };
+}
+
+test("reuses the reviewed spell once even when the chapter repeats its entries before the original scope", () => {
+  const spell = reviewedSpell();
+  const chapter = extension();
+  const repeated = structuredClone(spell.inventory.entries.slice(1));
+  Object.assign(repeated[0], { label: "Renamed" });
+  chapter.inventory.entries.push(...repeated);
+  chapter.inventory.entries.reverse();
+  const result = assess([chapter, spell]);
+  assert.deepEqual(result.findings, []);
+  const inventory = result.reports[0].inventory;
+  assert.ok(inventory);
+  assert.deepEqual(
+    inventory.entries.map((e) => e.id ?? e.kind),
+    ["ch-b", "ward", "paragraph", "scaling", "example-2"],
+  );
+  assert.equal(inventory.completeness, "open");
+  assert.deepEqual(inventory.extension, {
+    retained: [
+      {
+        scope: "guide",
+        item: "ward",
+        ref: "Simulated review 1",
+        examined: [1, 2, 3],
+      },
+    ],
+    unexamined: [0, 4],
+    conflicts: [],
+  });
+  assert.deepEqual(result.reports[1], assess([spell]).reports[0]);
+});
+
+test("keeps the previous observations and singles out the conflicting location for recheck", () => {
+  const spell = reviewedSpell();
+  const chapter = extension();
+  chapter.inventory.entries.push({
+    ...spell.inventory.entries[3],
+    locator: "PRIVATE SENTINEL",
+  });
+  const result = assess([spell, chapter]);
+  assert.deepEqual(result.findings, []);
+  const [original, expanded] = result.reports;
+  assert.equal(original.inventory?.completeness, "open");
+  assert.deepEqual(
+    original.inventory?.comparison,
+    assess([spell]).reports[0].inventory?.comparison,
+  );
+  assert.deepEqual(expanded.inventory?.entries[3], spell.inventory.entries[3]);
+  assert.deepEqual(expanded.inventory?.extension?.conflicts, [
+    {
+      scope: "guide",
+      item: "ward",
+      position: 3,
+      proposed: "sources[1].inventory.entries[2]",
+      changed: ["locator"],
+    },
+  ]);
+  assert.doesNotMatch(JSON.stringify(result), /PRIVATE SENTINEL/);
+});
+
+for (const [label, change, reason] of [
+  ["another copy", { copyRef: "Shelf B" }, /assessed copy/],
+  ["another issuer", { issuer: "Other Press" }, /assessed copy/],
+  [
+    "a missing source",
+    { inventory: { ...extension().inventory, includes: ["unknown"] } },
+    /unknown bounded/,
+  ],
+  [
+    "a duplicate scope",
+    { inventory: { ...extension().inventory, includes: ["guide", "guide"] } },
+    /distinct item/,
+  ],
+  [
+    "a different chapter",
+    {
+      inventoryScope: {
+        ...extension().inventoryScope,
+        chapter: "ch-c",
+        item: "ch-c",
+      },
+    },
+    /same chapter/,
+  ],
+  [
+    "a narrower range",
+    { inventoryScope: { ...extension().inventoryScope, page: "9" } },
+    /outside assessed/,
+  ],
+] as const) {
+  test("rejects an extension with " + label, () => {
+    const result = assess([reviewedSpell(), { ...extension(), ...change }]);
+    assert.match(result.findings.join("\n"), reason);
+    assert.deepEqual(result.reports, []);
+  });
+}
+
+for (const blocked of ["item", "chapter"]) {
+  test(
+    "withholds the extension for a replaced " + blocked + " decision",
+    () => {
+      const spell = reviewedSpell();
+      const chapter = extension();
+      (blocked === "chapter" ? chapter : spell).inventory.decision = "previous";
+      const result = assess([spell, chapter]);
+      assert.deepEqual(result.findings, []);
+      assert.equal(result.reports[1].inventory, undefined);
+      assert.ok(result.reports[1].inventoryBlocker);
+      assert.equal(Boolean(result.reports[0].inventory), blocked === "chapter");
+    },
+  );
+}
+
+for (const [label, change] of [
+  ["unknown owner", { parent: "ch-foreign" }],
+  ["cycle", { parent: "ward" }],
+  ["collision with another sibling", { order: 2 }],
+  ["changed kind", { kind: "rule" }],
+] as const) {
+  test(
+    "rejects a structural change masquerading as a location proposal: " + label,
+    () => {
+      const spell = reviewedSpell();
+      const chapter = extension();
+      chapter.inventory.entries.push({
+        ...spell.inventory.entries[1],
+        ...change,
+      });
+      const result = assess([spell, chapter]);
+      assert.match(result.findings.join("\n"), /entries\[2\].*structure/);
+      assert.deepEqual(result.reports, []);
+    },
+  );
+}
+
+function openNeighbor() {
+  const second = assessedChapter("neighbor", 2);
+  return {
+    ...second,
+    inventoryScope: { chapter: "ch-b", item: "beacon", page: "9" },
+    inventory: {
+      ...second.inventory,
+      entries: [
+        { kind: "chapter", id: "ch-b", locator: "Chapter 2", order: 2 },
+        {
+          kind: "spell",
+          id: "beacon",
+          parent: "ch-b",
+          locator: "Second spell",
+          order: 2,
+          page: "9",
+          endBefore: "Example",
+        },
+      ],
+    },
+  };
+}
+
+for (const includes of [
+  ["neighbor", "guide"],
+  ["guide", "neighbor"],
+]) {
+  test(
+    "keeps a location dispute visible beside an unchecked spell: " +
+      includes.join(", "),
+    () => {
+      const spell = reviewedSpell();
+      const chapter = extension();
+      chapter.inventory.includes = includes;
+      chapter.inventory.entries[1].order = 3;
+      chapter.inventory.entries.push({
+        ...spell.inventory.entries[3],
+        locator: "Proposed location",
+      });
+      const result = assess([spell, openNeighbor(), chapter]);
+      assert.deepEqual(result.findings, []);
+      assert.equal(result.reports[2].inventory, undefined);
+      const disputed = result.reports[0].inventory;
+      assert.equal(disputed?.completeness, "open");
+      assert.deepEqual(disputed?.recheck?.conflicts, [
+        {
+          position: 3,
+          proposed: "sources[2].inventory.entries[2]",
+          changed: ["locator"],
+        },
+      ]);
+    },
+  );
+}
+
+test("keeps the original index of a reviewed scope after an unavailable one", () => {
+  const chapter = extension();
+  chapter.inventory.includes = ["neighbor", "guide"];
+  chapter.inventoryScope.page = "9";
+  chapter.inventory.entries[0].page = "9";
+  chapter.inventory.entries[1].order = 3;
+  const { findings } = assess([openNeighbor(), reviewedSpell(), chapter]);
+  assert.match(
+    findings.join("\n"),
+    /includes\[1\].page: outside assessed scope/,
+  );
+  assert.doesNotMatch(findings.join("\n"), /includes\[0\]/);
+});
+
+test("checks chapter bounds even while an included spell is unavailable", () => {
+  const chapter = extension();
+  chapter.inventory.includes = ["neighbor"];
+  const sources = [openNeighbor(), chapter];
+  const open = assess(sources);
+  assert.deepEqual(open.findings, []);
+  assert.equal(open.reports[1].inventory, undefined);
+  chapter.inventory.entries[1].page = "99";
+  assert.match(
+    assess(sources).findings.join("\n"),
+    /page: outside assessed scope/,
+  );
+});
+
+test("rejects a chapter cycle even while an included spell is unavailable", () => {
+  const chapter = extension();
+  chapter.inventory.includes = ["neighbor"];
+  const example = chapter.inventory.entries[1];
+  example.parent = example.id;
+  const result = assess([openNeighbor(), chapter]);
+  assert.match(result.findings.join("\n"), /parent: cycle/);
+});
+
+test("checks chapter comparison results even while a spell is unavailable", () => {
+  const chapter = extension();
+  chapter.inventory.includes = ["neighbor"];
+  Object.assign(chapter.inventory, {
+    comparison: { result: "assumed" },
+  });
+  const result = assess([openNeighbor(), chapter]);
+  assert.match(result.findings.join("\n"), /result: expected open or complete/);
+});
+
+test("checks later scope links after an unavailable item", () => {
+  const chapter = extension();
+  chapter.inventory.includes = ["neighbor", "unknown"];
+  const result = assess([openNeighbor(), chapter]);
+  assert.match(result.findings.join("\n"), /includes\[1\].*unknown/);
+});
+
+test("withholds even the proposed position if the chapter decision is stale", () => {
+  const spell = reviewedSpell();
+  const chapter = extension();
+  chapter.inventory.includes.push("neighbor");
+  chapter.inventory.decision = "previous";
+  chapter.inventory.entries.push({
+    ...spell.inventory.entries[3],
+    locator: "PRIVATE SENTINEL",
+  });
+  const result = assess([spell, openNeighbor(), chapter]);
+  assert.deepEqual(result.findings, []);
+  assert.equal(result.reports[2].inventory, undefined);
+  assert.deepEqual(result.reports[0], assess([spell]).reports[0]);
+  assert.doesNotMatch(JSON.stringify(result), /PRIVATE SENTINEL/);
+});
+
+test("cannot drop a known spell from a complete chapter by omitting its scope", () => {
+  const spell = reviewedSpell();
+  const chapter = extension();
+  const { includes, ...inventory } = chapter.inventory;
+  const examined = structuredClone(inventory.entries);
+  delete examined[1].label;
+  const comparison = {
+    ...spell.inventory.comparison,
+    appliesTo: chapter.id,
+    item: "ch-b",
+    examined,
+  };
+  const result = assess([
+    spell,
+    { ...chapter, inventory: { ...inventory, comparison } },
+  ]);
+  assert.match(result.findings.join("\n"), /includes: missing bounded item/);
+  assert.equal(assess([spell]).reports[0].inventory?.completeness, "complete");
+});
+
+test("cannot close a chapter over a conflicting spell even if every other part has been checked", () => {
+  const spell = reviewedSpell();
+  const chapter = extension();
+  const comparison = {
+    ...spell.inventory.comparison,
+    appliesTo: chapter.id,
+    item: "ch-b",
+    examined: structuredClone(chapter.inventory.entries),
+  };
+  delete comparison.examined[1].label;
+  Object.assign(chapter.inventory, { comparison });
+  const result = assess([spell, chapter]);
+  assert.deepEqual(result.findings, []);
+  assert.equal(result.reports[1].inventory?.completeness, "complete");
+  chapter.inventory.entries.push({ ...spell.inventory.entries[1], page: "9" });
+  const blocked = assess([spell, chapter]);
+  assert.match(blocked.findings.join("\n"), /unresolved inventory conflict/);
+});
+
+test("rejects a second spell ID for the same contextual location even at a different order", () => {
+  const spell = reviewedSpell();
+  const chapter = extension();
+  chapter.inventory.entries[1].order = 3;
+  chapter.inventory.entries.push({
+    ...spell.inventory.entries[1],
+    id: "another",
+    order: 2,
+  });
+  const result = assess([spell, chapter]);
+  assert.match(result.findings.join("\n"), /duplicate location/);
+});
+
+test("rejects a second chapter inventory with the same identity and a different location", () => {
+  const first = assessedChapter("first", 1);
+  const second = assessedChapter("second", 2);
+  second.inventoryScope = first.inventoryScope;
+  second.inventory.entries[0].id = "ch-1";
+  second.inventory.entries[1].parent = "ch-1";
+  const result = assess([first, second]);
+  assert.match(result.findings.join("\n"), /duplicate identity/);
+});
+
+test("keeps an unexamined included scope unavailable and rejects claiming its chapter complete", () => {
+  const spell = reviewedSpell();
+  const chapter = extension();
+  const unexamined = {
+    ...spell,
+    inventory: { ...spell.inventory, comparison: undefined },
+  };
+  const open = assess([unexamined, chapter]);
+  assert.deepEqual(open.findings, []);
+  assert.ok(open.reports[1].inventoryBlocker);
+  Object.assign(chapter.inventory, {
+    comparison: {
+      ...spell.inventory.comparison,
+      appliesTo: "chapter",
+      item: "ch-b",
+    },
+  });
+  assert.match(
+    assess([unexamined, chapter]).findings.join("\n"),
+    /cannot complete/,
+  );
+});
 
 for (const [label, change, reason] of [
   ["wrong original", { copyRef: "Shelf B" }, /copyRef/],
