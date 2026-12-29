@@ -92,6 +92,55 @@ export const openapi = {
         },
       },
     },
+    "/api/registration/complete": {
+      post: {
+        operationId: "completeRegistration",
+        description:
+          "Create an account using the matching registration cookie, reference and browser binding. Only signed-in sets fresh session credentials. Verify the session after success or a lost response.",
+        parameters: [
+          {
+            in: "header",
+            name: "X-Mira-Request",
+            required: true,
+            schema: { type: "string", const: "complete-registration" },
+          },
+          {
+            in: "header",
+            name: "Origin",
+            required: true,
+            schema: { type: "string" },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: object({
+                reference: { type: "string" },
+                displayName: { type: "string" },
+                password: { type: "string", writeOnly: true },
+              }),
+            },
+          },
+        },
+        responses: {
+          200: response("Registration outcome", {
+            oneOf: [
+              object({ kind: { enum: ["invalid", "created", "signed-in"] } }),
+              object({
+                kind: { const: "errors" },
+                nameInvalid: { type: "boolean" },
+                passwordError: { enum: ["blocked", "length", null] },
+              }),
+            ],
+          }),
+          400: error("invalid_request"),
+          403: forbidden,
+          409: error("session_changed"),
+          503: unavailable,
+        },
+      },
+    },
     "/api/registration-links": {
       post: {
         operationId: "requestRegistrationLink",

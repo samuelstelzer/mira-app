@@ -266,6 +266,9 @@ test("keeps a long retry label visible on a narrow screen", async ({
 
 for (const [story, label] of [
   ["link", "Anzeigename"],
+  ["konto-erstellt", "Anzeigename"],
+  ["andere-sitzung", "Anzeigename"],
+  ["abschluss-unklar", "Anzeigename"],
   ["link-ungueltig", "Link ungültig"],
   ["link-ausfall", "Prüfung nicht verfügbar"],
 ] as const) {
@@ -276,6 +279,28 @@ for (const [story, label] of [
       "/iframe.html?id=konto-anmeldung--" + story + "&viewMode=story",
     );
     await expect(page.getByText(label, { exact: false })).toBeVisible();
+    if (
+      story === "konto-erstellt" ||
+      story === "abschluss-unklar" ||
+      story === "andere-sitzung"
+    ) {
+      await page.getByLabel("Anzeigename").fill("Ana");
+      await page.locator("input[name=password]").fill("zephyric");
+      await page
+        .getByRole("button", { name: "Konto erstellen" })
+        .press("Enter");
+      await expect(page.getByRole("heading")).toHaveText(
+        story === "abschluss-unklar"
+          ? "Registrierung unklar"
+          : "Konto erstellt",
+      );
+      if (story === "andere-sitzung")
+        await expect(page.getByText(/Melde dich zuerst ab/)).toBeVisible();
+      else
+        await expect(
+          page.getByRole("button", { name: "Zur Anmeldung" }),
+        ).toBeFocused();
+    }
     if (story === "link") {
       await page.getByLabel("Anzeigename").press("Enter");
       await expect(page.getByRole("alert")).toHaveCount(2);
@@ -291,7 +316,12 @@ for (const [story, label] of [
     await page.getByRole("button", { name: "English" }).click();
     await page.setViewportSize({ width: 1280, height: 900 });
     await expect(
-      page.getByRole("button", { name: "Back to sign in" }),
+      page.getByRole("button", {
+        name:
+          story === "andere-sitzung"
+            ? "Sign out on this browser"
+            : "Back to sign in",
+      }),
     ).toBeVisible();
     await page.screenshot({
       path: info.outputPath("desktop.png"),

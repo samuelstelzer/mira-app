@@ -3,12 +3,19 @@ import type { sessions } from "../application/sign-in.ts";
 
 import type { registrationLinks } from "../application/registration.ts";
 const previewPath = "/api/registration";
+const completionPath = "/api/registration/complete";
 const previewCookie = "__Host-mira-registration";
 const registrationPath = "/api/registration-links";
 const browserCookie = "__Host-mira-browser";
 const sessionCookie = "__Host-mira-session";
 function cookie(name: string, value: string) {
   return name + "=" + value + "; Path=/; Secure; HttpOnly; SameSite=Strict";
+}
+function sessionCookies(browser: string, token: string) {
+  return [
+    cookie(sessionCookie, token),
+    cookie(browserCookie, browser) + "; Max-Age=172800",
+  ];
 }
 export function readCookie(header: string | undefined, name: string) {
   const key = name + "=";
@@ -25,7 +32,7 @@ export function sessionApi(
   origin: string,
   registration?: Pick<
     ReturnType<typeof registrationLinks>,
-    "request" | "preview"
+    "request" | "preview" | "complete"
   >,
 ) {
   if (
@@ -41,6 +48,7 @@ export function sessionApi(
       request.url !== "/api/session" &&
       request.url !== "/api/character" &&
       request.url !== registrationPath &&
+      request.url !== completionPath &&
       request.url !== previewPath
     )
       return reply.code(404).send({ code: "not_found" });
@@ -88,51 +96,71 @@ export function sessionApi(
     // A delayed response must never clear a newer cookie.
     return reply.code(204).send();
   });
-  api.post(previewPath, async (request, reply) => {
-    const browser = readCookie(request.headers.cookie, browserCookie);
-    if (
-      !browser ||
-      request.headers.origin !== origin ||
-      request.headers["x-mira-request"] !== "registration"
-    )
-      return reply.code(403).send({ code: "forbidden" });
-    const input = request.body;
-    if (!input || typeof input !== "object" || Array.isArray(input))
-      return reply.code(400).send({ code: "invalid_request" });
-    const resume =
-      "reference" in input && typeof input.reference === "string"
-        ? input.reference
-        : undefined;
-    const token =
-      "token" in input && typeof input.token === "string"
-        ? input.token
-        : undefined;
-    const fields =
-      "displayName" in input &&
-      typeof input.displayName === "string" &&
-      "password" in input &&
-      typeof input.password === "string"
-        ? { displayName: input.displayName, password: input.password }
-        : undefined;
-    if (
-      (resume === undefined) === (token === undefined) ||
-      Object.keys(input).length !== (fields ? 3 : 1)
-    )
-      return reply.code(400).send({ code: "invalid_request" });
-    const state = await access.check(
-      browser,
-      readCookie(request.headers.cookie, sessionCookie),
-    );
-    if (state.authenticated || state.browser)
-      return reply.code(409).send({ code: "session_changed" });
-    const secret = token ?? readCookie(request.headers.cookie, previewCookie);
-    if (!secret || !/^[a-f0-9]{64}$/.test(secret)) return { kind: "invalid" };
-    if (!registration) return reply.code(503).send({ code: "unavailable" });
-    const result = await registration.preview(secret, fields, resume);
-    if (result.kind === "preview" && token)
-      reply.header("Set-Cookie", cookie(previewCookie, secret));
-    return result;
-  });
+  for (const path of [previewPath, completionPath])
+    api.post(path, async (request, reply) => {
+      const completing = path === completionPath;
+      const browser = readCookie(request.headers.cookie, browserCookie);
+      if (
+        !browser ||
+        request.headers.origin !== origin ||
+        request.headers["x-mira-request"] !==
+          (completing ? "complete-registration" : "registration")
+      )
+        return reply.code(403).send({ code: "forbidden" });
+      const input = request.body;
+      if (!input || typeof input !== "object" || Array.isArray(input))
+        return reply.code(400).send({ code: "invalid_request" });
+      const resume =
+        "reference" in input && typeof input.reference === "string"
+          ? input.reference
+          : undefined;
+      const token =
+        "token" in input && typeof input.token === "string"
+          ? input.token
+          : undefined;
+      const fields =
+        "displayName" in input &&
+        typeof input.displayName === "string" &&
+        "password" in input &&
+        typeof input.password === "string"
+          ? { displayName: input.displayName, password: input.password }
+          : undefined;
+      if (
+        (completing && (!fields || resume === undefined)) ||
+        (resume === undefined) === (token === undefined) ||
+        Object.keys(input).length !== (fields ? 3 : 1)
+      )
+        return reply.code(400).send({ code: "invalid_request" });
+      const state = await access.check(
+        browser,
+        readCookie(request.headers.cookie, sessionCookie),
+      );
+      if (state.authenticated || state.browser)
+        return reply.code(409).send({ code: "session_changed" });
+      const secret = token ?? readCookie(request.headers.cookie, previewCookie);
+      if (!secret || !/^[a-f0-9]{64}$/.test(secret)) return { kind: "invalid" };
+      if (!registration) return reply.code(503).send({ code: "unavailable" });
+      if (completing && fields && resume !== undefined) {
+        const result = await registration.complete(
+          secret,
+          resume,
+          fields,
+          browser,
+          request.ip,
+        );
+        if (result.kind === "session-changed")
+          return reply.code(409).send({ code: "session_changed" });
+        if (result.kind === "signed-in") {
+          reply.header("Set-Cookie", sessionCookies(browser, result.token));
+          return { kind: "signed-in" };
+        }
+        return result;
+      }
+      const result = await registration.preview(secret, fields, resume);
+      if (result.kind === "preview" && token)
+        reply.header("Set-Cookie", cookie(previewCookie, secret));
+      return result;
+    });
   api.post(registrationPath, async (request, reply) => {
     if (
       !readCookie(request.headers.cookie, browserCookie) ||
@@ -204,10 +232,7 @@ export function sessionApi(
           });
       case "signed-in":
         return reply
-          .header("Set-Cookie", [
-            cookie(sessionCookie, result.token),
-            cookie(browserCookie, browser) + "; Max-Age=172800",
-          ])
+          .header("Set-Cookie", sessionCookies(browser, result.token))
           .send({ authenticated: true });
     }
   });

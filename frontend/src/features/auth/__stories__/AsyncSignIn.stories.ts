@@ -24,10 +24,18 @@ const exit: SessionSource["exit"] = {
   observe: () => () => {},
 };
 function scene(
-  source: () => Omit<SessionSource, "requestLink" | "exit" | "preview">,
+  source: () => Omit<
+    SessionSource,
+    "requestLink" | "exit" | "preview" | "complete"
+  >,
   requestLink: SessionSource["requestLink"] = async () => "accepted",
   pending = false,
   preview?: SessionSource["preview"],
+  complete: SessionSource["complete"] = async () => ({
+    kind: "errors",
+    nameInvalid: true,
+    passwordError: "blocked",
+  }),
 ): StoryObj<typeof meta> {
   return {
     render: () => ({
@@ -35,6 +43,7 @@ function scene(
         provide(sessionSourceKey, {
           ...source(),
           requestLink,
+          complete,
           preview: preview ?? (async () => ({ kind: "invalid" })),
           exit: pending ? { ...exit, pending: () => "original" } : exit,
         });
@@ -111,14 +120,44 @@ const signedOut = () => ({
   read: async () => false as const,
   signIn: async () => "invalid" as const,
 });
-export const Link = scene(signedOut, undefined, false, async (_link, fields) =>
-  fields
-    ? { kind: "errors", nameInvalid: true, passwordError: "blocked" }
-    : {
-        kind: "preview",
-        email: "Sam.with.a.long.name+weekly-table@example.test",
-        reference: "sample",
+const previewLink: SessionSource["preview"] = async () => ({
+  kind: "preview",
+  email: "Sam.with.a.long.name+weekly-table@example.test",
+  reference: "sample",
+});
+export const Link = scene(signedOut, undefined, false, previewLink);
+export const KontoErstellt = scene(
+  signedOut,
+  undefined,
+  false,
+  previewLink,
+  async () => ({ kind: "created" }),
+);
+export const AndereSitzung = scene(
+  () => {
+    let initial = true;
+    return {
+      ...signedOut(),
+      read: async () => {
+        if (!initial) return "peer";
+        initial = false;
+        return false;
       },
+    };
+  },
+  undefined,
+  false,
+  previewLink,
+  async () => ({ kind: "created" }),
+);
+export const AbschlussUnklar = scene(
+  signedOut,
+  undefined,
+  false,
+  previewLink,
+  async () => {
+    throw Error();
+  },
 );
 export const LinkUngueltig = scene(signedOut, undefined, false, async () => ({
   kind: "invalid",

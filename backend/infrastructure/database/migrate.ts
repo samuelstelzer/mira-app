@@ -134,6 +134,14 @@ async function assertMigrationTarget(client: Client) {
       "Zieldatenbank ist nicht leer und das Eigentum passt nicht zum Journal",
     );
 
+  const profiles = await client.query(`
+    SELECT relkind='r' AND relowner=current_user::regrole AS owned
+    FROM pg_class WHERE oid=to_regclass('app.account_profiles')`);
+  if (applied.length >= 10 ? !profiles.rows[0]?.owned : profiles.rows.length)
+    throw new Error(
+      "Zieldatenbank ist nicht leer und die Kontoprofile passen nicht zum Journal",
+    );
+
   // Migration 0001 introduces the importer's only write operation.
   const installer = await client.query(`
     SELECT proowner = current_user::regrole AND prosecdef AS owned

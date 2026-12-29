@@ -2,7 +2,13 @@ import {
   registrationInput,
   type RegistrationFields,
 } from "./registration-input.ts";
-import { mailbox } from "./sign-in.ts";
+import {
+  mailbox,
+  sessionActive,
+  type SignInStore,
+  type StoredSession,
+} from "./sign-in.ts";
+export type { StoredSession };
 const minute = 60_000;
 const hour = 60 * minute;
 export function registrationAddress(input: string) {
@@ -48,7 +54,29 @@ interface Eligibility {
   accountExists: boolean;
   issues: number[];
 }
+type Refusal =
+  | { kind: "invalid" }
+  | { kind: "session-changed" }
+  | {
+      kind: "errors";
+      nameInvalid: boolean;
+      passwordError: "length" | "blocked" | null;
+    };
+interface NewAccount {
+  kind: "create";
+  displayName: string;
+  passwordHash: string;
+  verifiedAt: number;
+}
 export interface RegistrationStore {
+  // Lock the address and browser, repeat lookup and commit all writes before returning.
+  redeem(
+    keys: { tokenDigest: string; browserDigest: string },
+    decide: (
+      link: { email: string; expiresAt: number },
+      session?: StoredSession,
+    ) => Promise<Refusal | NewAccount>,
+  ): Promise<Refusal | { kind: "created"; email: string; accountId: string }>;
   // Match the current approval and exclude consumed links and existing accounts in one read.
   lookup(
     tokenDigest: string,
@@ -71,16 +99,23 @@ export interface RegistrationMail {
 
 export function registrationLinks(
   store: RegistrationStore,
-  secrets: { create(): string; digest(value: string): string },
+  secrets: {
+    create(): string;
+    digest(value: string): string;
+    hashPassword(password: string): Promise<string>;
+  },
   clock: () => number,
   origin: string,
   send: (message: RegistrationMail) => Promise<void>,
   onFailure: () => void,
+  signIn: Pick<SignInStore, "attempt">,
 ) {
   if (!origin.startsWith("https://") || new URL(origin).origin !== origin)
     throw Error("Invalid registration origin");
   const tokenDigest = (secret: string) =>
     secrets.digest("registration:" + origin + ":" + secret);
+  const reloadReference = (secret: string) =>
+    secrets.digest("registration-preview:" + origin + ":" + secret);
   const pending = new Set<Promise<void>>();
   async function deliver(email: string, language: Language) {
     const secret = secrets.create();
@@ -119,9 +154,7 @@ export function registrationLinks(
       fields?: RegistrationFields,
       resume?: string,
     ) {
-      const reference = secrets.digest(
-        "registration-preview:" + origin + ":" + secret,
-      );
+      const reference = reloadReference(secret);
       if (resume !== undefined && resume !== reference)
         return { kind: "invalid" } as const;
       const link = await store.lookup(tokenDigest(secret));
@@ -137,6 +170,71 @@ export function registrationLinks(
           passwordError: result.passwordError,
         } as const;
       return { kind: "checked" } as const;
+    },
+    async complete(
+      secret: string,
+      reference: string,
+      fields: RegistrationFields,
+      browser: string,
+      source: string,
+    ) {
+      if (reference !== reloadReference(secret))
+        return { kind: "invalid" } as const;
+      const browserDigest = secrets.digest(browser);
+      const account = await store.redeem(
+        { tokenDigest: tokenDigest(secret), browserDigest },
+        async (link, session) => {
+          const now = clock();
+          if (session && sessionActive(session, now))
+            return { kind: "session-changed" };
+          if (now >= link.expiresAt) return { kind: "invalid" };
+          const input = registrationInput(fields);
+          if (input.nameInvalid !== undefined)
+            return {
+              kind: "errors",
+              nameInvalid: input.nameInvalid,
+              passwordError: input.passwordError,
+            };
+          const passwordHash = await secrets.hashPassword(input.password);
+          const verifiedAt = clock();
+          if (verifiedAt >= link.expiresAt) return { kind: "invalid" };
+          return {
+            kind: "create",
+            displayName: input.displayName,
+            passwordHash,
+            verifiedAt,
+          };
+        },
+      );
+      if (account.kind !== "created") return account;
+      // Registration already proved mailbox ownership. Do not retry the write or
+      // run a password attempt against a potentially different account.
+      try {
+        const token = secrets.create();
+        const result = await signIn.attempt(
+          {
+            browserDigest,
+            sessionDigest: secrets.digest(token),
+            source,
+            email: account.email,
+          },
+          async ({ account: current }, existing) => {
+            const signedInAt = clock();
+            if (
+              current?.id !== account.accountId ||
+              current.suspended ||
+              (existing && sessionActive(existing, signedInAt))
+            )
+              return { kind: "session-changed" };
+            return { kind: "signed-in", accountId: current.id, signedInAt };
+          },
+        );
+        if (result.kind === "signed-in")
+          return { kind: "signed-in", token } as const;
+      } catch {
+        // The account is durable even if the second transaction fails.
+      }
+      return { kind: "created" } as const;
     },
     async request(input: string, language: Language, source: string) {
       const email = registrationAddress(input);

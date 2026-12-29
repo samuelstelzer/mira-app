@@ -3,7 +3,10 @@ import { characterStore } from "../infrastructure/database/character.ts";
 import { sessions } from "../application/sign-in.ts";
 import { sessionApi } from "../http/session.ts";
 import { sessionSecrets } from "../infrastructure/session-secrets.ts";
-import { signInStore } from "../infrastructure/database/sign-in.ts";
+import {
+  signInStore,
+  readSession,
+} from "../infrastructure/database/sign-in.ts";
 
 import { registrationLinks } from "../application/registration.ts";
 import { registrationStore } from "../infrastructure/database/registration.ts";
@@ -15,13 +18,14 @@ if (import.meta.main) {
   const store = signInStore(pool);
   const origin = process.env.MIRA_ORIGIN ?? "http://127.0.0.1:5173";
   const registration = registrationLinks(
-    registrationStore(pool),
+    registrationStore(pool, readSession),
     sessionSecrets,
     Date.now,
     origin.replace(/^http:\/\/127\.0\.0\.1(?=:|$)/, "https://127.0.0.1"),
     testMailbox(process.env.MIRA_TEST_MAILBOX),
     () =>
       console.error("Registrierungsanfrage konnte nicht verarbeitet werden"),
+    store,
   );
   const api = sessionApi(
     sessions(store, sessionSecrets, Date.now),

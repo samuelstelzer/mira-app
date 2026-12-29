@@ -7,6 +7,7 @@ import AsyncSignIn from "@/features/auth/AsyncSignIn.vue";
 import { sessionSourceKey } from "@/features/auth/sessionSourceKey";
 import type { SessionSource } from "@/features/auth/ports/sessionSource";
 
+const complete = vi.fn<SessionSource["complete"]>();
 const preview = vi.fn<SessionSource["preview"]>();
 const read = vi.fn<SessionSource["read"]>();
 const requestLink = vi.fn<SessionSource["requestLink"]>();
@@ -27,7 +28,14 @@ function open() {
         createI18n({ legacy: false, locale: "de" }),
       ],
       provide: {
-        [sessionSourceKey]: { read, signIn, requestLink, exit, preview },
+        [sessionSourceKey]: {
+          read,
+          signIn,
+          requestLink,
+          exit,
+          preview,
+          complete,
+        },
       },
     },
   });
@@ -47,6 +55,7 @@ describe("AsyncSignIn", () => {
     signIn.mockReset();
     requestLink.mockReset();
     preview.mockReset();
+    complete.mockReset();
     exit.pending.mockReset().mockReturnValue(null);
     exit.hasWork.mockReset().mockReturnValue(true);
     exit.lock.mockReset();
@@ -89,22 +98,79 @@ describe("AsyncSignIn", () => {
       expect(preview).toHaveBeenCalledTimes(1);
     },
   );
+  it("retries only the failed session read after losing a completion response", async () => {
+    await waitFor('[role="alert"]');
+    await page.setProps({ registration: { token: "fixture" } });
+    preview.mockResolvedValueOnce({
+      kind: "preview",
+      email: "Sam@example.test",
+      reference: "a".repeat(64),
+    });
+    read
+      .mockResolvedValueOnce(false)
+      .mockRejectedValueOnce(Error())
+      .mockResolvedValueOnce(false);
+    complete.mockRejectedValueOnce(Error());
+    await page.get("button").trigger("click");
+    await waitFor('input[name="displayName"]');
+    await field("displayName").setValue("Ana");
+    await field("password").setValue("zephyric");
+    await page.get("form").trigger("submit");
+    await vi.waitFor(() =>
+      expect(page.get("h1").text()).toBe("Anmeldung nicht verfügbar"),
+    );
+    expect(page.find("input").exists()).toBe(false);
+    await page.get("button").trigger("click");
+    await vi.waitFor(() =>
+      expect(page.get("h1").text()).toBe("Registrierung unklar"),
+    );
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(preview).toHaveBeenCalledTimes(1);
+  });
+  it("keeps a peer session separate when only creation was confirmed", async () => {
+    await waitFor('[role="alert"]');
+    await page.setProps({ registration: { token: "fixture" } });
+    preview.mockResolvedValueOnce({
+      kind: "preview",
+      email: "Sam@example.test",
+      reference: "a".repeat(64),
+    });
+    read.mockResolvedValueOnce(false).mockResolvedValueOnce("peer");
+    complete.mockResolvedValueOnce({ kind: "created" });
+    await page.get("button").trigger("click");
+    await waitFor('input[name="displayName"]');
+    await field("displayName").setValue("Ana");
+    await field("password").setValue("zephyric");
+    await page.get("form").trigger("submit");
+    await vi.waitFor(() =>
+      expect(page.get("h1").text()).toBe("Konto erstellt"),
+    );
+    expect(page.text()).toContain("Melde dich zuerst ab");
+    expect(page.emitted("dismiss")).toBeUndefined();
+    expect(exit.lock).not.toHaveBeenCalled();
+    exit.hasWork.mockReturnValue(false);
+    exit.finish.mockResolvedValueOnce(true);
+    await page.get("button").trigger("click");
+    await vi.waitFor(() => expect(page.emitted("signedOut")).toHaveLength(1));
+    expect(exit.finish).toHaveBeenCalledWith("peer");
+    expect(page.emitted("dismiss")).toHaveLength(1);
+  });
   it("allows correcting both fields on the same link", async () => {
     await waitFor('[role="alert"]');
     await page.setProps({ registration: { token: "fixture" } });
-    preview
-      .mockResolvedValueOnce({
-        kind: "preview",
-        email: "Sam@example.test",
-        reference: "a".repeat(64),
-      })
+    preview.mockResolvedValueOnce({
+      kind: "preview",
+      email: "Sam@example.test",
+      reference: "a".repeat(64),
+    });
+    complete
       .mockResolvedValueOnce({
         kind: "errors",
         nameInvalid: true,
         passwordError: "blocked",
       })
-      .mockResolvedValueOnce({ kind: "checked" });
-    read.mockResolvedValueOnce(false);
+      .mockResolvedValueOnce({ kind: "signed-in" });
+    read.mockResolvedValueOnce(false).mockResolvedValueOnce("new");
     await page.get("button").trigger("click");
     await waitFor('input[name="displayName"]');
     expect(page.text()).toContain("Sam@example.test");
@@ -117,13 +183,12 @@ describe("AsyncSignIn", () => {
     expect(page.get('[role="alert"]').text()).toContain("Datenleck");
     await field("password").setValue(" PhrasE  ");
     await page.get("form").trigger("submit");
-    await vi.waitFor(() => expect(page.text()).toContain("Kein Konto"));
-    expect(preview).toHaveBeenLastCalledWith(
-      { token: "fixture" },
-      { displayName: "Ana", password: " PhrasE  " },
-    );
-    await field("displayName").setValue("New");
-    expect(page.text()).not.toContain("Kein Konto");
+    await vi.waitFor(() => expect(page.emitted("dismiss")).toHaveLength(1));
+    expect(complete).toHaveBeenLastCalledWith("a".repeat(64), {
+      displayName: "Ana",
+      password: " PhrasE  ",
+    });
+    expect(preview).toHaveBeenCalledTimes(1);
   });
   describe("given a confirmed browser", () => {
     beforeEach(async () => {

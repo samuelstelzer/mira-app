@@ -130,6 +130,77 @@ describe("registration preview", () => {
     await api.close();
   });
 });
+describe("registration completion", () => {
+  const completion = {
+    ...post,
+    url: "/api/registration/complete",
+    headers: {
+      ...headers,
+      "x-mira-request": "complete-registration",
+      cookie: headers.cookie + "; __Host-mira-registration=" + token,
+    },
+    payload: {
+      reference: "d".repeat(64),
+      displayName: "Ana",
+      password: "zephyric",
+    },
+  };
+  it.each([
+    { origin: "null" },
+    { cookie: "" },
+    { "x-mira-request": "registration" },
+    { "sec-fetch-site": "cross-site" },
+  ])("rejects untrusted completion %#", async (changes) => {
+    const { api } = fixture();
+    expect(
+      (
+        await api.inject({
+          ...completion,
+          headers: { ...completion.headers, ...changes },
+        })
+      ).statusCode,
+    ).toBe(403);
+    await api.close();
+  });
+  it.each([
+    { email: "Other@example.test" },
+    { token },
+    { password: null },
+    { reference: undefined },
+  ])("rejects substituted or incomplete input %#", async (changes) => {
+    const { api } = fixture();
+    expect(
+      (
+        await api.inject({
+          ...completion,
+          payload: { ...completion.payload, ...changes },
+        })
+      ).statusCode,
+    ).toBe(400);
+    await api.close();
+  });
+  it("only sends the new secret in a protected cookie", async () => {
+    const { api } = fixture({
+      async request() {
+        throw Error();
+      },
+      async preview() {
+        throw Error();
+      },
+      async complete() {
+        return { kind: "signed-in", token };
+      },
+    });
+    const result = await api.inject(completion);
+    expect(result.json()).toEqual({ kind: "signed-in" });
+    expect(result.headers["set-cookie"]).toContain(
+      "__Host-mira-session=" +
+        token +
+        "; Path=/; Secure; HttpOnly; SameSite=Strict",
+    );
+    await api.close();
+  });
+});
 describe("registration request", () => {
   const link = {
     ...post,
@@ -168,6 +239,9 @@ describe("registration request", () => {
   );
   it("reports an intake outage without reflecting input or errors", async () => {
     const { api } = fixture({
+      async complete() {
+        throw Error();
+      },
       async preview() {
         throw Error();
       },

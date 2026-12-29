@@ -23,7 +23,10 @@ export function digest(value: string) {
   return createHash("sha256").update(value).digest("hex");
 }
 
-export const sessionSecrets: SessionSecrets = {
+export const sessionSecrets: SessionSecrets & {
+  hashPassword: typeof hashPassword;
+} = {
+  hashPassword,
   digest,
   create: () => randomBytes(32).toString("hex"),
   async verify(password, hash) {

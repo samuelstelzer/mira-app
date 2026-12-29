@@ -26,6 +26,9 @@ const { t } = useI18n({
       welcome: "Willkommen zurück",
       register: "Registrieren",
       authenticated: "Angemeldet",
+      created: "Konto erstellt",
+      otherSession:
+        "In diesem Browser ist bereits eine Sitzung aktiv. Melde dich zuerst ab und dann mit deinem neuen Passwort an.",
       leaveFirst:
         "Melde dich in diesem Browser ab, um mit der Registrierung fortzufahren.",
       confirmed: "Du bist in diesem Browser angemeldet.",
@@ -59,6 +62,9 @@ const { t } = useI18n({
       welcome: "Welcome back",
       register: "Register",
       authenticated: "Signed in",
+      created: "Account created",
+      otherSession:
+        "This browser already has an active session. Sign out first, then sign in with your new password.",
       leaveFirst: "Sign out on this browser to continue registration.",
       confirmed: "You’re signed in on this browser.",
       email: "Email address",
@@ -99,7 +105,20 @@ const {
   editAddress,
   submit,
   retry,
-} = useSignIn(() => emit("signedOut"));
+} = useSignIn(() => {
+  if (outcome.value === "created") emit("dismiss");
+  emit("signedOut");
+});
+const outcome = ref<"created" | "signed-in" | "uncertain">();
+const recovery = computed(() =>
+  outcome.value === "signed-in" ? "created" : outcome.value,
+);
+watch([authenticated, outcome], ([session, result]) => {
+  if (session && result && result !== "created") {
+    outcome.value = undefined;
+    emit("dismiss");
+  }
+});
 const {
   email: boundEmail,
   busy: checking,
@@ -108,6 +127,7 @@ const {
   check,
 } = useRegistrationPreview(
   () =>
+    !outcome.value &&
     authenticated.value === false &&
     !error.value &&
     !storageError.value &&
@@ -115,7 +135,10 @@ const {
       ? props.registration
       : undefined,
   (reference) => emit("remember", reference),
-  () => void retry(),
+  (result) => {
+    outcome.value = result;
+    void retry();
+  },
 );
 function checkRegistration(event?: SubmitEvent) {
   if (!event) return void check();
@@ -306,12 +329,16 @@ function signIn(e: SubmitEvent) {
       <RegistrationPreview
         v-else-if="authenticated === false && registration"
         :email="boundEmail"
-        :busy="checking"
-        :result="preview"
-        @check="checkRegistration"
+        :busy="checking || busy"
+        :result="recovery ? (busy ? undefined : { kind: recovery }) : preview"
+        @check="outcome ? (outcome = undefined) : checkRegistration($event)"
         @edit="edit"
-        @back="emit('dismiss')"
+        @back="
+          outcome = undefined;
+          emit('dismiss');
+        "
         @request="
+          outcome = undefined;
           emit('dismiss');
           openRegistration();
         "
@@ -369,9 +396,17 @@ function signIn(e: SubmitEvent) {
         </button>
       </template>
       <template v-else-if="authenticated && !busy">
-        <h1>{{ t("authenticated") }}</h1>
+        <h1>{{ t(outcome === "created" ? "created" : "authenticated") }}</h1>
         <p role="status">
-          {{ t(registration ? "leaveFirst" : "confirmed") }}
+          {{
+            t(
+              outcome === "created"
+                ? "otherSession"
+                : registration
+                  ? "leaveFirst"
+                  : "confirmed",
+            )
+          }}
         </p>
         <button type="button" ref="leave" @click="signOut(authenticated)">
           {{ t("leave") }}

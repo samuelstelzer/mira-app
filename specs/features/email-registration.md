@@ -40,6 +40,12 @@ A failed write leaves no partial account and consumes no valid link. If the resu
 
 **REQ-064** After successful registration start a [fresh sign-in session](personal-access.md#sign-in) in the completing browser and open the empty account directly. The browser requesting the email gains no access merely by requesting it. Never replace another account's active session. If the account was created but the session could not be established, keep the account and offer password sign-in without reusing the link.
 
+## Implemented completion API
+
+Send `POST /api/registration/complete` only on **Create account**. Require both the browser binding and the registration cookie from preview, the exact origin and `X-Mira-Request: complete-registration`. Send only `reference`, `displayName` and `password` as JSON. The reference must match the cookie for this environment. See [OpenAPI](../openapi.json) and the [transaction boundaries](../../docs/adr/0046-registration.md).
+
+A 200 response returns `invalid` or `errors` as in preview, `signed-in` with fresh session credentials in cookies, or `created` if only account creation was confirmed. Malformed input returns 400 and untrusted requests return 403. On 409 keep the link and recheck the active account before continuing. After creation or an uncertain result (including 503), check the session before showing recovery options. Retry a failed check without repeating the submission.
+
 ## Acceptance
 
 Use synthetic accounts and a controlled mailbox. Check results through the browser, the server and stored state.

@@ -47,6 +47,9 @@ const spaces = ["xs", "sm", "md", "lg", "xl"];
         {{ locale === "de" ? "Auf Reisen" : "On the road" }}
       </p>
       <p class="control">{{ t("maxHP") }}</p>
+      <p class="small">
+        {{ locale === "de" ? "1 bis 64 Zeichen" : "1 to 64 characters" }}
+      </p>
     </section>
 
     <section>
@@ -130,6 +133,9 @@ h2 {
 
 .message {
   font: var(--font-message);
+}
+.small {
+  font: var(--font-small);
 }
 .control {
   font: var(--font-control);

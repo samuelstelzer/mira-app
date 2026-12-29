@@ -20,12 +20,12 @@ owners=$(query mira_migrator -c "SELECT DISTINCT pg_get_userbyid(owner) FROM (
     WHERE nspname IN ('app','homebrew','compendium','drizzle')) AS objects")
 [ "$owners" = mira_owner ] || { echo "Eigentümer: $owners" >&2; exit 1; }
 
-for relation in app.registration_approvals app.accounts app.characters app.items app.rule_contexts app.rule_context_packages app.rule_context_rule_sets homebrew.entries homebrew.entry_references; do
+for relation in app.registration_approvals app.characters app.items app.rule_contexts app.rule_context_packages app.rule_context_rule_sets homebrew.entries homebrew.entry_references; do
     schema=${relation%.*}
     table=${relation#*.}
     key=rule_context_id
     case "$table" in
-        registration_approvals|accounts|characters|items|rule_contexts|entries) key=id ;;
+        registration_approvals|characters|items|rule_contexts|entries) key=id ;;
         entry_references) key=source_id ;;
     esac
     query mira_migrator -c 'SET ROLE mira_owner' -c "ALTER TABLE $relation ADD COLUMN hidden text"
@@ -63,8 +63,10 @@ query mira_app -c 'SELECT id,rule_context_id,revision,type,source,data FROM home
     -c 'SELECT source_id,compendium_entry_id,homebrew_entry_id,relationship,expected_type FROM homebrew.entry_references' >/dev/null
 echo 'Kontext- und Homebrew-Rechte geprüft'
 
-for table in sign_in_failures sign_in_sessions registration_sources registration_links; do
+for table in accounts account_profiles sign_in_failures sign_in_sessions registration_sources registration_links; do
     key=bucket
+    if [ "$table" = accounts ]; then key=email; fi
+    if [ "$table" = account_profiles ]; then key=display_name; fi
     if [ "$table" = registration_links ]; then key=token_digest; fi
     if [ "$table" = sign_in_sessions ]; then key=browser_digest; fi
     query mira_migrator -c 'SET ROLE mira_owner' -c "ALTER TABLE app.$table ADD COLUMN hidden text"
@@ -90,7 +92,13 @@ query mira_app -c "INSERT INTO app.registration_links(token_digest,email,approva
     SELECT 'probe',email,id,now(),now()+interval '24 hours' FROM app.registration_approvals"
 query mira_app -c 'SELECT email,issued_at FROM app.registration_links' >/dev/null
 query mira_app -c 'SELECT token_digest,approval_id,expires_at,consumed_at FROM app.registration_links' >/dev/null
-deny mira_app 'UPDATE app.registration_links SET consumed_at=now()'
+query mira_app -c 'UPDATE app.registration_links SET consumed_at=now()'
+query mira_app -c "WITH saved AS (INSERT INTO app.accounts(id,email,password_hash) VALUES(gen_random_uuid(),'Registered@example.test','fixture') RETURNING id)
+    INSERT INTO app.account_profiles(account_id,display_name,email_verified_at) SELECT id,'Ana',now() FROM saved"
+deny mira_app "INSERT INTO app.accounts(id,email,password_hash,suspended) VALUES(gen_random_uuid(),'Other@example.test','fixture',false)"
+deny mira_app "UPDATE app.accounts SET id=gen_random_uuid()"
+deny mira_app "SELECT display_name FROM app.account_profiles"
+deny mira_app "UPDATE app.account_profiles SET email_verified_at=now()"
 deny mira_app 'DELETE FROM app.registration_links'
 deny mira_app 'UPDATE app.registration_links SET expires_at=now()'
 deny mira_app "INSERT INTO app.registration_approvals(email) VALUES('Bad@example.test')"
@@ -104,7 +112,7 @@ for value in 1797714975881 1797714975882; do
     query mira_app -c "INSERT INTO app.sign_in_failures(bucket,failures) VALUES ('source',ARRAY[$value])
         ON CONFLICT (bucket) DO UPDATE SET failures=excluded.failures"
     query mira_app -c "INSERT INTO app.sign_in_sessions(browser_digest,session_digest,account_id,signed_in_at,last_active_at)
-        SELECT 'browser','$value',id,now(),now() FROM app.accounts WHERE NOT suspended
+        SELECT 'browser','$value',id,now(),now() FROM app.accounts WHERE NOT suspended AND email='Sam@example.test'
         ON CONFLICT (browser_digest) DO UPDATE SET session_digest=excluded.session_digest,
         account_id=excluded.account_id,signed_in_at=excluded.signed_in_at,last_active_at=excluded.last_active_at"
 done
@@ -112,7 +120,7 @@ done
 session=$(query mira_app -c "SELECT session_digest FROM app.sign_in_sessions JOIN app.accounts ON account_id=id
     WHERE browser_digest='browser' AND signed_in_at=last_active_at AND email='Sam@example.test'")
 [ "$session" = '1797714975882' ] || exit 1
-echo 'Konten nur lesbar, Anmeldung mit gezielten Schreibrechten geprüft'
+echo 'Konten und Profile nur anlegbar, Anmeldung mit gezielten Schreibrechten geprüft'
 
 tables='packages entry_identities package_entries entry_references'
 for table in $tables; do

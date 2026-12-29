@@ -33,9 +33,15 @@ const { t } = useI18n({
       length: "Wähle ein Passwort mit 8 bis 128 Zeichen.",
       blocked:
         "Dieses Passwort ist häufig oder aus einem Datenleck bekannt. Wähle ein anderes.",
-      submit: "Eingaben prüfen",
-      working: "Prüfung läuft …",
-      checked: "Eingaben geprüft. Kein Konto erstellt.",
+      submit: "Konto erstellen",
+      working: "Konto wird erstellt …",
+      created: "Konto erstellt",
+      signIn:
+        "Melde dich mit deiner E-Mail-Adresse und deinem gewählten Passwort an.",
+      uncertain: "Registrierung unklar",
+      unsure:
+        "Dein Konto wurde möglicherweise erstellt. Versuche, dich mit deinem gewählten Passwort anzumelden. Du kannst auch den Link erneut prüfen oder einen neuen anfordern.",
+      recheck: "Link erneut prüfen",
       unavailable:
         "Prüfung nicht verfügbar. Prüfe deine Verbindung und versuche es erneut.",
     },
@@ -56,9 +62,14 @@ const { t } = useI18n({
       length: "Choose a password with 8 to 128 characters.",
       blocked:
         "This password is common or has appeared in a data breach. Choose another one.",
-      submit: "Check details",
-      working: "Checking…",
-      checked: "Details checked. No account created.",
+      submit: "Create account",
+      working: "Creating account…",
+      created: "Account created",
+      signIn: "Sign in with your email address and the password you chose.",
+      uncertain: "Registration unconfirmed",
+      unsure:
+        "Your account may have been created. Try signing in with the password you chose. You can also check this link again or request a new one.",
+      recheck: "Check link again",
       unavailable: "Check unavailable. Check your connection and try again.",
     },
   },
@@ -66,11 +77,18 @@ const { t } = useI18n({
 const errors = computed(() =>
   props.result?.kind === "errors" ? props.result : undefined,
 );
+const recovery = computed(() =>
+  props.result?.kind === "created" || props.result?.kind === "uncertain"
+    ? props.result.kind
+    : undefined,
+);
+const signIn = ref<HTMLButtonElement>();
 const name = ref<HTMLInputElement>();
 const password = ref<HTMLInputElement>();
 watch(
   () => props.result,
   (value) => {
+    if (recovery.value) signIn.value?.focus();
     if (value?.kind === "preview") name.value?.focus();
     if (value?.kind === "errors")
       (value.nameInvalid ? name : password).value?.focus();
@@ -80,8 +98,22 @@ watch(
 </script>
 <template>
   <div :aria-busy="busy">
-    <h1>{{ t(result?.kind === "invalid" ? "invalid" : "title") }}</h1>
-    <template v-if="result?.kind === 'invalid'">
+    <h1>
+      {{ t(recovery ?? (result?.kind === "invalid" ? "invalid" : "title")) }}
+    </h1>
+    <template v-if="recovery">
+      <p role="status">{{ t(recovery === "created" ? "signIn" : "unsure") }}</p>
+      <button ref="signIn" class="primary" type="button" @click="emit('back')">
+        {{ t("back") }}
+      </button>
+      <template v-if="recovery === 'uncertain'">
+        <button type="button" @click="emit('check')">{{ t("recheck") }}</button>
+        <button type="button" @click="emit('request')">
+          {{ t("request") }}
+        </button>
+      </template>
+    </template>
+    <template v-else-if="result?.kind === 'invalid'">
       <p role="alert">{{ t("help") }}</p>
       <button type="button" class="primary" @click="emit('request')">
         {{ t("request") }}
@@ -128,9 +160,6 @@ watch(
             {{ t(errors?.passwordError ?? "hint") }}
           </p>
         </div>
-        <p v-if="result?.kind === 'checked'" role="status">
-          {{ t("checked") }}
-        </p>
         <p v-if="result?.kind === 'unavailable'" role="alert">
           {{ t("unavailable") }}
         </p>
@@ -146,7 +175,12 @@ watch(
       </button>
     </template>
     <p v-else role="status">{{ t("checking") }}</p>
-    <button type="button" :disabled="busy" @click="emit('back')">
+    <button
+      v-if="!recovery"
+      type="button"
+      :disabled="busy"
+      @click="emit('back')"
+    >
       {{ t("back") }}
     </button>
   </div>
@@ -194,7 +228,10 @@ form p {
 }
 form div p {
   margin-top: var(--space-xs);
-  font-size: 0.9375rem;
+  font: var(--font-small);
+  &[role="alert"] {
+    font-size: 0.9375rem;
+  }
 }
 [role="alert"] {
   color: var(--color-error);

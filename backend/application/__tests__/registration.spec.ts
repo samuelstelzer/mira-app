@@ -9,9 +9,15 @@ import {
 } from "../registration.ts";
 
 describe("registrationLinks", () => {
-  function fixture(eligible = true) {
+  function fixture(
+    eligible = true,
+    afterCommit?: "peer" | "suspended" | "replaced",
+  ) {
     const mail: RegistrationMail[] = [];
     const store: RegistrationStore = {
+      async redeem() {
+        throw Error("Unexpected write");
+      },
       async lookup() {
         return undefined;
       },
@@ -24,7 +30,11 @@ describe("registrationLinks", () => {
     };
     const service = registrationLinks(
       store,
-      { create: () => "secret", digest: (value) => "digest:" + value },
+      {
+        hashPassword: async (value) => "hash:" + value,
+        create: () => "secret",
+        digest: (value) => "digest:" + value,
+      },
       () => 0,
       "https://mira.example.test",
       async (message) => {
@@ -33,9 +43,135 @@ describe("registrationLinks", () => {
       () => {
         throw Error("Unexpected delivery failure");
       },
+      {
+        attempt: async (_keys, decide) =>
+          decide(
+            {
+              account: {
+                id: afterCommit === "replaced" ? "another" : "new",
+                passwordHash: "hash",
+                suspended: afterCommit === "suspended",
+              },
+              addressFailures: [],
+              sourceFailures: [],
+            },
+            afterCommit === "peer"
+              ? {
+                  signedInAt: 0,
+                  lastActiveAt: 0,
+                  suspended: false,
+                  sessionDigest: "peer",
+                }
+              : undefined,
+          ),
+      },
     );
     return { store, service, mail };
   }
+  describe("completion", () => {
+    const reference =
+      "digest:registration-preview:https://mira.example.test:secret";
+    const fields = { displayName: "  Ana  ", password: "e\u0301 to test " };
+    it("rejects a swapped cookie before writing", async () => {
+      expect(
+        await fixture().service.complete(
+          "other",
+          reference,
+          fields,
+          "browser",
+          "source",
+        ),
+      ).toEqual({ kind: "invalid" });
+    });
+    it.each(["active", "expired", "blocked"] as const)(
+      "refuses %s under the lock",
+      async (reason) => {
+        const { service, store } = fixture();
+        store.redeem = async (_keys, decide) => {
+          const result = await decide(
+            {
+              email: "Jo@example.test",
+              expiresAt: reason === "expired" ? 0 : 1,
+            },
+            reason === "active"
+              ? {
+                  signedInAt: 0,
+                  lastActiveAt: 0,
+                  suspended: false,
+                  sessionDigest: "peer",
+                }
+              : undefined,
+          );
+          if (result.kind === "create") throw Error("Unexpected write");
+          return result;
+        };
+        expect(
+          await service.complete(
+            "secret",
+            reference,
+            reason === "blocked"
+              ? { displayName: " ", password: "password" }
+              : fields,
+            "browser",
+            "source",
+          ),
+        ).toEqual(
+          reason === "active"
+            ? { kind: "session-changed" }
+            : reason === "expired"
+              ? { kind: "invalid" }
+              : { kind: "errors", nameInvalid: true, passwordError: "blocked" },
+        );
+      },
+    );
+    it.each(["peer", "suspended", "replaced"] as const)(
+      "preserves the account without starting a session after a %s change",
+      async (change) => {
+        const { service, store } = fixture(true, change);
+        store.redeem = async () => ({
+          kind: "created",
+          email: "Jo@example.test",
+          accountId: "new",
+        });
+        expect(
+          await service.complete(
+            "secret",
+            reference,
+            fields,
+            "browser",
+            "source",
+          ),
+        ).toEqual({ kind: "created" });
+      },
+    );
+    it("commits normalized credentials before starting a fresh session", async () => {
+      const { service, store } = fixture();
+      let saved;
+      store.redeem = async (keys, decide) => {
+        expect(keys).toEqual({
+          tokenDigest: "digest:registration:https://mira.example.test:secret",
+          browserDigest: "digest:browser",
+        });
+        saved = await decide({ email: "Jo@example.test", expiresAt: 1 });
+        return { kind: "created", email: "Jo@example.test", accountId: "new" };
+      };
+      expect(
+        await service.complete(
+          "secret",
+          reference,
+          fields,
+          "browser",
+          "source",
+        ),
+      ).toEqual({ kind: "signed-in", token: "secret" });
+      expect(saved).toEqual({
+        kind: "create",
+        displayName: "Ana",
+        passwordHash: "hash:é to test ",
+        verifiedAt: 0,
+      });
+    });
+  });
   it.each([0, 1])(
     "rejects links at or beyond expiry by %i ms",
     async (late) => {

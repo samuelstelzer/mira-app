@@ -25,6 +25,29 @@ describe("sessionAdapter", () => {
   });
   describe("registration preview", () => {
     const fields = { displayName: " Ada ", password: " PhrasE  " };
+    it("only sends the bound reference and fields to the completion endpoint", async () => {
+      request.mockResolvedValueOnce(Response.json({ kind: "created" }));
+      expect(await sessionAdapter.complete("sample", fields)).toEqual({
+        kind: "created",
+      });
+      expect(request).toHaveBeenCalledWith(
+        "/api/registration/complete",
+        expect.objectContaining({
+          body: JSON.stringify({ reference: "sample", ...fields }),
+          headers: expect.objectContaining({
+            "X-Mira-Request": "complete-registration",
+          }),
+        }),
+      );
+    });
+    it.each([
+      { kind: "signed-in", token: "leak" },
+      { kind: "checked" },
+      { kind: "preview" },
+    ])("treats unexpected completion %# as uncertain", async (payload) => {
+      request.mockResolvedValueOnce(Response.json(payload));
+      await expect(sessionAdapter.complete("sample", fields)).rejects.toThrow();
+    });
     it("keeps all submitted characters and never sends an address", async () => {
       request.mockResolvedValueOnce(Response.json({ kind: "checked" }));
       expect(await sessionAdapter.preview({ token: "sample" }, fields)).toEqual(

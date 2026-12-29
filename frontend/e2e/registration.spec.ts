@@ -40,15 +40,7 @@ test("requests one confidential registration link with keyboard and touch", asyn
     expect(await result.json()).toEqual({ accepted: true });
     await expect(page.getByRole("status")).toContainText("Spam");
   }
-  await expect
-    .poll(
-      async () =>
-        (await readdir(directory)).filter((f) => f.endsWith(".json")).length,
-    )
-    .toBe(1);
-  const [file] = await readdir(directory);
-  if (!file) throw Error("No mail");
-  const message = JSON.parse(await readFile(join(directory, file), "utf8"));
+  const message = await received(directory, "Sam@example.test");
   expect(message.to).toBe("Sam@example.test");
   expect(
     /^Öffne.*\nhttps:\/\/127\.0\.0\.1:14173\/#register=[a-f0-9]{64}\n/.test(
@@ -96,8 +88,14 @@ test("requests one confidential registration link with keyboard and touch", asyn
   });
   try {
     await openMail(phone, fragment);
-    await corrections(phone, info);
     await pendingSignOut(page, fragment, info);
+    await corrections(phone, info);
+    expect(
+      (await (await page.request.get("/api/session")).json()).authenticated,
+    ).toBe(false);
+    await page.reload();
+    await expect(page.getByText("Link ungültig")).toBeVisible();
+    await login(phone, "Sam@example.test", "  Moon Light  ");
   } finally {
     await phone.close();
   }
@@ -151,11 +149,9 @@ async function corrections(page: Page, info: TestInfo) {
     await expect(page.getByRole("alert")).toContainText("8 bis 128");
     await expect(password).toBeFocused();
   }
-  for (const value of ["zephyric", "e\u0301".repeat(128)]) {
-    await password.fill(value);
-    await page.getByRole("button", { name: "Eingaben prüfen" }).tap();
-    await expect(page.getByRole("status")).toContainText("Kein Konto");
-  }
+  await password.fill("Password1!");
+  await password.press("Enter");
+  await expect(page.getByRole("alert")).toContainText("Datenleck");
   // Copy a synthetic phrase in the headless browser and exercise native paste.
   const phrase = "  Moon Light  ";
   await name.fill(phrase);
@@ -165,8 +161,16 @@ async function corrections(page: Page, info: TestInfo) {
   await password.selectText();
   await password.press("ControlOrMeta+v");
   expect((await password.inputValue()) === phrase).toBe(true);
-  await password.press("Enter");
-  await expect(page.getByRole("status")).toContainText("Kein Konto");
+  const create = page.getByRole("button", { name: "Konto erstellen" });
+  await password.press("Tab");
+  await expect(create).toBeFocused();
+  await page.screenshot({
+    path: info.outputPath("complete.png"),
+    fullPage: true,
+  });
+  await create.tap();
+  await empty(page);
+  await page.screenshot({ path: info.outputPath("empty.png"), fullPage: true });
   expect(
     await page.evaluate(() =>
       JSON.stringify([history.state, localStorage, sessionStorage]).includes(
@@ -174,16 +178,9 @@ async function corrections(page: Page, info: TestInfo) {
       ),
     ),
   ).toBe(false);
-  await page.getByRole("switch").tap();
-  await page.getByRole("button", { name: "English" }).tap();
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await expect(page.getByRole("status")).toContainText("No account created");
-  await page.screenshot({
-    path: info.outputPath("checked.png"),
-    fullPage: true,
-  });
   await page.reload();
-  await expect(password).toHaveValue("");
+  await empty(page);
+  await leave(page);
 }
 async function pendingSignOut(page: Page, fragment: string, info: TestInfo) {
   const peer = await page.context().newPage();
@@ -233,6 +230,327 @@ async function pendingSignOut(page: Page, fragment: string, info: TestInfo) {
   await expect(page.getByText("Sam@example.test")).toBeVisible();
 }
 
+const completion = "/api/registration/complete";
+const empty = async (page: Page) =>
+  expect(page.getByRole("heading", { name: "Noch keine Figur" })).toBeVisible();
+async function leave(page: Page) {
+  await page.getByRole("button", { name: "Diesen Browser abmelden" }).click();
+  await expect(page.getByLabel("E-Mail-Adresse")).toBeVisible();
+}
+async function login(
+  page: Page,
+  email: string,
+  password: string,
+  valid = true,
+) {
+  await page.getByLabel("E-Mail-Adresse").fill(email);
+  await page.locator("input[name=password]").fill(password);
+  await page.getByRole("button", { name: "Anmelden", exact: true }).click();
+  if (valid) await empty(page);
+  else await expect(page.getByRole("alert")).toContainText("falsch");
+}
+async function received(directory: string, email: string) {
+  const messages: { to: string; body: string }[] = [];
+  await expect
+    .poll(async () => {
+      for (const file of await readdir(directory)) {
+        if (!file.endsWith(".json")) continue;
+        const message = JSON.parse(
+          await readFile(join(directory, file), "utf8"),
+        );
+        if (message.to === email) messages.push(message);
+      }
+      return messages.length;
+    })
+    .toBe(1);
+  const [message] = messages;
+  if (!message) throw Error("No mail");
+  return message;
+}
+async function openForm(page: Page, email: string, fragment?: string) {
+  if (!fragment) {
+    const directory = process.env.MIRA_TEST_MAILBOX;
+    if (!directory) throw Error("Missing isolated mailbox");
+    await page.goto("/");
+    await page.getByRole("button", { name: "Registrieren" }).click();
+    await page.getByLabel("E-Mail-Adresse").fill(email);
+    await page.getByLabel("E-Mail-Adresse").press("Enter");
+    await expect(page.getByRole("status")).toContainText("Spam");
+    const message = await received(directory, email);
+    fragment = message.body.match(/#register=[a-f0-9]{64}/)?.[0];
+  }
+  if (!fragment) throw Error("No mail");
+  await page.goto("about:blank");
+  await page.evaluate(
+    (hash) => location.replace("http://127.0.0.1:14173/" + hash),
+    fragment,
+  );
+  await expect(page.getByText(email)).toBeVisible();
+  return fragment;
+}
+async function submit(page: Page, password = "zephyric") {
+  await page.getByLabel("Anzeigename").fill("Ana");
+  await page.locator("input[name=password]").fill(password);
+  await page.locator("input[name=password]").press("Enter");
+}
+for (const [local, bad, good] of [
+  ["Short", "z".repeat(7), "zephyric"],
+  ["Long", "🌙".repeat(129), "e\u0301".repeat(128)],
+] as const) {
+  test(
+    "saves the corrected " + local + " boundary on the same form",
+    async ({ page }) => {
+      const email = local + "@example.test";
+      await openForm(page, email);
+      await submit(page, bad);
+      await expect(page.getByRole("alert")).toContainText("8 bis 128");
+      await submit(page, good);
+      await empty(page);
+      await leave(page);
+      await login(page, email, good.normalize("NFC"));
+    },
+  );
+}
+test("keeps a peer session until explicit sign-out and resubmission", async ({
+  page,
+  context,
+}) => {
+  const email = "Peer@example.test";
+  await openForm(page, email);
+  const peer = await context.newPage();
+  await peer.goto("/");
+  await login(peer, "Jo@example.test", "Café at the table ");
+  await submit(page);
+  await expect(page.getByText(/um mit der Registrierung/)).toBeVisible();
+  await expect(page.locator("form")).toHaveCount(0);
+  await page.getByRole("button", { name: "Diesen Browser abmelden" }).click();
+  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.locator("input[name=password]")).toHaveValue("");
+  await submit(page);
+  await empty(page);
+});
+test("explains an intervening session after account creation", async ({
+  page,
+}, info) => {
+  const email = "Concurrent@example.test";
+  await page.setViewportSize({ width: 320, height: 780 });
+  await openForm(page, email);
+  await page.route("**" + completion, async (route) => {
+    const response = await route.fetch();
+    expect((await response.json()).kind).toBe("created");
+    // A competing sign-in has won the browser before the confirmation arrives.
+    const signedIn = await page.evaluate(
+      async () =>
+        (
+          await fetch("/api/session", {
+            method: "POST",
+            headers: {
+              "X-Mira-Request": "sign-in",
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              email: "Jo@example.test",
+              password: "Café at the table ",
+            }),
+          })
+        ).status,
+    );
+    expect(signedIn).toBe(200);
+    await route.fulfill({ response });
+  });
+  await submit(page);
+  await expect(page.getByText("Konto erstellt", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Melde dich zuerst ab/)).toBeVisible();
+  await expect(page.getByText("Noch keine Figur")).toHaveCount(0);
+  await page.screenshot({
+    path: info.outputPath("concurrent.png"),
+    fullPage: true,
+  });
+  await leave(page);
+  await login(page, email, "zephyric");
+});
+test("rolls back a failed link update and retries the same form", async ({
+  page,
+}, info) => {
+  await openForm(page, "Write@example.test");
+  await submit(page);
+  await expect(page.getByText("Registrierung unklar")).toBeVisible();
+  await page.screenshot({
+    path: info.outputPath("uncertain-write.png"),
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Link erneut prüfen" }).click();
+  await submit(page, "new phrase");
+  await empty(page);
+});
+test("offers password access after a failed session commit", async ({
+  page,
+  browser,
+}, info) => {
+  const email = "Session@example.test";
+  const fragment = await openForm(page, email);
+  await page.getByRole("switch").click();
+  await page.getByRole("button", { name: "English" }).click();
+  await page.getByLabel("Display name").fill("Ana");
+  await page.locator("input[name=password]").fill("zephyric");
+  await page.screenshot({
+    path: info.outputPath("english.png"),
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Account created" }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: info.outputPath("created.png"),
+    fullPage: true,
+  });
+  const other = await browser.newPage({ locale: "de-DE" });
+  try {
+    await other.goto("about:blank");
+    await other.evaluate(
+      (hash) => location.replace("http://127.0.0.1:14173/" + hash),
+      fragment,
+    );
+    await expect(other.getByText("Link ungültig")).toBeVisible();
+    await other.getByRole("button", { name: "Zur Anmeldung" }).click();
+    await login(other, email, "zephyric");
+  } finally {
+    await other.close();
+  }
+});
+test("commits just one competing password and rechecks the lost response", async ({
+  page,
+  browser,
+}, info) => {
+  const email = "Race@example.test";
+  const fragment = await openForm(page, email);
+  const other = await browser.newPage({ locale: "de-DE" });
+  try {
+    await openForm(other, email, fragment);
+    const pages = [page, other] as const;
+    const passwords = ["zephyric", "quiet moon"] as const;
+    let winner = -1;
+    let arrived = 0;
+    for (const [index, client] of pages.entries()) {
+      await client.route("**" + completion, async (route) => {
+        arrived++;
+        await expect.poll(() => arrived).toBe(2);
+        const response = await route.fetch();
+        const kind = (await response.json()).kind;
+        if (kind === "invalid") return route.fulfill({ response });
+        expect(kind).toBe("signed-in");
+        expect(winner).toBe(-1);
+        winner = index;
+        return route.abort();
+      });
+    }
+    await Promise.all(pages.map((client, i) => submit(client, passwords[i])));
+    await expect.poll(() => winner).toBeGreaterThanOrEqual(0);
+    const winning = winner === 0 ? 0 : 1;
+    const losing = winning === 0 ? 1 : 0;
+    const success = pages[winning];
+    await empty(success);
+    await expect(pages[losing].getByText("Link ungültig")).toBeVisible();
+    await leave(success);
+    await login(success, email, passwords[losing], false);
+    await login(success, email, passwords[winning]);
+    await success.screenshot({
+      path: info.outputPath("race.png"),
+      fullPage: true,
+    });
+  } finally {
+    await other.close();
+  }
+});
+test("rejects tampering and rechecks before offering recovery without a cookie", async ({
+  page,
+  browser,
+}, info) => {
+  const email = "Lost@example.test";
+  await page.setViewportSize({ width: 320, height: 780 });
+  await openForm(page, email);
+  const reference: string = await page.evaluate(
+    () => history.state.registration,
+  );
+  const payload = { reference, displayName: "Ana", password: "zephyric" };
+  const tampered = await page.evaluate(
+    async ({ payload, completion }) => {
+      const post = async (body: unknown, header: string) =>
+        (
+          await fetch(completion, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Mira-Request": header,
+            },
+            body: JSON.stringify(body),
+          })
+        ).status;
+      return [
+        await post(
+          { ...payload, email: "Other@example.test" },
+          "complete-registration",
+        ),
+        await post(payload, "registration"),
+      ];
+    },
+    { payload, completion },
+  );
+  expect(tampered).toEqual([400, 403]);
+  // Forward the write with the original cookies but lose both response and Set-Cookie.
+  const detached = await browser.newContext({
+    storageState: await page.context().storageState(),
+  });
+  try {
+    const sender = await detached.newPage();
+    await sender.goto("/");
+    await expect(sender.locator("input[name=email]")).toBeVisible();
+    let committed = false;
+    let checked = false;
+    await page.route("**" + completion, async (route) => {
+      const kind = await sender.evaluate(
+        async ({ body, completion }) =>
+          (
+            await (
+              await fetch(completion, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "X-Mira-Request": "complete-registration",
+                },
+                body,
+              })
+            ).json()
+          ).kind,
+        { body: route.request().postData(), completion },
+      );
+      expect(kind).toBe("signed-in");
+      committed = true;
+      return route.abort();
+    });
+    await page.route("**/api/session", async (route) => {
+      if (committed && route.request().method() === "GET") checked = true;
+      return route.continue();
+    });
+    await submit(page);
+    await expect(page.getByText("Registrierung unklar")).toBeVisible();
+    expect(checked).toBe(true);
+    await expect(
+      page.getByRole("button", { name: "Neuen Link anfordern" }),
+    ).toBeVisible();
+    await page.screenshot({
+      path: info.outputPath("lost.png"),
+      fullPage: true,
+    });
+    await page.getByRole("button", { name: "Link erneut prüfen" }).tap();
+    await expect(page.getByText("Link ungültig")).toBeVisible();
+    await page.getByRole("button", { name: "Zur Anmeldung" }).tap();
+    await login(page, email, payload.password);
+  } finally {
+    await detached.close();
+  }
+});
 test("offers the same help for revoked, consumed, expired, foreign, registered and unknown links", async ({
   page,
 }, info) => {

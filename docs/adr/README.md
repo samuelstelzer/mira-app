@@ -40,3 +40,4 @@ Use [the template](template.md) for one independently changeable decision. Choos
 | [ADR-0043](0043-sign-out.md)      | Browser sign-out across restarts       | accepted   | 2026-12-28 |
 | [ADR-0044](0044-preview.md)       | Read-only registration preview         | accepted   | 2026-12-28 |
 | [ADR-0045](0045-ownership.md)     | Owner-bound character snapshots        | accepted   | 2026-12-29 |
+| [ADR-0046](0046-registration.md)  | Account creation before session start  | accepted   | 2026-12-29 |

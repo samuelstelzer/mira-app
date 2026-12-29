@@ -73,6 +73,38 @@ export async function postCredentials(
   throw new InvalidResponse();
 }
 
+export async function postCompletion(
+  reference: string,
+  fields: { displayName: string; password: string },
+  signal: AbortSignal,
+) {
+  const response = await fetch("/api/registration/complete", {
+    method: "POST",
+    mode: "same-origin",
+    redirect: "error",
+    cache: "no-store",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Mira-Request": "complete-registration",
+    },
+    body: JSON.stringify({ reference, ...fields }),
+    signal,
+  });
+  const payload: unknown = await response.json();
+  if (
+    response.status === 409 &&
+    object(payload, ["code"]).code === "session_changed"
+  )
+    return { kind: "session-changed" } as const;
+  if (response.status !== 200) throw new InvalidResponse();
+  const { kind } = object(payload, ["kind", "nameInvalid", "passwordError"]);
+  if (kind === "errors") return fieldErrors(payload);
+  object(payload, ["kind"]);
+  if (kind === "signed-in" || kind === "created" || kind === "invalid")
+    return { kind } as const;
+  throw new InvalidResponse();
+}
+
 export async function postRegistration(
   link: { token: string } | { reference: string },
   fields: { displayName: string; password: string } | undefined,
@@ -117,20 +149,22 @@ export async function postRegistration(
     if (typeof reference === "string" && /^[a-f0-9]{64}$/.test(reference))
       return { kind, email: text(email), reference } as const;
   }
-  if (fields && kind === "errors") {
-    const { nameInvalid, passwordError } = object(payload, [
-      "kind",
-      "nameInvalid",
-      "passwordError",
-    ]);
-    if (
-      typeof nameInvalid === "boolean" &&
-      (passwordError === "length" ||
-        passwordError === "blocked" ||
-        (nameInvalid && passwordError === null))
-    )
-      return { kind, nameInvalid, passwordError } as const;
-  }
+  if (fields && kind === "errors") return fieldErrors(payload);
+  throw new InvalidResponse();
+}
+function fieldErrors(payload: unknown) {
+  const { nameInvalid, passwordError } = object(payload, [
+    "kind",
+    "nameInvalid",
+    "passwordError",
+  ]);
+  if (
+    typeof nameInvalid === "boolean" &&
+    (passwordError === "length" ||
+      passwordError === "blocked" ||
+      (nameInvalid && passwordError === null))
+  )
+    return { kind: "errors", nameInvalid, passwordError } as const;
   throw new InvalidResponse();
 }
 

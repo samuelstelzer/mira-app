@@ -26,6 +26,16 @@ export const accounts = app.table("accounts", {
   suspended: boolean().notNull().default(false),
 });
 
+export const accountProfiles = app.table("account_profiles", {
+  accountId: uuid("account_id")
+    .primaryKey()
+    .references(() => accounts.id),
+  displayName: text("display_name").notNull(),
+  emailVerifiedAt: timestamp("email_verified_at", {
+    withTimezone: true,
+  }).notNull(),
+});
+
 export const registrationApprovals = app.table("registration_approvals", {
   email: text().primaryKey(),
   id: uuid().notNull().unique().defaultRandom(),

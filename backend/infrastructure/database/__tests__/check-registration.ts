@@ -7,7 +7,7 @@ import {
 import { sessionApi } from "../../../http/session.ts";
 import { sessionSecrets } from "../../session-secrets.ts";
 import { registrationStore } from "../registration.ts";
-import { signInStore } from "../sign-in.ts";
+import { signInStore, readSession } from "../sign-in.ts";
 import { runtimePool } from "../runtime-pool.ts";
 
 const pool = runtimePool();
@@ -18,7 +18,7 @@ let broken = false;
 let failures = 0;
 const origin = "https://mira.example.test";
 const service = registrationLinks(
-  registrationStore(pool),
+  registrationStore(pool, readSession),
   sessionSecrets,
   () => now,
   origin,
@@ -29,6 +29,7 @@ const service = registrationLinks(
   () => {
     failures++;
   },
+  signInStore(pool),
 );
 const api = sessionApi(
   sessions(signInStore(pool), sessionSecrets, () => now),
@@ -76,11 +77,57 @@ async function preview(
   assert.equal(response.headers["cache-control"], "no-store");
   return response.json();
 }
+async function form(index: number) {
+  const token = mail[index]?.body.match(/#register=([a-f0-9]{64})/)?.[1];
+  if (!token) throw Error("No mail");
+  const { reference } = await preview(index);
+  assert.ok(reference);
+  return async (password: string) => {
+    const response = await api.inject({
+      method: "POST",
+      url: "/api/registration/complete",
+      headers: {
+        origin,
+        "x-mira-request": "complete-registration",
+        cookie:
+          "__Host-mira-browser=" +
+          sessionSecrets.create() +
+          "; __Host-mira-registration=" +
+          token,
+      },
+      payload: { reference, displayName: "Ana", password },
+    });
+    assert.equal(response.statusCode, 200);
+    return response.json().kind;
+  };
+}
 const delivered = async (expected: number) => {
   await service.drain();
   assert.equal(mail.length, expected);
 };
-try {
+async function checkWithdrawal(stage: string) {
+  const secret = "a".repeat(64);
+  if (stage === "open") {
+    assert.equal((await service.preview(secret)).kind, "preview");
+    return;
+  }
+  const reference = sessionSecrets.digest(
+    "registration-preview:" + origin + ":" + secret,
+  );
+  assert.equal(
+    (
+      await service.complete(
+        secret,
+        reference,
+        { displayName: "Ana", password: "zephyric" },
+        sessionSecrets.create(),
+        "peer",
+      )
+    ).kind,
+    "invalid",
+  );
+}
+async function checkRegistration() {
   for (const address of [
     "Sam.a+Table@example.test",
     "Jo@example.test",
@@ -158,9 +205,45 @@ try {
     { kind: "checked" },
   );
   assert.equal((await preview(1)).email, sam);
+  const retryForm = await form(6);
+  assert.equal(await retryForm("zephyric"), "signed-in");
+  assert.equal(await retryForm("replacement"), "invalid");
+
+  const evening = Date.UTC(2025, 0, 3, 18);
+  const late = "Late@example.test";
+  const early = "Early@example.test";
+  now = evening;
+  await request(late);
+  await delivered(9);
+  await request(early);
+  await delivered(10);
+  now += 5 * 60_000;
+  await request(late);
+  await delivered(11);
+  await request(early);
+  await delivered(12);
+  const [first, second, older, newer] = await Promise.all([
+    form(8),
+    form(10),
+    form(9),
+    form(11),
+  ]);
+  now = evening + 24 * 3600_000 - 1;
+  assert.equal(await older("zephyric"), "signed-in");
+  assert.equal(await newer("replacement"), "invalid");
+  now++;
+  assert.equal(await first("zephyric"), "invalid");
+  assert.equal(await second("zephyric"), "signed-in");
+  await request(late);
+  await delivered(12);
   console.log(
     "Eligibility, concurrency, failures, deadlines and source limits verified.",
   );
+}
+try {
+  const stage = process.argv[2];
+  if (stage) await checkWithdrawal(stage);
+  else await checkRegistration();
 } finally {
   await api.close();
   await service.drain();

@@ -9,7 +9,7 @@ import type {
 export function useRegistrationPreview(
   current: () => RegistrationLink | undefined,
   remember: (reference: string) => void,
-  recheck: () => void,
+  recheck: (outcome?: "created" | "signed-in" | "uncertain") => void,
 ) {
   const source = inject(sessionSourceKey);
   if (!source) throw Error("SessionSource wurde nicht bereitgestellt.");
@@ -19,6 +19,7 @@ export function useRegistrationPreview(
     | Exclude<RegistrationResult, { kind: "session-changed" }>
     | { kind: "unavailable" }
   >();
+  let reference: string | undefined;
   let closed = false;
   onUnmounted(() => {
     closed = true;
@@ -43,8 +44,17 @@ export function useRegistrationPreview(
     busy.value = true;
     result.value = undefined;
     try {
-      const response = await source.preview(link, prepared?.fields);
+      if (prepared && !reference) return;
+      const response =
+        prepared && reference
+          ? await source.complete(reference, prepared.fields)
+          : await source.preview(link);
       if (closed || current() !== link) return;
+      if (response.kind === "signed-in" || response.kind === "created") {
+        email.value = "";
+        recheck(response.kind);
+        return;
+      }
       if (response.kind === "session-changed") {
         email.value = "";
         result.value = { kind: "unavailable" };
@@ -52,13 +62,18 @@ export function useRegistrationPreview(
         return;
       }
       if (response.kind === "preview") {
+        reference = response.reference;
         remember(response.reference);
         email.value = response.email;
       }
       if (response.kind === "invalid") email.value = "";
       result.value = response;
     } catch {
-      if (current() === link) result.value = { kind: "unavailable" };
+      if (closed || current() !== link) return;
+      if (prepared) {
+        email.value = "";
+        recheck("uncertain");
+      } else result.value = { kind: "unavailable" };
     } finally {
       busy.value = false;
     }
@@ -66,6 +81,7 @@ export function useRegistrationPreview(
   watch(
     current,
     (link) => {
+      reference = undefined;
       result.value = undefined;
       email.value = "";
       if (link) void check();

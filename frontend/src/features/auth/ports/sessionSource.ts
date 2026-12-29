@@ -12,6 +12,14 @@ export type RegistrationResult =
       passwordError: "length" | "blocked" | null;
     };
 export interface SessionSource {
+  complete(
+    reference: string,
+    fields: { displayName: string; password: string },
+  ): Promise<
+    | Exclude<RegistrationResult, { kind: "preview" | "checked" }>
+    | { kind: "signed-in" }
+    | { kind: "created" }
+  >;
   preview(
     link: RegistrationLink,
     fields?: { displayName: string; password: string },

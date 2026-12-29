@@ -1,6 +1,7 @@
 import {
   fetchSession,
   postCredentials,
+  postCompletion,
   postRegistrationLink,
   postRegistration,
 } from "@/app/api/session";
@@ -14,6 +15,16 @@ import {
 
 const lockName = "mira-session";
 export const sessionAdapter: SessionSource = {
+  async complete(reference, fields) {
+    const nonce = reserveSignOut();
+    const signal = AbortSignal.timeout(15000);
+    return navigator.locks.request(lockName, { signal }, async () => {
+      requireCurrent(nonce);
+      const result = await postCompletion(reference, fields, signal);
+      requireCurrent(nonce);
+      return result;
+    });
+  },
   async preview(link, fields) {
     const nonce = currentNonce();
     const signal = AbortSignal.timeout(15000);
