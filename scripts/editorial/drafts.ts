@@ -14,19 +14,30 @@ function locate(report: Report, part: Part) {
       e.parent === entry.parent &&
       e.order === entry.order &&
       e.kind === entry.kind &&
+      e.cell === entry.cell &&
+      e.qualifies === entry.qualifies &&
       e.locator === entry.locator &&
       e.page === page &&
-      (e.pageTo ?? page) === page,
+      ((e.pageTo ?? page) === page || e.kind === "spell" || e.kind === "table"),
   );
   if (!match) blockers.push("no matching inventory location");
-  // Dependent material needs its own context check before it can stand alone.
-  else if (
-    !context ||
-    match.kind !== "paragraph" ||
-    match.parent !== report.inventory?.item
-  )
-    blockers.push("requires surrounding context");
-  return { match, blockers };
+  const inRangeBlockers = [...blockers];
+  if (match) {
+    if (
+      match.kind === "chapter" ||
+      !report.inventory?.entries.some(
+        (e) => e.id === report.inventory?.item && e.kind === "spell",
+      )
+    )
+      inRangeBlockers.push("outside the selected spell");
+    if (
+      !context ||
+      match.kind !== "paragraph" ||
+      match.parent !== report.inventory?.item
+    )
+      blockers.push("requires surrounding context");
+  }
+  return { match, blockers, inRangeBlockers };
 }
 
 function rangeBlocker(report: Report, item: string) {
@@ -46,6 +57,7 @@ export function capture(
   item: string,
   id: string,
   input: unknown,
+  inRange = false,
 ) {
   const { origin: scope, copy, approval, permissions } = report;
   const findings: string[] = [];
@@ -57,7 +69,9 @@ export function capture(
   if (blocker) return { findings: [blocker], draft: undefined };
   const part = report.excerpts.find((p) => p.part === id);
   if (!part) return blocked("excerpt: part outside assessed scope");
-  const { match, blockers } = locate(report, part);
+  const position = locate(report, part);
+  const { match } = position;
+  const blockers = inRange ? position.inRangeBlockers : position.blockers;
   const at = part.part + " (p. " + part.page + ")";
   if (!match || blockers.length)
     return blocked(at + ": " + blockers.join(", "));
@@ -78,7 +92,8 @@ export function capture(
     part: id,
     copy,
     entry,
-    context: part.context,
+    ...(inRange && { inRange: true }),
+    ...(part.context && { context: part.context }),
     decision: permissions.storage.id,
     terms: permissions.storage.terms,
     approval,
@@ -99,10 +114,16 @@ export function reopen(report: Report, part: string, value: unknown) {
       ? (value as Fields)
       : {};
   const { wording, changes } = stored;
-  const result = capture(report, String(report.inventory?.item), part, {
-    wording,
-    changes,
-  });
+  const result = capture(
+    report,
+    String(report.inventory?.item),
+    part,
+    {
+      wording,
+      changes,
+    },
+    stored.inRange === true,
+  );
   const expected = result.draft;
   if (!expected) return result;
   const at = report.origin + "." + part + " (p. " + expected.entry.page + ")";
@@ -139,27 +160,37 @@ export function checkDrafts(report: Report, files: DraftFile[]) {
 
 export function draftRange(report: Report, item: string, files: DraftFile[]) {
   const blocker = rangeBlocker(report, item);
-  if (blocker || !report.inventory) return blocker;
+  if (blocker || !report.inventory) return blocker ?? "missing inventory";
   const { findings, drafts } = checkDrafts(report, files);
   if (findings.length) return findings.join("\n");
   const parts = report.excerpts.map((part) => ({
     part,
     ...locate(report, part),
   }));
-  const entries = report.inventory.entries.map((entry) => {
-    const located = parts.find((p) => p.match === entry);
-    if (!located) return { ...entry, status: "open" };
-    const { part, blockers } = located;
-    const draft = drafts.get(part.part);
-    return {
-      ...entry,
-      part: part.part,
-      context: part.context,
-      blockers,
-      status: draft ? "draft" : "open",
-      draft,
-    };
-  });
+  const complete =
+    parts.every((p) => p.match) &&
+    report.inventory.entries.every(
+      (entry) =>
+        entry.kind === "chapter" ||
+        parts.some((p) => p.match === entry && drafts.has(p.part.part)),
+    );
+  const entries = report.inventory.entries.map(
+    (entry): Fields & { part?: string; draft?: Draft; status: string } => {
+      const located = parts.find((p) => p.match === entry);
+      if (!located) return { ...entry, status: "open" };
+      const { part, blockers, inRangeBlockers } = located;
+      const draft = drafts.get(part.part);
+      return {
+        ...entry,
+        part: part.part,
+        context: part.context,
+        blockers,
+        inRangeBlockers,
+        status: draft ? "draft" : "open",
+        draft: draft?.inRange && !complete ? undefined : draft,
+      };
+    },
+  );
   const unmatched = parts
     .filter((p) => !p.match)
     .map(({ part, blockers }) => ({
@@ -170,6 +201,8 @@ export function draftRange(report: Report, item: string, files: DraftFile[]) {
   return {
     scope: report.origin,
     item,
+    language: report.copy.language,
+    publicationCompleteness: "open",
     completeness: "open",
     entries,
     unmatched,

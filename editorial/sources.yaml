@@ -188,7 +188,7 @@
       boundary: clear
     - id: notes
       appliesTo: guide-v1-en-lantern
-      entry: { parent: progression, order: 5, kind: footnote, locator: First marker below table }
+      entry: { parent: progression, order: 5, kind: footnote, locator: First marker below table, qualifies: r1c2 }
       page: "9"
       boundary: clear
   excerptApproval:
@@ -211,7 +211,7 @@
         entry: { parent: ward, order: 3, kind: table, locator: First table in left column }
       - part: notes
         page: "9"
-        entry: { parent: progression, order: 5, kind: footnote, locator: First marker below table }
+        entry: { parent: progression, order: 5, kind: footnote, locator: First marker below table, qualifies: r1c2 }
   inventoryScope: { chapter: ch-b, item: ward, page: "8", pageTo: "9" }
   inventory:
     appliesTo: guide-v1-en-lantern

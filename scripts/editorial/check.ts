@@ -1,6 +1,7 @@
 import { file, readSources } from "./source-file.ts";
 import { readDrafts } from "./draft-files.ts";
-import { checkDrafts, draftRange } from "./drafts.ts";
+import { checkDrafts } from "./drafts.ts";
+import { wordingRange } from "./wording.ts";
 
 function reject(reason: string) {
   console.error(file + ": " + reason);
@@ -18,8 +19,20 @@ function check([use, scope, ...requested]: string[]) {
   if (use === undefined || use === "draft") {
     const saved = readDrafts(reports);
     if (use === undefined) {
-      for (const source of reports)
-        saved.findings.push(...checkDrafts(source, saved.drafts).findings);
+      for (const source of reports) {
+        const review = saved.reviews.get(source.origin);
+        if (review === undefined) {
+          saved.findings.push(...checkDrafts(source, saved.drafts).findings);
+          continue;
+        }
+        const result = wordingRange(
+          source,
+          String(source.inventory?.item),
+          saved.drafts,
+          review,
+        );
+        if (typeof result === "string") saved.findings.push(result);
+      }
     }
     if (saved.findings.length) {
       for (const finding of saved.findings)
@@ -33,7 +46,12 @@ function check([use, scope, ...requested]: string[]) {
     }
     if (!report || requested.length !== 1)
       return reject("expected draft <scope> <item> with a known scope");
-    const result = draftRange(report, requested[0], saved.drafts);
+    const result = wordingRange(
+      report,
+      requested[0],
+      saved.drafts,
+      saved.reviews.get(report.origin),
+    );
     if (typeof result === "string") {
       console.error("editorial/drafts: " + result);
       process.exitCode = 1;

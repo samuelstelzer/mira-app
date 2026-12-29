@@ -1,8 +1,52 @@
 import { isDeepStrictEqual } from "node:util";
-import { fields, identity, type Fields } from "./record.ts";
+import { fields, identity, isIdentifier, type Fields } from "./record.ts";
+import { hasInventoryKind, type InventoryPart } from "./inventory.ts";
 import type { Decision } from "./permissions.ts";
 
 const copyFields = ["publication", "version", "language", "revision"];
+
+function position(value: unknown, path: string, findings: string[]) {
+  const before = findings.length;
+  const entry = fields(
+    value,
+    path,
+    ["parent", "kind", "locator"],
+    ["order", "cell", "qualifies"],
+    findings,
+  );
+  if (!isIdentifier(entry.parent))
+    findings.push(path + ".parent: expected an inventory identifier");
+  if (
+    typeof entry.order !== "number" ||
+    !Number.isSafeInteger(entry.order) ||
+    entry.order < 1
+  )
+    findings.push(path + ".order: expected a positive integer");
+  if (!hasInventoryKind(entry)) {
+    findings.push(path + ".kind: unknown inventory part");
+    return;
+  }
+  const coordinate = /^r[1-9]\d*c[1-9]\d*$/;
+  if (
+    entry.kind === "row"
+      ? typeof entry.cell !== "string" || !coordinate.test(entry.cell)
+      : "cell" in entry
+  )
+    findings.push(path + ".cell: expected a coordinate only for a row");
+  const qualifier = ["caption", "unit", "condition", "footnote"].includes(
+    entry.kind,
+  );
+  if (
+    qualifier
+      ? typeof entry.qualifies !== "string" ||
+        (entry.qualifies !== "all" && !coordinate.test(entry.qualifies))
+      : "qualifies" in entry
+  )
+    findings.push(
+      path + ".qualifies: expected a target only for a table qualification",
+    );
+  if (findings.length === before) return entry;
+}
 
 function approvedParts(
   source: Fields,
@@ -26,7 +70,7 @@ function approvedParts(
     if (approval[key] !== source[key])
       findings.push(path + "." + key + ": does not match the assessed copy");
   }
-  const approved = new Map<string, unknown>();
+  const approved = new Map<string, InventoryPart | undefined>();
   if (!Array.isArray(approval.parts) || !approval.parts.length) {
     findings.push(path + ".parts: expected at least one approved part");
     return approved;
@@ -48,7 +92,12 @@ function approvedParts(
       findings.push(at + ".part: duplicate approval entry");
     if (pages.get(part) !== page)
       findings.push(at + ".page: does not match the recorded part");
-    approved.set(part, entry);
+    approved.set(
+      part,
+      entry === undefined
+        ? undefined
+        : position(entry, at + ".entry", findings),
+    );
   }
   return approved;
 }
@@ -96,20 +145,8 @@ export function excerptsFor(
       findings.push(at + ".correction: expected an applicable erratum");
     let entry;
     if ("entry" in record || "context" in record || "correction" in record) {
-      entry = fields(
-        record.entry,
-        at + ".entry",
-        ["parent", "kind", "locator"],
-        ["order"],
-        findings,
-      );
-      if (
-        typeof entry.order !== "number" ||
-        !Number.isSafeInteger(entry.order) ||
-        entry.order < 1
-      )
-        findings.push(at + ".entry.order: expected a positive integer");
-      else if (typeof entry.parent === "string") {
+      entry = position(record.entry, at + ".entry", findings);
+      if (entry && typeof entry.parent === "string") {
         const key = entry.parent + "/" + entry.order;
         if (assigned.has(key))
           findings.push(at + ".entry: duplicate inventory assignment");

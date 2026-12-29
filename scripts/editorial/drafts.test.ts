@@ -45,6 +45,24 @@ test("binds the approved opening to its independent paragraph and keeps the foot
   assert.deepEqual(notes.blockers, ["outside approval"]);
 });
 
+test("reports a malformed position without coercing its order into an identifier", () => {
+  const source = permitted();
+  source.excerptParts[0].entry.order = { toString: "invalid" };
+  const { findings, reports } = assess([source]);
+  assert.match(findings.join("\n"), /excerptParts\[0\].entry.order/);
+  assert.deepEqual(reports, []);
+});
+
+test("rejects an unknown excerpt kind even when the approval repeats it", () => {
+  const source = permitted();
+  source.excerptParts[0].entry.kind = "paragrph";
+  source.excerptApproval.parts[0].entry.kind = "paragrph";
+  const { findings, reports } = assess([source]);
+  assert.match(findings.join("\n"), /excerptParts\[0\].entry.kind/);
+  assert.match(findings.join("\n"), /excerptApproval.parts\[0\].entry.kind/);
+  assert.deepEqual(reports, []);
+});
+
 function report(source = permitted()) {
   const result = assess([source]);
   assert.deepEqual(result.findings, []);
@@ -262,4 +280,41 @@ test("withholds draft capture for an unbound approval even when the part and pag
   const result = drafts.capture(report(source), "ward", "opening", input);
   assert.equal(result.draft, undefined);
   assert.match(result.findings.join(), /approval.*position/);
+});
+
+test("distinguishes standalone and in-range blockers for a dependent paragraph", () => {
+  const source = permitted();
+  delete source.excerptParts[0].context;
+  const r = report(source);
+  const range = drafts.draftRange(r, "ward", []);
+  assert.ok(typeof range !== "string");
+  assert.deepEqual(range.entries[2].blockers, ["requires surrounding context"]);
+  assert.deepEqual(range.entries[2].inRangeBlockers, []);
+  assert.equal(drafts.capture(r, "ward", "opening", input).draft, undefined);
+  assert.ok(drafts.capture(r, "ward", "opening", input, true).draft);
+});
+
+test("keeps the independent paragraph of a rule available before and after capture", () => {
+  const source = permitted();
+  for (const entries of [
+    source.inventory.entries,
+    source.inventory.comparison.examined,
+  ]) {
+    entries[1].kind = "rule";
+    delete entries[1].endBefore;
+    entries.splice(3);
+  }
+  source.excerptParts = source.excerptParts.slice(0, 1);
+  source.excerptApproval.parts = source.excerptApproval.parts.slice(0, 1);
+  const r = report(source);
+  const draft = drafts.capture(r, "ward", "opening", input).draft;
+  assert.ok(draft);
+  for (const files of [[], [{ scope, part: "opening", value: draft }]]) {
+    const range = drafts.draftRange(r, "ward", files);
+    assert.ok(typeof range !== "string");
+    assert.deepEqual(range.entries[2].blockers, []);
+    assert.deepEqual(range.entries[2].inRangeBlockers, [
+      "outside the selected spell",
+    ]);
+  }
 });

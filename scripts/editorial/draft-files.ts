@@ -6,27 +6,30 @@ const directory = "editorial/drafts";
 export function readDrafts(reports: Report[]) {
   const findings: string[] = [];
   const drafts: DraftFile[] = [];
+  const reviews = new Map<string, unknown>();
   let files: string[];
   try {
     files = readdirSync(directory).sort();
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT")
       findings.push("cannot read draft directory");
-    return { findings, drafts };
+    return { findings, drafts, reviews };
   }
   for (const [index, file] of files.entries()) {
     const [scope, part, extension, ...extra] = file.split(".");
     const report = reports.find((r) => r.origin === scope);
+    const review = file === scope + ".json";
     if (
       !report ||
-      !report.excerpts.some((p) => p.part === part) ||
-      extension !== "json" ||
-      extra.length
+      (!review &&
+        (!report.excerpts.some((p) => p.part === part) ||
+          extension !== "json" ||
+          extra.length))
     ) {
       findings.push(
         "file at index " +
           index +
-          ": expected <scope>.<part>.json for a known part",
+          ": expected <scope>.json or <scope>.<part>.json for a known scope and part",
       );
       continue;
     }
@@ -37,18 +40,26 @@ export function readDrafts(reports: Report[]) {
       findings.push(file + ": cannot read draft JSON");
       continue;
     }
-    drafts.push({ scope, part, value });
+    if (review) reviews.set(scope, value);
+    else drafts.push({ scope, part, value });
   }
-  return { findings, drafts };
+  return { findings, drafts, reviews };
 }
 
 export function saveDraft(draft: Draft) {
-  const name = draft.scope + "." + draft.part;
+  return save(draft.scope + "." + draft.part, draft);
+}
+
+export function saveReview(review: { scope: string }) {
+  return save(review.scope, review);
+}
+
+function save(name: string, value: unknown) {
   try {
     mkdirSync(directory, { recursive: true });
     writeFileSync(
       directory + "/" + name + ".json",
-      JSON.stringify(draft, null, 2) + "\n",
+      JSON.stringify(value, null, 2) + "\n",
       { flag: "wx" },
     );
   } catch (error) {
@@ -56,8 +67,8 @@ export function saveDraft(draft: Draft) {
       name +
       ": " +
       ((error as NodeJS.ErrnoException).code === "EEXIST"
-        ? "duplicate draft"
-        : "cannot write draft")
+        ? "duplicate draft or review"
+        : "cannot write draft or review")
     );
   }
 }

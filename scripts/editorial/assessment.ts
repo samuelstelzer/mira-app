@@ -47,6 +47,8 @@ type Capture = {
 type Evidence = {
   id: string;
   kind: (typeof kinds)[number];
+  ref: string;
+  contribution: string;
   conflictsWith?: string;
   question?: string;
 };
@@ -130,11 +132,13 @@ function evidenceFor(
       if (typeof record.question !== "string" || !record.question.trim())
         findings.push(at + ".question: expected an editorial question");
     }
-    const { conflictsWith, question } = record;
-    if (kind)
+    const { ref, contribution, conflictsWith, question } = record;
+    if (kind && typeof ref === "string" && typeof contribution === "string")
       evidence.push({
         id,
         kind,
+        ref,
+        contribution,
         ...(typeof conflictsWith === "string" && { conflictsWith }),
         ...(typeof question === "string" && { question }),
       });
@@ -209,6 +213,13 @@ export function assess(records: unknown) {
       origin,
       captures,
       basis: [origin, ...corrections],
+      errata: evidence.filter((e) => e.kind === "erratum"),
+      sourceDetails: {
+        location: source.location,
+        rulesEdition: source.rulesEdition,
+        published: source.published,
+        termsRef: source.termsRef,
+      },
       copy: {
         issuer: source.issuer,
         publication: source.publication,
