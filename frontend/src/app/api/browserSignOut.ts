@@ -43,15 +43,22 @@ export function damageAtRequest(id: string) {
   const token = (key: string) => reservation(localStorage.getItem(key));
   const before = new Map(keys().map((key) => [key, token(key)]));
   return function forget(excluded: (target: string) => boolean) {
-    const removed = new Map<string, string>();
+    const removed = new Set<string>();
+    const recheck = new Set<string>();
     for (const key of keys()) {
       const [target] = key.slice(start.length).split(":");
       if (!target || !excluded(target)) continue;
-      if (!before.has(key) || before.get(key) !== token(key)) return;
-      removed.set(key, target);
+      if (!before.has(key) || before.get(key) !== token(key)) {
+        recheck.add(target);
+        continue;
+      }
+      localStorage.removeItem(key);
+      removed.add(target);
     }
-    for (const key of removed.keys()) localStorage.removeItem(key);
-    return [...new Set(removed.values())];
+    // Drop each older reservation, even when a peer started a new draft for
+    // that character. In that case cover the whole target until reauthorised.
+    for (const target of recheck) removed.delete(target);
+    return { removed: [...removed], recheck: [...recheck] };
   };
 }
 

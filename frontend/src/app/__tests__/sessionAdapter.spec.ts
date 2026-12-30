@@ -198,6 +198,55 @@ describe("sessionAdapter", () => {
       localStorage.setItem("mira:access", previous);
       localStorage.setItem(prefix + "draft", "protected");
     });
+    it.each([true, false])(
+      "handles the previous session before rejected credentials (timeout %s)",
+      async (expired) => {
+        request
+          .mockResolvedValueOnce(
+            Response.json(
+              { authenticated: false },
+              {
+                headers: expired ? { "X-Mira-Expired": previous } : {},
+              },
+            ),
+          )
+          .mockImplementationOnce(async () => {
+            expect(localStorage.getItem(prefix + "draft")).toBe(
+              expired ? "protected" : null,
+            );
+            expect(checked).toHaveBeenCalledWith(
+              false,
+              undefined,
+              expired ? previous : undefined,
+              undefined,
+              previous,
+            );
+            return Response.json(
+              { code: "invalid_credentials" },
+              { status: 401 },
+            );
+          });
+        await expect(adapter.signIn("Sam@example.test", "wrong")).resolves.toBe(
+          "invalid",
+        );
+        expect(localStorage.getItem("mira:access")).toBe(
+          expired ? previous : null,
+        );
+      },
+    );
+    it("blocks credentials if revocation cleanup fails during preflight", async () => {
+      vi.stubGlobal("caches", {
+        keys: async () => {
+          throw Error("offline");
+        },
+      });
+      request.mockResolvedValueOnce(Response.json({ authenticated: false }));
+      await expect(adapter.signIn("Jo@example.test", "wrong")).rejects.toThrow(
+        SessionCleanupError,
+      );
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(localStorage.getItem(prefix + "draft")).toBeNull();
+    });
     it("protects the old session before cache enumeration settles", async () => {
       const keys = vi.fn().mockRejectedValue(Error("Cache unavailable"));
       vi.stubGlobal("caches", { keys });

@@ -44,6 +44,111 @@ describe("personalAccess", () => {
       expect(tab.bind("sam").target).toBe("nera");
     }
   });
+  it("hides a peer's open sheet on an untargeted denial until its own target is checked", async () => {
+    const read = first.bind("sam");
+    read.notify({
+      kind: "sheet",
+      reference: "nera",
+      deadline: Date.now() + 10000,
+    });
+    const delivered = new Promise<void>((resolve) =>
+      channel.addEventListener("message", () => resolve(), { once: true }),
+    );
+    const entry = personalAccess();
+    try {
+      entry.bind("sam").notify({ kind: "denied" });
+      await delivered;
+      expect(first.loaded.value).toBe(false);
+      expect(first.revision.value).toBe(1);
+      expect(first.bind("sam").target).toBe("nera");
+      expect(entry.state.value).toBe("denied");
+    } finally {
+      entry.dispose();
+    }
+  });
+  it.each(["denied", "recheck"] as const)(
+    "invalidates an unresolved entry before a delayed sheet can undo a peer's %s",
+    async (kind) => {
+      const deadline = Date.now() + 10000;
+      first.checked("sam", undefined, undefined, deadline);
+      const read = first.bind("sam");
+      const delivered = new Promise<void>((resolve) =>
+        channel.addEventListener("message", () => resolve(), { once: true }),
+      );
+      const entry = personalAccess();
+      try {
+        const check = entry.bind("sam");
+        if (kind === "recheck")
+          check.notify({ kind: "sheet", reference: "nera", deadline });
+        check.notify(
+          kind === "denied"
+            ? { kind }
+            : { kind, references: ["nera"], excluded: [] },
+        );
+        await delivered;
+        read.notify({ kind: "sheet", reference: "nera", deadline });
+        expect(first.loaded.value).toBe(false);
+        expect(first.revision.value).toBe(1);
+      } finally {
+        entry.dispose();
+      }
+    },
+  );
+  it.each(["denied", "recheck"] as const)(
+    "publishes the original target's %s even after the navigating view closes",
+    async (result) => {
+      const deadline = Date.now() + 10000;
+      for (const binding of [first.bind("sam"), peer.bind("sam")])
+        binding.notify({ kind: "sheet", reference: "nera", deadline });
+      const delivered = new Promise<MessageEvent>((resolve) =>
+        channel.addEventListener("message", resolve, { once: true }),
+      );
+      const pending = peer.interact(async () => result);
+      peer.dispose();
+      await pending;
+      // The marker bounds the wait even if the old view dropped the denial.
+      const marker = new BroadcastChannel("mira-access");
+      marker.postMessage({ reason: "marker" });
+      marker.close();
+      expect((await delivered).data).toEqual({
+        reason: result,
+        session: "sam",
+        target: "nera",
+      });
+      expect(first.loaded.value).toBe(false);
+    },
+  );
+  it("protects the same character after the account view was rebound during navigation", async () => {
+    const deadline = Date.now() + 10000;
+    first.bind("sam").notify({ kind: "sheet", reference: "nera", deadline });
+    const pending = first.interact(async () => "denied");
+    first.bind("sam").notify({ kind: "sheet", reference: "nera", deadline });
+    await pending;
+    expect(first.state.value).toBe("denied");
+    expect(first.loaded.value).toBe(false);
+  });
+  it("checks a session denial in a peer even after the navigating view closed", async () => {
+    const deadline = Date.now() + 10000;
+    let checks = 0;
+    first
+      .bind("sam", () => {
+        checks++;
+      })
+      .notify({ kind: "sheet", reference: "elm", deadline });
+    peer.bind("sam").notify({ kind: "sheet", reference: "nera", deadline });
+    const delivered = new Promise<void>((resolve) =>
+      channel.addEventListener("message", () => resolve(), { once: true }),
+    );
+    const pending = peer.interact(async () => "expired");
+    peer.dispose();
+    await pending;
+    const marker = new BroadcastChannel("mira-access");
+    marker.postMessage({ reason: "marker" });
+    marker.close();
+    await delivered;
+    expect(first.state.value).toBe("expired");
+    expect(checks).toBe(1);
+  });
   it("keeps a different session independent", () => {
     const previous = first.bind("sam");
     const next = first.bind("jo");

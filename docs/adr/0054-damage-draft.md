@@ -16,7 +16,11 @@ After the final access check, derive a dedicated 256-bit key using `HMAC-SHA-256
 
 On [verified timeout return](0047-session-return.md), carry only those protected records into the replacement namespace. Track pending edits by random reservation ID across that transfer. Finish each write under the session lock only while its original reservation remains current. Wait for a successful read of the same sheet before opening a draft. Compare current, maximum and temporary HP. Keeping the input explicitly replaces its basis.
 
-Revocation clears the affected scope across tabs. An untargeted entry with no sheet or exactly one sheet excludes other draft targets. A selection of several sheets leaves ownership unresolved. Confirmed sign-out and account switches remove the previous browser records. Ignore encryption results overtaken by newer edits, removal or a lock.
+Revocation clears the affected scope across tabs. Apply the same session check before submitting credentials, even when sign-in subsequently fails. Only an explicit timeout for the previous session permits keeping its draft while signed out.
+
+An untargeted entry with no sheet or exactly one sheet excludes other draft targets. A selection of several sheets leaves ownership unresolved. If the server denies an untargeted entry during the read, hide open sheets and recheck each original target. A denial removes each affected reservation present when the request started. If another tab has since created or replaced a reservation, hide that sheet and check access again before deciding whether to discard the newer input. Neither check records activity. A failed check keeps the input inaccessible. Share an activity denial with tabs still displaying the original character even if the requesting tab has navigated away.
+
+Confirmed sign-out and account switches remove the previous browser records. Ignore encryption results overtaken by newer edits, removal or a lock.
 
 ## Consequences
 

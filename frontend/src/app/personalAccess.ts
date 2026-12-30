@@ -1,6 +1,16 @@
 import { ref } from "vue";
 
 export type EntryState = "empty" | "multiple" | "denied" | "expired";
+type SheetAccess =
+  | { kind: "recheck"; references: string[]; excluded: string[] }
+  | { kind: "expired" }
+  | { kind: "denied"; reference?: string }
+  | {
+      kind: "empty" | "multiple" | "sheet";
+      deadline: number;
+      reference?: string;
+      excluded?: string[];
+    };
 
 export function personalAccess(
   destination?: string,
@@ -19,6 +29,7 @@ export function personalAccess(
   let deadline = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let disposed = false;
+  let interactions = 0;
   let replacement: { id: string; from?: string; until?: number } | undefined;
 
   function protect(reason: "expired" | "denied", forget = false) {
@@ -31,11 +42,14 @@ export function personalAccess(
       deadline = 0;
     }
   }
-  function revoke(reason: "expired" | "denied") {
-    channel.postMessage({ reason, session, target });
+  function applyDenial(reason: "expired" | "denied") {
     protect(reason);
     // A 401 alone cannot distinguish timeout from revocation.
     if (reason === "expired") verifyDenial?.();
+  }
+  function revoke(reason: "expired" | "denied") {
+    channel.postMessage({ reason, session, target });
+    if (!disposed) applyDenial(reason);
   }
   function timeout() {
     channel.postMessage({ reason: "timeout", session, deadline });
@@ -63,9 +77,15 @@ export function personalAccess(
       protect("expired", data.from !== session && data.expired !== session);
     }
     if (session !== data?.session) return;
-    if (data.reason === "expired") protect("expired");
+    if (data.reason === "expired") return applyDenial("expired");
     if (state.value === "expired") return;
-    if (data.reason === "recheck" && target && data.target === target)
+    // During reload the adapter may already be reading a draft's target
+    // before the first successful snapshot has identified it here.
+    if (
+      data.reason === "recheck" &&
+      !state.value &&
+      (!target || data.target === target)
+    )
       return recheckSheet();
     if (data.reason === "timeout" && data.deadline >= deadline)
       return protect("expired");
@@ -75,7 +95,14 @@ export function personalAccess(
     )
       // Clocks in separate tabs can differ slightly. Never exceed four hours locally.
       schedule(Math.min(data.deadline, Date.now() + 14400000));
-    if (data.reason === "denied" && typeof data.target === "string") {
+    if (data.reason === "denied") {
+      // An untargeted entry can lose ownership during the server snapshot.
+      // It identifies no character. Reauthorise each open sheet independently.
+      if (data.target === undefined) {
+        if (!state.value) recheckSheet();
+        return;
+      }
+      if (typeof data.target !== "string") return;
       if (target === undefined) denied.add(data.target);
       if (target === data.target) protect("denied");
     }
@@ -137,12 +164,7 @@ export function personalAccess(
     return {
       session: id,
       target,
-      notify(result: {
-        kind: EntryState | "sheet";
-        deadline?: number;
-        reference?: string;
-        excluded?: string[];
-      }) {
+      notify(result: SheetAccess) {
         if (
           bound !== generation ||
           state.value === "denied" ||
@@ -153,9 +175,18 @@ export function personalAccess(
           target = result.reference;
         if (result.kind === "denied" || result.kind === "expired")
           return revoke(result.kind);
-        if (!result.deadline || result.deadline <= Date.now()) return;
+        if (result.kind !== "recheck" && result.deadline <= Date.now()) return;
         for (const removed of result.excluded ?? [])
           channel.postMessage({ reason: "denied", session, target: removed });
+        if (result.kind === "recheck") {
+          for (const reference of result.references)
+            channel.postMessage({
+              reason: "recheck",
+              session,
+              target: reference,
+            });
+          return recheckSheet();
+        }
         schedule(result.deadline);
         if (result.kind === "sheet" && result.reference) {
           if (denied.has(result.reference)) return protect("denied");
@@ -184,20 +215,29 @@ export function personalAccess(
       return;
     if (Date.now() >= deadline) return timeout();
     const bound = generation;
+    const original = { session, target };
+    interactions++;
     try {
-      const result = await record(session, target);
-      if (bound !== generation) return;
-      if (result === "recheck") {
-        channel.postMessage({ reason: "recheck", session, target });
-        return recheckSheet();
+      const result = await record(original.session, original.target);
+      if (session !== original.session) return;
+      if (result === "denied" || result === "recheck") {
+        // The adapter has already checked the session and handled storage.
+        // Peers may still be displaying the target this tab just left.
+        channel.postMessage({ reason: result, ...original });
+        if (disposed || target !== original.target || state.value) return;
+        return result === "denied" ? protect("denied") : recheckSheet();
       }
-      if (typeof result !== "number") return revoke(result);
+      if (result === "expired") return revoke(result);
+      if (bound !== generation) return;
       if (Date.now() >= deadline) return timeout();
       interrupted.value = false;
       schedule(result);
       channel.postMessage({ reason: "activity", session, deadline: result });
     } catch {
       if (bound === generation) interrupted.value = true;
+    } finally {
+      interactions--;
+      if (disposed && !interactions) channel.close();
     }
   }
   return {
@@ -212,7 +252,8 @@ export function personalAccess(
       disposed = true;
       generation++;
       clearTimeout(timer);
-      channel.close();
+      channel.onmessage = null;
+      if (!interactions) channel.close();
     },
   };
 }
