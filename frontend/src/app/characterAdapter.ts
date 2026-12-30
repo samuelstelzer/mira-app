@@ -54,8 +54,14 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
     initiative.data.mechanic !== "initiative"
   )
     throw new InvalidResponse();
-  function level({ id, classId, selections }: (typeof levels)[number]) {
-    if (lookup(classId)?.type !== "class") throw new InvalidResponse();
+  function level(row: (typeof levels)[number]) {
+    const { id, classId, selections } = row;
+    const levelClass = lookup(classId);
+    if (
+      levelClass?.type !== "class" ||
+      ("hitPointRoll" in row && row.hitPointRoll > levelClass.data.hitDie)
+    )
+      throw new InvalidResponse();
     if (!selections?.feat) return { id, classId };
     const feat = selections.feat;
     if (lookup(feat.featId)?.type !== "feat") throw new InvalidResponse();

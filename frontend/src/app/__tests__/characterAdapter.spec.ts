@@ -75,6 +75,32 @@ describe("characterAdapter", () => {
   });
   let result: Awaited<ReturnType<typeof read>>;
   let error: unknown;
+  describe("given a d6 level between d10 levels", () => {
+    function multiclass(hitPointRoll: number) {
+      const dto = characterResponse();
+      const level = dto.character.levels[1];
+      if (!level) throw Error();
+      level.classId = "mage";
+      level.hitPointRoll = hitPointRoll;
+      dto.definitions.push({
+        id: "mage",
+        type: "class",
+        origin: "compendium",
+        edition: "2024",
+        data: { hitDie: 6 },
+      });
+      return dto;
+    }
+    it("keeps a maximum roll of six", async () => {
+      const sheet = await read(multiclass(6));
+      expect(sheet.input.levels[1]?.hitPointRoll).toBe(6);
+    });
+    it("rejects a roll of seven", async () => {
+      await expect(read(multiclass(7))).rejects.toMatchObject({
+        reason: "contract",
+      });
+    });
+  });
   describe("given a class spell", () => {
     const grant = { grantKey: "dawn", spellId: "opaque", prepared: false };
     const translations = {
@@ -264,6 +290,7 @@ describe("characterAdapter", () => {
     ["character.levels.2.hitPointRollAdjustment", null],
     ["character.levels.2.hitPointRollAdjustment", -1],
     ["character.levels.2.hitPointRoll", 2.5],
+    ["character.levels.2.hitPointRoll", 11],
     ["character.levels.2.classId", "guide"],
     ["character.levels.3.selections.feat.featId", "missing"],
     [

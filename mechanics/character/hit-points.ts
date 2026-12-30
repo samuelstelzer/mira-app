@@ -29,6 +29,14 @@ export function calculateHitPoints(
   );
   const hitPointsByLevel = [maxHitPoints];
   for (const level of later) {
+    const levelClass = classes.find((c) => c.id === level.classId);
+    if (!levelClass) throw new Error("Missing level class");
+    if (
+      !Number.isSafeInteger(level.hitPointRoll) ||
+      level.hitPointRoll < 1 ||
+      level.hitPointRoll > levelClass.hitDie
+    )
+      throw new Error("Invalid hit point roll");
     const source = { levelId: level.id };
     // The historical minimum adjustment is fixed at level-up.
     maxHitPoints = result(

@@ -12,6 +12,7 @@ The [connection indicator](../../frontend/src/features/character-sheet/Connectio
 
 ## Verification
 
+- **Historical rolls** Run `mise run test:e2e invalidRoll` to replace the third level's roll with 11 on a d10 in isolated PostgreSQL. Expect HTTP 500 with `character_invalid`, a data error in the browser and unchanged rows after reading.
 - **Inputs** Run each child mapper with its minimum public input and again with unrelated extra fields changed. Results must agree. Avoid copying solely to remove extras. Test signed presentation with a supplied modifier and distinct availability reasons for two spell sources.
 - **Access** Exercise real resolved imports. Permit public Character Mechanics types only in the adapter, ports, application and mappers. Permit operations only through the application. Check the actual export used. Importing a ViewModel type cannot authorize its mapper. Probe aliases, type paths, re-exports, dynamic imports, self-entry imports and indirect paths through helpers. Ensure forbidden paths resolve before testing rejection.
 - **Timing** Use a controlled port and clock to check [refresh rules](../../specs/features/read.md#request-states), including stale data, manual retry, missing and changed inputs. Count contractual full calculations and previews at their public boundary only.

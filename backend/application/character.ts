@@ -136,6 +136,13 @@ export async function readCharacter(reader: CharacterReader) {
   const grants = new Set<string>();
   for (const level of levels) {
     await include(level.classId, "class");
+    const levelClass = definitions.get(level.classId)?.data;
+    if (
+      level.hitPointRoll !== undefined &&
+      (typeof levelClass?.hitDie !== "number" ||
+        level.hitPointRoll > levelClass.hitDie)
+    )
+      throw new Error("Ungültiger Trefferwurf");
     if (level.selections?.feat)
       await include(level.selections.feat.featId, "feat");
     for (const { grantKey, spellId } of level.selections?.spells ?? []) {
@@ -143,8 +150,7 @@ export async function readCharacter(reader: CharacterReader) {
       if (grants.has(key)) throw new Error("Doppelte Zauberquelle");
       grants.add(key);
       await include(spellId, "spell");
-      if (!definitions.get(level.classId)?.data.translations)
-        throw new Error("Klassenname fehlt");
+      if (!levelClass?.translations) throw new Error("Klassenname fehlt");
     }
   }
   for (const item of items) {

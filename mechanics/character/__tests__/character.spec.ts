@@ -55,6 +55,48 @@ function unequip(id: string): CharacterInput {
   };
 }
 describe("calculateCharacter", () => {
+  it.each([0, 2.5, 11, 47])("rejects a final d10 roll of %s", (roll) => {
+    expect(() => calculateCharacter(lastRoll(roll))).toThrow(
+      "Invalid hit point roll",
+    );
+  });
+  describe("given a change from d10 to d6 and back", () => {
+    function multiclass(hitPointRoll: number): CharacterInput {
+      const base = reference();
+      return {
+        ...base,
+        classes: [...base.classes, { id: "mage", hitDie: 6 }],
+        levels: [
+          base.levels[0],
+          {
+            id: "l2",
+            classId: "mage",
+            hitPointRoll,
+            hitPointRollAdjustment: 0,
+          },
+          {
+            id: "l3",
+            classId: "ranger",
+            hitPointRoll: 10,
+            hitPointRollAdjustment: 0,
+          },
+        ],
+      };
+    }
+    it("accepts each class maximum", () => {
+      expect(calculateCharacter(multiclass(6)).maxHitPoints.value).toBe(32);
+    });
+    it("rejects a seven on the d6 level", () => {
+      expect(() => calculateCharacter(multiclass(7))).toThrow(
+        "Invalid hit point roll",
+      );
+    });
+    it("rejects a missing later class instead of using the starting die", () => {
+      expect(() =>
+        calculateCharacter({ ...multiclass(6), classes: reference().classes }),
+      ).toThrow("Missing level class");
+    });
+  });
   describe("given the reference inputs", () => {
     let result: CharacterResult;
     beforeEach(() => {

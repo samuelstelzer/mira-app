@@ -16,7 +16,7 @@ Use total level for cantrips and proficiency. Default bonuses at 1, 5, 9, 13 and
 
 ## Health
 
-**RULE-082** Use the starting class's maximum die on the first character level. Each later level records a legal original roll and nonnegative integer adjustment, even zero. On advancement calculate the adjustment once as `max(0, gainMinimum - roll - permanentModifier)`, normally minimum one and Constitution. Exclude equipment at acquisition. Never store the old modifier or recalculate the adjustment from present conditions.
+**RULE-082** Use the starting class's maximum die on the first character level. Each later level records an original integer roll from one through the hit die maximum of the class chosen for that level and a nonnegative integer adjustment, even zero. On advancement calculate the adjustment once as `max(0, gainMinimum - roll - permanentModifier)`, normally minimum one and Constitution. Exclude equipment at acquisition. Never store the old modifier or recalculate the adjustment from present conditions.
 
 Sum the starting maximum, rolls and stored adjustments. Add the current effective modifier once per level plus applicable permanent bonuses once at their specified frequency. With a d10, permanent Constitution 8 and second roll one, store adjustment one. Total HP are 10, or 12 with a shield raising Constitution to 10. Removing it restores 10. A permanent increase to 10 yields 12 independently. Mira's amulet setting a minimum of 19 gives 32 + 5 × 4 = 52 HP.
 

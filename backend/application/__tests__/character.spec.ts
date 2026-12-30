@@ -36,6 +36,7 @@ function reader(overrides: Partial<CharacterReader> = {}): CharacterReader {
     ],
     ["init", ["rule", { mechanic: "initiative", ability: "wisdom" }]],
     ["species", ["species", { speedFeet: 30 }]],
+    ["mage", ["class", { hitDie: 6 }]],
     [
       "class",
       ["class", { hitDie: 10, translations: { de: { name: "Pfadfinderin" } } }],
@@ -98,6 +99,37 @@ function reader(overrides: Partial<CharacterReader> = {}): CharacterReader {
     ...overrides,
   };
 }
+describe("readCharacter with historical hit point rolls", () => {
+  async function history(hitPointRoll: number) {
+    const row = await reader().character();
+    if (!row) throw Error();
+    row.levels.push(
+      { id: "3", classId: "mage", hitPointRoll, hitPointRollAdjustment: 0 },
+      {
+        id: "4",
+        classId: "class",
+        hitPointRoll: 10,
+        hitPointRollAdjustment: 0,
+      },
+    );
+    return readCharacter(reader({ character: async () => row }));
+  }
+  it.each([1, 6])(
+    "keeps a d6 roll of %i followed by a d10 maximum",
+    async (roll) => {
+      const result = await history(roll);
+      expect(result?.character.levels.map((l) => l.hitPointRoll)).toEqual([
+        undefined,
+        3,
+        roll,
+        10,
+      ]);
+    },
+  );
+  it("rejects a seven on the d6 level between d10 levels", async () => {
+    await expect(history(7)).rejects.toThrow("Ungültiger Trefferwurf");
+  });
+});
 describe("readCharacter with class spells", () => {
   const choice = { grantKey: "dawn", spellId: "light", prepared: true };
   function withSpells(second = "dusk", spellId = "light") {

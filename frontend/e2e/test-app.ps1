@@ -1,4 +1,4 @@
-param([ValidateSet('T02','T03','T04','T14','E1','E2','E3','STR9','missing','Nera','invalidSpell','refresh','own','return','sign-in','registration')][string]$Case)
+param([ValidateSet('T02','T03','T04','T14','E1','E2','E3','STR9','missing','Nera','invalidSpell','invalidRoll','refresh','own','return','sign-in','registration')][string]$Case)
 $ErrorActionPreference = 'Stop'
 $secrets = 'MIRA_DB_ADMIN_PASSWORD','MIRA_DB_IMPORTER_PASSWORD','MIRA_DB_MIGRATOR_PASSWORD','MIRA_DB_PASSWORD'
 
@@ -27,7 +27,7 @@ function Get-SeedSnapshot {
     if ($LASTEXITCODE) { throw 'Seed-Prüfung fehlgeschlagen' }
 }
 
-$cases = if ($Case) { $Case } else { 'registration','sign-in','own','return','T02','E1','E2','E3','STR9','T03','T04','missing','T14','Nera','invalidSpell','refresh' }
+$cases = if ($Case) { $Case } else { 'registration','sign-in','own','return','T02','E1','E2','E3','STR9','T03','T04','missing','T14','Nera','invalidSpell','invalidRoll','refresh' }
 foreach ($name in $secrets) { [Environment]::SetEnvironmentVariable($name, [guid]::NewGuid().ToString()) }
 $env:MIRA_DB_PORT = '0'
 $port = '0'
@@ -87,6 +87,14 @@ RETURNING name
 '@
                 if ($LASTEXITCODE -or $changed -cne 'Nera') { throw 'Ungültige Zauberauswahl fehlt' }
             }
+        } elseif ($scenario -eq 'invalidRoll') {
+            Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character','T02')
+            $changed = docker @compose exec -T db sh /migrator-psql.sh -qAt -c 'SET ROLE mira_owner' -c @'
+UPDATE app.characters SET data = jsonb_set(data,'{levels,2,hitPointRoll}','11',false)
+WHERE data #>> '{levels,2,classId}' = 'core:class:ranger:2024'
+RETURNING data #>> '{levels,2,hitPointRoll}'
+'@
+            if ($LASTEXITCODE -or $changed -cne '11') { throw 'Ungültiger Trefferwurf fehlt' }
         } elseif ($scenario -eq 'refresh') {
             Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character','E3')
             # Playwright compares both snapshots around the equipment change.

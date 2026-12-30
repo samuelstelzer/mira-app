@@ -109,10 +109,12 @@ if (scenario === "refresh") {
   test("reads changed equipment on immediate return", async ({ page }) => {
     await checkRefresh(page);
   });
-} else if (scenario === "invalidSpell") {
-  test("rejects missing 2014 rather than substituting the installed 2024 spell", async ({
-    page,
-  }) => {
+} else if (scenario === "invalidSpell" || scenario === "invalidRoll") {
+  const invalidSpell = scenario === "invalidSpell";
+  const title = invalidSpell
+    ? "rejects missing 2014 rather than substituting the installed 2024 spell"
+    : "rejects a stored roll of 11 on a d10 level";
+  test(title, async ({ page }) => {
     const response = page.waitForResponse("**/api/character");
     await page.goto("/");
     const invalid = await response;
@@ -121,7 +123,9 @@ if (scenario === "refresh") {
     await expect(page.getByRole("alert")).toHaveText(
       "Der Charakterbogen enthält ungültige Daten.",
     );
-    await expect(page.getByText("Sternenpfad")).toHaveCount(0);
+    await expect(
+      page.getByText(invalidSpell ? "Sternenpfad" : "Mira Thalwind"),
+    ).toHaveCount(0);
   });
 } else if (scenario === "Nera") {
   test("keeps Nera's prepared variant through a protected tab return", async ({
