@@ -7,6 +7,8 @@ function position({ label, ...part }: Fields) {
   return part;
 }
 
+const alignmentUses = ["facts", "locators", "evidence"];
+
 type Inventory = NonNullable<Report["inventory"]>;
 
 function checkedPosition(inventory: Inventory, index: number) {
@@ -18,7 +20,7 @@ function checkedPosition(inventory: Inventory, index: number) {
     !review.gaps.some(
       ({ part, locator }) =>
         part === "start" ||
-        part === "end" ||
+        // An open far boundary limits the range, not a separately checked passage.
         part === "heading" ||
         positions.some((i) => {
           const entry = inventory.entries[i];
@@ -125,7 +127,7 @@ function passage(
     issues.push(
       location + ".item: expected the entry cited by the concordance",
     );
-  const uses = ["facts", "locators", "evidence"];
+  const uses = alignmentUses;
   const cited = fields(decisions, location + ".decisions", uses, [], issues);
   const rights = Object.fromEntries(
     uses.map((use) => {
@@ -145,8 +147,7 @@ function passage(
     !inventory ||
     inventory.item !== item ||
     entry?.kind !== "spell" ||
-    entry.id !== item ||
-    !entry.endBefore
+    entry.id !== item
   ) {
     issues.push(location + ".item: expected the bounded spell");
     return;
@@ -188,19 +189,19 @@ export function checkAlignment(
 ) {
   const issues: string[] = [];
   const withheld: string[] = [];
-  if (value === undefined) return { issues, withheld, pairs: [] };
+  if (value === undefined) return { issues, withheld, pairs: [], ranges: [] };
   const saved = fields(
     value,
     "alignment",
     [],
-    ["concordances", "pairs"],
+    ["concordances", "pairs", "reviews"],
     issues,
   );
   const ids = new Map<string, string>();
   const concordances = new Map<string, Fields>();
   if (!Array.isArray(saved.concordances) || !Array.isArray(saved.pairs)) {
     issues.push("alignment: expected concordances and pairs lists");
-    return { issues, withheld, pairs: [] };
+    return { issues, withheld, pairs: [], ranges: [] };
   }
   for (const [i, raw] of saved.concordances.entries()) {
     const path = "concordances[" + i + "]";
@@ -221,7 +222,7 @@ export function checkAlignment(
     );
     concordances.set(identity(record.id, path, ids, issues), record);
   }
-  const pairs = [];
+  const pairs: Pair[] = [];
   const seen = new Set<string>();
   for (const [i, raw] of saved.pairs.entries()) {
     const start = issues.length;
@@ -346,5 +347,225 @@ export function checkAlignment(
         basis,
       });
   }
-  return { issues, withheld, pairs };
+  const reviews = new Map<string, Fields>();
+  if (saved.reviews !== undefined && !Array.isArray(saved.reviews))
+    issues.push("reviews: expected a list");
+  if (Array.isArray(saved.reviews))
+    for (const [i, raw] of saved.reviews.entries()) {
+      const at = "reviews[" + i + "]";
+      const review = fields(
+        raw,
+        at,
+        ["concordance", "result"],
+        ["questions"],
+        issues,
+      );
+      const key = String(review.concordance);
+      if (!concordances.has(key) || reviews.has(key))
+        issues.push(
+          at + ".concordance: expected one review per known concordance",
+        );
+      if (review.result !== "partial" && review.result !== "complete")
+        issues.push(at + ".result: expected partial or complete");
+      if (!Array.isArray(review.questions))
+        issues.push(at + ".questions: expected a list");
+      reviews.set(key, review);
+    }
+  const ranges = [...concordances.values()].map((c) => {
+    const linked = pairs.filter((p) => p.concordance === c);
+    const original = coverage(c, "original", reports, linked);
+    const translation = coverage(c, "translation", reports, linked);
+    const review = reviews.get(String(c.id));
+    const path = "reviews (" + c.id + ")";
+    const open: Fields[] = [],
+      resolved: Fields[] = [];
+    const seen = new Set<string>();
+    const permitted = mayReadQuestions(
+      original.scope,
+      translation.scope,
+      reports,
+      path,
+      review,
+      withheld,
+    );
+    if (permitted && Array.isArray(review?.questions))
+      for (const [i, raw] of review.questions.entries()) {
+        const at = path + ".questions[" + i + "]";
+        const q = fields(
+          raw,
+          at,
+          ["id", "status", "locator", "reason", "needed"],
+          ["original", "translation", "resolution"],
+          issues,
+        );
+        identity(q.id, at, ids, issues);
+        if (
+          typeof q.status !== "string" ||
+          ![
+            "unexamined",
+            "unreadable",
+            "restricted",
+            "deferred",
+            "disputed",
+          ].includes(q.status)
+        )
+          issues.push(at + ".status: expected an open reason");
+        for (const [side, range] of [
+          ["original", original],
+          ["translation", translation],
+        ] as const) {
+          const order = q[side];
+          const key = side + ":" + JSON.stringify(order);
+          if (
+            !Number.isSafeInteger(order) ||
+            !range.positions.includes(order) ||
+            seen.has(key)
+          )
+            issues.push(
+              at +
+                "." +
+                side +
+                ": expected a unique inventory position in this entry",
+            );
+          seen.add(key);
+        }
+        const matches = linked.filter(
+          (p) =>
+            orders(p.original).includes(q.original) ||
+            orders(p.translation).includes(q.translation),
+        );
+        if (!("resolution" in q)) {
+          if (matches.length)
+            issues.push(at + ": open position already matched");
+          open.push(q);
+          continue;
+        }
+        const r = fields(
+          q.resolution,
+          at + ".resolution",
+          ["pair", "ref"],
+          [],
+          issues,
+        );
+        const pair = matches.find(
+          (p) =>
+            p.id === r.pair &&
+            orders(p.original).includes(q.original) &&
+            orders(p.translation).includes(q.translation),
+        );
+        if (!pair) {
+          withheld.push(
+            at + ".resolution: expected a checked pair at both positions",
+          );
+          open.push({ ...q, resolution: undefined });
+        } else resolved.push(q);
+      }
+    const complete =
+      permitted &&
+      review?.result === "complete" &&
+      !open.length &&
+      original.status === "complete" &&
+      translation.status === "complete";
+    if (review?.result === "complete" && !complete)
+      withheld.push(
+        path +
+          ".result: cannot complete with open boundaries, questions or unchecked parts",
+      );
+    return {
+      concordance: c.id,
+      original,
+      translation,
+      pairs: linked,
+      open,
+      resolved,
+      status: complete ? "complete" : "partial",
+    };
+  });
+  return { issues, withheld, pairs, ranges };
+}
+
+type Pair = {
+  id: string;
+  concordance: Fields;
+  original: Side;
+  translation: Side;
+  comparison: Fields;
+  rulesEdition: unknown;
+  variant: unknown;
+  basis: string;
+};
+
+function mayReadQuestions(
+  original: string | undefined,
+  translation: string | undefined,
+  reports: Report[],
+  path: string,
+  review: Fields | undefined,
+  withheld: string[],
+) {
+  if (!Array.isArray(review?.questions) || !review.questions.length)
+    return true;
+  const start = withheld.length;
+  for (const scope of [original, translation]) {
+    const report = reports.find((r) => r.origin === scope);
+    if (!report) {
+      withheld.push(
+        path + ".questions: expected inventories for both printings",
+      );
+      continue;
+    }
+    for (const use of alignmentUses) {
+      const key = "alignment-" + use;
+      if (report.permissions[key].result !== "usable")
+        withheld.push(
+          path +
+            ".questions (" +
+            scope +
+            "): expected current permission for " +
+            key,
+        );
+    }
+  }
+  return start === withheld.length;
+}
+
+function coverage(
+  c: Fields,
+  side: "original" | "translation",
+  reports: Report[],
+  pairs: Pair[],
+) {
+  const item = c[side + "Item"];
+  const report = reports.find(
+    (r) =>
+      r.copy.copyRef === c[side] &&
+      r.copy.issuer === c.issuer &&
+      r.copy.language === (side === "original" ? "en" : "de") &&
+      r.inventory?.item === item,
+  );
+  const inventory = report?.inventory;
+  const matched = pairs.flatMap((p) => orders(p[side]));
+  const unchecked = inventory?.entries
+    .slice(2)
+    .filter((e) => e.parent !== item || !matched.includes(e.order))
+    .map((e) => e.order);
+  const status = !inventory
+    ? "unknown"
+    : inventory.completeness === "complete" &&
+        !inventory.recheck &&
+        !unchecked?.length &&
+        matched.length
+      ? "complete"
+      : "partial";
+  return {
+    scope: report?.origin,
+    item,
+    status,
+    unchecked,
+    positions:
+      inventory?.entries
+        .slice(2)
+        .filter((e) => e.parent === item)
+        .map((e) => e.order) ?? [],
+  };
 }

@@ -303,7 +303,7 @@ const defects: [string, (saved: Saved) => void, RegExp][] = [
     ({ pairs }) => {
       pairs.push({ ...pairs[0], id: "another" });
     },
-    /pairs\[3\].*another.*duplicate link/,
+    /pairs\[4\].*another.*duplicate link/,
   ],
   [
     "a claim without a review",
@@ -367,3 +367,207 @@ for (const origin of [en, de]) {
     });
   }
 }
+
+test("reports unknown German coverage with only the English inventory", (t) => {
+  const w = workspace(t);
+  const saved = w.load();
+  w.save({ concordances: [saved.concordances[1]], pairs: [] });
+  w.save(
+    w.load("sources").filter((s: { id: string }) => s.id === splitEn),
+    "sources",
+  );
+  w.save(
+    { concepts: [], variants: [], relationships: [], occurrences: [] },
+    "variants",
+  );
+  const result = w.check("alignment-range", splitEn, "ward");
+  assert.equal(result.status, 0, result.stderr);
+  const range = JSON.parse(result.stdout);
+  assert.equal(range.translation.status, "unknown");
+  assert.deepEqual(range.pairs, []);
+  assert.equal(range.status, "partial");
+});
+
+function partialReview(t: TestContext) {
+  const w = workspace(t);
+  const saved = w.load();
+  const review = saved.reviews[0];
+  const gap = review.questions[0];
+  const resolution = gap.resolution;
+  delete gap.resolution;
+  const [scaling, example] = saved.pairs.splice(1, 2);
+  const independent = {
+    id: "check-trigger",
+    original: 2,
+    translation: 3,
+    status: "deferred",
+    locator: "Page 12 below the calculation",
+    reason: "Trigger review deferred",
+    needed: "Compare both trigger passages",
+  };
+  review.questions.push(independent);
+  w.save(saved);
+  return {
+    ...w,
+    saved,
+    review,
+    gap,
+    resolution,
+    example,
+    scaling,
+    independent,
+  };
+}
+
+test("resumes only the obscured calculation in a fresh process", (t) => {
+  const w = partialReview(t);
+  function read(scope = splitEn, item = "ward") {
+    const result = w.check("alignment-range", scope, item);
+    assert.equal(result.status, 0, result.stderr);
+    return JSON.parse(result.stdout);
+  }
+  const first = read();
+  assert.equal(first.status, "partial");
+  assert.deepEqual(first.open, [w.gap, w.independent]);
+  assert.deepEqual(
+    first.pairs.map((p: { id: string }) => p.id),
+    ["split-opening"],
+  );
+  assert.deepEqual(read(splitDe, "wacht"), first);
+  assert.equal(w.check().status, 0);
+  w.saved.pairs.push(w.example);
+  w.gap.resolution = w.resolution;
+  w.save(w.saved);
+  const next = read(splitDe, "wacht");
+  assert.deepEqual(next.open, [w.independent]);
+  assert.deepEqual(next.resolved, [w.gap]);
+  assert.deepEqual(next.pairs[0], first.pairs[0]);
+  assert.equal(next.pairs[1].translation.parts[0].order, 2);
+  assert.deepEqual(read(), next);
+  assert.equal(w.check().status, 0);
+});
+
+for (const status of [
+  "unexamined",
+  "unreadable",
+  "restricted",
+  "deferred",
+  "disputed",
+]) {
+  test("keeps a " + status + " match open without a transcription", (t) => {
+    const w = partialReview(t);
+    w.gap.status = status;
+    w.save(w.saved);
+    const result = w.check("alignment-range", splitDe, "wacht");
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout).open[0], w.gap);
+  });
+}
+
+for (const [name, mutate, pattern] of [
+  [
+    "absence as an open reason",
+    ({ gap }) => (gap.status = "missing"),
+    /status: expected an open reason/,
+  ],
+  ["a missing next step", ({ gap }) => delete gap.needed, /needed: expected/],
+  [
+    "a resolution by the opening",
+    ({ gap }) =>
+      (gap.resolution = { pair: "split-opening", ref: "Wrong location" }),
+    /resolution: expected a checked pair/,
+  ],
+  [
+    "a resolution without evidence",
+    ({ gap, example, saved }) => {
+      gap.resolution = { pair: example.id };
+      saved.pairs.push(example);
+    },
+    /resolution.ref: expected/,
+  ],
+  [
+    "an unchecked passage",
+    ({ review }) => {
+      review.questions = [];
+      review.result = "complete";
+    },
+    /cannot complete/,
+  ],
+  [
+    "a matched open question",
+    ({ saved, example }) => saved.pairs.push(example),
+    /open position already matched/,
+  ],
+] as [string, (w: ReturnType<typeof partialReview>) => unknown, RegExp][]) {
+  test("rejects " + name, (t) => {
+    const w = partialReview(t);
+    mutate(w);
+    w.save(w.saved);
+    const audit = w.check();
+    assert.equal(audit.status, 1);
+    assert.match(audit.stderr, pattern);
+  });
+}
+for (const scope of [splitEn, splitDe]) {
+  test("checks the far boundary before completing " + scope, (t) => {
+    const w = workspace(t);
+    const saved = w.load();
+    saved.reviews[0].result = "complete";
+    w.save(saved);
+    const valid = w.check("alignment-range", splitEn, "ward");
+    assert.equal(valid.status, 0, valid.stderr);
+    assert.equal(JSON.parse(valid.stdout).status, "complete");
+    const sources = w.load("sources");
+    const { comparison } = sources.find(
+      (s: { id: string }) => s.id === scope,
+    ).inventory;
+    comparison.result = "open";
+    comparison.gaps = [
+      {
+        part: "end",
+        locator: "Next entry",
+        status: "unexamined",
+        reason: "Boundary not checked",
+      },
+    ];
+    w.save(sources, "sources");
+    const audit = w.check();
+    assert.equal(audit.status, 1);
+    assert.match(audit.stderr, /cannot complete/);
+    saved.reviews[0].result = "partial";
+    w.save(saved);
+    const partial = w.check();
+    assert.equal(partial.status, 0, partial.stderr);
+    for (const [origin, item] of [
+      [splitEn, "ward"],
+      [splitDe, "wacht"],
+    ]) {
+      const result = w.check("alignment-range", origin, item);
+      assert.equal(result.status, 0, result.stderr);
+      const range = JSON.parse(result.stdout);
+      assert.equal(range.status, "partial");
+      assert.deepEqual(range.pairs, JSON.parse(valid.stdout).pairs);
+    }
+  });
+}
+
+test("withholds open evidence without locator permission even before the first pair", (t) => {
+  const w = partialReview(t);
+  w.saved.pairs = w.saved.pairs.filter(
+    (p: { concordance: string }) => p.concordance !== "guide-split",
+  );
+  w.save(w.saved);
+  const sources = w.load("sources");
+  const source = sources.find((s: { id: string }) => s.id === splitDe);
+  source.decisions = source.decisions.filter(
+    (d: { use: string }) => d.use !== "alignment-locators",
+  );
+  w.save(sources, "sources");
+  const result = w.check("alignment-range", splitEn, "ward");
+  assert.match(result.stderr, /guide-split-de.*alignment-locators/);
+  assert.doesNotMatch(
+    result.stdout + result.stderr,
+    /immediately below|first view obscured|legible view/,
+  );
+  assert.equal(w.check().status, 1);
+});

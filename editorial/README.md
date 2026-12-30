@@ -157,6 +157,20 @@ mise run editorial:check alignment guide-split-de wacht 2
 - **L6 · Compare** Review the statements at all listed positions. Record the scope in `checked` and explain the result in `reason`. For a quantity, give the normalized `original` and `translation` units in `comparison.units`. Two doors in both illustrations agree despite the move. A result in rounds would measure duration and require a new review with `differs`.
 - **L7 · Recheck** A gap at either German paragraph withholds the scaling comparison in both directions. Recheck the affected pair before renewing its `basis`. The general audit reports unsupported records. A targeted lookup can still return the independent calculation and reports withheld evidence on standard error.
 
+### Resume a partial comparison
+
+Read the same bounded entry from either side in a fresh process.
+
+```sh
+mise run editorial:check alignment-range guide-split-en ward
+mise run editorial:check alignment-range guide-split-de wacht
+```
+
+- **L8 · Start** With only the English inventory and publisher concordance, leave the pair list empty for this entry. German coverage is `unknown`. Neither a missing inventory nor a missing transcription establishes absence. Compare permitted observations directly. Record the opening independently as in `split-opening`.
+- **L9 · Pause** In [alignment.yaml](alignment.yaml), add one `reviews` record for the concordance with `result: partial` and a list of `questions`. Give each question a unique ID, candidate inventory orders (`original` and `translation`), a permitted locator, the reason and the evidence needed. Use `unexamined`, `unreadable`, `restricted`, `deferred` or `disputed` for the status. Keep restricted wording out of every field. The three alignment uses in L1 must be permitted for both copies even before the first match. Leave unconfirmed links out of `pairs`.
+- **L10 · Resolve** Check the clearer view against the same copy. For `blurred-calculation`, the worked example follows the English increase but precedes the German increase. Save the checked pair and add a `resolution` citing its ID in `pair` and the new evidence in `ref`. Preserve the initial reason and unrelated questions. An unsupported resolution returns to `open` and fails the general audit.
+- **L11 · Bound** Review `unchecked` orders and open questions on both sides. Claim `complete` only after checking both inventory boundaries and matching every part of both entries. An open far boundary leaves independently checked passages available. The general audit rejects unsupported claims. This status covers only the selected entry and does not imply agreement, publication approval or a finding of absence.
+
 ## Distinguish alternatives
 
 Open the selected spell by its stable ID or by a local occurrence. Read `alternatives` for the other confirmed options in the same concept. Follow their IDs to inspect the original observations, printings and corrections. The 2014 predecessor and 2024 expedition spell each have their own original. The correction to the 2024 door ward adds no choice. The identically named navigation spell in _Harbour Signals_ has a separate concept and an empty list of alternatives.

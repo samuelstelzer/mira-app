@@ -45,6 +45,7 @@ function check([use, scope, ...requested]: string[]) {
     use === "observation" ||
     use === "variant" ||
     use === "alignment" ||
+    use === "alignment-range" ||
     use === "duration" ||
     use === "requirements" ||
     use === "material-review" ||
@@ -66,11 +67,14 @@ function check([use, scope, ...requested]: string[]) {
       process.exitCode = 1;
       return;
     }
-    if (use === undefined || use === "alignment") {
-      if (use && (!scope || !requested.length || requested.length > 2))
+    if (use === undefined || use === "alignment" || use === "alignment-range") {
+      if (
+        use === "alignment" &&
+        (!scope || !requested.length || requested.length > 2)
+      )
         return reject("expected alignment <scope> <item> [order]");
       const saved = readEditorialFile(alignmentFile);
-      const { issues, pairs, withheld } = checkAlignment(
+      const { issues, pairs, withheld, ranges } = checkAlignment(
         saved.value,
         reports,
         variants,
@@ -85,6 +89,19 @@ function check([use, scope, ...requested]: string[]) {
       }
       if (process.exitCode) return;
       if (use) {
+        if (use === "alignment-range") {
+          const matches = ranges.filter((r) =>
+            [r.original, r.translation].some(
+              (s) => s.scope === scope && s.item === requested[0],
+            ),
+          );
+          if (requested.length !== 1 || matches.length !== 1)
+            return reject(
+              "expected alignment-range <scope> <item> for one concordance",
+            );
+          console.log(JSON.stringify(matches[0], null, 2));
+          return;
+        }
         const selected = pairs.filter(({ original, translation }) =>
           [original, translation].some(
             (side) =>
@@ -334,7 +351,7 @@ function check([use, scope, ...requested]: string[]) {
   }
   if (use !== "excerpt")
     return reject(
-      "expected identity <scope> <item>, assignment <scope> <item>, variant <id>, question <id>, observation <id>, duration <variant>, requirements <variant> [en|de], material-review <id>, weight <variant>, draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
+      "expected alignment <scope> <item> [order], alignment-range <scope> <item>, identity <scope> <item>, assignment <scope> <item>, variant <id>, question <id>, observation <id>, duration <variant>, requirements <variant> [en|de], material-review <id>, weight <variant>, draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
     );
   if (!report) return reject("excerpt: missing or unknown scope");
   if (!requested.length)

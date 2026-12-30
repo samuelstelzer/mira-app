@@ -99,3 +99,42 @@ pairs:
       fidelity: agrees
       reason: The German calculation comes before the rule instead of after it. Both give two protected doors.
     basis: 587086d710f288a1103c222e297f49547f004ad38b65c467079698e9f31048b8
+  - id: split-opening
+    concordance: guide-split
+    original:
+      scope: guide-split-en
+      item: ward
+      order: 1
+      name: Lantern Ward
+      decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      role: The opening defines the base protection before the scaling continuation on page 9.
+      observation: Lighting one lantern and choosing one door protects that doorway.
+    translation:
+      scope: guide-split-de
+      item: wacht
+      order: 1
+      name: Laternenwacht
+      decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      role: The first paragraph states the base effect before adding the higher-level effect.
+      observation: A lit lantern is required to guard one selected door.
+    comparison:
+      ref: Simulated direct review S4, chapter 2, opening on page 8 against page 12
+      correspondence: The publisher pairs these entries. Both openings establish the same protection and prerequisites before any increase.
+      checked: Base effect, required light source, number and choice of doors only
+      fidelity: agrees
+      reason: Both require one lit lantern and protect one chosen door. The continuation and timing fall outside this finding.
+    basis: 63092bfac2aaca64aaabac8169cb12630a564e45ab290abd17a4d9c3828240cb
+reviews:
+  - concordance: guide-split
+    result: partial
+    questions:
+      - id: blurred-calculation
+        original: 3
+        translation: 2
+        status: unreadable
+        locator: FG-S-DE page 12 immediately below the opening
+        reason: The first view obscured the calculation after the opening.
+        needed: A legible view of the same printed continuation
+        resolution:
+          pair: ward-calculation
+          ref: Second view S6 of FG-S-DE page 12 revealed the calculation before the increase.
