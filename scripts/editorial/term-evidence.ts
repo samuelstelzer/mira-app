@@ -9,6 +9,7 @@ function applicableCorrections(
   report: Report,
   item: Fields,
   paragraph?: Fields,
+  related: Fields[] = [],
 ) {
   return report.errata.flatMap((correction) => {
     const assignments = report.excerpts.filter(
@@ -29,6 +30,7 @@ function applicableCorrections(
           !position ||
           position === item ||
           position === paragraph ||
+          related.includes(position) ||
           (!paragraph && position.parent === item.id)
         );
       })
@@ -37,6 +39,32 @@ function applicableCorrections(
       ? [{ correction, locations }]
       : [];
   });
+}
+
+function footnoteEvidence(report: Report, source: Fields, note: Fields) {
+  const { inventory } = report;
+  if (!inventory || inventory.completeness !== "complete")
+    return "unverified footnote inventory";
+  const table = inventory.entries.find(
+    (e) =>
+      e.kind === "table" && e.id === note.parent && e.parent === inventory.item,
+  );
+  if (!table || table.id !== source.table)
+    return "expected the cited table in its own inventory";
+  if (note.page !== source.page) return "different footnote page";
+  const row = inventory.entries.find(
+    (e) => e.kind === "row" && e.parent === table.id && e.cell === source.cell,
+  );
+  if (!row || note.qualifies !== source.cell)
+    return "footnote does not qualify the cited cell";
+  const { label: tableLabel, ...owner } = table;
+  const { label: rowLabel, ...value } = row;
+  return {
+    comparison: inventory.comparison?.ref,
+    table: owner,
+    row: value,
+    errata: applicableCorrections(report, note, undefined, [table, row]),
+  };
 }
 
 export function termEvidence(
@@ -77,7 +105,7 @@ export function termEvidence(
 
   return function locate(
     source: Fields,
-    kind: "spell" | "rule" | "example",
+    kind: "spell" | "rule" | "example" | "footnote",
     transcript?: unknown,
   ) {
     const matches = assessments.filter(
@@ -103,11 +131,12 @@ export function termEvidence(
     const item = inventory.entries.find(
       (e) => e.id === source.item && e.kind === kind,
     );
+    if (!item) return "expected the assessed " + kind + " in its own scope";
     if (
-      !item ||
-      (inventory.item !== item.id &&
-        (inventory.item !== item.parent ||
-          inventory.extension?.retained.some((r) => r.item === item.id)))
+      kind !== "footnote" &&
+      inventory.item !== item.id &&
+      (inventory.item !== item.parent ||
+        inventory.extension?.retained.some((r) => r.item === item.id))
     )
       return "expected the assessed " + kind + " in its own scope";
     if (kind === "rule" && inventory.completeness !== "complete")
@@ -128,6 +157,9 @@ export function termEvidence(
       if (decision.result !== "usable")
         return use + " permission " + decision.result;
     }
+    const footnote =
+      kind === "footnote" ? footnoteEvidence(report, source, item) : undefined;
+    if (typeof footnote === "string") return footnote;
     let wording;
     if (transcript !== undefined) {
       const errors: string[] = [];
@@ -162,7 +194,11 @@ export function termEvidence(
         entry,
         part,
         sourceDetails,
-        errata: applicableCorrections(report, item, paragraph),
+        table: footnote?.table,
+        row: footnote?.row,
+        comparison: footnote?.comparison,
+        errata:
+          footnote?.errata ?? applicableCorrections(report, item, paragraph),
         inventory: report.permissions.inventory,
         decisions,
         wording,

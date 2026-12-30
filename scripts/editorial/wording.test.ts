@@ -1020,5 +1020,8 @@ test("keeps all assessed printings outside package A", (t) => {
   const general = w.check("term-references", "old-ward");
   assert.equal(general.status, 0, general.stderr);
   assert.equal(JSON.parse(general.stdout)[0].target.id, "c-maintaining-light");
+  const citations = w.check("term-references", "beacon");
+  assert.equal(citations.status, 0, citations.stderr);
+  assert.equal(JSON.parse(citations.stdout)[1].target.id, "progression-note");
   assert.deepEqual(build(), before);
 });

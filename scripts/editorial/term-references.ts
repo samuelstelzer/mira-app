@@ -219,7 +219,7 @@ export function checkTermReferences(
       mention.review,
       "review",
       ["ref", "context", "reading", "reason"],
-      ["sense", "support", "wording", "concept", "definition"],
+      ["sense", "support", "wording", "concept", "definition", "passage"],
       errors,
     );
     if (
@@ -230,6 +230,7 @@ export function checkTermReferences(
     if (
       review.reading !== "defined" &&
       review.reading !== "ordinary" &&
+      review.reading !== "footnote" &&
       review.reading !== "rule"
     )
       errors.push("review.reading: expected a contextual judgment");
@@ -238,6 +239,8 @@ export function checkTermReferences(
       ("concept" in review || "definition" in review)
     )
       errors.push("only a rule reference can identify a rule concept");
+    if (review.reading !== "footnote" && "passage" in review)
+      errors.push("only a footnote citation can identify a table note");
     if (
       review.reading === "ordinary" &&
       ("sense" in review || "support" in review)
@@ -255,7 +258,31 @@ export function checkTermReferences(
       ", occurrence " +
       mention.occurrence +
       ")";
-    let target, definition, support, assignment, ruleDefinition;
+    let target, definition, support, assignment, ruleDefinition, passage;
+    if (review.reading === "footnote") {
+      if ("sense" in review || "support" in review)
+        errors.push("footnote citation cannot also establish a defined term");
+      const source = fields(
+        review.passage,
+        "review.passage",
+        ["scope", "item", "page", "table", "cell"],
+        [],
+        errors,
+      );
+      passage = locate(source, "footnote");
+      if (typeof passage === "string") errors.push("passage: " + passage);
+      else {
+        const { item, ...location } = passage.position;
+        target = {
+          ...location,
+          id: item,
+          kind: "footnote",
+          binding: "passage",
+          table: source.table,
+          cell: source.cell,
+        };
+      }
+    }
     if (review.reading === "rule") {
       if ("sense" in review || "support" in review)
         errors.push("rule reference cannot also establish a defined term");
@@ -332,6 +359,7 @@ export function checkTermReferences(
       definition,
       assignment,
       support,
+      passage,
     });
     if (mention.basis !== basis) {
       issues.push(

@@ -142,6 +142,20 @@ mise run editorial:check
 - **T11 · Preserve the open choice** The second part specifies 2024. The _Field Guide_ on page 7 and _Watch Manual_ on page 21 differ on inspection time. Record the edition, a question with the reason and evidence needed, and each candidate with its definition. The editor needs the register entry before choosing. Even one visible candidate leaves that question open.
 - **T12 · Recheck separately** Start with `basis: pending` on each assertion and candidate and `assignment: pending` on the fixed choice. Follow T3 after checking [option membership](#distinguish-alternatives). Record each digest at its reported path. A changed assignment requires a fresh comparison of the affected instruction. Where permissions still allow it, `previous` shows the prior reasoning without confirming a target. Check the predecessor again if the shared definition or membership changed. Never follow a replacement automatically.
 
+## Locate a cited footnote
+
+The [second spell](term-references.yaml) on page 9 of the English _Field Guide_ cites the first marker below the left table twice. Check the [inventory](sources.yaml) and reopen the spell in a fresh process.
+
+```sh
+mise run editorial:check parts guide-v1-en-lantern
+mise run editorial:check term-references beacon
+mise run editorial:check
+```
+
+- **T13 · Identify the note** Give the existing footnote the stable ID `progression-note` in the bounded inventory and its checked observation. Keep its parent `progression` and qualification `r1c2`. The table belongs to the first spell. The second spell in the right column shares its page. Only the marker in the left table qualifies the first row's second cell. Verify the table correction against copy 17.
+- **T14 · Follow the citation** Apply T2 separately to the citing spell and the note. For each mention use `reading: footnote`. Record the note's original scope and item ID, page, table and cell in `passage`. Follow T3 for each comparison. Occurrences 2 and 3 share one target in the English first printing, even without a variant assignment. Neither a translated table nor a reprint supplies that passage.
+- **T15 · Recheck the cell** After changing a qualification, review the inventory observation first. Reopen the citing spell. The unit at occurrence 1 remains available. Check both citations independently against the corrected marker before updating their locations, review references, reasons and digests. A matching cell alone cannot establish what the source intended.
+
 ## Identify an original spell
 
 The [synthetic assignment](variants.yaml) identifies the first English printing of _Lantern Ward_ in [the inventory](sources.yaml). The 2025 publication describes a 2024 option. The correction to its duration applies to that option. The scaling paragraph, reference to another rule and neighboring spell supply no further occurrences.

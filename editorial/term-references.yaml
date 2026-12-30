@@ -346,6 +346,49 @@ permissions:
       - { id: allow-identify, use: identify, result: usable, termsRef: notice-identify, reason: Section 1 covers this item }
       - { id: allow-compare, use: compare, result: usable, termsRef: notice-compare, reason: Section 2 covers this item }
       - { id: allow-record, use: record, result: usable, termsRef: notice-record, reason: Section 3 covers this item }
+  - scope: guide-v1-en-lantern
+    item: progression-note
+    terms:
+      - id: notice-identify
+        use: identify
+        appliesTo: guide-v1-en-lantern
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated FG-1-EN-A reference notice §1, progression-note
+        effect: permits
+        material: Identify the marker, first note below the progression table on p. 9
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+      - id: notice-compare
+        use: compare
+        appliesTo: guide-v1-en-lantern
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated FG-1-EN-A reference notice §2, progression-note
+        effect: permits
+        material: Compare the qualification, first note below the progression table on p. 9
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+      - id: notice-record
+        use: record
+        appliesTo: guide-v1-en-lantern
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated FG-1-EN-A reference notice §3, progression-note
+        effect: permits
+        material: Record references to the note, first note below the progression table on p. 9
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+    decisions:
+      - { id: allow-identify, use: identify, result: usable, termsRef: notice-identify, reason: Section 1 covers this note }
+      - { id: allow-compare, use: compare, result: usable, termsRef: notice-compare, reason: Section 2 covers this note }
+      - { id: allow-record, use: record, result: usable, termsRef: notice-record, reason: Section 3 covers this note }
 senses:
   - id: sense-01
     scope: guide-v1-en-units
@@ -435,3 +478,25 @@ mentions:
               definition: { scope: watch-v1-en-light, item: watch-care }
               basis: d5fabfdb16e1890c103e912aaa8901c07961349fc98e0889d35e018f4a296395
         basis: 88ad7aa304b5dd0d827a08d525680ef2aa3e4d68db7c3bcd4b3109c371dd64b6
+  - id: beacon-marker
+    scope: guide-v1-en-chapter-two
+    item: beacon
+    occurrence: 2
+    review:
+      ref: FG-R6
+      context: Exception after the light threshold in the second spell
+      reading: footnote
+      passage: { scope: guide-v1-en-lantern, item: progression-note, page: "9", table: progression, cell: r1c2 }
+      reason: The exception points across the page to the first marker below the left table. Its sign matches the second cell of the first data row in copy 17. The duration correction leaves that marker in place.
+    basis: 1a9e1e1388100cfefa2ab292b088d70543211fe884e9f1f6581759238f6d95cf
+  - id: beacon-reminder
+    scope: guide-v1-en-chapter-two
+    item: beacon
+    occurrence: 3
+    review:
+      ref: FG-R7
+      context: Reminder at the end of the second spell
+      reading: footnote
+      passage: { scope: guide-v1-en-lantern, item: progression-note, page: "9", table: progression, cell: r1c2 }
+      reason: The reminder repeats the marker and identifies the first row value in the left table of this printing. The right column spell shares the page but has no such table.
+    basis: 2cd1bab5989a626eabcc0fd5b9e8b64833476aab54c647d5fc18306c6a17848e

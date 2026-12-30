@@ -30,6 +30,7 @@ export function propertyWorkspace(
     );
   return {
     check,
+    removeVariantCatalogue: () => rmSync(join(directory, "variants.yaml")),
     read: (id = variant) => check(property, id),
     load: (name = property) =>
       parse(readFileSync(join(directory, name + ".yaml"), "utf8")),

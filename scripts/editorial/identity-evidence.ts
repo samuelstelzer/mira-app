@@ -123,7 +123,11 @@ export function identityEvidence(
         entry.kind === "table" ||
         entry === firstRow,
     )
-    .map(({ label, ...entry }) => entry);
+    .map(({ label, ...entry }) => {
+      // Giving a note a citation ID changes no part of the spell being compared.
+      if (entry.kind === "footnote") delete entry.id;
+      return entry;
+    });
   const basis = digest({
     ...evidence,
     inventory: permissions.inventory,
