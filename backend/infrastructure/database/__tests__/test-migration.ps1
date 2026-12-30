@@ -119,8 +119,18 @@ $dropRegistration = 'DROP TABLE app.registration_sources, app.registration_links
 $forgetOwnership = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[8].when);"
 $forgetProfiles = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[9].when);"
 $forgetReturn = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[10].when);"
-$dropReturn = "DROP TRIGGER end_suspended_sessions ON app.accounts; DROP FUNCTION app.end_suspended_sessions(); ALTER TABLE app.sign_in_sessions DROP COLUMN return_from; $forgetReturn"
+$forgetPassword = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[11].when);"
+$dropPassword = "REVOKE UPDATE (password_hash) ON app.accounts FROM mira_app; $forgetPassword"
+$dropReturn = "$dropPassword DROP TRIGGER end_suspended_sessions ON app.accounts; DROP FUNCTION app.end_suspended_sessions(); ALTER TABLE app.sign_in_sessions DROP COLUMN return_from; $forgetReturn"
 $dropProfiles = "$dropReturn DROP TABLE app.account_profiles; $forgetProfiles"
+Invoke-OwnerSql $forgetPassword
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "REVOKE UPDATE (password_hash) ON app.accounts FROM mira_app"
+Invoke-Migration
+Assert-Journal
+Invoke-OwnerSql "REVOKE UPDATE (password_hash) ON app.accounts FROM mira_app"
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql $forgetPassword
 Invoke-OwnerSql $forgetReturn
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[10])',$($journal[10].when)); ALTER TABLE app.accounts DISABLE TRIGGER end_suspended_sessions"

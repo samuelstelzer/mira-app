@@ -1,6 +1,7 @@
 import {
   fetchSession,
   postActivity,
+  postPassword,
   postCredentials,
   postCompletion,
   postRegistrationLink,
@@ -33,8 +34,23 @@ export function createSessionAdapter(
     deadline?: number,
     previous?: string,
   ) => void,
+  cleanupFailed?: (failed: boolean) => void,
 ): SessionSource {
   return {
+    async changePassword(session, currentPassword, newPassword, signal) {
+      const nonce = currentNonce();
+      if (localStorage.getItem(accessKey) !== session) return "expired";
+      // Send directly. Never queue secrets behind a session lock or retry.
+      const result = await postPassword(
+        session,
+        currentPassword,
+        newPassword,
+        AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+      );
+      requireCurrent(nonce);
+      if (localStorage.getItem(accessKey) !== session) return "expired";
+      return result;
+    },
     async complete(reference, fields) {
       const nonce = reserveSignOut();
       const signal = AbortSignal.timeout(15000);
@@ -100,13 +116,18 @@ export function createSessionAdapter(
               await clearPersonal(previous);
             } catch {
               // Keep the previous reference so the next check retries cleanup.
+              // A background check may already have unmounted the submitting form.
+              cleanupFailed?.(true);
               throw new SessionCleanupError();
             }
             requireCurrent(nonce);
             timeout.throwIfAborted();
             localStorage.removeItem(accessKey);
+            cleanupFailed?.(false);
             if (!state.session) return false;
           }
+          // Another tab can finish cleanup before this one retries.
+          if (!previous || previous === state.session) cleanupFailed?.(false);
           if (state.session) {
             reserveSignOut();
             localStorage.setItem(accessKey, state.session);

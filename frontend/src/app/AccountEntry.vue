@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AccountSummary from "./AccountSummary.vue";
 import { useI18n } from "vue-i18n";
 defineProps<{ state: "empty" | "multiple" | "denied" | "expired" }>();
 defineEmits<{ back: [] }>();
@@ -6,9 +7,6 @@ const { t } = useI18n({
   useScope: "local",
   messages: {
     de: {
-      empty: "Noch keine Figur",
-      emptyBody:
-        "Dein Konto ist bereit. Sobald du eine Figur hast, öffnet sich hier ihr Bogen.",
       multiple: "Mehrere Figuren",
       multipleBody:
         "Zu deinem Konto gehören mehrere Figuren. Die Auswahl ist noch nicht verfügbar.",
@@ -20,9 +18,6 @@ const { t } = useI18n({
       again: "Zur Anmeldung",
     },
     en: {
-      empty: "No characters yet",
-      emptyBody:
-        "Your account is ready. Once you have a character, the sheet will open here.",
       multiple: "Multiple characters",
       multipleBody:
         "You have several characters. Character selection isn’t available yet.",
@@ -54,8 +49,13 @@ const { t } = useI18n({
           fill="currentColor"
         />
       </svg>
-      <h1>{{ t(state) }}</h1>
-      <p role="status">{{ t(state + "Body") }}</p>
+      <template v-if="state === 'empty'">
+        <slot><AccountSummary /></slot>
+      </template>
+      <template v-else>
+        <h1>{{ t(state) }}</h1>
+        <p role="status">{{ t(state + "Body") }}</p>
+      </template>
       <button
         type="button"
         v-if="state === 'denied' || state === 'expired'"

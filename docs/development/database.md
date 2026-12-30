@@ -8,19 +8,19 @@ Use a dedicated PostgreSQL 17 instance and Linux Compose. Choose a fresh `COMPOS
 
 Set distinct local passwords per [.env.example](../../.env.example) in the Compose shell or supply a local ignored `.env` to Compose. Roles are initialized only on empty volumes. Changing environment values never updates existing passwords. Node commands use process variables, so use separate shells with the same port and only the relevant login.
 
-| Role            | Variable                    | Responsibility                                                                          |
-| --------------- | --------------------------- | --------------------------------------------------------------------------------------- |
-| `postgres`      | `MIRA_DB_ADMIN_PASSWORD`    | Cluster initialization and administration                                               |
-| `mira_owner`    | No login                    | Database and object ownership                                                           |
-| `mira_migrator` | `MIRA_DB_MIGRATOR_PASSWORD` | Migration and synthetic preparation with explicit `SET ROLE mira_owner`                 |
-| `mira_importer` | `MIRA_DB_IMPORTER_PASSWORD` | Package verification and [atomic installation](../adr/0017-installer.md)                |
-| `mira_app`      | `MIRA_DB_PASSWORD`          | [Sign-in state](../adr/0041-sign-in.md) and [registration](../adr/0046-registration.md) |
+| Role            | Variable                    | Responsibility                                                                                                                 |
+| --------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `postgres`      | `MIRA_DB_ADMIN_PASSWORD`    | Cluster initialization and administration                                                                                      |
+| `mira_owner`    | No login                    | Database and object ownership                                                                                                  |
+| `mira_migrator` | `MIRA_DB_MIGRATOR_PASSWORD` | Migration and synthetic preparation with explicit `SET ROLE mira_owner`                                                        |
+| `mira_importer` | `MIRA_DB_IMPORTER_PASSWORD` | Package verification and [atomic installation](../adr/0017-installer.md)                                                       |
+| `mira_app`      | `MIRA_DB_PASSWORD`          | [Sign-in](../adr/0041-sign-in.md), [registration](../adr/0046-registration.md) and [password changes](../adr/0053-password.md) |
 
 Run `mise run db:up` and `mise run db:check` in the Compose shell. Verify database `mira`, migrator session and active owner. Local container initialization and health checks need the credentials. Each client receives only its own password. Infrastructure provisions operational logins, while Mira migrations grant object privileges. Use `mise run db:down` for the manual project to keep data.
 
 ## Migrations
 
-Run `mise run db:migrate` with the migrator. The first run requires an empty target, including no unexpected functions or types in `public`. On repeat, [target validation](../../backend/infrastructure/database/migrate.ts) checks schemas, five base tables including the journal, the installation function from `0001`, three context tables from `0002`, two Homebrew tables from `0003`, characters and items from `0004`, the three sign-in tables from `0005`, three registration tables from `0006`, the consumption column from `0007`, ownership from `0008`, account profiles from `0009` and the [return reference and suspension trigger](../adr/0047-session-return.md) from `0010`. Check owner, security-definer privileges, ordered journal timestamps and SQL hashes. Investigate empty or inconsistent journals and interrupted runs before retrying. Never reset a database to resolve a mismatch.
+Run `mise run db:migrate` with the migrator. The first run requires an empty target, including no unexpected functions or types in `public`. On repeat, [target validation](../../backend/infrastructure/database/migrate.ts) checks schemas, five base tables including the journal, the installation function from `0001`, three context tables from `0002`, two Homebrew tables from `0003`, characters and items from `0004`, the three sign-in tables from `0005`, three registration tables from `0006`, the consumption column from `0007`, ownership from `0008`, account profiles from `0009`, the [return reference and suspension trigger](../adr/0047-session-return.md) from `0010` and the password hash update grant from `0016`. Check owner, security-definer privileges, ordered journal timestamps and SQL hashes. Investigate empty or inconsistent journals and interrupted runs before retrying. Never reset a database to resolve a mismatch.
 
 Migration `0008` requires an explicit [owner](../adr/0045-ownership.md) for each existing character. A fresh database needs no preparation. For an older database, first verify a backup and the existing accounts. As `mira_owner` prepare `app.character_owner_mapping(character_id uuid PRIMARY KEY, account_id uuid NOT NULL)` with verified pairs. Never infer ownership from row order, a name or the sample ID. Without a complete mapping to existing accounts the migration rolls back. Verify the result before removing the mapping. If accounts are missing, preserve the original database and prepare a separate fresh project for local checks.
 

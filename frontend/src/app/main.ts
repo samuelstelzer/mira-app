@@ -10,6 +10,7 @@ import {
   onUnmounted,
 } from "vue";
 import PlayFrame from "./PlayFrame.vue";
+import AccountSummary from "./AccountSummary.vue";
 import AccountEntry from "./AccountEntry.vue";
 import { personalCharacter } from "./characterAdapter";
 import { personalAccess } from "./personalAccess";
@@ -18,7 +19,11 @@ import {
   characterSourceKey,
   createSheetI18n,
 } from "@/features/character-sheet/ui";
-import { AsyncSignIn, sessionSourceKey } from "@/features/auth/ui";
+import {
+  AsyncChangePassword,
+  AsyncSignIn,
+  sessionSourceKey,
+} from "@/features/auth/ui";
 import { createSessionAdapter, recordActivity } from "./sessionAdapter";
 import ConnectionNotice from "./ConnectionNotice.vue";
 import "./theme.scss";
@@ -71,7 +76,18 @@ function start() {
         ? match[1]
         : "invalid"
       : undefined,
+    undefined,
+    () => {
+      // Reads and activity also report 401. Distinguish ordinary timeout from
+      // revocation before clearing local work. Leave the cover up on failure.
+      void source.read(lifetime.signal).catch(() => {});
+    },
   );
+  const lifetime = new AbortController();
+  const cleanupProblem = shallowRef(false);
+  const source = createSessionAdapter(access.checked, (failed) => {
+    cleanupProblem.value = failed;
+  });
   const Account = {
     props: {
       covered: Boolean,
@@ -79,10 +95,11 @@ function start() {
       recheck: { type: Function, required: true as const },
     },
     setup(props: { covered: boolean; session: string; recheck: () => void }) {
-      provide(
-        characterSourceKey,
-        personalCharacter(access.bind(props.session)),
-      );
+      const binding = access.bind(props.session);
+      provide(characterSourceKey, personalCharacter(binding));
+      function expired() {
+        binding.notify({ kind: "expired" });
+      }
       watch(
         () => props.covered,
         (hidden) => {
@@ -159,10 +176,29 @@ function start() {
       });
       return () =>
         access.state.value
-          ? h(AccountEntry, {
-              state: access.state.value,
-              onBack: access.state.value === "expired" ? props.recheck : reset,
-            })
+          ? h(
+              AccountEntry,
+              {
+                hidden: props.covered,
+                state: access.state.value,
+                onBack:
+                  access.state.value === "expired" ? props.recheck : reset,
+              },
+              access.state.value === "empty"
+                ? {
+                    default: () =>
+                      h(
+                        AsyncChangePassword,
+                        {
+                          session: props.session,
+                          covered: props.covered,
+                          onExpired: expired,
+                        },
+                        { default: () => h(AccountSummary) },
+                      ),
+                  }
+                : undefined,
+            )
           : [
               !props.covered && access.interrupted.value && access.loaded.value
                 ? h(ConnectionNotice)
@@ -173,13 +209,17 @@ function start() {
   };
   app = createApp({
     setup() {
-      onUnmounted(access.dispose);
+      onUnmounted(() => {
+        lifetime.abort();
+        access.dispose();
+      });
       return () =>
         h(PlayFrame, null, () =>
           h(
             AsyncSignIn,
             {
               onSignedOut: reset,
+              cleanupProblem: cleanupProblem.value,
               registration: startView.value,
               onRemember: remember,
               onDismiss: dismiss,
@@ -194,7 +234,7 @@ function start() {
                 session: string;
                 recheck: () => void;
               }) =>
-                covered && access.state.value
+                covered && access.state.value && access.state.value !== "empty"
                   ? null
                   : h(Account, {
                       key: session + access.revision.value,
@@ -210,7 +250,7 @@ function start() {
     .use(i18n)
     .use(createPinia())
     .use(PiniaColada)
-    .provide(sessionSourceKey, createSessionAdapter(access.checked));
+    .provide(sessionSourceKey, source);
   app.mount("#app");
 }
 addEventListener("hashchange", () => {

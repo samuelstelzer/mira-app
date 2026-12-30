@@ -16,7 +16,7 @@ Extend [link issuance](0042-registration.md) with one read-only registration ope
 
 Remove the fragment before startup. A successful preview sets a Secure, HttpOnly, SameSite=Strict, host-only session cookie containing the link secret. Store a separately prefixed, non-authorizing digest in the history entry. Reload requires both. A different preview can replace this cookie. A mismatched reference then gives the same recovery options as an invalid link. Reopening the original email still works. Apply the same transport and log protections as for session cookies.
 
-Validate the complete NFC password against a [local list](../../backend/application/registration-input.ts) of common and previously exposed choices. Compare case-insensitively for screening only. Never trim, log, persist or forward the submitted value. Keep the eight-character minimum and its [documented risk](../../specs/features/email-registration.md#complete-registration).
+Validate the complete NFC password against a [local list](../../backend/application/password-policy.ts) of common and previously exposed choices. Compare case-insensitively for screening only. Never trim, log, persist or forward the submitted value. Keep the eight-character minimum and its [documented risk](../../specs/features/email-registration.md#complete-registration).
 
 ## Consequences
 

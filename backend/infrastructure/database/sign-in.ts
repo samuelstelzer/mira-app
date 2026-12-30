@@ -54,6 +54,55 @@ async function recordFailures(db: Query, bucket: string, times: number[]) {
  ON CONFLICT (bucket) DO UPDATE SET failures=excluded.failures`);
 }
 
+export async function lockedAttempt(
+  tx: Query,
+  email: string,
+  source: string,
+  browserDigest: string,
+) {
+  const addressKey = digest("address:" + email);
+  const sourceKey = digest("source:" + source);
+  // Missing rows must be serialized too. Acquire the same locks in the same order.
+  for (const key of [addressKey, sourceKey, browserDigest].sort()) {
+    await tx.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${key},0))`,
+    );
+  }
+  const current = await readSession(tx, sql`s.browser_digest=${browserDigest}`);
+  const rows = await tx.execute<{
+    bucket: string;
+    failures: string[];
+  }>(sql`
+ SELECT bucket,failures FROM app.sign_in_failures WHERE bucket IN (${sourceKey},${addressKey})`);
+  const failures = (key: string) =>
+    rows.rows.find((row) => row.bucket === key)?.failures.map(Number) ?? [];
+  const account = (
+    await tx.execute<{
+      id: string;
+      passwordHash: string;
+      suspended: boolean;
+    }>(sql`
+ SELECT id,password_hash AS "passwordHash",suspended FROM app.accounts WHERE email=${email}`)
+  ).rows[0];
+  return {
+    current,
+    state: {
+      account,
+      addressFailures: failures(addressKey),
+      sourceFailures: failures(sourceKey),
+    },
+    async saveFailures(result: {
+      addressFailures: number[];
+      sourceFailures: number[];
+    }) {
+      await recordFailures(tx, addressKey, result.addressFailures);
+      await recordFailures(tx, sourceKey, result.sourceFailures);
+    },
+    async clearAddress() {
+      if (failures(addressKey).length) await recordFailures(tx, addressKey, []);
+    },
+  };
+}
 export function signInStore(pool: ReturnType<typeof runtimePool>): SignInStore {
   const db = drizzle(pool);
   return {
@@ -94,46 +143,10 @@ export function signInStore(pool: ReturnType<typeof runtimePool>): SignInStore {
     },
     attempt({ browserDigest, sessionDigest, email, source }, decide) {
       return db.transaction(async (tx) => {
-        const addressKey = digest("address:" + email);
-        const sourceKey = digest("source:" + source);
-        // Missing rows must be serialized too. Acquire the same locks in the same order.
-        for (const key of [addressKey, sourceKey, browserDigest].sort()) {
-          await tx.execute(
-            sql`SELECT pg_advisory_xact_lock(hashtextextended(${key},0))`,
-          );
-        }
-        const current = await readSession(
-          tx,
-          sql`s.browser_digest=${browserDigest}`,
-        );
-        const rows = await tx.execute<{
-          bucket: string;
-          failures: string[];
-        }>(sql`
- SELECT bucket,failures FROM app.sign_in_failures WHERE bucket IN (${sourceKey},${addressKey})`);
-        const failures = (key: string) =>
-          rows.rows.find((row) => row.bucket === key)?.failures.map(Number) ??
-          [];
-        const account = (
-          await tx.execute<{
-            id: string;
-            passwordHash: string;
-            suspended: boolean;
-          }>(sql`
- SELECT id,password_hash AS "passwordHash",suspended FROM app.accounts WHERE email=${email}`)
-        ).rows[0];
-        const result = await decide(
-          {
-            account,
-            addressFailures: failures(addressKey),
-            sourceFailures: failures(sourceKey),
-          },
-          current,
-        );
-        if (result.kind === "invalid") {
-          await recordFailures(tx, addressKey, result.addressFailures);
-          await recordFailures(tx, sourceKey, result.sourceFailures);
-        }
+        const { current, state, saveFailures, clearAddress } =
+          await lockedAttempt(tx, email, source, browserDigest);
+        const result = await decide(state, current);
+        if (result.kind === "invalid") await saveFailures(result);
         if (result.kind === "signed-in") {
           // Serialize the final eligibility check with account suspension.
           await tx.execute(
@@ -143,14 +156,13 @@ export function signInStore(pool: ReturnType<typeof runtimePool>): SignInStore {
           const saved = await tx.execute(sql`
  INSERT INTO app.sign_in_sessions (browser_digest,session_digest,account_id,signed_in_at,last_active_at)
  SELECT ${browserDigest},${sessionDigest},id,${signedInAt},${signedInAt}
- FROM app.accounts WHERE id=${result.accountId} AND NOT suspended AND password_hash=${account?.passwordHash}
+ FROM app.accounts WHERE id=${result.accountId} AND NOT suspended AND password_hash=${state.account?.passwordHash}
  ON CONFLICT (browser_digest) DO UPDATE SET session_digest=excluded.session_digest,
  return_from=CASE WHEN sign_in_sessions.account_id=excluded.account_id AND sign_in_sessions.last_active_at <> '-infinity'
  THEN encode(sha256(convert_to('sign-out:'||sign_in_sessions.session_digest,'UTF8')),'hex') END,
  account_id=excluded.account_id,signed_in_at=excluded.signed_in_at,last_active_at=excluded.last_active_at`);
           if (saved.rowCount !== 1) return { kind: "session-changed" } as const;
-          if (failures(addressKey).length)
-            await recordFailures(tx, addressKey, []);
+          await clearAddress();
         }
         return result;
       });

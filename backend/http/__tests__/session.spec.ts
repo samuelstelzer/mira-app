@@ -24,7 +24,10 @@ const post = {
   headers,
   payload: { email: "Sam@example.test", password: "secret!" },
 } as const;
-function fixture(registration?: Parameters<typeof sessionApi>[2]) {
+function fixture(
+  registration?: Parameters<typeof sessionApi>[2],
+  change?: Parameters<typeof sessionApi>[3],
+) {
   let session: StoredSession | undefined;
   let now = 0;
   const store: SignInStore = {
@@ -82,6 +85,7 @@ function fixture(registration?: Parameters<typeof sessionApi>[2]) {
     ),
     origin,
     registration,
+    change,
   );
   return {
     api,
@@ -506,6 +510,53 @@ describe("sessionApi", () => {
         })
       ).statusCode,
     ).toBe(404);
+    await api.close();
+  });
+});
+
+describe("password change", () => {
+  const change = {
+    ...post,
+    url: "/api/password",
+    headers: {
+      ...headers,
+      "x-mira-request": "change-password",
+      "x-mira-session": "d".repeat(64),
+      cookie: headers.cookie + "; __Host-mira-session=" + token,
+    },
+    payload: { currentPassword: "old", newPassword: "new choice" },
+  };
+  it("rejects foreign requests, unbound sessions and extra fields before verification", async () => {
+    const { api } = fixture();
+    for (const [request, status] of [
+      [
+        {
+          headers: { ...change.headers, origin: "https://other.example.test" },
+        },
+        403,
+      ],
+      [{ headers: { ...change.headers, "x-mira-request": "activity" } }, 403],
+      [{ headers: { ...change.headers, cookie: headers.cookie } }, 401],
+      [{ headers: { ...change.headers, "x-mira-session": "" } }, 401],
+      [{ payload: { ...change.payload, accountId: "someone" } }, 400],
+      [{ payload: { newPassword: "new choice" } }, 400],
+      [{ payload: { ...change.payload, displayName: "other" } }, 400],
+    ] as const)
+      expect((await api.inject({ ...change, ...request })).statusCode).toBe(
+        status,
+      );
+    await api.close();
+  });
+  it("reports the remaining pause without disclosing credentials", async () => {
+    const { api } = fixture(undefined, async () => ({
+      kind: "paused",
+      retryAfterSeconds: 33,
+    }));
+    const result = await api.inject(change);
+    expect(result.statusCode).toBe(429);
+    expect(result.headers["retry-after"]).toBe("33");
+    expect(result.headers["cache-control"]).toBe("no-store");
+    expect(result.json()).toEqual({ kind: "paused", retryAfterSeconds: 33 });
     await api.close();
   });
 });

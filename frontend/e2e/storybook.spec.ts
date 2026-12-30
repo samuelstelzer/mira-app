@@ -500,3 +500,45 @@ for (const [story, expected] of [
     });
   });
 }
+
+test("password change on narrow touch screens and wide keyboards", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto(
+    "/iframe.html?id=konto-anmeldung--passwortwechsel&viewMode=story",
+  );
+  await page.getByRole("button", { name: "Passwort ändern" }).tap();
+  await expect(page.getByLabel("Aktuelles Passwort")).toBeFocused();
+  await expect(page.getByText(/Ungesendete Eingaben/)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page.screenshot({
+    path: info.outputPath("password-de.png"),
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "English" }).click();
+  await page.getByRole("switch").click();
+  await page.getByLabel("Current password").fill("fixture only");
+  await page.getByLabel("New password").fill("password");
+  await page.getByLabel("New password").press("Enter");
+  await expect(page.getByRole("alert")).toContainText("compromised");
+  await expect(page.getByLabel("New password")).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page.screenshot({
+    path: info.outputPath("password-error.png"),
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await page.screenshot({
+    path: info.outputPath("password-en.png"),
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Cancel" }).press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Change password" }),
+  ).toBeFocused();
+});

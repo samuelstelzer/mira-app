@@ -182,6 +182,84 @@ export const openapi = {
         },
       },
     },
+    "/api/password": {
+      post: {
+        operationId: "changePassword",
+        description:
+          "Requires both session cookies and the original session reference. Replace the password and revoke every other session atomically. Never replay after an uncertain result.",
+        parameters: [
+          {
+            in: "header",
+            name: "Origin",
+            required: true,
+            schema: { type: "string" },
+          },
+          {
+            in: "header",
+            name: "X-Mira-Request",
+            required: true,
+            schema: { type: "string", const: "change-password" },
+          },
+          {
+            in: "header",
+            name: "X-Mira-Session",
+            required: true,
+            schema: signOutId,
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: object({
+                currentPassword: { type: "string", writeOnly: true },
+                newPassword: { type: "string", writeOnly: true },
+              }),
+            },
+          },
+        },
+        responses: {
+          200: response(
+            "Confirmed result",
+            object({
+              kind: {
+                type: "string",
+                enum: [
+                  "changed",
+                  "incorrect",
+                  "unchanged",
+                  "length",
+                  "blocked",
+                ],
+              },
+            }),
+          ),
+          400: error("invalid_request"),
+          401: error("session_changed"),
+          403: forbidden,
+          429: {
+            ...response(
+              "Pause",
+              object({
+                kind: { type: "string", const: "paused" },
+                retryAfterSeconds: { type: "integer", minimum: 1 },
+              }),
+            ),
+            headers: {
+              "Retry-After": {
+                required: true,
+                schema: { type: "integer", minimum: 1 },
+              },
+            },
+          },
+          500: response(
+            "Confirmed write failure",
+            object({ kind: { type: "string", const: "failed" } }),
+          ),
+          503: unavailable,
+        },
+      },
+    },
     "/api/session/activity": {
       post: {
         operationId: "recordActivity",

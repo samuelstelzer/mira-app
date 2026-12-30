@@ -5,6 +5,7 @@ export type EntryState = "empty" | "multiple" | "denied" | "expired";
 export function personalAccess(
   destination?: string,
   channel = new BroadcastChannel("mira-access"),
+  onSessionDenied?: () => void,
 ) {
   const state = ref<EntryState>();
   // The sheet reports network loss. This notice covers a lost activity response.
@@ -33,6 +34,7 @@ export function personalAccess(
   function revoke(reason: "expired" | "denied") {
     channel.postMessage({ reason, session, target });
     protect(reason);
+    if (reason === "expired") onSessionDenied?.();
   }
   function timeout() {
     channel.postMessage({ reason: "timeout", session, deadline });

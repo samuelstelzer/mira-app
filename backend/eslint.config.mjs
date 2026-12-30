@@ -26,6 +26,9 @@ const contract = backend("infrastructure/character-contract.ts");
 const characterReader = backend("infrastructure/database/character.ts");
 const characterSeed = backend("infrastructure/database/seed-character.ts");
 const route = backend("http/character.ts");
+const changePassword = backend("application/change-password.ts");
+const passwordStore = backend("infrastructure/database/change-password.ts");
+const passwordPolicy = backend("application/password-policy.ts");
 const registrationInput = backend("application/registration-input.ts");
 const registration = backend("application/registration.ts");
 const registrationStore = backend("infrastructure/database/registration.ts");
@@ -120,6 +123,8 @@ export default [
             runtimePool,
             registration,
             registrationStore,
+            changePassword,
+            passwordStore,
             testMailbox,
           ],
         },
@@ -145,6 +150,16 @@ export default [
             runtimePool,
           ],
         },
+      },
+      { from: registrationInput, allow: { to: passwordPolicy } },
+      { from: changePassword, allow: { to: [passwordPolicy, signIn] } },
+      {
+        from: passwordStore,
+        allow: { to: [database, runtimePool, sessionStore, changePassword] },
+      },
+      {
+        from: backend("application/__tests__/change-password.spec.ts"),
+        allow: { to: [changePassword, external("vitest")] },
       },
       { from: registration, allow: { to: [signIn, registrationInput] } },
       {
@@ -175,7 +190,9 @@ export default [
       { from: sessionSecrets, allow: { to: signIn } },
       {
         from: sessionApi,
-        allow: { to: [external("fastify"), signIn, registration] },
+        allow: {
+          to: [external("fastify"), signIn, registration, changePassword],
+        },
       },
       {
         from: backend("application/__tests__/sign-in.spec.ts"),

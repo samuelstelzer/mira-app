@@ -56,6 +56,55 @@ export async function fetchSession(signal: AbortSignal) {
   };
 }
 
+export async function postPassword(
+  session: string,
+  currentPassword: string,
+  newPassword: string,
+  signal: AbortSignal,
+) {
+  const response = await fetch("/api/password", {
+    method: "POST",
+    cache: "no-store",
+    redirect: "error",
+    mode: "same-origin",
+    signal,
+    headers: {
+      "Content-Type": "application/json",
+      "X-Mira-Request": "change-password",
+      "X-Mira-Session": session,
+    },
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+  if (response.status === 401) return "expired" as const;
+  const payload: unknown = await response.json();
+  if (response.status === 429) {
+    const { kind, retryAfterSeconds } = object(payload, [
+      "kind",
+      "retryAfterSeconds",
+    ]);
+    const seconds = integer(retryAfterSeconds, 1);
+    if (
+      kind === "paused" &&
+      seconds <= 900 &&
+      response.headers.get("Retry-After") === String(seconds)
+    )
+      return { retryAfterSeconds: seconds };
+    throw new InvalidResponse();
+  }
+  const { kind } = object(payload, ["kind"]);
+  if (response.status === 500 && kind === "failed") return "failed" as const;
+  if (
+    response.status === 200 &&
+    (kind === "changed" ||
+      kind === "incorrect" ||
+      kind === "unchanged" ||
+      kind === "length" ||
+      kind === "blocked")
+  )
+    return kind;
+  throw new InvalidResponse();
+}
+
 export async function postActivity(session: string, target?: string) {
   const started = Date.now();
   const response = await fetch("/api/session/activity", {

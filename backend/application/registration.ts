@@ -76,7 +76,15 @@ export interface RegistrationStore {
       link: { email: string; expiresAt: number },
       session?: StoredSession,
     ) => Promise<Refusal | NewAccount>,
-  ): Promise<Refusal | { kind: "created"; email: string; accountId: string }>;
+  ): Promise<
+    | Refusal
+    | {
+        kind: "created";
+        email: string;
+        accountId: string;
+        passwordHash: string;
+      }
+  >;
   // Match the current approval and exclude consumed links and existing accounts in one read.
   lookup(
     tokenDigest: string,
@@ -222,6 +230,7 @@ export function registrationLinks(
             const signedInAt = clock();
             if (
               current?.id !== account.accountId ||
+              current.passwordHash !== account.passwordHash ||
               current.suspended ||
               (existing && sessionActive(existing, signedInAt))
             )

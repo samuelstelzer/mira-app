@@ -13,7 +13,22 @@ export type RegistrationResult =
     };
 export class SessionCleanupError extends Error {}
 
+export type PasswordResult =
+  | "incorrect"
+  | "changed"
+  | "unchanged"
+  | "blocked"
+  | "length"
+  | "failed"
+  | "expired"
+  | { retryAfterSeconds: number };
 export interface SessionSource {
+  changePassword(
+    session: string,
+    currentPassword: string,
+    newPassword: string,
+    signal: AbortSignal,
+  ): Promise<PasswordResult>;
   complete(
     reference: string,
     fields: { displayName: string; password: string },

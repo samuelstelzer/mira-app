@@ -1,8 +1,8 @@
-param([ValidateSet('T02','T03','T04','T14','E1','E2','E3','STR9','missing','Nera','invalidSpell','invalidRoll','refresh','own','return','sign-in','registration')][string]$Case)
+param([ValidateSet('T02','T03','T04','T14','E1','E2','E3','STR9','missing','Nera','invalidSpell','invalidRoll','refresh','own','return','sign-in','registration','password')][string]$Case)
 $ErrorActionPreference = 'Stop'
 $secrets = 'MIRA_DB_ADMIN_PASSWORD','MIRA_DB_IMPORTER_PASSWORD','MIRA_DB_MIGRATOR_PASSWORD','MIRA_DB_PASSWORD'
 
-function Invoke-IsolatedTask([string]$Login, [string[]]$Arguments) {
+function Invoke-IsolatedTask([string]$Login, [string[]]$Arguments, [int]$TimeoutMs = 150000) {
     $start = [Diagnostics.ProcessStartInfo]::new('mise')
     $start.CreateNoWindow = $true
     foreach ($name in $secrets) {
@@ -12,7 +12,7 @@ function Invoke-IsolatedTask([string]$Login, [string[]]$Arguments) {
     foreach ($argument in $Arguments) { $start.ArgumentList.Add($argument) }
     $child = [Diagnostics.Process]::Start($start)
     try {
-        if (!$child.WaitForExit(150000)) {
+        if (!$child.WaitForExit($TimeoutMs)) {
             $child.Kill($true)
             throw "Zeitüberschreitung bei $Arguments"
         }
@@ -27,11 +27,11 @@ function Get-SeedSnapshot {
     if ($LASTEXITCODE) { throw 'Seed-Prüfung fehlgeschlagen' }
 }
 
-$cases = if ($Case) { $Case } else { 'registration','sign-in','own','return','T02','E1','E2','E3','STR9','T03','T04','missing','T14','Nera','invalidSpell','invalidRoll','refresh' }
+$cases = if ($Case) { $Case } else { 'registration','sign-in','password','own','return','T02','E1','E2','E3','STR9','T03','T04','missing','T14','Nera','invalidSpell','invalidRoll','refresh' }
 foreach ($name in $secrets) { [Environment]::SetEnvironmentVariable($name, [guid]::NewGuid().ToString()) }
 $env:MIRA_DB_PORT = '0'
 $port = '0'
-if ($Case -notin 'sign-in','registration') {
+if ($Case -notin 'sign-in','registration','password') {
     Invoke-IsolatedTask '' @('run','builder:build','C')
 }
 if ('Nera' -in $cases -or 'invalidSpell' -in $cases) { Invoke-IsolatedTask '' @('run','builder:build','trail') }
@@ -49,7 +49,19 @@ foreach ($scenario in $cases) {
         $env:MIRA_SAMPLE_PASSWORD = 'Café at the table '
         try { Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-sign-in') }
         finally { Remove-Item Env:MIRA_SAMPLE_PASSWORD }
-        if ($scenario -in 'sign-in','registration') {
+        if ($scenario -in 'sign-in','registration','password') {
+            if ($scenario -eq 'password') {
+                $env:MIRA_TEST_PROJECT = $project
+                $env:MIRA_TEST_CLOCK = [IO.Path]::GetTempFileName()
+                try {
+                    # Twelve serial multi-browser cases share one isolated database and server.
+                    Invoke-IsolatedTask 'MIRA_DB_PASSWORD' @('exec','--','pnpm','--dir','frontend','exec','playwright','test','-c','e2e/app.config.ts') -TimeoutMs 300000
+                } finally {
+                    Remove-Item -LiteralPath $env:MIRA_TEST_CLOCK
+                    Remove-Item Env:MIRA_TEST_PROJECT,Env:MIRA_TEST_CLOCK
+                }
+                continue
+            }
             if ($scenario -eq 'registration') {
                 . "$PSScriptRoot/test-registration.ps1"
                 continue

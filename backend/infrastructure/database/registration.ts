@@ -71,6 +71,7 @@ export function registrationStore(
           WHERE email=${link.email} AND consumed_at IS NULL`);
         return {
           kind: "created",
+          passwordHash: result.passwordHash,
           email: link.email,
           accountId: account.id,
         } as const;

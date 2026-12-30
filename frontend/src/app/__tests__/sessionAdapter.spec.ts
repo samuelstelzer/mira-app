@@ -28,6 +28,59 @@ describe("sessionAdapter", () => {
     localStorage.clear();
     vi.unstubAllGlobals();
   });
+  describe("password change", () => {
+    const id = "a".repeat(64);
+    const submitChange = () =>
+      sessionAdapter.changePassword(
+        id,
+        "current ",
+        "New choice ",
+        new AbortController().signal,
+      );
+    beforeEach(() => localStorage.setItem("mira:access", id));
+    it("sends both values once under the original reference", async () => {
+      request.mockResolvedValueOnce(Response.json({ kind: "changed" }));
+      expect(await submitChange()).toBe("changed");
+      expect(request).toHaveBeenCalledExactlyOnceWith(
+        "/api/password",
+        expect.objectContaining({
+          cache: "no-store",
+          redirect: "error",
+          mode: "same-origin",
+          body: JSON.stringify({
+            currentPassword: "current ",
+            newPassword: "New choice ",
+          }),
+          headers: expect.objectContaining({
+            "X-Mira-Session": id,
+            "X-Mira-Request": "change-password",
+          }),
+        }),
+      );
+    });
+    it.each([
+      [503, { kind: "failed" }],
+      [200, { kind: "changed", extra: true }],
+      [200, { kind: "failed" }],
+      [429, { kind: "paused", retryAfterSeconds: -1 }],
+    ])("does not settle ambiguous result %#", async (status, payload) => {
+      request.mockResolvedValueOnce(Response.json(payload, { status }));
+      await expect(submitChange()).rejects.toThrow();
+      expect(request).toHaveBeenCalledTimes(1);
+    });
+    it("never submits after local sign-out", async () => {
+      localStorage.setItem("mira:sign-out", id);
+      await expect(submitChange()).rejects.toThrow();
+      expect(request).not.toHaveBeenCalled();
+    });
+    it("discards confirmation after replacement", async () => {
+      request.mockImplementationOnce(async () => {
+        localStorage.setItem("mira:access", "b".repeat(64));
+        return Response.json({ kind: "changed" });
+      });
+      expect(await submitChange()).toBe("expired");
+    });
+  });
   describe("activity", () => {
     const id = "a".repeat(64);
     beforeEach(() => localStorage.setItem("mira:access", id));
@@ -173,7 +226,8 @@ describe("sessionAdapter", () => {
     const next = "b".repeat(64);
     const prefix = "mira:personal:" + previous + ":";
     const checked = vi.fn();
-    const adapter = createSessionAdapter(checked);
+    const cleanup = vi.fn();
+    const adapter = createSessionAdapter(checked, cleanup);
     const read = () => adapter.read(new AbortController().signal);
     const session = (signOutId: string) =>
       Response.json({
@@ -184,6 +238,7 @@ describe("sessionAdapter", () => {
       });
     beforeEach(() => {
       checked.mockClear();
+      cleanup.mockClear();
       localStorage.setItem("mira:access", previous);
       localStorage.setItem(prefix + "draft", "protected");
     });
@@ -192,6 +247,7 @@ describe("sessionAdapter", () => {
       vi.stubGlobal("caches", { keys });
       request.mockResolvedValueOnce(Response.json({ authenticated: false }));
       await expect(read()).rejects.toThrow(SessionCleanupError);
+      expect(cleanup).toHaveBeenLastCalledWith(true);
       expect(checked).toHaveBeenCalledBefore(keys);
       expect(checked).toHaveBeenCalledWith(
         false,
@@ -202,6 +258,20 @@ describe("sessionAdapter", () => {
       );
       expect(localStorage.getItem(prefix + "draft")).toBeNull();
       expect(localStorage.getItem("mira:access")).toBe(previous);
+    });
+    it("clears the warning after a peer cleaned up and signed in again", async () => {
+      vi.stubGlobal("caches", {
+        keys: async () => {
+          throw Error("Unavailable");
+        },
+      });
+      request.mockResolvedValueOnce(Response.json({ authenticated: false }));
+      await expect(read()).rejects.toThrow(SessionCleanupError);
+      expect(cleanup).toHaveBeenLastCalledWith(true);
+      localStorage.setItem("mira:access", next);
+      request.mockResolvedValueOnce(session(next));
+      await expect(read()).resolves.toBe(next);
+      expect(cleanup).toHaveBeenLastCalledWith(false);
     });
     it("withholds the next account until a retry clears the previous cache", async () => {
       const remove = vi.fn().mockRejectedValueOnce(Error("Delete failed"));
@@ -216,6 +286,7 @@ describe("sessionAdapter", () => {
       remove.mockResolvedValueOnce(true);
       request.mockResolvedValueOnce(session(next));
       await expect(read()).resolves.toBe(next);
+      expect(cleanup).toHaveBeenLastCalledWith(false);
       expect(remove).toHaveBeenCalledTimes(2);
       expect(localStorage.getItem("mira:access")).toBe(next);
       expect(checked.mock.calls.at(-1)?.[0]).toBe(next);

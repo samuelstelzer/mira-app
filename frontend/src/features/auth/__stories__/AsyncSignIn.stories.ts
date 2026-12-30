@@ -2,6 +2,7 @@ import { PiniaColada } from "@pinia/colada";
 import { setup, type Meta, type StoryObj } from "@storybook/vue3-vite";
 import { createPinia } from "pinia";
 import { h, provide } from "vue";
+import AsyncChangePassword from "@/features/auth/AsyncChangePassword.vue";
 import AsyncSignIn from "@/features/auth/AsyncSignIn.vue";
 import { sessionSourceKey } from "@/features/auth/sessionSourceKey";
 import {
@@ -29,7 +30,7 @@ const exit: SessionSource["exit"] = {
 function scene(
   source: () => Omit<
     SessionSource,
-    "requestLink" | "exit" | "preview" | "complete"
+    "changePassword" | "requestLink" | "exit" | "preview" | "complete"
   >,
   requestLink: SessionSource["requestLink"] = async () => "accepted",
   pending = false,
@@ -45,6 +46,7 @@ function scene(
       setup() {
         provide(sessionSourceKey, {
           ...source(),
+          changePassword: async () => "changed",
           requestLink,
           complete,
           preview: preview ?? (async () => ({ kind: "invalid" })),
@@ -179,3 +181,34 @@ export const LinkAusfall = scene(signedOut, undefined, false, async () => {
 export const Registrierung = scene(signedOut);
 export const AnfrageUnklar = scene(signedOut, async () => "uncertain");
 export const AnfrageAusfall = scene(signedOut, async () => "unavailable");
+
+export const Passwortwechsel: StoryObj<typeof meta> = {
+  render: () => ({
+    setup() {
+      provide(sessionSourceKey, {
+        exit,
+        read: async () => "original",
+        signIn: async () => "verify",
+        complete: async () => ({ kind: "invalid" }),
+        preview: async () => ({ kind: "invalid" }),
+        requestLink: async () => "accepted",
+        changePassword: async () => "blocked",
+      });
+      return () =>
+        h(
+          AsyncSignIn,
+          {},
+          {
+            account: () =>
+              h(
+                "main",
+                {
+                  style: { maxWidth: "25rem", margin: "auto", padding: "1rem" },
+                },
+                [h(AsyncChangePassword, { session: "original" })],
+              ),
+          },
+        );
+    },
+  }),
+};

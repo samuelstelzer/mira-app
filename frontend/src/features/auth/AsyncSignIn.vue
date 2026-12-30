@@ -88,7 +88,10 @@ const { t } = useI18n({
     },
   },
 });
-const props = defineProps<{ registration?: RegistrationLink }>();
+const props = defineProps<{
+  registration?: RegistrationLink;
+  cleanupProblem?: boolean;
+}>();
 const emit = defineEmits<{
   signedOut: [];
   remember: [reference: string];
@@ -116,7 +119,7 @@ const {
   emit("signedOut");
 });
 const failureMessage = computed(() =>
-  t(cleanupFailed.value ? "cleanup" : "unavailable"),
+  t(cleanupFailed.value || props.cleanupProblem ? "cleanup" : "unavailable"),
 );
 const outcome = ref<"created" | "signed-in" | "uncertain">();
 const recovery = computed(() =>
@@ -232,7 +235,7 @@ function signIn(e: SubmitEvent) {
 </script>
 <template>
   <template v-if="$slots.account && accountSession">
-    <aside v-if="error && !covered" class="check-failed">
+    <aside v-if="(error || cleanupProblem) && !covered" class="check-failed">
       <p role="alert">{{ failureMessage }}</p>
       <button type="button" class="leave" :disabled="busy" @click="retry">
         {{ t("recheck") }}

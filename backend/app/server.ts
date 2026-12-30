@@ -1,5 +1,7 @@
 import { characterApi } from "../http/character.ts";
 import { characterStore } from "../infrastructure/database/character.ts";
+import { changePassword } from "../application/change-password.ts";
+import { passwordStore } from "../infrastructure/database/change-password.ts";
 import { sessions } from "../application/sign-in.ts";
 import { sessionApi } from "../http/session.ts";
 import { sessionSecrets } from "../infrastructure/session-secrets.ts";
@@ -33,6 +35,7 @@ export async function startServer(clock: () => number) {
     sessions(store, sessionSecrets, clock),
     origin,
     registration,
+    changePassword(passwordStore(pool), sessionSecrets, clock),
   );
   characterApi(characterStore(pool, clock), api);
   api.addHook("onClose", async () => {

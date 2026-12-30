@@ -158,6 +158,16 @@ async function assertMigrationTarget(client: Client) {
       "Zieldatenbank ist nicht leer und die Sitzungssperre passt nicht zum Journal",
     );
 
+  if (applied.length >= 6) {
+    const permission = await client.query(
+      "SELECT has_column_privilege('mira_app','app.accounts','password_hash','UPDATE') AS granted",
+    );
+    if (permission.rows[0].granted !== applied.length >= 12)
+      throw new Error(
+        "Zieldatenbank ist nicht leer und das Passwortrecht passt nicht zum Journal",
+      );
+  }
+
   // Migration 0001 introduces the importer's only write operation.
   const installer = await client.query(`
     SELECT proowner = current_user::regrole AND prosecdef AS owned

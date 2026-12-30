@@ -11,7 +11,7 @@ import {
 describe("registrationLinks", () => {
   function fixture(
     eligible = true,
-    afterCommit?: "peer" | "suspended" | "replaced",
+    afterCommit?: "peer" | "suspended" | "replaced" | "password",
   ) {
     const mail: RegistrationMail[] = [];
     const store: RegistrationStore = {
@@ -49,7 +49,10 @@ describe("registrationLinks", () => {
             {
               account: {
                 id: afterCommit === "replaced" ? "another" : "new",
-                passwordHash: "hash",
+                passwordHash:
+                  afterCommit === "password"
+                    ? "replacement"
+                    : "hash:é to test ",
                 suspended: afterCommit === "suspended",
               },
               addressFailures: [],
@@ -124,7 +127,7 @@ describe("registrationLinks", () => {
         );
       },
     );
-    it.each(["peer", "suspended", "replaced"] as const)(
+    it.each(["peer", "suspended", "replaced", "password"] as const)(
       "preserves the account without starting a session after a %s change",
       async (change) => {
         const { service, store } = fixture(true, change);
@@ -132,6 +135,7 @@ describe("registrationLinks", () => {
           kind: "created",
           email: "Jo@example.test",
           accountId: "new",
+          passwordHash: "hash:é to test ",
         });
         expect(
           await service.complete(
@@ -153,7 +157,12 @@ describe("registrationLinks", () => {
           browserDigest: "digest:browser",
         });
         saved = await decide({ email: "Jo@example.test", expiresAt: 1 });
-        return { kind: "created", email: "Jo@example.test", accountId: "new" };
+        return {
+          kind: "created",
+          email: "Jo@example.test",
+          accountId: "new",
+          passwordHash: "hash:é to test ",
+        };
       };
       expect(
         await service.complete(

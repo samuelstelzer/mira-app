@@ -109,7 +109,9 @@ query mira_app -c 'SELECT id,email,password_hash,suspended FROM app.accounts' >/
 deny mira_app 'UPDATE app.accounts SET suspended=true'
 deny mira_app "INSERT INTO app.sign_in_sessions(return_from) VALUES ('foreign')"
 query mira_app -c "UPDATE app.sign_in_sessions SET return_from=NULL WHERE return_from IS NOT NULL"
-deny mira_app "UPDATE app.accounts SET password_hash='other'"
+query mira_app -c "UPDATE app.accounts SET password_hash='other' WHERE email='Registered@example.test'"
+deny mira_app "UPDATE app.accounts SET email='Other@example.test'"
+deny mira_importer "UPDATE app.accounts SET password_hash='other'"
 for value in 1797714975881 1797714975882; do
     query mira_app -c "INSERT INTO app.sign_in_failures(bucket,failures) VALUES ('source',ARRAY[$value])
         ON CONFLICT (bucket) DO UPDATE SET failures=excluded.failures"
@@ -122,7 +124,7 @@ done
 session=$(query mira_app -c "SELECT session_digest FROM app.sign_in_sessions JOIN app.accounts ON account_id=id
     WHERE browser_digest='browser' AND signed_in_at=last_active_at AND email='Sam@example.test'")
 [ "$session" = '1797714975882' ] || exit 1
-echo 'Konten und Profile nur anlegbar, Anmeldung mit gezielten Schreibrechten geprüft'
+echo 'Konto- und Profilanlage, Passwortwechsel und gezielte Anmelderechte geprüft'
 
 tables='packages entry_identities package_entries entry_references'
 for table in $tables; do

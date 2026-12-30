@@ -1,6 +1,6 @@
 import Fastify from "fastify";
 import type { sessions } from "../application/sign-in.ts";
-
+import type { changePassword } from "../application/change-password.ts";
 import type { registrationLinks } from "../application/registration.ts";
 const previewPath = "/api/registration";
 const completionPath = "/api/registration/complete";
@@ -8,6 +8,7 @@ const previewCookie = "__Host-mira-registration";
 const registrationPath = "/api/registration-links";
 const browserCookie = "__Host-mira-browser";
 const sessionCookie = "__Host-mira-session";
+const passwordPath = "/api/password";
 const activityPath = "/api/session/activity";
 function cookie(name: string, value: string) {
   return name + "=" + value + "; Path=/; Secure; HttpOnly; SameSite=Strict";
@@ -35,6 +36,7 @@ export function sessionApi(
     ReturnType<typeof registrationLinks>,
     "request" | "preview" | "complete"
   >,
+  change?: ReturnType<typeof changePassword>,
 ) {
   if (
     new URL(origin).origin !== origin ||
@@ -48,6 +50,7 @@ export function sessionApi(
     if (
       request.url !== "/api/session" &&
       request.url !== activityPath &&
+      request.url !== passwordPath &&
       request.url !== "/api/character" &&
       request.url !== registrationPath &&
       request.url !== completionPath &&
@@ -85,6 +88,54 @@ export function sessionApi(
       return { authenticated: false };
     }
     return state;
+  });
+  api.post(passwordPath, async (request, reply) => {
+    const headers = request.headers;
+    if (
+      headers.origin !== origin ||
+      headers["x-mira-request"] !== "change-password"
+    )
+      return reply.code(403).send({ code: "forbidden" });
+    const browser = readCookie(headers.cookie, browserCookie);
+    const token = readCookie(headers.cookie, sessionCookie);
+    const id = headers["x-mira-session"];
+    if (
+      !browser ||
+      !token ||
+      typeof id !== "string" ||
+      !/^[a-f0-9]{64}$/.test(id)
+    )
+      return reply.code(401).send({ code: "session_changed" });
+    const input = request.body;
+    if (
+      !input ||
+      typeof input !== "object" ||
+      !("currentPassword" in input) ||
+      !("newPassword" in input) ||
+      typeof input.currentPassword !== "string" ||
+      !input.currentPassword.isWellFormed() ||
+      typeof input.newPassword !== "string" ||
+      Object.keys(input).length !== 2
+    )
+      return reply.code(400).send({ code: "invalid_request" });
+    if (!change) return reply.code(503).send({ code: "unavailable" });
+    const result = await change(
+      browser,
+      token,
+      id,
+      request.ip,
+      input.currentPassword,
+      input.newPassword,
+    );
+    if (result.kind === "session-changed")
+      return reply.code(401).send({ code: "session_changed" });
+    if (result.kind === "paused")
+      return reply
+        .header("Retry-After", result.retryAfterSeconds)
+        .code(429)
+        .send(result);
+    if (result.kind === "failed") return reply.code(500).send(result);
+    return result;
   });
   api.post(activityPath, async (request, reply) => {
     const headers = request.headers;
