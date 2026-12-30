@@ -11,6 +11,9 @@ const uses = [
   "storage",
   "translation",
   "redistribution",
+  "alignment-facts",
+  "alignment-locators",
+  "alignment-evidence",
 ];
 
 const termFields = [

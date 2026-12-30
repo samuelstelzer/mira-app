@@ -6,7 +6,9 @@ import {
   observationFile,
   materialReviewFile,
   propertyFiles,
+  alignmentFile,
 } from "./source-file.ts";
+import { checkAlignment } from "./alignment.ts";
 import { checkProperties } from "./properties.ts";
 import { checkMaterialReview } from "./material-review.ts";
 import {
@@ -42,6 +44,7 @@ function check([use, scope, ...requested]: string[]) {
     use === "question" ||
     use === "observation" ||
     use === "variant" ||
+    use === "alignment" ||
     use === "duration" ||
     use === "requirements" ||
     use === "material-review" ||
@@ -62,6 +65,30 @@ function check([use, scope, ...requested]: string[]) {
         console.error(variantFile + ":" + finding);
       process.exitCode = 1;
       return;
+    }
+    if (use === undefined || use === "alignment") {
+      if (use && (!scope || requested.length !== 1))
+        return reject("expected alignment <scope> <item>");
+      const saved = readEditorialFile(alignmentFile);
+      const { issues, pairs } = checkAlignment(saved.value, reports, variants);
+      for (const issue of [...saved.findings, ...issues]) {
+        console.error(alignmentFile + ":" + issue);
+        process.exitCode = 1;
+      }
+      if (process.exitCode) return;
+      if (use) {
+        const selected = pairs.filter(({ original, translation }) =>
+          [original, translation].some(
+            (side) => side.origin === scope && side.item.id === requested[0],
+          ),
+        );
+        if (selected.length !== 1)
+          return reject(
+            "expected one supported alignment for this scope and item",
+          );
+        console.log(JSON.stringify(selected[0], null, 2));
+        return;
+      }
     }
     let observations: MaterialObservation[] = [];
     if (

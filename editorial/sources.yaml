@@ -218,7 +218,58 @@
       restrictions: Private editorial storage of normalized facts only
       credit: Cite the insert and corresponding printing
       changes: Retain the original observation alongside any correction
+    - id: facts-notice
+      use: alignment-facts
+      effect: permits
+      appliesTo: guide-v1-en-lantern
+      version: "1"
+      language: en
+      revision: First printing
+      ref: FG-1-EN-A, simulated alignment notice L1
+      material: Entry name and normalized protection facts for entry 2.1, pp. 8–9
+      restrictions: Private comparison only, no wording or redistribution
+      credit: Cite Lantern Press, FG-1-EN-A, pp. 8–9
+      changes: Identify normalized observations and applicable corrections
+    - id: locators-notice
+      use: alignment-locators
+      effect: permits
+      appliesTo: guide-v1-en-lantern
+      version: "1"
+      language: en
+      revision: First printing
+      ref: FG-1-EN-A, simulated alignment notice L2
+      material: Entry boundaries and paragraph locations for entry 2.1, pp. 8–9
+      restrictions: Private comparison only, no wording or redistribution
+      credit: Cite Lantern Press, FG-1-EN-A, pp. 8–9
+      changes: Identify normalized observations and applicable corrections
+    - id: evidence-notice
+      use: alignment-evidence
+      effect: permits
+      appliesTo: guide-v1-en-lantern
+      version: "1"
+      language: en
+      revision: First printing
+      ref: FG-1-EN-A, simulated alignment notice L3
+      material: Publisher concordance and editorial comparison evidence for entry 2.1, pp. 8–9
+      restrictions: Private comparison only, no wording or redistribution
+      credit: Cite Lantern Press, FG-1-EN-A, pp. 8–9
+      changes: Identify normalized observations and applicable corrections
   decisions:
+    - id: compare-facts
+      use: alignment-facts
+      result: usable
+      termsRef: facts-notice
+      reason: FG-1-EN-A L1 permits private recording of facts for this pair
+    - id: compare-locators
+      use: alignment-locators
+      result: usable
+      termsRef: locators-notice
+      reason: FG-1-EN-A L2 permits private recording of locators for this pair
+    - id: compare-evidence
+      use: alignment-evidence
+      result: usable
+      termsRef: evidence-notice
+      reason: FG-1-EN-A L3 permits private recording of evidence for this pair
     - id: find-pages
       use: lookup
       result: usable
@@ -591,7 +642,58 @@
       restrictions: Private editorial notes in our own words only
       credit: Cite Lantern Press, deposit copy and page
       changes: Mark discrepancies separately
+    - id: facts-notice
+      use: alignment-facts
+      effect: permits
+      appliesTo: guide-v1-de-wacht
+      version: "1"
+      language: de
+      revision: First German printing
+      ref: FG-1-DE-A, simulated alignment notice L1
+      material: Entry name and normalized protection facts for entry 2.1, p. 12
+      restrictions: Private comparison only, no wording or redistribution
+      credit: Cite Lantern Press, FG-1-DE-A, p. 12
+      changes: Distinguish German observations from English corrections
+    - id: locators-notice
+      use: alignment-locators
+      effect: permits
+      appliesTo: guide-v1-de-wacht
+      version: "1"
+      language: de
+      revision: First German printing
+      ref: FG-1-DE-A, simulated alignment notice L2
+      material: Entry boundaries and paragraph locations for entry 2.1, p. 12
+      restrictions: Private comparison only, no wording or redistribution
+      credit: Cite Lantern Press, FG-1-DE-A, p. 12
+      changes: Distinguish German observations from English corrections
+    - id: evidence-notice
+      use: alignment-evidence
+      effect: permits
+      appliesTo: guide-v1-de-wacht
+      version: "1"
+      language: de
+      revision: First German printing
+      ref: FG-1-DE-A, simulated alignment notice L3
+      material: Publisher concordance and editorial comparison evidence for entry 2.1, p. 12
+      restrictions: Private comparison only, no wording or redistribution
+      credit: Cite Lantern Press, FG-1-DE-A, p. 12
+      changes: Distinguish German observations from English corrections
   decisions:
+    - id: compare-facts
+      use: alignment-facts
+      result: usable
+      termsRef: facts-notice
+      reason: FG-1-DE-A L1 permits private recording of facts for this pair
+    - id: compare-locators
+      use: alignment-locators
+      result: usable
+      termsRef: locators-notice
+      reason: FG-1-DE-A L2 permits private recording of locators for this pair
+    - id: compare-evidence
+      use: alignment-evidence
+      result: usable
+      termsRef: evidence-notice
+      reason: FG-1-DE-A L3 permits private recording of evidence for this pair
     - id: record-inventory
       use: inventory
       result: usable

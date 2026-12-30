@@ -1,0 +1,35 @@
+# Synthetic publisher evidence and direct comparisons. No source wording.
+concordances:
+  - id: guide-ward
+    issuer: Lantern Press
+    ref: FG-1-DE-A concordance 2.1 to FG-1-EN-A entry 2.1, official German edition
+    original: Lantern Press archive, FG-1-EN-A, print copy 17
+    originalItem: ward
+    translation: Lantern Press archive, FG-1-DE-A, deposit copy
+    translationItem: wacht
+pairs:
+  - id: ward-protection
+    concordance: guide-ward
+    original:
+      scope: guide-v1-en-lantern
+      item: ward
+      order: 1
+      name: Lantern Ward
+      decisions: { facts: compare-facts, locators: compare-locators, evidence: compare-evidence }
+      role: The opening defines the base protection before the scaling continuation on page 9.
+      observation: Lighting one lantern and choosing one door protects that doorway.
+    translation:
+      scope: guide-v1-de-wacht
+      item: wacht
+      order: 1
+      name: Laternenwacht
+      decisions: { facts: compare-facts, locators: compare-locators, evidence: compare-evidence }
+      role: The first paragraph states the base effect before adding the higher-level effect.
+      observation: A lit lantern is required to guard one selected door.
+    comparison:
+      ref: Simulated direct review L4, chapter 2, opening on page 8 against page 12
+      correspondence: The publisher pairs these entries. Both openings establish the same protection and prerequisites before any increase.
+      checked: Base effect, required light source, number and choice of doors only
+      fidelity: agrees
+      reason: Both require one lit lantern and protect one chosen door. The continuation and timing fall outside this finding.
+    basis: bb29ef02aad62d9e79ca850dbe3cb66b6927c10c4aa311a8ff41caf20ac0d501

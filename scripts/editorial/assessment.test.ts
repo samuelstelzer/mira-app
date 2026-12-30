@@ -70,6 +70,9 @@ test("keeps every unassessed use open even for an official, publicly accessible 
     "storage",
     "translation",
     "redistribution",
+    "alignment-facts",
+    "alignment-locators",
+    "alignment-evidence",
   ]);
   for (const decision of Object.values(permissions)) {
     assert.equal(decision.result, "open");
