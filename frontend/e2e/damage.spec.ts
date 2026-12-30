@@ -144,12 +144,13 @@ for (const keep of [true, false])
       const original = stored();
       const saved = balances();
       await begin(page);
+      await begin(peer, "4");
       await page.reload();
       await expect(field(page)).toHaveValue("8");
       await expect(panel(page)).toContainText("27 / 60");
       expect(stored()).toBe(original);
       await context.setOffline(true);
-      await expect(field(page)).toBeDisabled();
+      for (const tab of [page, peer]) await expect(field(tab)).toBeDisabled();
       await expect(page.getByRole("alert")).toContainText("nicht gesendet");
       await expect(page.getByRole("heading", { name: "Nera" })).toBeVisible();
       await expect(field(page)).toHaveValue("8");
@@ -160,20 +161,39 @@ for (const keep of [true, false])
         await expect(panel(tab)).toHaveCount(0);
       }
       expect(stored()).toBe(original);
+      const writes: string[] = [];
+      context.on("request", (r) => {
+        const path = new URL(r.url()).pathname;
+        if (
+          path.startsWith("/api/") &&
+          r.method() !== "GET" &&
+          path !== "/api/session"
+        )
+          writes.push(r.method() + " " + path);
+      });
       await context.setOffline(false);
       await signIn(page, sam, "wrong");
       await expect(page.getByRole("alert")).toContainText("falsch");
-      await expect(panel(page)).toHaveCount(0);
+      for (const tab of [page, peer]) {
+        await expect(panel(tab)).toHaveCount(0);
+        await expect(tab.locator("body")).not.toContainText("Nera");
+      }
       await page.route("**/api/character", (route) => route.abort(), {
         times: 1,
       });
       await signIn(page);
       await expect(page.getByRole("alert")).toContainText("Keine Verbindung");
-      await expect(panel(page)).toHaveCount(0);
+      for (const tab of [page, peer]) {
+        await expect(panel(tab)).toHaveCount(0);
+        await expect(tab.locator("body")).not.toContainText("Nera");
+      }
       const refreshed = page.waitForResponse("**/api/character");
       await page.getByRole("button", { name: "Erneut versuchen" }).click();
       const response = await refreshed;
       expect(response.status()).toBe(200);
+      expect(response.request().headers()["x-mira-character"]).toBe(
+        process.env.MIRA_TEST_NERA,
+      );
       expect(response.headers()["x-mira-character"]).toBe(
         process.env.MIRA_TEST_NERA,
       );
@@ -183,6 +203,10 @@ for (const keep of [true, false])
       });
       await expect(field(page)).toHaveValue("8");
       await expect(panel(page)).toContainText("Nicht gesendet");
+      await peer.reload();
+      await expect(field(peer)).toHaveValue("4");
+      await expect(panel(peer)).toContainText("Nicht gesendet");
+      expect(writes).toEqual([]);
       expect(balances()).toBe(saved);
       health(40, 0);
       const updated = stored();
