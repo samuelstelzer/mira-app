@@ -29,6 +29,8 @@ export function propertyWorkspace(
       { cwd, encoding: "utf8" },
     );
   return {
+    omitTranslationReview: () =>
+      rmSync(join(directory, "translation-review.yaml")),
     check,
     read: (id = variant) => check(property, id),
     load: (name = property) =>

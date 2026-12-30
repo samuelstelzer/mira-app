@@ -1,4 +1,5 @@
 import { fields, identity, isIdentifier } from "./record.ts";
+import { digest } from "./evidence-digest.ts";
 import { permissionsFor } from "./permissions.ts";
 import { excerptsFor } from "./excerpts.ts";
 import { inventoriesFor } from "./inventory.ts";
@@ -286,6 +287,10 @@ export function assess(records: unknown) {
         copyRef: source.copyRef,
       },
       approval: approval && { id: approval.id, ref: approval.ref },
+      // Bind reviews to the publisher citation without exposing its contents.
+      translationBases: evidence
+        .filter((e) => e.kind === "official-translation" && !e.question)
+        .map((e) => ({ id: e.id, basis: digest(e) })),
       context: evidence
         .filter((e) => e.kind !== "erratum")
         .map(({ id, kind }) => ({ id, kind })),

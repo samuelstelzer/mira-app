@@ -4,6 +4,7 @@ import {
   readEditorialFile,
   variantFile,
   observationFile,
+  translationReviewFile,
   minimumReviewFile,
   consumptionReviewFile,
   materialReviewFile,
@@ -14,6 +15,7 @@ import {
   propertyFiles,
 } from "./source-file.ts";
 import { checkProperties } from "./properties.ts";
+import { checkTranslationReview } from "./translation-review.ts";
 import { checkMinimumReview } from "./minimum-review.ts";
 import { checkConsumptionReview } from "./consumption-review.ts";
 import { checkMaterialReview } from "./material-review.ts";
@@ -56,6 +58,7 @@ function check([use, scope, ...requested]: string[]) {
     use === "duration-review" ||
     use === "choice-review" ||
     use === "requirements" ||
+    use === "translation-review" ||
     use === "minimum-review" ||
     use === "consumption-review" ||
     use === "material-review" ||
@@ -130,6 +133,7 @@ function check([use, scope, ...requested]: string[]) {
       !use ||
       use === "observation" ||
       use === "requirements" ||
+      use === "translation-review" ||
       use === "minimum-review" ||
       use === "consumption-review" ||
       use === "material-review"
@@ -159,6 +163,7 @@ function check([use, scope, ...requested]: string[]) {
     }
     const requirements =
       !use ||
+      use === "translation-review" ||
       use === "minimum-review" ||
       use === "consumption-review" ||
       use === "material-review" ||
@@ -169,6 +174,7 @@ function check([use, scope, ...requested]: string[]) {
       ["minimum-review", minimumReviewFile, checkMinimumReview],
       ["consumption-review", consumptionReviewFile, checkConsumptionReview],
       ["material-review", materialReviewFile, checkMaterialReview],
+      ["translation-review", translationReviewFile, checkTranslationReview],
     ] as const) {
       if (!requirements || (use && use !== command)) continue;
       if (use && (!scope || requested.length))
@@ -368,7 +374,7 @@ function check([use, scope, ...requested]: string[]) {
   }
   if (use !== "excerpt")
     return reject(
-      "expected identity <scope> <item>, assignment <scope> <item>, variant <id>, question <id>, observation <id>, duration <variant>, duration-review <id>, choice-review <id>, consumption-review <id>, minimum-review <id>, requirements <variant> [en|de], material-review <id>, weight <variant>, draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
+      "expected identity <scope> <item>, assignment <scope> <item>, variant <id>, question <id>, observation <id>, duration <variant>, duration-review <id>, choice-review <id>, consumption-review <id>, minimum-review <id>, translation-review <id>, requirements <variant> [en|de], material-review <id>, weight <variant>, draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
     );
   if (!report) return reject("excerpt: missing or unknown scope");
   if (!requested.length)

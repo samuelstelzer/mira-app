@@ -56,6 +56,8 @@ test("keeps both equally applicable amounts disputed without displacing other fi
 
 function dispute(t: TestContext) {
   const w = workspace(t);
+  // This scenario predates both the correction and the bilingual review.
+  w.omitTranslationReview();
   w.source.evidence = w.source.evidence.filter(
     (e: { id: string }) => e.id !== "lens-fix",
   );

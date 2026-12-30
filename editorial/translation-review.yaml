@@ -1,0 +1,41 @@
+# Simulated publisher assignments for this exercise only. No wording retained.
+id: ward-meaning
+revision: ward-comparison-1
+question: Do the German recipient limit and lens minimum preserve their respective English readings?
+variant: v-lantern-ward
+occurrence: o-ward-first
+translation: o-ward-german
+origin: german
+permission:
+  id: compare-recipients
+  scope: guide-v1-de-wacht
+  order: 1
+  termsRef: FG-1-DE-A simulated T1, p. 12 paragraph 1 and alternate proof, with publisher mapping slips T2 and T3
+  use: private-normalized-facts
+  wording: excluded
+  result: usable
+targets:
+  ref: Lantern Press T2, FG-1-DE-A p. 12 paragraph 1 and alternate proof mapped to FG-1-EN-A entry 2.1 pp. 8–9
+  revision: first-printing
+  reason: T2 identifies the recipient clause and scaling note in copy 17. E1 only amends duration.
+  decision: compare-recipients
+  restriction: willing
+  amount: 2
+  slotLevelFrom: 3
+  extraRecipients: 1
+  comparison: exactly
+  observation: T4, deposit copy, p. 12 paragraph 1
+  paraphrase:
+    ref: T5, alternate proof of the same paragraph, reordered condition with unchanged upper bound
+    comparison: up-to
+minimum:
+  ref: Lantern Press T3, FG-1-DE-A p. 12 lens clause copied from the original S1 typesetting sheet, row 2.1
+  revision: before-s1a
+  reason: The transfer sheet identifies S1 as printed and excludes its subsequent replacement row. The spell paragraph was not the translation source for this clause.
+  source: lens-schedule
+  observation: german-lens
+  correction: lens-fix
+open:
+  nameOnly: Unassigned index card bearing the same title, without a passage link
+  dateOnly: Undated source revision on a proof with the German publication date alone
+basis: 890af1acde63ea7178a822c3b24bea94cf84a75570fdab4baa3027d22c9f3b7b

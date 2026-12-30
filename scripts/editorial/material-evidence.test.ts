@@ -164,6 +164,17 @@ test("rechecks the discrepancy after a changed printing assignment without distu
       .observation.value.amount,
     9,
   );
+  const staleReview = w.check();
+  assert.equal(staleReview.status, 1);
+  assert.match(staleReview.stderr, /translation-review.yaml:review.basis/);
+  const review = w.load("translation-review");
+  review.basis = "pending";
+  w.save(review, "translation-review");
+  review.basis = w
+    .check("translation-review", "ward-meaning")
+    .stderr.match(/before recording ([a-f0-9]{64})/)?.[1];
+  assert.ok(review.basis);
+  w.save(review, "translation-review");
   assert.equal(w.check().status, 0);
 });
 
