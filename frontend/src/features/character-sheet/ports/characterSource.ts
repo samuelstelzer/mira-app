@@ -20,6 +20,8 @@ export type ResourceWork = (
       dice: { classId: string; die: number; input: string };
     }
 ) & {
+  // Browser-only grouping for alternative payments. The request keeps the exact pool and action ID.
+  feat?: string;
   activate?: "start" | "resume";
   evening?: number;
   id: string;

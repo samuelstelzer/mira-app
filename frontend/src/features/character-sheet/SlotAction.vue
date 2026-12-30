@@ -52,7 +52,12 @@ function act(action: ResourceIntent["action"], event: MouseEvent) {
 }
 </script>
 <template>
-  <div class="action" v-if="active || preview" @keydown.enter="preventRepeat">
+  <p v-if="preview?.feat">{{ t("featReserved") }}</p>
+  <div
+    class="action"
+    v-else-if="active || preview"
+    @keydown.enter="preventRepeat"
+  >
     <p v-if="remaining === 0">{{ t("slotEmpty") }}</p>
     <p v-else-if="remaining !== null && remaining > maximum">
       {{ t("slotInvalid") }}

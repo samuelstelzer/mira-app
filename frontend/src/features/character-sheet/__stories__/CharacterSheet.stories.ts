@@ -229,3 +229,71 @@ export const Zaehler: StoryObj<typeof meta> = {
     ],
   },
 };
+
+export const Kostenwahl: StoryObj<typeof meta> = {
+  args: {
+    character: {
+      ...buildCharacterSheet({
+        ...mira,
+        counters: [
+          {
+            sourceId: "example:feat:star-step:2024",
+            key: "freeUse",
+            unit: "uses",
+            maximum: 1,
+            remaining: 1,
+            recovery: "long",
+            source: {
+              de: "Talent · Sternenschritt der Wintersturmlichtung",
+              en: "Feat · Star Step of the Winterstorm Glade",
+            },
+            name: { de: "Gratisanwendung", en: "Free use" },
+            description: {
+              de: "Einmal je langer Rast oder mit einem gemeinsamen Zauberplatz des 1. Grades.",
+              en: "Once per long rest or with one shared rank 1 spell slot.",
+            },
+            links: [
+              {
+                key: "step",
+                cost: 1,
+                name: { de: "Sternenschritt", en: "Star Step" },
+              },
+            ],
+          },
+        ],
+      }),
+      spellSlots: [
+        {
+          pool: "shared",
+          key: "shared",
+          sources: [
+            {
+              id: "mage",
+              name: { de: "Magier", en: "Wizard" },
+              edition: "2024",
+              recovery: "long",
+            },
+          ],
+          ranks: [{ rank: 1, remaining: 1, maximum: 4 }],
+        },
+      ],
+    },
+    playActive: true,
+    slotActive: true,
+    previews: [
+      {
+        feat: "example:feat:star-step:2024",
+        counter: {
+          sourceId: "example:feat:star-step:2024",
+          key: "freeUse",
+          linkKey: "step",
+          input: "1",
+        },
+        remaining: 1,
+        sameSession: true,
+        id: "draft",
+        state: "draft",
+      },
+    ],
+  },
+};

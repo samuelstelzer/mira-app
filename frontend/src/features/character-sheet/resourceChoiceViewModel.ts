@@ -43,10 +43,18 @@ export type ResourceChoice =
       counter?: never;
       dice: { classId: string; die: number; input: string };
     };
+export interface FeatCostViewModel {
+  pool: CounterPool;
+  allowance: ResourceChoice & { feat: string };
+  slot: ResourceChoice & { feat: string };
+}
 export type ResourceIntent = ResourceChoice & {
+  feat?: string;
+  draftId?: string;
   action: "prepare" | "confirm" | "discard" | "edit";
 };
 export type ResourcePreview = ResourceChoice & {
+  feat?: string;
   activate?: "start" | "resume";
   evening?: number;
   id: string;

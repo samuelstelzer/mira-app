@@ -13,7 +13,7 @@ const bootsId = "00000000-0000-4000-8000-000000000103";
 const boots = { spells: [], speedBonusFeet: 5 };
 function example(mode: string) {
   const dice = mode === "dice" || mode === "counter";
-  const slots = mode === "slots" || dice;
+  const slots = mode === "slots" || mode === "choice" || dice;
   const slotClasses = [
     "arcana:class:wizard:2024",
     ...Array<string>(3).fill("arcana:class:ranger:2024"),
@@ -46,6 +46,7 @@ function example(mode: string) {
     selections: { abilityScoreIncrease: { dexterity: 1, wisdom: 1 } },
   };
   const data = {
+    ...(mode === "choice" ? { counters: [starStep()] } : {}),
     ...(mode === "counter" ? { counters: exampleCounters() } : {}),
     portraitId: "00000000-0000-4000-8000-000000000101",
     illustrationId: "00000000-0000-4000-8000-000000000102",
@@ -122,6 +123,7 @@ export async function seedCharacter(mode: string) {
     ![
       "dice",
       "counter",
+      "choice",
       "slots",
       "T02",
       "T03",
@@ -155,7 +157,7 @@ export async function seedCharacter(mode: string) {
         tx,
         contextId,
         "C",
-        mode === "slots" || mode === "dice" || mode === "counter"
+        supplement?.namespace === "arcana"
           ? "arcana:rule-set:standard:2024"
           : "core:rule-set:standard:2024",
         supplement,
@@ -179,6 +181,9 @@ export async function seedCharacter(mode: string) {
       }
       let actual = await readSnapshot(tx, characterId, owner);
       const balances = startingSlots(validateOverview(actual));
+      if (mode === "choice")
+        for (const slot of balances)
+          if (slot.rank === 1 && !slot.pactSourceId) slot.remaining = 1;
       if (mode === "dice")
         Object.assign(data, {
           hitDiceRecovery: "long",
@@ -206,6 +211,25 @@ export async function seedCharacter(mode: string) {
   });
 }
 export { SelectionConflict };
+
+function starStep() {
+  const name = { de: "Sternenschritt", en: "Star Step" };
+  return {
+    sourceId: "example:feat:star-step:2024",
+    key: "freeUse",
+    source: { de: "Talent · Sternenschritt", en: "Feat · Star Step" },
+    name: { de: "Gratisanwendung", en: "Free use" },
+    description: {
+      de: "Einmal je langer Rast oder mit einem gemeinsamen Zauberplatz des 1. Grades.",
+      en: "Once per long rest or with one shared rank 1 spell slot.",
+    },
+    unit: "uses",
+    maximum: 1,
+    remaining: 1,
+    recovery: "long",
+    links: [{ key: "step", cost: 1, name }],
+  };
+}
 
 function exampleCounters() {
   const echo = {

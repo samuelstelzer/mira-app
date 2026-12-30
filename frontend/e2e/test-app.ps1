@@ -1,4 +1,4 @@
-param([ValidateSet('T02','T03','T04','T14','E1','E2','E3','STR9','missing','Nera','invalidSpell','slots','spend','dice','counter','refresh','own','return','play','sign-in','registration')][string]$Case)
+param([ValidateSet('T02','T03','T04','T14','E1','E2','E3','STR9','missing','Nera','invalidSpell','slots','spend','dice','counter','choice','refresh','own','return','play','sign-in','registration')][string]$Case)
 $ErrorActionPreference = 'Stop'
 $secrets = 'MIRA_DB_ADMIN_PASSWORD','MIRA_DB_IMPORTER_PASSWORD','MIRA_DB_MIGRATOR_PASSWORD','MIRA_DB_PASSWORD'
 
@@ -27,14 +27,14 @@ function Get-SeedSnapshot {
     if ($LASTEXITCODE) { throw 'Seed-Prüfung fehlgeschlagen' }
 }
 
-$cases = if ($Case) { $Case } else { 'registration','sign-in','own','return','play','T02','E1','E2','E3','STR9','T03','T04','missing','T14','Nera','invalidSpell','slots','spend','dice','counter','refresh' }
+$cases = if ($Case) { $Case } else { 'registration','sign-in','own','return','play','T02','E1','E2','E3','STR9','T03','T04','missing','T14','Nera','invalidSpell','slots','spend','dice','counter','choice','refresh' }
 foreach ($name in $secrets) { [Environment]::SetEnvironmentVariable($name, [guid]::NewGuid().ToString()) }
 $env:MIRA_DB_PORT = '0'
 $port = '0'
 if ($Case -notin 'sign-in','registration') {
     Invoke-IsolatedTask '' @('run','builder:build','C')
 }
-if ('slots' -in $cases -or 'spend' -in $cases -or 'dice' -in $cases -or 'counter' -in $cases) { Invoke-IsolatedTask '' @('run','builder:build','arcana') }
+if ('slots' -in $cases -or 'spend' -in $cases -or 'dice' -in $cases -or 'counter' -in $cases -or 'choice' -in $cases) { Invoke-IsolatedTask '' @('run','builder:build','arcana') }
 if ('Nera' -in $cases -or 'invalidSpell' -in $cases) { Invoke-IsolatedTask '' @('run','builder:build','trail') }
 foreach ($scenario in $cases) {
     $project = "mira-app-test-$([guid]::NewGuid().ToString('N'))"
@@ -88,14 +88,14 @@ RETURNING name
 '@
                 if ($LASTEXITCODE -or $changed -cne 'Nera') { throw 'Ungültige Zauberauswahl fehlt' }
             }
-        } elseif ($scenario -in 'slots','spend','dice','counter') {
+        } elseif ($scenario -in 'slots','spend','dice','counter','choice') {
             Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/arcana-A.json')
-            $resourceSeed = if ($scenario -in 'dice','counter') { $scenario } else { 'slots' }
+            $resourceSeed = if ($scenario -in 'dice','counter','choice') { $scenario } else { 'slots' }
             Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character',$resourceSeed)
             $seeded = @(Get-SeedSnapshot)
             Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character',$resourceSeed)
             if (Compare-Object $seeded @(Get-SeedSnapshot) -CaseSensitive) { throw 'Wiederholung verändert Zauberplätze' }
-            if ($scenario -in 'spend','dice','counter') {
+            if ($scenario -in 'spend','dice','counter','choice') {
                 $env:MIRA_TEST_PROJECT = $project
                 $env:MIRA_TEST_CLOCK = [IO.Path]::GetTempFileName()
                 try {

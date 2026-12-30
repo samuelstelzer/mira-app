@@ -3,12 +3,14 @@ import { useI18n } from "vue-i18n";
 import { computed, nextTick, provide, ref, watch } from "vue";
 import RefreshValue from "@/shared/RefreshValue.vue";
 import { refreshKey } from "@/shared/refreshKey";
+import FeatCost from "./FeatCost.vue";
 import Counters from "./Counters.vue";
 import HitDice from "./HitDice.vue";
 import SlotAction from "./SlotAction.vue";
 import type {
   DicePool,
   CounterPool,
+  FeatCostViewModel,
   ResourcePreview,
   ResourceIntent,
 } from "./resourceChoiceViewModel";
@@ -32,15 +34,18 @@ const props = defineProps<{
   character: CharacterSheetViewModel & {
     hitDice?: DicePool[];
     counters?: CounterPool[];
+    feat?: FeatCostViewModel;
     spells: SpellRowViewModel[];
     spellSlots: SpellSlotViewModel[];
   };
 }>();
 const { t, locale } = useI18n();
 provide(refreshKey, { snapshot: () => props.character, locale });
+const featPreview = computed(() => props.previews?.find((p) => p.feat));
+const direct = computed(() => props.previews?.filter((p) => !p.feat) ?? []);
 const missingChoices = computed(() =>
-  props.previews
-    ?.filter((choice) => !choice.dice && !choice.counter)
+  direct.value
+    .filter((choice) => !choice.dice && !choice.counter)
     .filter(
       (choice) =>
         !props.character.spellSlots.some(
@@ -123,10 +128,22 @@ watch(
           @action="emit('resourceAction', $event)"
         />
       </SpellSlots>
+      <FeatCost
+        v-if="character.feat || featPreview"
+        class="slots"
+        :feat="character.feat"
+        :preview="featPreview"
+        :shared="character.spellSlots.find((group) => group.pool === 'shared')"
+        :occupied="direct.some((p) => p.rank === 1 && !p.pactSourceId)"
+        :active="playActive"
+        :blocked="resourceBlocked"
+        :draft-blocked="draftBlocked"
+        @action="emit('resourceAction', $event)"
+      />
       <Counters
         class="slots"
         :pools="character.counters ?? []"
-        :previews="previews ?? []"
+        :previews="direct"
         :active="playActive"
         :blocked="resourceBlocked"
         :draft-blocked="draftBlocked"

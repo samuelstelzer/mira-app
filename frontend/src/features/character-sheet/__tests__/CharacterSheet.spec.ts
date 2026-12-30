@@ -8,6 +8,106 @@ import { createSheetI18n } from "@/features/character-sheet/i18n";
 import { createSheetBuilder } from "@/features/character-sheet/application/buildCharacterSheet";
 
 describe("CharacterSheet", () => {
+  const name = { de: "Sternenschritt", en: "Star Step" };
+  function withFeat(remaining?: number) {
+    return createSheetBuilder()({
+      ...mira,
+      counters: [
+        {
+          sourceId: "example:feat:star-step:2024",
+          key: "freeUse",
+          unit: "uses",
+          maximum: 1,
+          remaining,
+          recovery: "long",
+          source: name,
+          name,
+          description: name,
+          links: [{ key: "step", cost: 1, name }],
+        },
+      ],
+    });
+  }
+  it("highlights only a changed feat allowance on refresh", async () => {
+    const sheet = mount(CharacterSheet, {
+      props: { character: withFeat(1) },
+      global: { plugins: [createSheetI18n("de")] },
+    });
+    try {
+      await sheet.setProps({ character: withFeat(0) });
+      expect(sheet.findAll("mark").map((m) => m.text())).toEqual(["0"]);
+      await sheet.setProps({ character: withFeat(0) });
+      expect(sheet.find("mark").exists()).toBe(false);
+    } finally {
+      sheet.unmount();
+    }
+  });
+  it("explains the unavailable shared rank alongside the original rejected choice", () => {
+    const sheet = mount(CharacterSheet, {
+      props: {
+        character: withFeat(1),
+        playActive: true,
+        previews: [
+          {
+            id: "old",
+            feat: "example:feat:star-step:2024",
+            rank: 1,
+            remaining: 1,
+            sameSession: true,
+            state: "rejected",
+          },
+        ],
+      },
+      global: { plugins: [createSheetI18n("de")] },
+    });
+    try {
+      const grant = sheet.get("section[aria-label='Sternenschritt']");
+      expect(grant.text()).toContain("Geplant war 1 → 0");
+      expect(grant.text()).toContain("Grad 1 ist nicht mehr verfügbar");
+      expect(grant.findAll("button").map((b) => b.text())).toEqual([
+        "Verwerfen",
+      ]);
+    } finally {
+      sheet.unmount();
+    }
+  });
+  it("does not mistake pact magic for an eligible shared slot or duplicate the grant", () => {
+    const sheet = mount(CharacterSheet, {
+      props: {
+        playActive: true,
+        slotActive: true,
+        character: {
+          ...withFeat(),
+          spellSlots: [
+            {
+              key: "pact",
+              pool: "pact",
+              sources: [
+                {
+                  id: "warlock",
+                  name,
+                  edition: "2024",
+                  recovery: "shortOrLong",
+                },
+              ],
+              ranks: [{ rank: 1, remaining: 1, maximum: 1 }],
+            },
+          ],
+        },
+      },
+      global: { plugins: [createSheetI18n("de")] },
+    });
+    try {
+      const grant = sheet.get("section[aria-label='Sternenschritt']");
+      expect(grant.text()).toContain("Kein Restbestand eingetragen");
+      expect(grant.text()).toContain("Grad 1 ist nicht mehr verfügbar");
+      expect(grant.findAll("button:enabled")).toHaveLength(0);
+      expect(sheet.text()).not.toContain("Punkte und Anwendungen");
+      expect(sheet.text()).toContain("Platz ausgeben");
+    } finally {
+      sheet.unmount();
+    }
+  });
   it("keeps a removed rank identifiable and discardable", async () => {
     const sheet = mount(CharacterSheet, {
       props: {

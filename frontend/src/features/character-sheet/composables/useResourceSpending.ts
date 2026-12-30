@@ -1,3 +1,4 @@
+import { validPayment } from "@/features/character-sheet/application/featCost";
 import { computed, ref, watch, onUnmounted } from "vue";
 import type {
   CharacterData,
@@ -75,6 +76,8 @@ export function useResourceSpending(
     const play = sheet()?.play;
     return (
       active.value &&
+      validPayment(w, sheet()?.counters) &&
+      (!w.feat || !w.activate) &&
       w.operation === play?.operation &&
       w.activate === proposal.value?.activate &&
       w.version === proposal.value?.version &&
@@ -193,6 +196,20 @@ export function useResourceSpending(
   });
   function act(choice: ResourceIntent) {
     const old = work.value.find((w) => samePool(w, choice));
+    // A reference to the same pool must not replace or confirm another action.
+    if (old && old.feat !== choice.feat) return;
+    if (choice.feat) {
+      if (choice.action === "prepare") {
+        const previous = work.value.find((w) => w.feat === choice.feat);
+        if (
+          choice.draftId !== previous?.id ||
+          previous !== old ||
+          (old?.state === "draft" && matches(old))
+        )
+          return;
+      } else if (!old || choice.draftId !== old.id || choice.action === "edit")
+        return;
+    }
     if (old?.state === "pending" || old?.state === "saved") return;
     if (choice.action === "discard") {
       if (old) replace(old);
@@ -210,7 +227,12 @@ export function useResourceSpending(
       !navigator.onLine
     )
       return;
-    if ((choice.dice || choice.counter) && proposal.value.activate) return;
+    if (
+      (choice.feat || choice.dice || choice.counter) &&
+      proposal.value.activate
+    )
+      return;
+    if (!validPayment(choice, sheet()?.counters)) return;
     const counter = choice.counter;
     const pool = counter && findCounter(counter);
     if (
@@ -241,6 +263,7 @@ export function useResourceSpending(
       if (old && !sameSession(old)) return;
       replace(old, {
         id: crypto.randomUUID(),
+        feat: choice.feat,
         operation: play.operation,
         ...proposal.value,
         evening: play.number,

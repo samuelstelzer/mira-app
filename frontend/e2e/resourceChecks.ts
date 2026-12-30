@@ -56,20 +56,7 @@ export function resourceChecks({
     }
     await expect(choose(page, kind === "slot" ? 2 : 0)).toBeEnabled();
   }
-  test.beforeAll(() =>
-    sql(
-      "CREATE TABLE IF NOT EXISTS app.original_slots AS SELECT * FROM app.characters",
-    ),
-  );
-  test.beforeEach(() => {
-    at(0);
-    sql(`DROP TRIGGER IF EXISTS spend_probe ON app.slot_spends;
- DROP TRIGGER IF EXISTS spend_probe ON app.play_transitions;
- DROP FUNCTION IF EXISTS app.spend_probe();
- DROP SEQUENCE IF EXISTS app.arrivals;
- DELETE FROM app.slot_spends; DELETE FROM app.play_transitions; DELETE FROM app.play_sessions;
- UPDATE app.characters c SET data=o.data,revision=o.revision,owner_id=o.owner_id FROM app.original_slots o WHERE c.id=o.id`);
-  });
+  resetResources();
 
   for (const saved of [true, false]) {
     test(
@@ -329,4 +316,21 @@ export function resourceChecks({
   });
 
   return { open, spent };
+}
+
+export function resetResources() {
+  test.beforeAll(() =>
+    sql(
+      "CREATE TABLE IF NOT EXISTS app.original_slots AS SELECT * FROM app.characters",
+    ),
+  );
+  test.beforeEach(() => {
+    at(0);
+    sql(`DROP TRIGGER IF EXISTS spend_probe ON app.slot_spends;
+ DROP TRIGGER IF EXISTS spend_probe ON app.play_transitions;
+ DROP FUNCTION IF EXISTS app.spend_probe();
+ DROP SEQUENCE IF EXISTS app.arrivals;
+ DELETE FROM app.slot_spends; DELETE FROM app.play_transitions; DELETE FROM app.play_sessions;
+ UPDATE app.characters c SET data=o.data,revision=o.revision,owner_id=o.owner_id FROM app.original_slots o WHERE c.id=o.id`);
+  });
 }

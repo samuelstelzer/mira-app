@@ -36,6 +36,12 @@ Read optional `counters` from the same authorized snapshot as levels and items. 
 
 Use the [slot protocol](#spending-a-slot) with `spend-counter` and `check-counter` during active play. Send `id`, `version` from `X-Mira-Slot-Version`, `sourceId`, `key`, original `remaining` and positive whole `amount`. For a linked spend include `linkKey` and the exact fixed cost as the amount. Omit the link for a direct entry. Reject a missing balance, a different cost or an amount that would cross the minimum. Neither path invokes the ability or item, changes inventory or restores uses.
 
+### Choosing a feat payment
+
+In active play the [Star Step fixture](../../docs/development/database.md#feat-payment-fixture) grants an alternative through the named counter `example:feat:star-step:2024`, key `freeUse`, link `step`. Show the two outcomes before confirmation. Pay one linked use with `spend-counter` or one shared rank 1 slot with `spend-slot`. An unknown or depleted balance cannot pay. Never pick an alternative automatically. Recording the payment has no spell effect.
+
+Group the two options in one browser draft for the grant. Keep direct slot controls separate from the feat confirmation. Bind every reference and retry to the same action ID and exact selected payment. Both payment types use the [same receipt](../../docs/adr/0050-play.md#slot-spending) per evening and action. After a conflict allow a new preview of that payment on the original evening, or discard the choice. Choosing a different option requires a fresh decision.
+
 ## Spending hit dice
 
 Read optional `hitDice` entries with `classId`, `die` and nonnegative whole `remaining`. Require a unique class from the level history and its actual die size. Count levels per class to obtain the maximum. Display the optional `hitDiceRecovery` condition (`long` in the fixture). Show missing amounts and rules as unknown. Do not initialize existing characters on read.

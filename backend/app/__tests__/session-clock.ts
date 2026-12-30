@@ -4,7 +4,7 @@ import { startServer } from "../server.ts";
 const clockFile = process.env.MIRA_TEST_CLOCK;
 if (
   !clockFile ||
-  !["return", "play", "spend", "dice", "counter"].includes(
+  !["return", "play", "spend", "dice", "counter", "choice"].includes(
     process.env.MIRA_TEST_CASE ?? "",
   )
 )

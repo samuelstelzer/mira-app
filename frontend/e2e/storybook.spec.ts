@@ -669,3 +669,34 @@ test("shows a linked fixed cost next to an unknown balance", async ({
   await expect(region).toContainText("Remaining afterwards: 1");
   await region.screenshot({ path: info.outputPath("counter-en.png") });
 });
+
+test("presents a single confirmed cost choice for a long feat name", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/iframe.html?id=spielansicht--kostenwahl&viewMode=story");
+  const region = page.getByRole("region", {
+    name: /Talent · Sternenschritt|Feat · Star Step/,
+  });
+  await expect(region).toContainText("Wintersturmlichtung");
+  await expect(region).toContainText("Der Platz bleibt erhalten");
+  const confirm = region.getByRole("button", {
+    name: "1 Gratisanwendung bestätigen",
+  });
+  await confirm.focus();
+  await page.keyboard.press("Tab");
+  await expect(region.getByRole("button", { name: "Verwerfen" })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(confirm).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await region.screenshot({ path: info.outputPath("choice-story-de.png") });
+  await page.getByRole("button", { name: "English" }).tap();
+  await page.getByRole("switch").tap();
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await expect(region).toContainText("Shared slot · Rank 1");
+  await expect(region).toContainText("Unchanged by this choice");
+  await region.screenshot({ path: info.outputPath("choice-story-en.png") });
+});
