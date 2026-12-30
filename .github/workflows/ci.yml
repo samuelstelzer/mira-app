@@ -1,0 +1,75 @@
+name: Mira CI
+
+on:
+  push:
+    branches: [main, "chore/integration-*", chore/ci-pipeline]
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  verify:
+    name: Verify Mira
+    # A branch deletion would otherwise test the default branch.
+    if: github.event.deleted != true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      MISE_JOBS: "2"
+      STORYBOOK_DISABLE_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check revision and install mise
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --retry 3 -o mise.tar.gz \
+            https://github.com/jdx/mise/releases/download/v2026.11.14/mise-v2026.11.14-linux-x64.tar.gz
+          echo '42a3ff51c24b4315d679a07bbc598e299dda12fea0dfc0d6f90a543495834831  mise.tar.gz' | sha256sum --check
+          tar -xzf mise.tar.gz mise/bin/mise
+          echo "$RUNNER_TEMP/mise/bin" >> "$GITHUB_PATH"
+      - name: Install project tools
+        run: |
+          mise trust mise.toml
+          mise install
+      - run: mise run dependencies
+      - run: mise run check
+      - run: mise run test:local
+      # Keep database errors, browser reports and test mail off public logs.
+      - name: Roles
+        run: mise run test:roles > /dev/null 2>&1
+      - name: Migration, rollback and reapplication
+        run: mise run test:migration > /dev/null 2>&1
+      - name: Import
+        run: mise run test:import > /dev/null 2>&1
+      - name: Install Chromium
+        run: mise exec -- pnpm --dir frontend exec playwright install --with-deps chromium
+      - name: Storybook
+        run: mise run test:stories > /dev/null 2>&1
+      - name: Built app through Fastify and PostgreSQL
+        # Explicit bash enables pipefail even when the log filter succeeds.
+        shell: bash
+        run: mise run test:e2e 2>&1 | mise exec -- node scripts/ci-e2e.ts
+
+  required:
+    name: Mira CI required
+    needs: verify
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Require successful verification
+        if: always()
+        shell: pwsh
+        env:
+          RESULT: ${{ needs.verify.result }}
+        run: if ($env:RESULT -cne 'success') { exit 1 }
+      - name: Reject cancellation
+        if: cancelled()
+        run: exit 1

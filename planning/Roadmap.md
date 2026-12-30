@@ -28,7 +28,7 @@ Extend Storybook and Playwright with each step. Each row gives the prerequisite 
 
 **Local** Record revision, commands and results. Require a reproducible fresh start, isolated PostgreSQL, negative cases that fail on wrong data, matching Storybook and app states and the full read path. Before staging repeat the browser test against built frontend and BFF images in isolated Compose.
 
-**CI** Record the run and revision separately, including migrations and package import on isolated PostgreSQL. Local checks do not establish CI success.
+**CI** Record the [candidate and main push runs](../docs/development/quality.md#integration-gate) and their exact revision separately, including migrations, rollback and package import on isolated PostgreSQL. Local checks do not establish CI success.
 
 **Staging** Complete local acceptance first. Follow the [operating boundaries](../docs/operations.md). Record the target, revision, HTTPS result and rollback. Until authentication exists, restrict access and use synthetic data only. Keep missing external evidence open while continuing locally.
 

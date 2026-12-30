@@ -40,6 +40,7 @@ if ('Nera' -in $cases -or 'Catalogue' -in $cases -or 'Spells' -in $cases) {
 }
 if ('Catalogue' -in $cases -or 'Nera' -in $cases -or 'invalidSpell' -in $cases) { Invoke-IsolatedTask '' @('run','builder:build','trail') }
 foreach ($scenario in $cases) {
+    Write-Output "Mira scenario: $scenario"
     $project = "mira-app-test-$([guid]::NewGuid().ToString('N'))"
     $compose = @('compose','--env-file','.env.example','-f','compose.yaml','-p',$project)
     $env:MIRA_TEST_CASE = $scenario

@@ -35,10 +35,12 @@ export default defineConfig({
   timeout: 45000,
   webServer: [
     {
+      // Keep Fastify in Playwright's process group so Linux releases the
+      // listener before the next scenario starts with a new database.
       command:
         scenario === "return" || scenario === "damage"
           ? "mise exec -- node backend/app/__tests__/session-clock.ts"
-          : "mise run backend:dev",
+          : "mise exec -- node backend/app/server.ts",
       cwd: "../..",
       port: apiPort,
       env: {

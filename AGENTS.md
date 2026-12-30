@@ -15,6 +15,7 @@
 - **AG-6** Get explicit approval for new frontend feature dependencies or weaker import rules. Identify the source, target and business reason for a conflict. Never move feature logic into shared code to bypass checks. Keep backend boundaries equally strict.
 - **AG-8** Preserve user changes. Add targeted regression coverage and report checks and gaps. Update affected instructions in the same task. Record confirmed terminology in the glossary and lasting architectural decisions in `docs/adr/`.
 - **AG-10** For each issue, identify independent decisions and integration risks before implementation. Apply the [quality matrix](docs/development/quality.md) and subtree rules even if a ticket mentions only the end-to-end path. Record the evidence for each required check. Keep missing evidence open.
+- **AG-14** Before an authorized fast-forward to `main`, require [Mira CI required](docs/development/quality.md#integration-gate) on the exact candidate push. Recheck the target and candidate. Stop on any change or missing evidence. Verify the separate push run on `main` afterwards. Keep local checks, independent review, required personal acceptance and push approvals in effect.
 
 ## Data and external actions
 

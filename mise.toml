@@ -11,6 +11,9 @@ run = "pwsh -NoProfile -File local-app.ps1 dev"
 [tasks."test:local"]
 run = "node --test scripts/local-app.test.ts"
 
+[tasks."test:ci"]
+run = "node --test scripts/ci.test.ts"
+
 [tasks.dependencies]
 run = "pnpm install --frozen-lockfile"
 
@@ -98,7 +101,7 @@ depends = ["frontend:build"]
 run = "pwsh -NoProfile -File frontend/e2e/test-app.ps1"
 
 [tasks.check]
-depends = ["docs:check", "editorial:check", "editorial:test", "creature:test", "character:test", "mechanics:check", "backend:test", "builder:check", "builder:test", "schema:check", "schema:test", "frontend:check", "backend:check", "test:unit", "frontend:build", "storybook:build"]
+depends = ["test:ci", "docs:check", "editorial:check", "editorial:test", "creature:test", "character:test", "mechanics:check", "backend:test", "builder:check", "builder:test", "schema:check", "schema:test", "frontend:check", "backend:check", "test:unit", "frontend:build", "storybook:build"]
 
 [tasks."editorial:check"]
 run = "node scripts/editorial/check.ts"
