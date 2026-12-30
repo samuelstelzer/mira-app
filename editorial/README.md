@@ -143,6 +143,23 @@ mise run editorial:check duration v-lantern-ward steady-light indoors
 - **N9 · Check gaps** Both `names v-ward-legacy de 2014` and `names v-ward-expedition de 2024` lack a verified German name. An unsupported revision also returns no match and exits with status 1. The [checks](../scripts/editorial/glossary.test.ts) exercise these cases after saving both names. A faulty record fails the general check. Targeted queries report it on standard error and still return independent matches. Recheck the affected assignment and repeat N5 after an evidence change.
 - **N10 · Renew related names** A changed original can invalidate both names. Recheck the assignments first. Send the two complete comparisons as one JSON array to `mise run editorial:name --recheck`, each with its existing ID and a fresh review reference. The command replaces both records together only if the resulting glossary passes. A single comparison object still suffices for a local change.
 
+## Trace a publisher rename
+
+- **N11 · Compare the reprint** In a temporary copy, follow N2–N3 for the [simulated reprint](../scripts/editorial/reprint-name.fixture.ts). Use the confirmed assignment of the first spell on page 40 of the _Beacon Manual_ (`o-ward-reprint`). Compare the heading with the deposit copy and check both paragraphs against the corrected door ward. Neither index establishes the heading. Without a notice, _Beacon Guard_ is current there and _Lantern Ward_ remains current in the _Field Guide_. The date and printing order establish no succession.
+- **N12 · Check the notice** Keep the three heading records. In the optional list `editorial/name-usages.yaml`, start with the [replacement example](../scripts/editorial/reprint-name.fixture.ts). Give the decision a stable `id`. Cite the earlier name ID in `name`, the verified local name ID in `heading` and the latter's exact source in `scope` and `revision`. Both names must identify the same variant in the same language. Cite the applicable publisher notice in `noticeRef`, the editorial comparison in `ref` and explain the scope in `reason`. Use `historical` for a replacement or `current` for explicit continued use alongside the local heading. Keep summaries within the permitted use.
+- **N13 · Confirm the role** Set `basis` to `pending`. Run `mise run editorial:check`. Compare the notice with both spellings and verify which printing it covers. Only then enter the digest reported for that decision and repeat the check. A changed decision or name requires another comparison. Renew the names first if needed. Conflicting confirmed roles fail the check. The independently verified headings remain available.
+
+```powershell
+'"Lantern Ward"' | mise run editorial:check term
+mise run editorial:check names v-lantern-ward en 2024 "Second printing"
+mise run editorial:check names v-lantern-ward en 2024 "First printing"
+mise run editorial:check names v-lantern-ward de
+```
+
+- **N14 · Read the scope** The historical use retains the earlier name ID, `copy`, page and review. Its `decision` explains the role in `appliesTo`. The revision filter uses that printing. Follow `successor` to the current heading ID in the same variant. The first printing and the German finding have their own unchanged usage.
+- **N15 · Reopen the assignment** In a separate exercise without a usage decision, replace the confirmed reprint occurrence in `variants.yaml` with an [open question](#resume-an-uncertain-assignment) about the same source, inventory item and local spelling. Keep the separately open third printing intact. Add `"question": "q-ward-reprint"` alongside `basis` on the reprint record in `editorial/glossary.json`. Preserve the previous comparison where permitted. The [exercise](../scripts/editorial/glossary.test.ts) returns only the question with available candidates, location, reason and missing evidence for that term. A candidate is no confirmed link.
+- **N16 · Restore the link** Resolve the second printing separately. Preserve the permitted question history in version control. Replace the open question in the catalogue with the newly checked occurrence under its original ID, following P6. Supply a new assignment comparison reference and recheck its local basis. Leave the glossary question and its saved `printing` evidence in place. Repeat N5 with fresh evidence. Only a successful name comparison after both assignment checks replaces the suspended record and restores the link. Reassess any dependent usage separately.
+
 ## Compare printings
 
 These queries reopen one choice from the German translation and the renamed English reprint. The last query follows the variant to the [separately permitted duration](#verify-a-qualified-duration).

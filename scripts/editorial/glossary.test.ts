@@ -15,11 +15,33 @@ import { test, type TestContext } from "node:test";
 import { parse, stringify } from "yaml";
 import { assess } from "./assessment.ts";
 import { englishName } from "./english-name.fixture.ts";
+import {
+  reprintExample,
+  reprintName,
+  replacement,
+} from "./reprint-name.fixture.ts";
 import { bilingualExample, germanName } from "./german-name.fixture.ts";
 import { originalCatalogue } from "./original-catalogue.fixture.ts";
 import { permittedSpell } from "./permitted-spell.fixture.ts";
 import { reviewName } from "./glossary.ts";
+import { checkNameUsages } from "./name-usages.ts";
 import { checkVariants } from "./variants.ts";
+
+test("accepts the independently reviewed English reprint heading on page 40", () => {
+  const { sources, catalogue } = reprintExample();
+  const { reports, findings } = assess(sources);
+  assert.deepEqual(findings, []);
+  const drafts = (): never => assert.fail("direct comparison opened drafts");
+  const checked = checkVariants(catalogue, reports, drafts);
+  assert.deepEqual([...checked.findings, ...checked.withheld], []);
+  const match = reviewName(
+    { variants: checked.variants, reports, drafts },
+    reprintName,
+  );
+  if (typeof match === "string") assert.fail(match);
+  assert.equal(match.result.entry.page, "40");
+  assert.equal(match.result.usage, "current");
+});
 
 test("accepts a separately reviewed German heading despite an earlier duration", () => {
   const { sources, catalogue } = bilingualExample();
@@ -132,6 +154,77 @@ function bilingualWorkspace(t: TestContext) {
   return { ...w, german };
 }
 
+function reprintWorkspace(t: TestContext) {
+  const { sources, reprint, catalogue } = reprintExample();
+  const w = workspace(t, sources, catalogue);
+  for (const name of [englishName, germanName, reprintName]) {
+    const saved = w.record(name);
+    assert.equal(saved.status, 0, saved.stderr);
+  }
+  const decisions = (...records: (typeof replacement)[]) =>
+    writeFileSync(join(w.directory, "name-usages.yaml"), stringify(records));
+  const reviewed = (decision = replacement) => {
+    decisions(decision);
+    const audit = w.check();
+    blocked(audit, /repeat usage review/);
+    const basis = audit.stderr.match(/repeat usage review ([a-f0-9]{64})/)?.[1];
+    assert.ok(basis);
+    return { ...decision, basis };
+  };
+  const second = () =>
+    w.check("names", englishName.variant, "en", "2024", "Second printing");
+  return { ...w, reprint, decisions, reviewed, second };
+}
+
+test("keeps both English headings current without a publisher notice", (t) => {
+  const w = reprintWorkspace(t);
+  const original = singleName(w.find());
+  const reprint = singleName(w.second());
+  assert.equal(original.usage, "current");
+  assert.equal(original.copy.publication, "Field Guide");
+  assert.equal(reprint.usage, "current");
+  assert.equal(reprint.copy.publication, "Beacon Manual");
+  assert.equal(reprint.entry.page, "40");
+  assert.equal(reprint.variant, original.variant);
+  assert.deepEqual(singleName(w.find("Beacon Guard")), reprint);
+});
+
+test("traces the former English name only in the revision covered by the notice", (t) => {
+  const w = reprintWorkspace(t);
+  const original = singleName(w.find());
+  const german = singleName(w.find("Laternenwacht"));
+  const reprint = singleName(w.second());
+  const decision = w.reviewed();
+  w.decisions(decision);
+  w.write(w.read().reverse());
+  const audit = w.check();
+  assert.equal(audit.status, 0, audit.stderr);
+  const old = JSON.parse(w.find().stdout);
+  assert.equal(old.length, 2);
+  const history = old.find((n: { usage: string }) => n.usage === "historical");
+  assert.equal(history.id, original.id);
+  assert.equal(history.concept, original.concept);
+  assert.equal(history.occurrence, original.occurrence);
+  assert.deepEqual(history.copy, original.copy);
+  assert.deepEqual(history.decision, decision);
+  assert.equal(history.successor, reprint.id);
+  assert.deepEqual(history.appliesTo, reprint.copy);
+  assert.deepEqual(JSON.parse(w.second().stdout), [reprint, history]);
+  assert.deepEqual(
+    singleName(
+      w.check("names", original.variant, "en", "2024", "First printing"),
+    ),
+    original,
+  );
+  assert.deepEqual(singleName(w.find("Laternenwacht")), german);
+  assert.deepEqual(JSON.parse(w.check("names", original.variant).stdout), [
+    reprint,
+    german,
+    original,
+    history,
+  ]);
+});
+
 type CommandResult = { status: number | null; stdout: string; stderr: string };
 
 function singleName(result: CommandResult) {
@@ -140,6 +233,169 @@ function singleName(result: CommandResult) {
   assert.equal(matches.length, 1);
   return matches[0];
 }
+
+test("withholds only the changed usage until its notice has been rechecked", (t) => {
+  const w = reprintWorkspace(t);
+  const names = w.check("names", englishName.variant).stdout;
+  const changed = { ...w.reviewed(), noticeRef: "Simulated revised B2" };
+  w.decisions(changed);
+  blocked(w.check(), /decisions\[0\].basis: repeat usage review/);
+  assert.equal(w.check("names", englishName.variant).stdout, names);
+  const renewed = w.reviewed({ ...changed, ref: "Simulated review U2" });
+  w.decisions(renewed);
+  assert.deepEqual(JSON.parse(w.second().stdout)[1].decision, renewed);
+  delete w.reprint.excerptApproval;
+  w.save();
+  const old = w.find();
+  assert.doesNotMatch(
+    old.stdout + old.stderr,
+    /Beacon Guard|Simulated revised B2/,
+  );
+  assert.equal(singleName(old).usage, "current");
+  blocked(w.second(), /missing verified name/);
+});
+
+test("rejects incompatible confirmed roles in either order and keeps the printing observations", (t) => {
+  const w = reprintWorkspace(t);
+  const historical = w.reviewed();
+  const current = w.reviewed({
+    ...replacement,
+    id: "u-retained",
+    noticeRef: "Simulated notice B3",
+    ref: "Simulated review U3",
+    reason: "B3 retains the previous name alongside the heading.",
+    usage: "current",
+  });
+  for (const pair of [
+    [current, historical],
+    [historical, current],
+  ]) {
+    w.decisions(...pair);
+    blocked(w.check(), /decisions\[1\].usage: incompatible confirmed roles/);
+    assert.equal(singleName(w.second()).id, reprintName.id);
+    assert.equal(singleName(w.find()).id, englishName.id);
+  }
+});
+
+test("reopens the second printing separately and requires a fresh name comparison after resolution", (t) => {
+  const w = reprintWorkspace(t);
+  const original = singleName(w.find());
+  const third = w.check("question", "q-ward-third").stdout;
+  const question = {
+    id: "q-ward-reprint",
+    scope: reprintName.scope,
+    item: "guard",
+    name: "Beacon Guard",
+    candidates: ["v-lantern-ward"],
+    locator: "BM-1-EN-B, page 40",
+    reason: "The revised heading may identify a separate option.",
+    needed: "Publisher confirmation linking 5.1 to 2.1.",
+  };
+  const occurrences = w.catalogue.occurrences;
+  const index = occurrences.findIndex(
+    (o: { id: string }) => o.id === reprintName.occurrence,
+  );
+  const [printing] = occurrences.splice(index, 1);
+  w.catalogue.questions.push(question);
+  const records = w.read();
+  records[2].question = question.id;
+  w.write(records);
+  w.save();
+  const open = singleName(w.find("Beacon Guard"));
+  assert.deepEqual(open, {
+    question: question.id,
+    candidates: question.candidates,
+    reason: question.reason,
+    needed: question.needed,
+    locator: question.locator,
+    status: "open",
+  });
+  assert.deepEqual(
+    JSON.parse(w.check("names", englishName.variant).stdout).at(-1),
+    open,
+  );
+  assert.deepEqual(singleName(w.find()), original);
+  assert.equal(w.check("question", "q-ward-third").stdout, third);
+  assert.equal(w.check().status, 0);
+  blocked(w.record(reprintName, "--recheck"), /missing confirmed assignment/);
+  const duplicate = structuredClone(records[2]);
+  duplicate.name.id = "n-other";
+  duplicate.name.occurrence = "o-other";
+  w.write([...records, duplicate]);
+  blocked(w.check(), /records\[3\].basis/);
+  assert.deepEqual(singleName(w.find("Beacon Guard")), open);
+  w.write(records);
+  const approval = w.reprint.excerptApproval;
+  delete w.reprint.excerptApproval;
+  w.save();
+  const restricted = w.find("Beacon Guard");
+  blocked(restricted, /approval missing/);
+  assert.doesNotMatch(restricted.stderr, /Beacon Guard|q-ward-reprint/);
+  w.reprint.excerptApproval = approval;
+  w.catalogue.questions.pop();
+  occurrences.push(printing);
+  w.save();
+  blocked(w.find("Beacon Guard"), /repeat name comparison/);
+  const premature = { ...reprintName.review, ref: "Simulated N4 before B4" };
+  blocked(
+    w.record({ ...reprintName, review: premature }, "--recheck"),
+    /fresh assignment comparison/,
+  );
+  assert.deepEqual(w.read(), records);
+  printing.comparison.ref = "Simulated B4 confirmation of the reprint";
+  w.save();
+  const stale = w.check("variant", englishName.variant);
+  printing.printing.localBasis = stale.stderr.match(
+    /local evidence ([a-f0-9]{64})/,
+  )?.[1];
+  w.save();
+  blocked(w.find("Beacon Guard"), /repeat name comparison/);
+  blocked(w.record(reprintName, "--recheck"), /fresh comparison/);
+  const review = { ...reprintName.review, ref: "Simulated N4 after B4" };
+  const saved = w.record({ ...reprintName, review }, "--recheck");
+  assert.equal(saved.status, 0, saved.stderr);
+  const restored = singleName(w.find("Beacon Guard"));
+  assert.equal(restored.assignmentRef, printing.comparison.ref);
+  assert.deepEqual(restored.review, review);
+  assert.deepEqual(singleName(w.second()), restored);
+  assert.deepEqual(singleName(w.find()), original);
+  assert.equal(w.check().status, 0);
+});
+
+test("checks notice evidence against the exact names and revision", () => {
+  const { sources, catalogue } = reprintExample();
+  const { reports } = assess(sources);
+  const drafts = (): never => assert.fail();
+  const { variants } = checkVariants(catalogue, reports, drafts);
+  const names = [englishName, germanName, reprintName].map((input) => {
+    const match = reviewName({ variants, reports, drafts }, input);
+    if (typeof match === "string") assert.fail(match);
+    return match.result;
+  });
+  for (const [change, reason] of [
+    [{ noticeRef: " " }, /noticeRef/],
+    [{ ref: undefined }, /ref/],
+    [{ revision: "Third printing" }, /printing and revision/],
+    [{ scope: englishName.scope }, /printing and revision/],
+    [{ name: germanName.id }, /variant and language/],
+    [{ name: reprintName.id }, /different name/],
+    [{ heading: "missing" }, /missing verified name/],
+    [{ usage: "unverified" }, /usage/],
+  ] as const) {
+    const checked = checkNameUsages([{ ...replacement, ...change }], names);
+    assert.deepEqual(checked.usages, []);
+    assert.match(checked.issues.join(" "), reason);
+  }
+  const pending = checkNameUsages([replacement], names);
+  const basis = pending.issues[0].match(
+    /repeat usage review ([a-f0-9]{64})/,
+  )?.[1];
+  assert.ok(basis);
+  const valid = { ...replacement, basis };
+  const duplicate = checkNameUsages([valid, valid], names);
+  assert.match(duplicate.issues[0], /duplicate/);
+  assert.deepEqual(duplicate.usages, []);
+});
 
 test("follows each spelling to its independently cited counterpart after restart", (t) => {
   const w = bilingualWorkspace(t);

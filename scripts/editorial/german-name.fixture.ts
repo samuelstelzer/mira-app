@@ -34,41 +34,50 @@ export function bilingualExample() {
   const sources = load("sources.yaml");
   sources[0] = permittedSpell();
   const german = sources.find((s: { id: string }) => s.id === germanName.scope);
+  permitHeading(german, "FG-1-DE-A", germanName.review.approval);
+  return { sources, german, catalogue: load("variants.yaml") };
+}
+
+export function permitHeading(
+  printing: ReturnType<typeof permittedSpell>,
+  copy: string,
+  approval: string,
+) {
   const scope = {
-    appliesTo: german.id,
-    version: german.version,
-    language: german.language,
-    revision: german.revision,
+    appliesTo: printing.id,
+    version: printing.version,
+    language: printing.language,
+    revision: printing.revision,
   };
-  german.terms.push({
+  printing.terms.push({
     ...scope,
     id: "heading-notice",
     effect: "permits",
     use: "storage",
-    ref: "Simulated FG-1-DE-A heading notice",
-    material: "First spell heading on page 12",
+    ref: "Simulated " + copy + " heading notice",
+    material:
+      "First spell heading on page " + printing.inventory.entries[1].page,
     restrictions: "Private editorial use only",
     credit: "Cite Lantern Press, deposit copy and page",
     changes: "Mark changes separately",
   });
-  german.decisions.push({
+  printing.decisions.push({
     id: "store-heading",
     use: "storage",
     result: "usable",
     termsRef: "heading-notice",
-    reason: "Simulated permission to store the German heading only",
+    reason: "Simulated permission to store the local heading only",
   });
-  const { parent, order, kind, locator, page } = german.inventory.entries[1];
+  const { parent, order, kind, locator, page } = printing.inventory.entries[1];
   const entry = { parent, order, kind, locator };
-  german.excerptParts = [
-    { id: "heading", appliesTo: german.id, page, boundary: "clear", entry },
+  printing.excerptParts = [
+    { id: "heading", appliesTo: printing.id, page, boundary: "clear", entry },
   ];
-  german.excerptApproval = {
+  printing.excerptApproval = {
     ...scope,
-    id: "wacht-approval",
-    ref: "Simulated German heading approval D2",
-    publication: german.publication,
+    id: approval,
+    ref: "Simulated heading approval for " + copy,
+    publication: printing.publication,
     parts: [{ part: "heading", page, entry: { ...entry } }],
   };
-  return { sources, german, catalogue: load("variants.yaml") };
 }

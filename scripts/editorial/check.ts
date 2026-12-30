@@ -3,12 +3,14 @@ import {
   readSources,
   readEditorialFile,
   variantFile,
+  nameUsageFile,
   observationFile,
   materialReviewFile,
   propertyFiles,
 } from "./source-file.ts";
 import { readFileSync } from "node:fs";
 import { readGlossary, glossaryFile } from "./glossary-file.ts";
+import { checkNameUsages } from "./name-usages.ts";
 import { checkProperties } from "./properties.ts";
 import { checkMaterialReview } from "./material-review.ts";
 import {
@@ -89,21 +91,52 @@ function check([use, scope, ...requested]: string[]) {
       return;
     }
     if (!use || use === "term" || use === "names") {
-      const { issues, names } = readGlossary({ reports, variants, drafts });
+      const { issues, names, pending } = readGlossary({
+        reports,
+        variants,
+        drafts,
+      });
       for (const issue of issues) console.error(glossaryFile + ":" + issue);
-      if (!use && issues.length) {
+      const saved = readEditorialFile(nameUsageFile);
+      const decisions = checkNameUsages(saved.value, names);
+      for (const issue of [...saved.findings, ...decisions.issues])
+        console.error(nameUsageFile + ":" + issue);
+      if (
+        !use &&
+        (issues.length || saved.findings.length || decisions.issues.length)
+      ) {
         process.exitCode = 1;
         return;
       }
       if (use) {
-        const matches = names.filter((n) =>
-          use === "term"
-            ? n.spelling === term
-            : n.variant === scope &&
-              (nameLanguage === undefined || n.language === nameLanguage) &&
-              (rulesEdition === undefined || n.rulesEdition === rulesEdition) &&
-              (revision === undefined || n.copy.revision === revision),
+        const inContext = (
+          language: unknown,
+          edition: unknown,
+          printing: unknown,
+        ) =>
+          (nameLanguage === undefined || language === nameLanguage) &&
+          (rulesEdition === undefined || edition === rulesEdition) &&
+          (revision === undefined || printing === revision);
+        const matches: unknown[] = [...names, ...decisions.usages].filter(
+          (n) =>
+            use === "term"
+              ? n.spelling === term
+              : n.variant === scope &&
+                inContext(
+                  n.language,
+                  n.rulesEdition,
+                  (n.appliesTo ?? n.copy).revision,
+                ),
         );
+        for (const q of pending) {
+          if (
+            use === "term"
+              ? q.spelling === term
+              : q.result.candidates.includes(scope) &&
+                inContext(q.language, q.rulesEdition, q.revision)
+          )
+            matches.push(q.result);
+        }
         if (!matches.length)
           return reject(
             nameLanguage
