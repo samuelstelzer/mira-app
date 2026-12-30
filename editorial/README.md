@@ -120,6 +120,18 @@ mise run editorial:check coverage expected-tables
 - **COV7 · Read the other ranges** The complete comparison on pages 9–12 establishes zero independent tables. The German chapter on pages 24–25 has boundaries but no inventory. Its expected total is `null` and the result explains the missing check. Neither range gives a percentage.
 - **COV8 · Reopen a boundary** Reserve `start`, `continuation` and `end` for chapter gaps in `comparison.gaps[].part`. An unresolved boundary leaves the expected total unknown. Read the affected range's `gaps` for the location, reason and next comparison. Known tables and independent ranges remain available.
 
+## Count variants across printings
+
+Run the [saved material selection](coverage.yaml) to compare the corrected English original, its German printing, the renamed English reprint and the 2014 predecessor.
+
+```sh
+mise run editorial:check coverage ward-materials
+```
+
+- **COV9 · Select** Use `unit: variant`, `kind: spell` and `outcomes: [material]`. Each range selects one bounded inventory item by `scope` and `item`. Check the publication, version, evidence language and boundaries in `ranges`. Pin the printing in `revision` and the rules edition in `rulesEdition`. A repeated scope or a mismatched printing invalidates the selection.
+- **COV10 · Trace** Read `occurrences` as source scopes. Follow each scope to its inventory comparison and [assignment](#compare-printings). The English group has two confirmed variants and the German group has one. Their union has two. Follow each variant ID to one entry in `findings` for the [governing material evidence](#trace-material-evidence-across-printings). Both material questions remain open. The 2024 spell has an illegible minimum and both originals lack a consumption clause for one object.
+- **COV11 · Recheck** The [coverage tests](../scripts/editorial/coverage.test.ts) add a fifth location in a temporary copy, a second printing of the 2014 spell with its own [assignment question](#resume-an-uncertain-assignment). Its scope appears in `unresolved`. The English and combined variant totals have `expected: null` until the printing is identified. After simulated correction E4 and a fresh comparison, the fifth location joins the predecessor. The material findings and the unrelated question about the third Beacon Manual printing stay unchanged.
+
 ## Identify an original spell
 
 The [synthetic assignment](variants.yaml) identifies the first English printing of _Lantern Ward_ in [the inventory](sources.yaml). The 2025 publication describes a 2024 option. The correction to its duration applies to that option. The scaling paragraph, reference to another rule and neighboring spell supply no further occurrences.

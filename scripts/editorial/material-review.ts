@@ -92,43 +92,10 @@ export function checkMaterialReview(
       answers.push({ variant, status: "deferred", reason, needed });
       continue;
     }
-    const original = selection.occurrences.find(
-      (o) => o.id === selection.original,
-    );
-    const origin = original?.evidence.origin;
-    const permission = context.reports.find((r) => r.origin === origin)
-      ?.permissions.requirements;
-    if (permission?.id && permission.result !== "usable") {
-      answers.push({
-        variant,
-        origin,
-        decision: permission.id,
-        status: "open",
-        gaps: [
-          {
-            part: "material",
-            status: "restricted",
-            reason: "Requirements permission " + permission.result,
-            needed: "Obtain permission and recheck the material requirements.",
-          },
-        ],
-      });
-      continue;
-    }
-    const { result, issues: errors } = checkProperties(
-      "requirements",
-      requirements,
-      { ...context, materialOnly: true },
-      variant,
-    );
-    for (const error of errors) issues.push(at + ": " + error);
-    if (errors.length) continue;
-    const answer = result && "components" in result && materialAnswer(result);
-    if (!answer) {
-      issues.push(at + ": expected examined material requirements");
-      continue;
-    }
-    answers.push(answer);
+    const answer = materialFinding(variant, requirements, context, at, issues);
+    if (answer?.status === "unexamined")
+      issues.push(at + ": missing requirements for this variant");
+    else if (answer) answers.push(answer);
   }
   if (issues.length) return { issues };
   const counts = {
@@ -137,4 +104,73 @@ export function checkMaterialReview(
     settled: answers.filter((a) => a.status === "settled").length,
   };
   return { issues, result: { id, status, counts, entries: answers } };
+}
+
+export function materialFinding(
+  variant: string,
+  requirements: unknown,
+  context: Context,
+  at: string,
+  issues: string[],
+) {
+  const selection = context.variants.find((v) => v.variant.id === variant);
+  if (!selection || selection.variant.kind !== "spell") {
+    issues.push(at + ": expected a confirmed spell variant");
+    return;
+  }
+  const original = selection.occurrences.find(
+    (o) => o.id === selection.original,
+  );
+  const origin = original?.evidence.origin;
+  const permission = context.reports.find((r) => r.origin === origin)
+    ?.permissions.requirements;
+  if (permission?.id && permission.result !== "usable") {
+    return {
+      variant,
+      origin,
+      decision: permission.id,
+      status: "open",
+      gaps: [
+        {
+          part: "material",
+          status: "restricted",
+          reason: "Requirements permission " + permission.result,
+          needed: "Obtain permission and recheck the material requirements.",
+        },
+      ],
+    };
+  }
+  function unexamined() {
+    return {
+      variant,
+      origin,
+      occurrence: selection.original,
+      status: "unexamined",
+      gaps: [
+        {
+          part: "material",
+          status: "unexamined",
+          reason: "No recorded material review.",
+          needed: "Check material requirements against the original.",
+        },
+      ],
+    };
+  }
+  if (
+    requirements === undefined ||
+    (Array.isArray(requirements) &&
+      !requirements.some((r) => r?.variant === variant))
+  )
+    return unexamined();
+  const { result, issues: errors } = checkProperties(
+    "requirements",
+    requirements,
+    { ...context, materialOnly: true },
+    variant,
+  );
+  for (const error of errors) issues.push(at + ": " + error);
+  if (errors.length) return;
+  if (result && "components" in result)
+    return materialAnswer(result) ?? unexamined();
+  issues.push(at + ": expected material evidence for this spell");
 }

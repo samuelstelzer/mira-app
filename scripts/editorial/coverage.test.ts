@@ -1,10 +1,48 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import { propertyWorkspace } from "./property-workspace.fixture.ts";
 import { assess } from "./assessment.ts";
 import { checkCoverage } from "./coverage.ts";
 import { checkTableCoverage } from "./table-coverage.ts";
 import { readEditorialFile, coverageFile, file } from "./source-file.ts";
+
+test("counts each material question once across printings and languages", (t) => {
+  const w = propertyWorkspace(t, "coverage", "ward-materials");
+  const run = w.read();
+  assert.equal(run.status, 0, run.stderr);
+  const { ranges, languages, combined, findings } = JSON.parse(run.stdout);
+  assert.deepEqual(
+    ranges.map(
+      (r: { assignment: { occurrence: string } }) => r.assignment.occurrence,
+    ),
+    ["o-ward-first", "o-ward-german", "o-ward-reprint", "o-ward-legacy"],
+  );
+  assert.deepEqual(languages.en.variants, ["v-lantern-ward", "v-ward-legacy"]);
+  assert.deepEqual(languages.de.variants, ["v-lantern-ward"]);
+  assert.deepEqual(combined.variants, languages.en.variants);
+  assert.deepEqual(combined.counts, {
+    occurrences: 4,
+    confirmed: 2,
+    unresolved: 0,
+  });
+  assert.equal(combined.expected, 2);
+  assert.deepEqual(combined.material.open, ["v-lantern-ward", "v-ward-legacy"]);
+  assert.deepEqual(combined.material.counts, {
+    met: 0,
+    open: 2,
+    inapplicable: 0,
+  });
+  assert.equal(findings.length, 2);
+  assert.equal(findings[0].materials.lens.minimum.value.amount, 7);
+  assert.equal(findings[1].materials["oil-lamp"].minimum.value.amount, 7);
+  assert.deepEqual(
+    findings[0].gaps.map((g: { part: string }) => g.part).sort(),
+    ["lens.consumption", "star-sand.minimum"],
+  );
+  assert.equal(findings[0].materials["star-sand"].minimum.status, "unknown");
+  assert.equal(findings[1].gaps[0].status, "silent");
+  assert.equal(w.read().stdout, run.stdout);
+});
 
 test("counts two of three expected tables and locates the missing qualification", (t) => {
   const w = propertyWorkspace(t, "coverage", "expected-tables");
@@ -408,3 +446,300 @@ for (const [field, value] of [
     assert.match(issues[0], new RegExp("coverage." + field));
   });
 }
+
+const legacyScope = "threshold-v1-en-ward";
+const reprintScope = "threshold-v1-en-second";
+
+function legacyReprint(t: TestContext) {
+  const w = propertyWorkspace(t, "coverage", "ward-materials");
+  const sources = w.load("sources");
+  const original = sources.find((s: { id: string }) => s.id === legacyScope);
+  const reprint = JSON.parse(
+    JSON.stringify(original)
+      .replaceAll(legacyScope, reprintScope)
+      .replaceAll("old-ward", "reprinted-ward")
+      .replaceAll("TH-1-EN-A", "TH-1-EN-B")
+      .replaceAll("First printing", "Second printing"),
+  );
+  reprint.originalScope = legacyScope;
+  reprint.published = "2015-03-16";
+  reprint.inventory.entries[3].locator = "Shelter and rain";
+  reprint.inventory.comparison.examined[3].locator = "Shelter and rain";
+  sources.push(reprint);
+  w.save(sources, "sources");
+  const catalogue = w.load("variants");
+  const question = {
+    id: "q-threshold-second",
+    scope: reprintScope,
+    item: "reprinted-ward",
+    name: "Lantern Ward",
+    candidates: ["v-ward-legacy"],
+    locator: "TH-1-EN-B, page 16, paragraph 2",
+    reason:
+      "The indoor restriction is missing. This could be a separate option.",
+    needed:
+      "Publisher confirmation of the shelter requirement for this printing.",
+  };
+  catalogue.questions.push(question);
+  w.save(catalogue, "variants");
+  const selections = w.load();
+  const selection = selections.find(
+    (s: { id: string }) => s.id === "ward-materials",
+  );
+  selection.ranges.push({
+    scope: reprintScope,
+    item: "reprinted-ward",
+    rulesEdition: "2014",
+    revision: "Second printing",
+  });
+  w.save(selections);
+  function read() {
+    const run = w.read();
+    assert.equal(run.status, 0, run.stderr);
+    return JSON.parse(run.stdout);
+  }
+  return {
+    w,
+    read,
+    catalogue,
+    question,
+    sources,
+    reprint,
+    selection,
+    selections,
+  };
+}
+
+test("keeps an uncertain legacy reprint outside the confirmed material questions", (t) => {
+  const { w, read, question } = legacyReprint(t);
+  const result = read();
+  const { ranges, combined, languages, findings } = result;
+  assert.deepEqual(combined.counts, {
+    occurrences: 5,
+    confirmed: 2,
+    unresolved: 1,
+  });
+  assert.deepEqual(combined.unresolved, [reprintScope]);
+  assert.deepEqual(combined.variants, ["v-lantern-ward", "v-ward-legacy"]);
+  assert.deepEqual(combined.material.open, combined.variants);
+  assert.equal(combined.expected, null);
+  assert.equal(languages.en.expected, null);
+  assert.equal(languages.de.expected, 1);
+  assert.equal(findings.length, 2);
+  assert.doesNotMatch(JSON.stringify(combined), /"complete"|percent|%/i);
+  const fifth = ranges[4];
+  assert.deepEqual(fifth.variants, []);
+  assert.equal(fifth.expected, null);
+  assert.equal(fifth.rulesEdition, "2014");
+  assert.equal(fifth.copy.revision, "Second printing");
+  assert.equal(fifth.assignment.question, question.id);
+  assert.equal(fifth.assignment.locator, question.locator);
+  assert.equal(fifth.assignment.needed, question.needed);
+  assert.deepEqual(fifth.assignment.candidates, ["v-ward-legacy"]);
+  assert.match(fifth.inventory, /TH-1-EN-B/);
+  assert.doesNotMatch(JSON.stringify(result), /q-ward-third/);
+  assert.deepEqual(read(), result);
+  const audit = w.check();
+  assert.equal(audit.status, 0, audit.stderr);
+});
+
+test("rejects a repeated printing in variant coverage", (t) => {
+  const { w, selections, selection } = legacyReprint(t);
+  selection.ranges.push(selection.ranges[0]);
+  w.save(selections);
+  const run = w.read();
+  assert.equal(run.status, 1);
+  assert.equal(run.stdout, "");
+  assert.match(run.stderr, /ranges\[5\].*duplicate/);
+});
+
+test("resolves only the legacy reprint assignment and retains independent material evidence", (t) => {
+  const { w, read, catalogue, question, sources, reprint } = legacyReprint(t);
+  const third = () => w.check("question", "q-ward-third").stdout;
+  const unchanged = third();
+  assert.equal(JSON.parse(unchanged).status, "open");
+  const before = read();
+  reprint.evidence.push({
+    id: "e4",
+    kind: "erratum",
+    appliesTo: reprintScope,
+    ref: "Lantern Press, TH-1-EN-B errata E4, page 16, paragraph 2",
+    contribution:
+      "Restore the indoor restriction of the 2014 original in this printing.",
+  });
+  w.save(sources, "sources");
+  const identity = w.check("identity", reprintScope, question.item);
+  assert.equal(identity.status, 0, identity.stderr);
+  const original = JSON.parse(w.check("variant", "v-ward-legacy").stdout);
+  const [first] = original.occurrences;
+  const revision = {
+    id: "o-threshold-second",
+    name: question.name,
+    scope: reprintScope,
+    item: question.item,
+    variant: "v-ward-legacy",
+    observations: {
+      ...first.observations,
+      publisherRef: "TH-1-EN-B entry 5.1 corrected by E4",
+    },
+    comparison: {
+      ...first.comparison,
+      basis: JSON.parse(identity.stdout).basis,
+      ref: "Simulated log I9, TH-1-EN-B page 16 with E4 against TH-1-EN-A entry 5.1",
+      role: "Second printing of the 2014 threshold spell.",
+      differences: "The printed conditions omit the indoor restriction.",
+      reason: "E4 restores the same rule for one indoor door.",
+      copyRef: reprint.copyRef,
+      corrections: ["e4"],
+    },
+    printing: {
+      scope: reprintScope,
+      original: original.original,
+      originalBasis: original.originalBasis,
+      fidelity: "revision",
+      question: question.id,
+      correction: "e4",
+      observed: "Paragraph 2 omits the indoor restriction.",
+      change:
+        "E4 restores the restriction on page 16 of the second printing only.",
+      reason: "The corrected second printing agrees with the first.",
+      localBasis: "pending",
+    },
+  };
+  catalogue.occurrences.push(revision);
+  w.save(catalogue, "variants");
+  const pending = w.check();
+  assert.equal(pending.status, 1);
+  assert.match(pending.stderr, /threshold-v1-en-second.*printing.localBasis/);
+  assert.deepEqual(read().combined, before.combined);
+  revision.printing.localBasis = pending.stderr.match(
+    /printing.localBasis: .*?([a-f0-9]{64})/,
+  )![1];
+  w.save(catalogue, "variants");
+  const audit = w.check();
+  assert.equal(audit.status, 0, audit.stderr);
+  const after = read();
+  assert.deepEqual(after.combined.counts, {
+    occurrences: 5,
+    confirmed: 2,
+    unresolved: 0,
+  });
+  assert.equal(after.combined.expected, 2);
+  assert.deepEqual(after.combined.unresolved, []);
+  assert.equal(after.combined.material.complete, false);
+  assert.deepEqual(after.combined.material.open, before.combined.material.open);
+  assert.deepEqual(after.findings, before.findings);
+  assert.deepEqual(after.ranges.slice(0, 4), before.ranges.slice(0, 4));
+  assert.deepEqual(after.languages.de, before.languages.de);
+  assert.equal(after.languages.en.expected, 2);
+  assert.deepEqual(after.ranges[4].variants, ["v-ward-legacy"]);
+  assert.equal(after.ranges[4].assignment.occurrence, revision.id);
+  assert.deepEqual(after.ranges[4].assignment.corrections, ["e4"]);
+  assert.equal(third(), unchanged);
+  assert.deepEqual(read(), after);
+});
+
+for (const [field, expected] of [
+  ["item", /ranges\[0\].item/],
+  ["rulesEdition", /ranges\[0\].revision/],
+  ["revision", /ranges\[0\].revision/],
+  ["complete", /ranges\[0\]: unexpected field/],
+] as const) {
+  test("withholds variant coverage for an unsupported " + field, (t) => {
+    const w = propertyWorkspace(t, "coverage", "ward-materials");
+    const selections = w.load();
+    const selection = selections.find(
+      (s: { id: string }) => s.id === "ward-materials",
+    );
+    selection.ranges[0][field] = "PRIVATE SENTINEL";
+    w.save(selections);
+    const run = w.read();
+    assert.equal(run.status, 1);
+    assert.equal(run.stdout, "");
+    assert.match(run.stderr, expected);
+    assert.doesNotMatch(run.stderr, /PRIVATE SENTINEL/);
+  });
+}
+
+test("withholds variant coverage when a selected printing loses its comparison", (t) => {
+  const w = propertyWorkspace(t, "coverage", "ward-materials");
+  const catalogue = w.load("variants");
+  const printing = catalogue.occurrences.find(
+    (o: { id: string }) => o.id === "o-ward-reprint",
+  );
+  printing.printing.reason = "PRIVATE SENTINEL";
+  w.save(catalogue, "variants");
+  const run = w.read();
+  assert.equal(run.status, 1);
+  assert.equal(run.stdout, "");
+  assert.match(run.stderr, /beacon-v1-en-guard.*printing.localBasis/);
+  assert.match(run.stderr, /ranges\[2\].scope/);
+  assert.doesNotMatch(run.stderr, /PRIVATE SENTINEL/);
+  assert.equal(w.read("open-chapter").status, 0);
+});
+
+test("keeps a confirmed variant visible when its material question is unexamined", (t) => {
+  const w = propertyWorkspace(t, "coverage", "ward-materials");
+  const records = w.load("requirements");
+  w.save(
+    records.filter((r: { variant: string }) => r.variant !== "v-ward-legacy"),
+    "requirements",
+  );
+  const run = w.read();
+  assert.equal(run.status, 0, run.stderr);
+  const { findings, combined } = JSON.parse(run.stdout);
+  assert.equal(combined.expected, 2);
+  assert.deepEqual(combined.material.open, ["v-lantern-ward", "v-ward-legacy"]);
+  assert.equal(findings[1].gaps[0].status, "unexamined");
+  assert.match(findings[1].gaps[0].needed, /original/);
+});
+
+test("keeps variant coverage when only the targets have been examined", (t) => {
+  const w = propertyWorkspace(t, "coverage", "ward-materials");
+  const before = JSON.parse(w.read().stdout);
+  const records = w.load("requirements");
+  const ward = records.find(
+    (r: { variant: string }) => r.variant === "v-lantern-ward",
+  );
+  delete ward.components;
+  w.save(records, "requirements");
+  const run = w.read();
+  assert.equal(run.status, 0, run.stderr);
+  const { findings, combined } = JSON.parse(run.stdout);
+  assert.deepEqual(combined, before.combined);
+  assert.equal(findings[0].gaps[0].status, "unexamined");
+  assert.deepEqual(findings[1], before.findings[1]);
+  const review = w.load("material-review");
+  review.entries = [{ variant: ward.variant }];
+  w.save(review, "material-review");
+  const closed = w.check("material-review", review.id);
+  assert.equal(closed.status, 1);
+  assert.match(closed.stderr, /entries\[0\].*missing requirements/);
+});
+
+test("counts a settled material question alongside two open ones", (t) => {
+  const w = propertyWorkspace(t, "coverage", "ward-materials");
+  const selections = w.load();
+  const selection = selections.find(
+    (s: { id: string }) => s.id === "ward-materials",
+  );
+  selection.ranges.push({
+    scope: "optics-v1-en-flare",
+    item: "flare",
+    rulesEdition: "2024",
+    revision: "First printing",
+  });
+  w.save(selections);
+  const run = w.read();
+  assert.equal(run.status, 0, run.stderr);
+  const { combined, ranges, languages } = JSON.parse(run.stdout);
+  assert.deepEqual(combined.material.met, ["v-coastal-flare"]);
+  assert.deepEqual(combined.material.counts, {
+    met: 1,
+    open: 2,
+    inapplicable: 0,
+  });
+  assert.equal(combined.material.complete, false);
+  assert.equal(ranges.at(-1).material.complete, true);
+  assert.deepEqual(languages.de.material.met, []);
+});

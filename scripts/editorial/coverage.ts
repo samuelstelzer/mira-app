@@ -4,6 +4,10 @@ import { fields, isIdentifier, type Fields } from "./record.ts";
 import { resumeWording } from "./wording.ts";
 import { checkTableCoverage } from "./table-coverage.ts";
 import { inventoryOutcome } from "./inventory-outcome.ts";
+import {
+  checkVariantCoverage,
+  type VariantEvidence,
+} from "./variant-coverage.ts";
 
 const copyFields = [
   "publication",
@@ -238,6 +242,7 @@ export function checkSelections(
   reports: Report[],
   drafts: WordingRecords,
   requested?: string,
+  evidence?: VariantEvidence,
 ) {
   const issues: string[] = [];
   if (!Array.isArray(saved) || !saved.length)
@@ -253,9 +258,11 @@ export function checkSelections(
     ids.add(selection.id);
     if (requested !== undefined && requested !== selection.id) continue;
     const checked =
-      selection.kind === "table"
-        ? checkTableCoverage(selection, reports)
-        : checkCoverage(selection, reports, drafts);
+      selection.unit === "variant"
+        ? checkVariantCoverage(selection, evidence)
+        : selection.kind === "table"
+          ? checkTableCoverage(selection, reports)
+          : checkCoverage(selection, reports, drafts);
     for (const issue of checked.issues) issues.push(path + "." + issue);
     if (requested) result = checked.result;
   }

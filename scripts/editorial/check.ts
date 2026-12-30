@@ -22,6 +22,7 @@ import { checkDrafts } from "./drafts.ts";
 import { resumeWording, wordingRange } from "./wording.ts";
 import { identityEvidence } from "./identity-evidence.ts";
 import { checkSelections } from "./coverage.ts";
+import type { VariantEvidence } from "./variant-coverage.ts";
 
 function reject(reason: string) {
   console.error(file + ": " + reason);
@@ -38,16 +39,17 @@ function check([use, scope, ...requested]: string[]) {
   const report = reports.find((item) => item.origin === scope);
   let savedDrafts: ReturnType<typeof readDrafts> | undefined;
   const drafts = () => (savedDrafts ??= readDrafts(reports));
-  if (use === undefined || use === "coverage") {
-    if (use && (!scope || requested.length))
-      return reject("expected coverage <id>");
-    const saved = readEditorialFile(coverageFile);
+  const saved =
+    !use || use === "coverage" ? readEditorialFile(coverageFile) : undefined;
+  function coverage(evidence?: VariantEvidence) {
+    if (!saved) return;
     if (use || saved.value !== undefined || saved.findings.length) {
       const { issues, result } = checkSelections(
         saved.value,
         reports,
         drafts(),
         scope,
+        evidence,
       );
       for (const issue of [...saved.findings, ...issues]) {
         console.error(coverageFile + ":" + issue);
@@ -55,11 +57,19 @@ function check([use, scope, ...requested]: string[]) {
       }
       if (use && result && !process.exitCode)
         console.log(JSON.stringify(result, null, 2));
-      if (use || process.exitCode) return;
     }
+  }
+  if (use === "coverage") {
+    if (!scope || requested.length) return reject("expected coverage <id>");
+    if (
+      !Array.isArray(saved?.value) ||
+      !saved.value.some((s) => s?.id === scope && s.unit === "variant")
+    )
+      return coverage();
   }
   if (
     use === undefined ||
+    use === "coverage" ||
     use === "assignment" ||
     use === "question" ||
     use === "observation" ||
@@ -88,6 +98,7 @@ function check([use, scope, ...requested]: string[]) {
     let observations: MaterialObservation[] = [];
     if (
       !use ||
+      use === "coverage" ||
       use === "observation" ||
       use === "requirements" ||
       use === "material-review"
@@ -116,20 +127,34 @@ function check([use, scope, ...requested]: string[]) {
       }
     }
     const requirements =
-      !use || use === "material-review" || use === "requirements"
+      !use ||
+      use === "coverage" ||
+      use === "material-review" ||
+      use === "requirements"
         ? readEditorialFile(propertyFiles.requirements)
         : undefined;
+    if (requirements?.findings.length) {
+      for (const issue of requirements.findings)
+        console.error(propertyFiles.requirements + ":" + issue);
+      process.exitCode = 1;
+      return;
+    }
+    if (requirements && (!use || use === "coverage")) {
+      coverage({
+        variants,
+        questions,
+        reports,
+        drafts,
+        observations,
+        requirements: requirements.value,
+      });
+      if (use || process.exitCode) return;
+    }
     if (requirements && (!use || use === "material-review")) {
       if (use && (!scope || requested.length))
         return reject("expected material-review <id>");
       const review = readEditorialFile(materialReviewFile);
       if (use || review.value !== undefined || review.findings.length) {
-        if (requirements.findings.length) {
-          for (const issue of requirements.findings)
-            console.error(propertyFiles.requirements + ":" + issue);
-          process.exitCode = 1;
-          return;
-        }
         const { issues, result } = checkMaterialReview(
           review.value,
           requirements.value,

@@ -54,3 +54,25 @@
       item: kap-e
       page: "24"
       pageTo: "25"
+
+- id: ward-materials
+  kind: spell
+  unit: variant
+  outcomes: [material]
+  ranges:
+    - scope: guide-v1-en-lantern
+      item: ward
+      rulesEdition: "2024"
+      revision: First printing
+    - scope: guide-v1-de-wacht
+      item: wacht
+      rulesEdition: "2024"
+      revision: First German printing
+    - scope: beacon-v1-en-guard
+      item: guard
+      rulesEdition: "2024"
+      revision: Second printing
+    - scope: threshold-v1-en-ward
+      item: old-ward
+      rulesEdition: "2014"
+      revision: First printing
