@@ -432,6 +432,27 @@ permissions:
       - { id: allow-identify, use: identify, result: usable, termsRef: notice-identify, reason: Section 1 covers this item }
       - { id: allow-compare, use: compare, result: usable, termsRef: notice-compare, reason: Section 2 covers this item }
       - { id: allow-record, use: record, result: usable, termsRef: notice-record, reason: Section 3 covers this item }
+  - scope: guide-v1-de-wacht
+    item: wacht
+    paragraph: 1
+    terms:
+      - { id: notice-identify, use: identify, appliesTo: guide-v1-de-wacht, version: "1", language: de, revision: First German printing, ref: Simulated FG-1-DE-A reference notice §1, effect: permits, material: Opening paragraph on page 12, restrictions: Private summaries only, credit: Cite Lantern Press and page, changes: Mark discrepancies }
+      - { id: notice-compare, use: compare, appliesTo: guide-v1-de-wacht, version: "1", language: de, revision: First German printing, ref: Simulated FG-1-DE-A reference notice §2, effect: permits, material: Opening paragraph on page 12, restrictions: Private summaries only, credit: Cite Lantern Press and page, changes: Mark discrepancies }
+      - { id: notice-record, use: record, appliesTo: guide-v1-de-wacht, version: "1", language: de, revision: First German printing, ref: Simulated FG-1-DE-A reference notice §3, effect: permits, material: Opening paragraph on page 12, restrictions: Private summaries only, credit: Cite Lantern Press and page, changes: Mark discrepancies }
+    decisions:
+      - { id: allow-identify, use: identify, result: usable, termsRef: notice-identify, reason: Section 1 covers this item }
+      - { id: allow-compare, use: compare, result: usable, termsRef: notice-compare, reason: Section 2 covers this item }
+      - { id: allow-record, use: record, result: usable, termsRef: notice-record, reason: Section 3 covers this item }
+  - scope: guide-v1-de-units
+    item: einheit
+    terms:
+      - { id: notice-identify, use: identify, appliesTo: guide-v1-de-units, version: "1", language: de, revision: First German printing, ref: Simulated FG-1-DE-A reference notice §1, effect: permits, material: Third definition on page 10, restrictions: Private summaries only, credit: Cite Lantern Press and page, changes: Mark discrepancies }
+      - { id: notice-compare, use: compare, appliesTo: guide-v1-de-units, version: "1", language: de, revision: First German printing, ref: Simulated FG-1-DE-A reference notice §2, effect: permits, material: Third definition on page 10, restrictions: Private summaries only, credit: Cite Lantern Press and page, changes: Mark discrepancies }
+      - { id: notice-record, use: record, appliesTo: guide-v1-de-units, version: "1", language: de, revision: First German printing, ref: Simulated FG-1-DE-A reference notice §3, effect: permits, material: Third definition on page 10, restrictions: Private summaries only, credit: Cite Lantern Press and page, changes: Mark discrepancies }
+    decisions:
+      - { id: allow-identify, use: identify, result: usable, termsRef: notice-identify, reason: Section 1 covers this item }
+      - { id: allow-compare, use: compare, result: usable, termsRef: notice-compare, reason: Section 2 covers this item }
+      - { id: allow-record, use: record, result: usable, termsRef: notice-record, reason: Section 3 covers this item }
 senses:
   - id: sense-01
     scope: guide-v1-en-units
@@ -572,3 +593,64 @@ mentions:
       ref: FG-R9
       reason: Rechecked the exception in copy 17. The column and ordinal lead to the shade definition between the unit entry and the right column heading.
       basis: d0ae9a956719827051dcdef3120e43ca6d293bea1d8420831c27209161805292
+  - id: ward-margin
+    scope: guide-v1-en-lantern
+    item: ward
+    paragraph: 1
+    occurrence: 5
+    context: Marginal pointer after the shade exception
+    printed:
+      scope: guide-v1-en-units
+      item: unit-entry
+      page: "6"
+      locator: Third definition in left column
+      ref: FG-R10
+      reason: The final pointer gives page, column and rank of the unit definition in copy 17.
+      basis: 35a0c0c5b32fe935bff8bef039e55f6b690eb4e9bb6aaf3176a643630f55710c
+    correction:
+      id: fg-e2
+      kind: erratum
+      appliesTo: guide-v1-en-lantern
+      revision: First printing
+      mention: ward-margin
+      ref: Lantern Press, FG-1-EN-A corrections, E2, p. 8, final marginal pointer
+      contribution: Replaces the reference to the unit with the first rule on the right of page 7 in the English first printing alone.
+      destination: { scope: guide-v1-en-light, item: lantern-care, page: "7", locator: First rule in right column }
+      terms:
+        - { id: notice-identify, use: identify, appliesTo: fg-e2, version: "1", language: en, revision: First printing, ref: Simulated FG-1-EN-A correction E2 insert §1, effect: permits, material: Correction to the final pointer on page 8, restrictions: Private summaries only, credit: Cite Lantern Press and page, changes: Mark discrepancies }
+        - { id: notice-compare, use: compare, appliesTo: fg-e2, version: "1", language: en, revision: First printing, ref: Simulated FG-1-EN-A correction E2 insert §2, effect: permits, material: Correction to the final pointer on page 8, restrictions: Private summaries only, credit: Cite Lantern Press and page, changes: Mark discrepancies }
+        - { id: notice-record, use: record, appliesTo: fg-e2, version: "1", language: en, revision: First printing, ref: Simulated FG-1-EN-A correction E2 insert §3, effect: permits, material: Correction to the final pointer on page 8, restrictions: Private summaries only, credit: Cite Lantern Press and page, changes: Mark discrepancies }
+      decisions:
+        - { id: allow-identify, use: identify, result: usable, termsRef: notice-identify, reason: Section 1 covers this item }
+        - { id: allow-compare, use: compare, result: usable, termsRef: notice-compare, reason: Section 2 covers this item }
+        - { id: allow-record, use: record, result: usable, termsRef: notice-record, reason: Section 3 covers this item }
+    corrected:
+      ref: FG-R13
+      reason: The corrected column and rank identify the maintenance rule on page 7 of copy 17. The printed unit marker remains visible on page 6.
+      basis: ac6abd93f36e3a3c03d9e093ae1823433d27e4e3e5f0c94439a0d730715f0fca
+  - id: wacht-margin
+    scope: guide-v1-de-wacht
+    item: wacht
+    paragraph: 1
+    occurrence: 1
+    context: Marginal pointer at the end of the protection condition
+    printed:
+      scope: guide-v1-de-units
+      item: einheit
+      page: "10"
+      locator: Third definition in right column
+      ref: FG-R11
+      reason: The page and third marker on the right in the deposit copy identify the light unit.
+      basis: 37bc026de4731998156e60a9f3fe71f027b3180a7f337a7f8a7f852feaffabac
+    comparison:
+      original: ward-margin
+      ref: FG-R12
+      result: corresponding
+      reason: The markers bound the same light unit in both copies despite different columns and pagination.
+      basis: fde462a5e0e69a66d88aa3ffa9557a5d1211f3aa793a7342c5ae5022e2eb8eed
+    recheck:
+      original: ward-margin
+      ref: FG-R14
+      result: divergent
+      reason: The German pointer still names the unit. E2 directs only the English first printing to maintenance instead.
+      basis: 4d89430f0fc4cf72e6da4b87b3a1aa15b1e8e0f2afc857b3b3e1271da315ef68

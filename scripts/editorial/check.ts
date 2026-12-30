@@ -59,14 +59,15 @@ function check([use, scope, ...requested]: string[]) {
     );
     findings.push(...records.findings);
     if (!use || use === "term-references") {
-      if (use && (!scope || requested.length))
-        return reject("expected term-references <spell>");
+      if (use && (!scope || requested.length > 1 || requested[0] === ""))
+        return reject("expected term-references <spell> [scope]");
       const saved = readEditorialFile(termFile);
       if (saved.findings.length || saved.value !== undefined || use) {
         const { issues, results } = checkTermReferences(
           saved.value,
           { reports, drafts, variants },
           scope,
+          requested[0],
         );
         for (const issue of [...saved.findings, ...issues]) {
           console.error(termFile + ":" + issue);
@@ -319,7 +320,7 @@ function check([use, scope, ...requested]: string[]) {
   }
   if (use !== "excerpt")
     return reject(
-      "expected term-references <spell>, identity <scope> <item>, assignment <scope> <item>, variant <id>, question <id>, observation <id>, duration <variant>, requirements <variant> [en|de], material-review <id>, weight <variant>, draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
+      "expected term-references <spell> [scope], identity <scope> <item>, assignment <scope> <item>, variant <id>, question <id>, observation <id>, duration <variant>, requirements <variant> [en|de], material-review <id>, weight <variant>, draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
     );
   if (!report) return reject("excerpt: missing or unknown scope");
   if (!requested.length)

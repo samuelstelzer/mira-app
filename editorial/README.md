@@ -171,6 +171,22 @@ mise run editorial:check
 - **T18 · Resolve once** Compare the exception in the spell against the original section. Keep the original question and citation digest. Add one `resolution` to that mention with the verified scope, item, fresh log reference, reason and its own `basis: pending`. Follow T3 for this second digest. Reopen twice and check the single target, resolution and `previous` question alongside the independent readings.
 - **T19 · Recheck** A change to the inventory comparison or permissions suspends the resolution. Before withdrawal, append the resolution's `logId` to the mention's `retired` list, remove the resolution and keep only permitted history. Record the restriction as in T16. Reassess the original pointer and destination before recording a fresh comparison. Never follow a replacement automatically.
 
+## Compare fixed destinations
+
+The [synthetic pointers](term-references.yaml) after the English shade exception and at the end of the German protection condition cite definitions by page, column and rank. Use `term-references <spell> [scope]` to select one inventoried copy. Omit the scope to see all recorded mentions for that item ID. A shared ID, name or variant gives no other printing a reference.
+
+```sh
+mise run editorial:check term-references ward guide-v1-en-lantern
+mise run editorial:check term-references wacht guide-v1-de-wacht
+mise run editorial:check term-references old-ward
+mise run editorial:check
+```
+
+- **T20 · Check each copy** Apply T2 to each paragraph and definition separately. In `printed`, record the target scope, item, page, locator and your review. Use T3 for each digest. The final pointer on page 8 of copy 17 leads to the third definition on the left of page 6. The pointer on page 12 of the German deposit copy leads to the third on the right of page 10.
+- **T21 · Compare the definitions** Verify the two sets of entry markers and the meaning of the light unit. Check each German [inventory scope](sources.yaml) against its own `originalScope`. In `comparison`, identify the English mention by ID. Give the result (`corresponding` or `divergent`), a separate review reference, reason and digest. The two printed definitions correspond despite the different page numbers. This review covers only those pointers and definitions.
+- **T22 · Apply a correction** Record the simulated official erratum E2 on the affected mention only. Check the notice against the publisher, printing, scope and mention. Give it its own ID and reference. The duration correction E1 is already assigned to the table. Assess identification, comparison and recording separately for E2 itself. Its destination is the maintenance rule on the right of page 7. With E2 recorded, the English result withholds the current target until you check the new pointer and record `corrected` with a fresh reference, reason and digest. Keep the notice and earlier reviews distinct from each new log reference. Earlier permitted evidence appears under `previous`.
+- **T23 · Recheck the discrepancy** Reopen the German observation. Its fixed target stays on page 10. Only after comparing it with the corrected English destination, record `recheck` with the original mention ID, a fresh reference, reason, result and digest. The saved comparison now shows the divergence alongside both targets. A stale claim fails the check. Review the affected evidence before renewing its digest. Verify the 2014 predecessor independently.
+
 ## Identify an original spell
 
 The [synthetic assignment](variants.yaml) identifies the first English printing of _Lantern Ward_ in [the inventory](sources.yaml). The 2025 publication describes a 2024 option. The correction to its duration applies to that option. The scaling paragraph, reference to another rule and neighboring spell supply no further occurrences.
