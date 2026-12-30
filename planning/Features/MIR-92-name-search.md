@@ -2,7 +2,7 @@
 kind: "feature"
 id: "MIR-92"
 title: "Name search"
-status: "specified"
+status: "done"
 epic: "MIR-D"
 ---
 
