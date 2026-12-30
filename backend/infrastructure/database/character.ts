@@ -73,27 +73,49 @@ export async function readSnapshot(
     },
   });
   if (result) {
-    const speedItems = result.items.filter((item) =>
-      result.definitions.some(
-        (d) =>
-          d.id === item.definitionId &&
-          d.type === "item" &&
-          d.data.speedBonusFeet !== undefined,
-      ),
-    );
-    const speedBasis = digest(
-      JSON.stringify([
-        result.definitions.find((d) => d.type === "species"),
-        speedItems.map((item) => [
-          bases.get(item.id),
-          item.equipped,
-          item.attuned,
-          result.definitions.find((d) => d.id === item.definitionId),
+    for (const effect of ["speed", "armor"]) {
+      const contributors = result.items.filter((item) =>
+        result.definitions.some(
+          (d) =>
+            d.id === item.definitionId &&
+            d.type === "item" &&
+            (effect === "speed"
+              ? d.data.speedBonusFeet !== undefined
+              : d.data.armorClass !== undefined ||
+                d.data.armorClassBonus !== undefined),
+        ),
+      );
+      const { baseAbilities, origin, levels } = result.character;
+      const effectBasis = digest(
+        JSON.stringify([
+          effect === "speed"
+            ? result.definitions.find((d) => d.type === "species")
+            : [
+                baseAbilities,
+                origin,
+                levels.map(({ id, selections }) => [id, selections?.feat]),
+                result.definitions.filter(
+                  (d) =>
+                    d.type === "rule-set" ||
+                    d.type === "background" ||
+                    d.type === "feat" ||
+                    d.data.mechanic === "armorClass" ||
+                    d.data.mechanic === "abilityScoreMaximum",
+                ),
+              ],
+          contributors.map((item) => [
+            bases.get(item.id),
+            item.equipped,
+            item.attuned,
+            result.definitions.find((d) => d.id === item.definitionId),
+          ]),
         ]),
-      ]),
-    );
-    for (const item of speedItems)
-      item.equipmentBasis = digest("speed:" + item.id + ":" + speedBasis);
+      );
+      for (const item of contributors)
+        item.equipmentBasis = digest(
+          effect + ":" + item.id + ":" + effectBasis,
+        );
+    }
     const stacks = new Set(
       result.definitions
         .filter((d) => d.type === "item" && d.data.stackable === true)
@@ -113,8 +135,11 @@ export async function readSnapshot(
       ...result,
       ...(await itemOptions(db, id, owner)),
     };
-    validateOverview(snapshot);
-    return snapshot;
+    return {
+      ...validateOverview(snapshot),
+      stackOptions: snapshot.stackOptions,
+      copyOptions: snapshot.copyOptions,
+    };
   }
 }
 

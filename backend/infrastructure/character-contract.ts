@@ -26,7 +26,9 @@ const abilities = {
   charisma: positive,
 };
 const ability = Type.Union(
-  Object.keys(abilities).map((key) => Type.Literal(key)),
+  (Object.keys(abilities) as (keyof typeof abilities)[]).map((key) =>
+    Type.Literal(key),
+  ),
 );
 const selections = closed({
   abilityScoreIncrease: Type.Object(
@@ -123,6 +125,11 @@ export const plainItemData = closed({
 });
 const itemData = Type.Union([
   plainItemData,
+  closed({
+    spells: noSpells,
+    translations: Type.Optional(names),
+    armorClassBonus: number,
+  }),
   closed({
     spells: noSpells,
     translations: Type.Optional(names),
@@ -223,6 +230,43 @@ export const overview = closed({
 export function validateOverview(value: unknown) {
   if (!Value.Check(overview, value))
     throw new Error("Ungültige Berechnungsgrundlagen");
+  return value;
+}
+
+export function equipmentInputs({
+  character,
+  definitions,
+}: Type.Static<typeof overview>) {
+  const { baseAbilities, origin, levels } = character;
+  const species = definitions.find((d) => d.type === "species");
+  const rules = definitions
+    .filter((d) => d.type === "rule")
+    .map((d) => ({ id: d.id, ...d.data }));
+  const abilityScoreMaximum = rules.find(
+    (d) => d.mechanic === "abilityScoreMaximum",
+  );
+  const armorClass = rules.find((d) => d.mechanic === "armorClass");
+  if (!species || !abilityScoreMaximum || !armorClass)
+    throw new Error("Missing equipment rule");
+  return {
+    baseAbilities,
+    creationRules: origin.creationRules,
+    species: { id: species.id, speedFeet: species.data.speedFeet },
+    background: {
+      id: origin.background.backgroundId,
+      ...origin.background.selections,
+    },
+    levels: levels.map(({ id, selections }) => {
+      const feat = selections?.feat;
+      return feat
+        ? { id, feat: { id: feat.id, featId: feat.featId, ...feat.selections } }
+        : { id };
+    }),
+    rules: { abilityScoreMaximum, armorClass },
+    itemDefinitions: definitions
+      .filter((d) => d.type === "item")
+      .map((d) => ({ id: d.id, ...d.data })),
+  };
 }
 
 function failure(code: string) {

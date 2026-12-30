@@ -10,6 +10,12 @@ import {
 import { checkReceipt } from "./receive";
 import { checkCounts } from "./counts";
 import { checkInventory } from "./inventory";
+import {
+  checkArmor,
+  checkConcurrentArmor,
+  checkIndependentEquipment,
+  checkReturnArmor,
+} from "./armor";
 import { checkRefresh } from "./refresh";
 import {
   checkBoots,
@@ -123,7 +129,40 @@ async function checkImages(page: Page, prefix: string) {
   }
 }
 
-if (scenario === "boots") {
+if (scenario === "armor") {
+  for (const [name, check] of [
+    [
+      "rejects competing formulas and previews additive shield bonuses",
+      checkArmor,
+    ],
+    [
+      "allows only one simultaneous armor choice across devices",
+      checkConcurrentArmor,
+    ],
+    [
+      "refreshes the saved switch from 17 to 21 on another device",
+      checkReturnArmor,
+    ],
+    [
+      "restores independent boots and shield requests after lost replies",
+      checkIndependentEquipment,
+    ],
+  ] as const) {
+    test(name, async ({ page, browser }) => {
+      test.setTimeout(150000);
+      const other = await browser.newPage({
+        locale: "de-DE",
+        reducedMotion: "reduce",
+        hasTouch: true,
+      });
+      try {
+        await check(page, other);
+      } finally {
+        await other.close();
+      }
+    });
+  }
+} else if (scenario === "boots") {
   test.setTimeout(125000);
   test("equips exactly one selected pair and corrects it across devices", async ({
     page,

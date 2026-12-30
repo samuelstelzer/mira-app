@@ -7,7 +7,7 @@ import EquipmentEditor from "./EquipmentEditor.vue";
 import type {
   InventoryRowViewModel,
   EquipmentActionViewModel,
-  EquipmentEditViewModel,
+  EquipmentGroupViewModel,
   ItemOptionViewModel,
   CorrectionViewModel,
   CountActionViewModel,
@@ -18,10 +18,7 @@ const emit = defineEmits<{
   equip: [action: EquipmentActionViewModel];
 }>();
 const props = defineProps<{
-  equipmentEdit?: EquipmentEditViewModel;
-  equipmentEditable?: boolean;
-  equipmentWritable?: boolean;
-  equipmentSaved?: string;
+  equipmentGroups?: EquipmentGroupViewModel[];
   edits?: CorrectionViewModel[];
   editable?: boolean;
   writable?: boolean;
@@ -34,6 +31,30 @@ const { t, locale } = useI18n();
 const group = useId();
 const selected = ref<string>();
 const chosen = computed(() => props.items.find((i) => i.id === selected.value));
+function signed(value: number) {
+  return new Intl.NumberFormat(locale.value, { signDisplay: "always" }).format(
+    value,
+  );
+}
+function armorLine(armor: NonNullable<InventoryRowViewModel["armor"]>) {
+  const parts = [t(armor.active ? "activeArmor" : "inactiveArmor")];
+  if (armor.base !== undefined)
+    parts.push(t("armorBase", { base: armor.base }));
+  for (const modifier of armor.modifiers ?? [])
+    parts.push(
+      t("ability." + modifier.ability + ".label") +
+        " " +
+        signed(modifier.value),
+    );
+  if (armor.bonus !== undefined)
+    parts.push(t("armorBonus", { bonus: signed(armor.bonus) }));
+  return parts.join(" · ");
+}
+const selectedGroup = computed(() =>
+  props.equipmentGroups?.find(
+    (group) => group.armor === Boolean(chosen.value?.armor),
+  ),
+);
 function identity(id: string) {
   const item = props.items.find((i) => i.id === id);
   return item
@@ -150,20 +171,22 @@ function createItem(option: ItemOptionViewModel, event: MouseEvent) {
           <span>
             <RefreshValue :value="title(item)" />
             <small>{{ t("copy", { code: item.code }) }}</small>
+            <small v-if="item.armor">{{ armorLine(item.armor) }}</small>
             <small v-if="item.speed">{{
               t(item.speed.active ? "activeSpeed" : "inactiveSpeed", {
-                bonus: new Intl.NumberFormat(locale, {
-                  signDisplay: "always",
-                }).format(item.speed.value),
+                bonus: signed(item.speed.value),
               })
             }}</small>
             <small v-if="item.equipmentBasis">
               {{ t(item.attuned ? "attuned" : "unattuned") }}
               <strong
                 v-if="
-                  equipmentEdit?.item === item.id &&
-                  (equipmentEdit.state === 'saving' ||
-                    equipmentEdit.state === 'unknown')
+                  equipmentGroups?.some(
+                    (group) =>
+                      group.edit?.item === item.id &&
+                      (group.edit.state === 'saving' ||
+                        group.edit.state === 'unknown'),
+                  )
                 "
               >
                 · {{ t("provisional") }}</strong
@@ -178,26 +201,40 @@ function createItem(option: ItemOptionViewModel, event: MouseEvent) {
     </ul>
     <p v-else>{{ t("emptyInventory") }}</p>
     <button
-      v-if="chosen?.equipmentBasis && chosen.speed && !equipmentEdit"
+      v-if="
+        chosen?.equipmentBasis &&
+        (chosen.armor || chosen.speed) &&
+        !selectedGroup?.edit &&
+        !equipmentGroups?.some((group) => group.edit?.item === chosen?.id)
+      "
       type="button"
-      :disabled="!equipmentEditable"
+      :disabled="!selectedGroup?.editable"
       @click="emit('equip', { kind: 'prepare', item: chosen.id })"
     >
-      {{ t(chosen.speed.active ? "unequip" : "equip") }}
+      {{ t((chosen.armor ?? chosen.speed)?.active ? "unequip" : "equip") }}
     </button>
-    <EquipmentEditor
-      v-if="equipmentEdit"
-      :title="identity(equipmentEdit.item)"
-      :edit="equipmentEdit"
-      :writable="equipmentWritable"
-      :active="
-        items.find((row) => row.id === equipmentEdit?.item)?.speed?.active
-      "
-      @equip="emit('equip', $event)"
-    />
-    <p v-if="equipmentSaved" class="saved" role="status">
-      {{ identity(equipmentSaved) }} · {{ t("equipmentSaved") }}
-    </p>
+    <template v-for="group in equipmentGroups" :key="String(group.armor)">
+      <EquipmentEditor
+        v-if="group.edit"
+        :title="identity(group.edit.item)"
+        :edit="group.edit"
+        :conflicting-copy="
+          group.edit.conflictingItem
+            ? identity(group.edit.conflictingItem)
+            : undefined
+        "
+        :writable="group.writable"
+        :active="
+          items.find((row) => row.id === group.edit?.item)?.[
+            group.armor ? 'armor' : 'speed'
+          ]?.active
+        "
+        @equip="emit('equip', $event)"
+      />
+      <p v-if="group.saved" class="saved" role="status">
+        {{ identity(group.saved) }} · {{ t("equipmentSaved") }}
+      </p>
+    </template>
     <template
       v-if="chosen?.basis && !edits?.some((d) => d.item === chosen?.id)"
     >

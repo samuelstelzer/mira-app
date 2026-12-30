@@ -4,6 +4,53 @@ import { createSheetBuilder } from "@/features/character-sheet/application/build
 import { mira } from "@/features/character-sheet/__stories__/mira";
 
 describe("buildCharacterSheet", () => {
+  it("explains the armor formula and the independent shield contribution", () => {
+    const build = createSheetBuilder();
+    const items = [
+      { id: "leather", definitionId: "leather", equipped: true },
+      { id: "plate", definitionId: "plate", equipped: false },
+      { id: "shield", definitionId: "shield", equipped: false },
+    ];
+    const data = {
+      ...mira,
+      inventory: items.map(({ id }) => ({
+        id,
+        quantity: 1,
+        equipmentBasis: id,
+      })),
+      input: {
+        ...mira.input,
+        items,
+        itemDefinitions: [
+          ...mira.input.itemDefinitions,
+          { id: "plate", armorClass: { base: 18, modifiers: [] } },
+          { id: "shield", armorClassBonus: 2 },
+        ],
+      },
+    };
+    expect(build(data).armorClass).toBe(16);
+    expect(build(data).inventory[0]?.armor).toMatchObject({
+      active: true,
+      base: 12,
+      bonus: 1,
+      modifiers: [{ ability: "dexterity", value: 3 }],
+    });
+    expect(() => build(data, { item: "plate", equipped: true })).toThrow(
+      RangeError,
+    );
+    expect(build(data, { item: "leather", equipped: false }).armorClass).toBe(
+      13,
+    );
+    for (const item of items) item.equipped = item.id === "plate";
+    expect(build(data).armorClass).toBe(18);
+    expect(build(data, { item: "shield", equipped: true }).armorClass).toBe(20);
+    expect(
+      build(data, { item: "shield", equipped: true }).inventory[2]?.armor,
+    ).toEqual({ active: true, bonus: 2 });
+    expect(() => build(data, { item: "leather", equipped: true })).toThrow(
+      RangeError,
+    );
+  });
   it("attributes the preview to the selected pair without changing the saved sheet", () => {
     const build = createSheetBuilder();
     const pairs = ["first", "second"].map((id) => ({

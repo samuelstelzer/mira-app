@@ -6,7 +6,7 @@ import { refreshKey } from "@/shared/refreshKey";
 import type {
   InventoryRowViewModel,
   EquipmentActionViewModel,
-  EquipmentEditViewModel,
+  EquipmentGroupViewModel,
   ItemOptionViewModel,
   CountActionViewModel,
   CorrectionViewModel,
@@ -25,11 +25,8 @@ defineEmits<{
   equip: [action: EquipmentActionViewModel];
 }>();
 const props = defineProps<{
-  equipmentEdit?: EquipmentEditViewModel;
-  equipmentEditable?: boolean;
-  equipmentWritable?: boolean;
-  equipmentSaved?: string;
-  provisional?: boolean;
+  equipmentGroups?: EquipmentGroupViewModel[];
+
   edits?: CorrectionViewModel[];
   editable?: boolean;
   writable?: boolean;
@@ -73,7 +70,12 @@ watch(
         :armor-class="character.armorClass"
         :initiative-bonus="character.initiativeBonus"
         :speed-feet="character.speedFeet"
-        :provisional="provisional"
+        :provisional="
+          equipmentGroups?.some((group) => !group.armor && group.provisional)
+        "
+        :provisional-armor="
+          equipmentGroups?.some((group) => group.armor && group.provisional)
+        "
       />
       <AbilityScores class="abilities" :abilities="character.abilities" />
       <button
@@ -127,10 +129,7 @@ watch(
       :editable="editable"
       :writable="writable"
       :saved="saved"
-      :equipment-edit="equipmentEdit"
-      :equipment-editable="equipmentEditable"
-      :equipment-writable="equipmentWritable"
-      :equipment-saved="equipmentSaved"
+      :equipment-groups="equipmentGroups"
       @equip="$emit('equip', $event)"
       @count="$emit('count', $event)"
     />

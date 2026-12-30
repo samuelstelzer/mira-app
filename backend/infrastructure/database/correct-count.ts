@@ -1,5 +1,6 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { equipmentDecision } from "../../application/equipment.ts";
+import { equipmentInputs } from "../character-contract.ts";
 import { sql } from "drizzle-orm";
 import {
   countDecision,
@@ -80,7 +81,7 @@ export function countStore(
                 ? equipmentDecision(
                     snapshot.items,
                     request,
-                    snapshot.definitions,
+                    equipmentInputs(snapshot),
                   )
                 : "amount" in request
                   ? receiveItem(snapshot.items, options, request)

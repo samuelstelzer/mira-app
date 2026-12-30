@@ -55,6 +55,87 @@ describe("equipment on the personal sheet", () => {
     };
   });
   afterEach(() => wrapper.unmount());
+  it("keeps a shield independent while the boots are provisional", async () => {
+    const drafts = new Map<string, EquipmentDraft>();
+    if (!source.equipment) throw Error();
+    source.equipment.load = () => [...drafts.values()];
+    source.equipment.store = (slot, _, next) => {
+      if (next) drafts.set(slot, next);
+      else drafts.delete(slot);
+    };
+    const items = [
+      { id: "first", definitionId: "shield", equipped: false },
+      { id: "second", definitionId: "moon-boots", equipped: false },
+    ];
+    source.read = async () => ({
+      ...sheet,
+      input: {
+        ...sheet.input,
+        items,
+        itemDefinitions: [
+          ...mira.input.itemDefinitions,
+          { id: "shield", armorClassBonus: 2 },
+        ],
+      },
+    });
+    let rejectBoots!: () => void;
+    submit.mockImplementation(
+      ({ item }) =>
+        new Promise((resolve) => {
+          if (item === "second") rejectBoots = () => resolve("invalid");
+        }),
+    );
+    await prepare();
+    await wrapper.get("form").trigger("submit");
+    await wrapper.get('input[value="first"]').setValue();
+    await wrapper.get(".inventory button").trigger("click");
+    expect(wrapper.findAll("form")).toHaveLength(2);
+
+    const shield = wrapper
+      .findAll("form")
+      .find((form) => form.text().includes("first"));
+    if (!shield) throw Error();
+    await shield.trigger("submit");
+    await vi.waitFor(() => expect(submit).toHaveBeenCalledTimes(2));
+    expect(drafts.size).toBe(2);
+    expect(wrapper.get("dl dd").text()).toContain("15Vorläufig");
+    expect(wrapper.get("dl").text()).toContain("35 Fuß");
+    rejectBoots();
+    await vi.waitFor(() =>
+      expect(wrapper.get("dl").text()).toContain("30 Fuß"),
+    );
+    expect(wrapper.get("dl dd").text()).toContain("15Vorläufig");
+  });
+  it("explains the conflicting copy and marks only the provisional Armor Class", async () => {
+    const items = [
+      { id: "first", definitionId: "leather", equipped: true },
+      { id: "second", definitionId: "plate", equipped: false },
+    ];
+    source.read = async () => ({
+      ...sheet,
+      input: {
+        ...sheet.input,
+        items,
+        itemDefinitions: [
+          ...mira.input.itemDefinitions,
+          { id: "plate", armorClass: { base: 18, modifiers: [] } },
+        ],
+      },
+    });
+    submit.mockReturnValue(new Promise(() => {}));
+    await prepare();
+    expect(wrapper.get("form").text()).toContain(
+      "Lege zuerst Unbenannter Gegenstand · Exemplar first ab",
+    );
+    expect(wrapper.find("form button[type=submit]").exists()).toBe(false);
+    await wrapper.get("form button").trigger("click");
+    await wrapper.get('input[value="first"]').setValue();
+    await wrapper.get(".inventory button").trigger("click");
+    expect(wrapper.get("form").text()).toContain("16 → 13");
+    await wrapper.get("form").trigger("submit");
+    expect(wrapper.get("dl dd").text()).toContain("13Vorläufig");
+    expect(wrapper.get("dl").text()).toContain("30 Fuß");
+  });
   it("retains confirmed equipment when the subsequent refresh fails", async () => {
     await prepare();
     submit.mockResolvedValue("saved");
@@ -189,6 +270,7 @@ describe("equipment on the personal sheet", () => {
         operation: expect.any(String),
       },
       expect.any(AbortSignal),
+      "equipment",
     );
     await wrapper.get('input[value="first"]').setValue();
     expect(wrapper.find("section button:not(:disabled)").exists()).toBe(false);

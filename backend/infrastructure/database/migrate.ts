@@ -193,8 +193,17 @@ async function assertMigrationTarget(client: Client) {
     );
 
   const equipment = await client.query(`
-    SELECT proowner=current_user::regrole AND prosecdef AS owned
+    SELECT proowner=current_user::regrole AND prosecdef AS owned,
+           obj_description(oid,'pg_proc') AS version
     FROM pg_proc WHERE oid=to_regprocedure('app.set_equipped(uuid,uuid,uuid,boolean)')`);
+  if (
+    applied.length >= 15 &&
+    equipment.rows[0]?.version !==
+      (applied.length >= 16 ? "Equipment with exclusive armor formula" : null)
+  )
+    throw new Error(
+      "Zieldatenbank ist nicht leer und die Rüstungsprüfung passt nicht zum Journal",
+    );
   if (applied.length >= 15 ? !equipment.rows[0]?.owned : equipment.rows.length)
     throw new Error(
       "Zieldatenbank ist nicht leer und die Ausrüstungsfunktion passt nicht zum Journal",

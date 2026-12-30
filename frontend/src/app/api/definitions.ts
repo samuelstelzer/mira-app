@@ -67,6 +67,7 @@ function itemData(value: unknown) {
     "stackable" in data &&
     (typeof data.stackable !== "boolean" ||
       "speedBonusFeet" in data ||
+      "armorClassBonus" in data ||
       "armorClass" in data)
   )
     throw new InvalidResponse();
@@ -78,7 +79,12 @@ function itemData(value: unknown) {
     return { name, effects: { speedBonusFeet: integer(data.speedBonusFeet) } };
   }
   if (!("armorClass" in data)) {
-    if (!name || "armorClassBonus" in data) throw new InvalidResponse();
+    if ("armorClassBonus" in data)
+      return {
+        name,
+        effects: { armorClassBonus: integer(data.armorClassBonus) },
+      };
+    if (!name) throw new InvalidResponse();
     return { name, stackable: data.stackable === true, effects: {} };
   }
   return {

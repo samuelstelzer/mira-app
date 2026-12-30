@@ -39,7 +39,7 @@ export const openapi = {
       post: {
         operationId: "setEquipment",
         description:
-          "Set one owned pair's equipped state using its equipmentBasis. Both session cookies are required. Reuse the same operation and inputs only for reconciliation.",
+          "Set one owned copy's equipped state using its equipmentBasis. Only one armor formula can be active. Additive bonuses can coexist with it. Both session cookies are required. Reuse the same operation and inputs only for reconciliation.",
         parameters: [
           {
             name: "Origin",

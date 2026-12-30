@@ -13,7 +13,8 @@ type EquipmentAction = {
 
 type Sheet = ReturnType<ReturnType<typeof createSheetBuilder>>;
 
-export function useEquipment(
+function useEquipmentSlot(
+  slot: "equipment" | "armor",
   source: CharacterSource["equipment"],
   snapshot: () => { character: CharacterData; sheet: Sheet } | undefined | null,
   online: () => boolean,
@@ -38,7 +39,9 @@ export function useEquipment(
   const preview = computed(() => {
     const data = snapshot()?.character;
     const change = draft.value;
-    if (!data || !change || !target(change.item)?.equipmentBasis) return;
+    if (!data || !change) return;
+    const row = target(change.item);
+    if (!row?.equipmentBasis || !(change.armor ? row.armor : row.speed)) return;
     try {
       return buildPreview(data, change);
     } catch (error) {
@@ -50,8 +53,18 @@ export function useEquipment(
     if (!change) return;
     const { item, equipped, before, operation, rejection } = change;
     const row = target(item);
-    const current = snapshot()?.sheet.speedFeet;
-    const after = preview.value?.speedFeet;
+    const field = change.armor ? "armorClass" : "speedFeet";
+    const current = snapshot()?.sheet[field];
+    const after = preview.value?.[field];
+    const conflictingItem =
+      change.armor && equipped && row?.armor?.base !== undefined
+        ? snapshot()?.sheet.inventory.find(
+            (other) =>
+              other.id !== item &&
+              other.armor?.active &&
+              other.armor.base !== undefined,
+          )?.id
+        : undefined;
     const state: EquipmentDraft["rejection"] | "draft" | "saving" | "unknown" =
       operation
         ? operation === sending.value
@@ -62,7 +75,16 @@ export function useEquipment(
           : row.equipmentBasis !== change.basis
             ? "conflict"
             : (rejection ?? (after === undefined ? "invalid" : "draft"));
-    return { item, equipped, before, current, after, state };
+    return {
+      item,
+      equipped,
+      before,
+      current,
+      after,
+      state,
+      armor: change.armor,
+      conflictingItem,
+    };
   });
   const pending = computed(() => Boolean(draft.value?.operation));
   const provisional = computed(() => {
@@ -71,13 +93,13 @@ export function useEquipment(
       change?.operation &&
       change.basis === target(change.item)?.equipmentBasis
     )
-      return preview.value;
+      return preview.value ? { change, sheet: preview.value } : undefined;
   });
   const applied = computed(() => {
     const change = confirmed.value;
     const data = snapshot()?.character;
     if (data && change && target(change.item)?.equipmentBasis === change.basis)
-      return buildPreview(data, change);
+      return { change, sheet: buildPreview(data, change) };
   });
   const editable = computed(
     () =>
@@ -91,7 +113,7 @@ export function useEquipment(
     const previous = draft.value;
     const signal = controller.signal;
     try {
-      const persisted = source.store("equipment", draft.value, next);
+      const persisted = source.store(slot, draft.value, next);
       draft.value = next;
       await persisted;
       return generation === version;
@@ -117,6 +139,7 @@ export function useEquipment(
       const result = await source.submit(
         { item, basis, equipped, operation },
         signal,
+        slot,
       );
       if (signal.aborted || draft.value?.operation !== operation) return;
       if (result === "saved") {
@@ -124,7 +147,14 @@ export function useEquipment(
         confirmed.value = change;
         if (await store()) saved.value = item;
       } else {
-        await store({ item, basis, equipped, before, rejection: result });
+        await store({
+          item,
+          basis,
+          equipped,
+          before,
+          armor: change.armor,
+          rejection: result,
+        });
       }
       if (!signal.aborted) await refresh();
     } catch {
@@ -153,17 +183,19 @@ export function useEquipment(
       return;
     }
     const row = target(item);
-    const before = snapshot()?.sheet.speedFeet;
-    if (!row?.equipmentBasis || !row.speed || before === undefined) return;
+    const effect = row?.armor ?? row?.speed;
+    const armor = row?.armor ? true : undefined;
+    const before = snapshot()?.sheet[armor ? "armorClass" : "speedFeet"];
+    if (!row?.equipmentBasis || !effect || before === undefined) return;
     const basis = row.equipmentBasis;
     if (kind === "prepare" && !previous) {
-      await store({ item, basis, before, equipped: !row.speed.active });
+      await store({ item, basis, before, armor, equipped: !effect.active });
       return;
     }
-    if (!previous || previous.equipped === row.speed.active || !preview.value)
+    if (!previous || previous.equipped === effect.active || !preview.value)
       return;
     if (kind === "review" && edit.value?.state !== "unavailable") {
-      await store({ item, basis, before, equipped: previous.equipped });
+      await store({ item, basis, before, armor, equipped: previous.equipped });
       return;
     }
     if (kind !== "confirm" || edit.value?.state !== "draft") return;
@@ -196,7 +228,9 @@ export function useEquipment(
       confirmed.value = undefined;
       const generation = ++version;
       try {
-        const [stored] = await source.load();
+        const stored = (await source.load(slot)).find(
+          (draft) => Boolean(draft.armor) === (slot === "armor"),
+        );
         if (version !== generation || !ready()) return;
         failed.value = false;
         loaded.value = true;
@@ -208,13 +242,7 @@ export function useEquipment(
     },
     { immediate: true, flush: "post" },
   );
-  const stop = source?.observe(() => {
-    if (!covered()) void refresh();
-  });
-  onUnmounted(() => {
-    stop?.();
-    pause();
-  });
+  onUnmounted(pause);
   return {
     edit,
     act,
@@ -226,5 +254,82 @@ export function useEquipment(
     writable,
     saved,
     savedAt,
+  };
+}
+
+export function useEquipment(
+  source: CharacterSource["equipment"],
+  snapshot: () => { character: CharacterData; sheet: Sheet } | undefined | null,
+  online: () => boolean,
+  ready: () => boolean,
+  covered: () => boolean,
+  refresh: () => Promise<void>,
+) {
+  const speed = useEquipmentSlot(
+    "equipment",
+    source,
+    snapshot,
+    online,
+    ready,
+    covered,
+    refresh,
+  );
+  const armor = useEquipmentSlot(
+    "armor",
+    source,
+    snapshot,
+    online,
+    ready,
+    covered,
+    refresh,
+  );
+  const slots = [speed, armor];
+  const stop = source?.observe(() => {
+    if (!covered()) void refresh();
+  });
+  onUnmounted(() => stop?.());
+  const build = createSheetBuilder();
+  const displayed = computed(() => {
+    const current = snapshot();
+    const changes = slots.flatMap(
+      (slot) => slot.provisional.value ?? slot.applied.value ?? [],
+    );
+    if (changes.length === 1) return changes[0]?.sheet;
+    if (current && changes.length)
+      return build(
+        current.character,
+        changes.map(({ change }) => change),
+      );
+  });
+  return {
+    displayed,
+    groups: computed(() =>
+      slots.map((slot) => ({
+        armor: slot === armor,
+        edit: slot.edit.value,
+        editable: slot.editable.value,
+        writable: slot.writable.value,
+        provisional: !!slot.provisional.value,
+        saved: slot.saved.value,
+      })),
+    ),
+    pending: computed(() => slots.filter((slot) => slot.pending.value).length),
+    failed: computed(() => slots.some((slot) => slot.failed.value)),
+    savedAt: computed(
+      () =>
+        slots
+          .map((slot) => slot.savedAt.value)
+          .sort((a, b) => (b?.getTime() ?? 0) - (a?.getTime() ?? 0))[0],
+    ),
+    act(action: EquipmentAction) {
+      const slot =
+        action.kind === "prepare"
+          ? snapshot()?.sheet.inventory.find((row) => row.id === action.item)
+              ?.armor
+            ? armor
+            : speed
+          : slots.find((slot) => slot.edit.value?.item === action.item);
+      return slot?.act(action);
+    },
   };
 }

@@ -18,7 +18,7 @@ For the [sheet spell list](lookup-from-the-sheet.md), a granting level may inclu
 
 As views expand, include creation rules, decisions and acquisitions, ordered level IDs, one copy per personal storage location, custom item names and direct locations, favorites, costs and shared pools, optional profile fields and structured notes. Use [record boundaries](../domains/persistence.md) and load [images](../domains/media.md) separately. Update OpenAPI and consumers together.
 
-An individual pair with a speed contribution carries an opaque `equipmentBasis` for [equipment changes](equipment.md#save-and-recover). The stack field `basis` remains absent. Use the same calculation result to label active and inactive contributions by copy. A preview uses the same calculation with only the intended copy's equipment state changed.
+An individual copy with a speed bonus, armor formula or additive Armor Class bonus carries an opaque `equipmentBasis` for [equipment changes](equipment.md#save-and-recover). The stack field `basis` remains absent. Use the same calculation result to label active and inactive contributions by copy. A preview uses the same calculation with only the intended copy's equipment state changed.
 
 ## Personal entry
 

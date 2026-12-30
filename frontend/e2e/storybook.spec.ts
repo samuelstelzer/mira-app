@@ -79,51 +79,62 @@ for (const [id, de, en] of [
   });
 }
 
-test("previews boots with long names and keeps the selected source", async ({
-  page,
-}, info) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.setViewportSize({ width: 320, height: 800 });
-  await page.goto("/iframe.html?id=spielansicht-abruf--stiefel&viewMode=story");
-  await page.getByRole("radio", { name: /000106/ }).tap();
-  await page.keyboard.press("Tab");
-  const prepare = page.getByRole("button", { name: "Anlegen", exact: true });
-  await expect(prepare).toBeFocused();
-  await prepare.press("Enter");
-  const confirm = page.getByRole("button", { name: "Änderung bestätigen" });
-  await expect(confirm).toBeFocused();
-  await expect(confirm).not.toHaveCSS("outline-style", "none");
-  for (const width of [320, 1280]) {
-    await page.setViewportSize({ width, height: 800 });
-    for (const mode of ["dark", "light"]) {
-      for (const language of ["de", "en"]) {
-        await expect(page.locator("form")).toContainText(
-          language === "de" ? "30 Fuß → 35 Fuß" : "30 ft → 35 ft",
-        );
-        expect(
-          await page.evaluate(() => document.documentElement.scrollWidth),
-        ).toBe(width);
-        await page.locator("form").scrollIntoViewIfNeeded();
-        await page.screenshot({
-          path: info.outputPath(
-            "boots-" + [width, mode, language].join("-") + ".png",
-          ),
-        });
-        await page
-          .getByRole("button", {
-            name: language === "de" ? "English" : "Deutsch",
-          })
-          .click();
+for (const scene of ["stiefel", "ruestung"])
+  test(
+    "previews " + scene + " with long names and keeps the selected source",
+    async ({ page }, info) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.goto(
+        "/iframe.html?id=spielansicht-abruf--" + scene + "&viewMode=story",
+      );
+      await page.getByRole("radio", { name: /000106/ }).tap();
+      await page.keyboard.press("Tab");
+      const prepare = page.getByRole("button", {
+        name: "Anlegen",
+        exact: true,
+      });
+      await expect(prepare).toBeFocused();
+      await prepare.press("Enter");
+      const confirm = page.getByRole("button", { name: "Änderung bestätigen" });
+      await expect(confirm).toBeFocused();
+      await expect(confirm).not.toHaveCSS("outline-style", "none");
+      for (const width of [320, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        for (const mode of ["dark", "light"]) {
+          for (const language of ["de", "en"]) {
+            await expect(page.locator("form")).toContainText(
+              scene === "ruestung"
+                ? "18 → 20"
+                : language === "de"
+                  ? "30 Fuß → 35 Fuß"
+                  : "30 ft → 35 ft",
+            );
+            expect(
+              await page.evaluate(() => document.documentElement.scrollWidth),
+            ).toBe(width);
+            await page.locator("form").scrollIntoViewIfNeeded();
+            await page.screenshot({
+              path: info.outputPath(
+                scene + "-" + [width, mode, language].join("-") + ".png",
+              ),
+            });
+            await page
+              .getByRole("button", {
+                name: language === "de" ? "English" : "Deutsch",
+              })
+              .click();
+          }
+          await page.getByRole("switch").click();
+        }
       }
-      await page.getByRole("switch").click();
-    }
-  }
-  await confirm.tap();
-  await expect(page.getByText(/Ausrüstung gespeichert/)).toBeVisible();
-  await expect(
-    page.getByRole("radio", { name: /000106.*Angelegt/ }),
-  ).toBeChecked();
-});
+      await confirm.tap();
+      await expect(page.getByText(/Ausrüstung gespeichert/)).toBeVisible();
+      await expect(
+        page.getByRole("radio", { name: /000106.*Angelegt/ }),
+      ).toBeChecked();
+    },
+  );
 test("previews a stack correction with long names", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 320, height: 800 });

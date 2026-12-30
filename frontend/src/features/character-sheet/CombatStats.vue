@@ -7,6 +7,7 @@ defineProps<{
   initiativeBonus: number;
   speedFeet: number;
   provisional?: boolean;
+  provisionalArmor?: boolean;
 }>();
 const { t } = useI18n();
 </script>
@@ -14,7 +15,11 @@ const { t } = useI18n();
   <dl>
     <div>
       <dt :aria-label="t('armorClass')">{{ t("ac") }}</dt>
-      <dd><RefreshValue :value="armorClass" /></dd>
+      <dd>
+        <RefreshValue :value="armorClass" /><small v-if="provisionalArmor">{{
+          t("provisional")
+        }}</small>
+      </dd>
     </div>
     <div>
       <dt>{{ t("initiative") }}</dt>

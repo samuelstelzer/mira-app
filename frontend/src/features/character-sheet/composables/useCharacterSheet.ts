@@ -116,8 +116,7 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
     refresh,
   );
   const displayed = computed(() => {
-    const sheet =
-      equipment.provisional.value ?? equipment.applied.value ?? character.value;
+    const sheet = equipment.displayed.value ?? character.value;
     if (
       !sheet ||
       (!counts.confirmed.value.size && !counts.created.value.length)
@@ -145,15 +144,9 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
     retry,
     writable,
     ...counts,
-    equipmentEdit: equipment.edit,
-    equipmentEditable: equipment.editable,
-    equipmentWritable: equipment.writable,
-    equipmentSaved: equipment.saved,
+    equipmentGroups: equipment.groups,
     equip: equipment.act,
-    provisional: computed(() => !!equipment.provisional.value),
-    pending: computed(
-      () => counts.pending.value + Number(equipment.pending.value),
-    ),
+    pending: computed(() => counts.pending.value + equipment.pending.value),
     failed: computed(() => counts.failed.value || equipment.failed.value),
     savedAt: computed(() => {
       const last = equipment.savedAt.value;

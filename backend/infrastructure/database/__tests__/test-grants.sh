@@ -129,6 +129,30 @@ f
 t|t|1|2
 f|t|1|1' ] || { echo "Ausrüstungsrechte oder Rücknahme fehlerhaft: $equipment" >&2; exit 1; }
 echo 'Ausrüstungsrechte, Exemplar und Rücknahme geprüft'
+shield=00000000-0000-4000-8000-000000000409
+query mira_migrator -c 'SET ROLE mira_owner' -c "
+    UPDATE homebrew.entries SET data='{\"spells\":[],\"armorClass\":{\"base\":18,\"modifiers\":[]}}'
+       WHERE id IN ('$blade','$boots');
+    INSERT INTO homebrew.entries(id,rule_context_id,type,data)
+        VALUES ('$shield','$copy_owner','item','{\"spells\":[],\"armorClassBonus\":2}');
+    INSERT INTO app.items(id,character_id,homebrew_entry_id,quantity,equipped,attuned)
+        VALUES ('$shield','$copy_character','$shield',1,false,false)"
+armor=$(query mira_app -c "BEGIN;
+    SELECT app.set_equipped('$copy_owner','$copy_character','$blade',true);
+    SELECT app.set_equipped('$copy_owner','$copy_character','$boots',true);
+    SELECT app.set_equipped('$copy_owner','$copy_character','$shield',true);
+    SELECT app.set_equipped('$copy_owner','$copy_character','$blade',false);
+    SELECT app.set_equipped('$copy_owner','$copy_character','$boots',true);
+    SELECT app.set_equipped('$copy_owner','$copy_character','$blade',true);
+    SELECT count(*) FROM app.items WHERE character_id='$copy_character' AND equipped;
+    ROLLBACK")
+[ "$armor" = 't
+f
+t
+t
+t
+f
+2' ] || { echo "Rüstungsformeln oder Schildbonus fehlerhaft: $armor" >&2; exit 1; }
 deny mira_importer 'SELECT app.create_stack(NULL,NULL,NULL,NULL,1)'
 query mira_app -c 'SELECT local_name FROM app.items' -c 'SELECT created_item FROM app.count_receipts' -c 'SELECT app.create_stack(NULL,NULL,NULL,NULL,1)' >/dev/null
 echo 'Charakter- und Inventarrechte geprüft'

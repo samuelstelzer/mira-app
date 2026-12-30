@@ -8,7 +8,7 @@
     "/api/character/equipment": {
       "post": {
         "operationId": "setEquipment",
-        "description": "Set one owned pair's equipped state using its equipmentBasis. Both session cookies are required. Reuse the same operation and inputs only for reconciliation.",
+        "description": "Set one owned copy's equipped state using its equipmentBasis. Only one armor formula can be active. Additive bonuses can coexist with it. Both session cookies are required. Reuse the same operation and inputs only for reconciliation.",
         "parameters": [
           {
             "name": "Origin",
@@ -2937,6 +2937,64 @@
                                     "type": "object",
                                     "required": [
                                       "spells",
+                                      "armorClassBonus"
+                                    ],
+                                    "properties": {
+                                      "spells": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "maxItems": 0
+                                      },
+                                      "translations": {
+                                        "type": "object",
+                                        "required": [
+                                          "de"
+                                        ],
+                                        "properties": {
+                                          "de": {
+                                            "type": "object",
+                                            "required": [
+                                              "name"
+                                            ],
+                                            "properties": {
+                                              "name": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          },
+                                          "en": {
+                                            "type": "object",
+                                            "required": [
+                                              "name"
+                                            ],
+                                            "properties": {
+                                              "name": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      },
+                                      "armorClassBonus": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "spells",
                                       "armorClass"
                                     ],
                                     "properties": {
@@ -3189,6 +3247,64 @@
                                       },
                                       "stackable": {
                                         "type": "boolean"
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "spells",
+                                      "armorClassBonus"
+                                    ],
+                                    "properties": {
+                                      "spells": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "maxItems": 0
+                                      },
+                                      "translations": {
+                                        "type": "object",
+                                        "required": [
+                                          "de"
+                                        ],
+                                        "properties": {
+                                          "de": {
+                                            "type": "object",
+                                            "required": [
+                                              "name"
+                                            ],
+                                            "properties": {
+                                              "name": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          },
+                                          "en": {
+                                            "type": "object",
+                                            "required": [
+                                              "name"
+                                            ],
+                                            "properties": {
+                                              "name": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      },
+                                      "armorClassBonus": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
                                       }
                                     },
                                     "additionalProperties": false

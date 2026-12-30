@@ -8,6 +8,7 @@ import type {
 
 const props = defineProps<{
   title: string;
+  conflictingCopy?: string;
   edit: EquipmentEditViewModel;
   writable?: boolean;
   active?: boolean;
@@ -24,6 +25,8 @@ const { t } = useI18n({
   messages: {
     de: {
       confirm: "Änderung bestätigen",
+      occupied:
+        "Nur eine Rüstungsformel kann aktiv sein. Lege zuerst {copy} ab.",
       cancel: "Abbrechen",
       review: "Eingabe erneut prüfen",
       saving: "Vorläufig · wird gespeichert",
@@ -37,6 +40,7 @@ const { t } = useI18n({
     },
     en: {
       confirm: "Confirm change",
+      occupied: "Only one armor formula can be active. Unequip {copy} first.",
       cancel: "Cancel",
       review: "Review change",
       saving: "Provisional · saving",
@@ -50,6 +54,9 @@ const { t } = useI18n({
     },
   },
 });
+function value(amount?: number) {
+  return props.edit.armor ? amount : sheet("distance", { feet: amount });
+}
 </script>
 <template>
   <form @submit.prevent="emit('equip', { kind: 'confirm', item: edit.item })">
@@ -57,16 +64,18 @@ const { t } = useI18n({
       >{{ title }} · {{ sheet(edit.equipped ? "equip" : "unequip") }}</strong
     >
     <p v-if="pending" role="status">{{ t(edit.state) }}</p>
+    <p v-else-if="conflictingCopy && edit.state !== 'unavailable'" role="alert">
+      {{ t("occupied", { copy: conflictingCopy }) }}
+    </p>
     <p v-else-if="edit.state !== 'draft'" role="alert">{{ t(edit.state) }}</p>
     <p v-if="edit.state === 'conflict'">
-      {{ t("before") }} · {{ sheet("distance", { feet: edit.before }) }}<br />{{
-        t("current")
-      }}
-      · {{ sheet("distance", { feet: edit.current }) }}
+      {{ t("before") }} · {{ value(edit.before) }}<br />{{ t("current") }} ·
+      {{ value(edit.current) }}
     </p>
     <p v-if="edit.after !== undefined && edit.state !== 'unavailable'">
-      {{ sheet("speed") }} · {{ sheet("distance", { feet: edit.current }) }} →
-      {{ sheet("distance", { feet: edit.after }) }}
+      {{ sheet(edit.armor ? "armorClass" : "speed") }} ·
+      {{ value(edit.current) }} →
+      {{ value(edit.after) }}
     </p>
     <template v-if="!pending">
       <button

@@ -34,7 +34,9 @@ Use the [equipment request](../../specs/features/equipment.md#save-and-recover) 
 
 The opaque equipment basis binds each pair to the resolved species and speed contributors, including their copy IDs, revisions, equipment states, context and resolved definitions. [Migration 0014](../../backend/infrastructure/database/migrations/0014_set_equipped.sql) locks the inventory in copy order and checks ownership, context, quantity and definition before setting the flag. Only the changed row advances. Grant the runtime execution of the owner function alone.
 
-Keep the equipment intent in a separate sealed slot in the same protected inventory storage area. Restore only after a fresh permitted read. A pending operation blocks another dependent equipment change. It leaves independent stack changes available.
+[Migration 0015](../../backend/infrastructure/database/migrations/0015_armor_equipment.sql) replaces the same function and rejects a second active armor formula under the same ordered locks. A bonus alone adds to the active formula. The armor basis covers all armor contributors, resolved rules, base scores, origin and level choices affecting ability scores. Speed and armor have separate bases. Recompute the proposed values through [Character Mechanics](../../mechanics/character/index.ts) before saving. Keep the formula, ability contributions and additive bonuses attributable to the selected copies.
+
+Keep speed and armor intents in independent sealed slots in the same protected inventory storage area. Retain the original speed key for pending operations. Restore only after a fresh permitted read. A pending operation blocks another dependent equipment change. It leaves independent equipment and stack changes available.
 
 ## Consequences
 

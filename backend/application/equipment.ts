@@ -1,4 +1,4 @@
-import { calculateWalkingSpeed } from "@mira/character-mechanics";
+import { calculateCharacterEquipment } from "@mira/character-mechanics";
 
 export interface EquipmentChange {
   item: string;
@@ -16,40 +16,29 @@ export function equipmentDecision(
     quantity: number;
   }[],
   change: Omit<EquipmentChange, "operation">,
-  definitions: readonly {
-    id: string;
-    type: string;
-    data: Record<string, unknown>;
-  }[],
+  input: Omit<Parameters<typeof calculateCharacterEquipment>[0], "items">,
 ) {
   const current = items.find(({ id }) => id === change.item);
   if (!current) return "unavailable";
   if (!current.equipmentBasis || current.quantity !== 1) return "invalid";
   if (current.equipmentBasis !== change.basis) return "conflict";
   if (current.equipped === change.equipped) return "invalid";
-  const species = definitions.find((d) => d.type === "species");
-  if (!species || typeof species.data.speedFeet !== "number") return "invalid";
-  const itemDefinitions = definitions
-    .filter((d) => d.type === "item")
-    .map(({ id, data }) => ({
-      id,
-      speedBonusFeet:
-        typeof data.speedBonusFeet === "number"
-          ? data.speedBonusFeet
-          : undefined,
-    }));
+  const definition = input.itemDefinitions.find(
+    (d) => d.id === current.definitionId,
+  );
   if (
-    itemDefinitions.find((d) => d.id === current.definitionId)
-      ?.speedBonusFeet === undefined
+    !definition ||
+    (definition.speedBonusFeet === undefined &&
+      !definition.armorClass &&
+      definition.armorClassBonus === undefined)
   )
     return "invalid";
   try {
-    calculateWalkingSpeed({
-      species: { id: species.id, speedFeet: species.data.speedFeet },
+    calculateCharacterEquipment({
+      ...input,
       items: items.map((item) =>
         item === current ? { ...item, equipped: change.equipped } : item,
       ),
-      itemDefinitions,
     });
   } catch (error) {
     if (error instanceof RangeError) return "invalid";

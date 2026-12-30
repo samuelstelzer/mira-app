@@ -2,7 +2,17 @@ export type EquipmentActionViewModel = {
   kind: "prepare" | "confirm" | "discard" | "review";
   item: string;
 };
+export interface EquipmentGroupViewModel {
+  armor: boolean;
+  edit?: EquipmentEditViewModel;
+  editable: boolean;
+  writable: boolean;
+  provisional: boolean;
+  saved?: string;
+}
 export interface EquipmentEditViewModel {
+  armor?: boolean;
+  conflictingItem?: string;
   item: string;
   equipped: boolean;
   before: number;
@@ -26,6 +36,12 @@ export interface CorrectionViewModel {
     "draft" | "saving" | "unknown" | "conflict" | "invalid" | "unavailable";
 }
 export interface InventoryRowViewModel {
+  armor?: {
+    active: boolean;
+    base?: number;
+    bonus?: number;
+    modifiers?: { ability: string; value: number }[];
+  };
   equipmentBasis?: string;
   attuned?: boolean;
   speed?: { active: boolean; value: number };

@@ -119,8 +119,17 @@ $dropRegistration = 'DROP TABLE app.registration_sources, app.registration_links
 $forgetOwnership = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[8].when);"
 $forgetProfiles = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[9].when);"
 $forgetReturn = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[10].when);"
+$forgetArmor = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[15].when);"
+$restoreBoots = (Get-Content -Raw "$PSScriptRoot/../migrations/0014_set_equipped.sql").Replace('CREATE FUNCTION','CREATE OR REPLACE FUNCTION')
+$dropArmor = "$forgetArmor COMMENT ON FUNCTION app.set_equipped(uuid,uuid,uuid,boolean) IS NULL; $restoreBoots"
+Invoke-OwnerSql $forgetArmor
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql $dropArmor
+Invoke-Migration
+Assert-Journal
+Invoke-OwnerSql $dropArmor
 $forgetEquipment = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[14].when);"
-$dropEquipment = "DROP FUNCTION app.set_equipped(uuid,uuid,uuid,boolean); $forgetEquipment"
+$dropEquipment = "$forgetArmor DROP FUNCTION app.set_equipped(uuid,uuid,uuid,boolean); $forgetEquipment"
 Invoke-OwnerSql $forgetEquipment
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql $dropEquipment

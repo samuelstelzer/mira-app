@@ -14,6 +14,17 @@ export { calculateWalkingSpeed } from "./equipment.ts";
 export type { Calculation, Step, Source } from "./results.ts";
 export type CharacterResult = ReturnType<typeof calculateCharacter>;
 
+export function calculateCharacterEquipment(
+  input: Parameters<typeof calculateAbilities>[0] &
+    Parameters<typeof calculateEquipment>[0],
+) {
+  const abilities = calculateAbilities(input);
+  return calculateEquipment(
+    input,
+    mapAbilities((ability) => abilities[ability].modifier.value),
+  );
+}
+
 export function calculateCharacter(input: CharacterInput) {
   const { levels, classes, rules } = input;
   const abilities = calculateAbilities(input);

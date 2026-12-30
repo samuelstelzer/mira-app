@@ -42,11 +42,24 @@ describe("protected stack work", () => {
     };
     await open().store(draft.item, undefined, draft);
     await equipment(id).store("equipment", undefined, change);
+    const shield = {
+      ...change,
+      armor: true,
+      operation: "other",
+      item: "shield",
+      basis: "armor-basis",
+      before: 18,
+    };
+    await equipment(id).store("armor", undefined, shield);
     expect(JSON.stringify(localStorage)).not.toContain("second");
     resumeCounts(id, next);
     localStorage.setItem(accessKey, next);
     await expect(open(next).load()).resolves.toEqual([draft]);
-    await expect(equipment(next).load()).resolves.toEqual([change]);
+    const restored = await equipment(next).load();
+    expect(restored).toHaveLength(2);
+    await expect(equipment(next).load("armor")).resolves.toEqual([shield]);
+    await expect(equipment(next).load("equipment")).resolves.toEqual([change]);
+    expect(restored).toEqual(expect.arrayContaining([change, shield]));
   });
   it("warns before encryption and restores only with the original key", async () => {
     const save = open().store(draft.item, undefined, draft);

@@ -16,6 +16,7 @@ interface CountDraft {
   rejection?: "invalid" | "unavailable" | "conflict";
 }
 interface EquipmentDraft {
+  armor?: boolean;
   item: string;
   basis: string;
   before: number;
@@ -111,8 +112,12 @@ export function equipmentAdapter(...access: Access) {
         equipped: boolean;
       },
       signal: AbortSignal,
+      slot: "equipment" | "armor",
     ) {
-      const outcome = await adapter.submit(command, signal);
+      const outcome = await adapter.submit(
+        { ...command, draftKey: slot },
+        signal,
+      );
       if (typeof outcome === "object") throw Error("Unexpected creation");
       return outcome;
     },
@@ -136,14 +141,16 @@ function protectedInventory<T extends CountDraft | EquipmentDraft>(
   const writes = new Map<string, Promise<void>>();
   const editing = "editing:" + crypto.randomUUID();
   return {
-    async load() {
+    async load(slot?: "equipment" | "armor") {
       const start = scope();
-      await Promise.all(writes.values());
+      if (slot) await writes.get(start + slot);
+      else await Promise.all(writes.values());
       const drafts: T[] = [];
       for (const key of Object.keys(localStorage)) {
         if (
+          (slot && key !== start + slot) ||
           !key.startsWith(start) ||
-          (key === start + "equipment") !== equipment
+          (key === start + "equipment" || key === start + "armor") !== equipment
         )
           continue;
         const value = localStorage.getItem(key);
@@ -151,7 +158,13 @@ function protectedInventory<T extends CountDraft | EquipmentDraft>(
         const draft = await unseal<T>(secret(), value);
         if (
           "equipped" in draft !== equipment ||
-          (!equipment && key !== start + draft.item)
+          key !==
+            start +
+              ("equipped" in draft
+                ? draft.armor
+                  ? "armor"
+                  : "equipment"
+                : draft.item)
         )
           throw Error("Wrong inventory target");
         if (localStorage.getItem(key) !== value || writes.has(key)) continue;
@@ -200,7 +213,8 @@ function protectedInventory<T extends CountDraft | EquipmentDraft>(
         const start = prefix(session) + target() + ":";
         if (
           event.key?.startsWith(start) &&
-          (event.key === start + "equipment") === equipment &&
+          (event.key === start + "equipment" ||
+            event.key === start + "armor") === equipment &&
           !event.newValue?.startsWith("editing:")
         )
           change();
@@ -219,8 +233,7 @@ function protectedInventory<T extends CountDraft | EquipmentDraft>(
       const id = target();
       if ("equipped" in command !== equipment)
         throw Error("Wrong inventory action");
-      const key =
-        scope() + (equipment ? "equipment" : (draftKey ?? command.item));
+      const key = scope() + (draftKey ?? command.item);
       signal.throwIfAborted();
       if (
         !id ||

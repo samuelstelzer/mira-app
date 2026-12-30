@@ -12,13 +12,22 @@ interface Copy {
 }
 
 interface Contribution {
-  source: { itemId?: string };
+  source: { itemId?: string; resultId?: string };
   value: number;
 }
 
 export function mapInventory(
   items: readonly Copy[],
   speed?: { steps: readonly Contribution[]; inactive: readonly Contribution[] },
+  armor?: {
+    items: readonly { id: string; definitionId: string; equipped: boolean }[];
+    definitions: readonly {
+      id: string;
+      armorClass?: { base: number };
+      armorClassBonus?: number;
+    }[];
+    steps: readonly Contribution[];
+  },
 ): InventoryRowViewModel[] {
   const bonuses = new Map<string, { active: boolean; value: number }>();
   for (const active of [true, false]) {
@@ -44,8 +53,39 @@ export function mapInventory(
       attuned,
     }) => {
       const suffix = id.slice(-6);
+      const copy = armor?.items.find((i) => i.id === id);
+      const definition = armor?.definitions.find(
+        (d) => d.id === copy?.definitionId,
+      );
+      const protection =
+        equipmentBasis &&
+        copy &&
+        definition &&
+        (definition.armorClass || definition.armorClassBonus !== undefined)
+          ? {
+              active: copy.equipped,
+              base: definition.armorClass?.base,
+              bonus: definition.armorClassBonus,
+              modifiers: definition.armorClass
+                ? armor?.steps.flatMap((step) =>
+                    step.source.itemId === id && step.source.resultId
+                      ? [
+                          {
+                            ability: step.source.resultId.replace(
+                              /Modifier$/,
+                              "",
+                            ),
+                            value: step.value,
+                          },
+                        ]
+                      : [],
+                  )
+                : undefined,
+            }
+          : undefined;
       return {
         id,
+        armor: protection,
         speed: bonuses.get(id),
         ...(equipmentBasis ? { equipmentBasis, attuned } : {}),
         name,

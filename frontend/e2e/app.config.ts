@@ -1,14 +1,14 @@
 import { defineConfig } from "@playwright/test";
 
 const scenario = process.env.MIRA_TEST_CASE;
-const equipment = scenario === "boots";
+const equipment = scenario === "boots" || scenario === "armor";
 const backendPort = equipment ? 13222 : 13000;
 const previewPort = equipment ? 14222 : 14173;
 const baseURL = "http://127.0.0.1:" + previewPort;
 const signIn = scenario === "sign-in" || scenario === "registration";
 if (
   !scenario ||
-  !/^(T0[234]|T14|E[123]|STR9|missing|Nera|invalidSpell|inventory|counts|copies|boots|receive|refresh|own|return|sign-in|registration)$/.test(
+  !/^(T0[234]|T14|E[123]|STR9|missing|Nera|invalidSpell|inventory|counts|copies|boots|armor|receive|refresh|own|return|sign-in|registration)$/.test(
     scenario,
   )
 )

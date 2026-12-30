@@ -22,13 +22,11 @@ export function calculateAbilities({
   rules: { abilityScoreMaximum: rule },
 }: Pick<
   CharacterInput,
-  | "baseAbilities"
-  | "species"
-  | "background"
-  | "creationRules"
-  | "levels"
-  | "rules"
->) {
+  "baseAbilities" | "species" | "background" | "creationRules"
+> & {
+  levels: readonly Pick<CharacterInput["levels"][number], "id" | "feat">[];
+  rules: Pick<CharacterInput["rules"], "abilityScoreMaximum">;
+}) {
   return mapAbilities((ability) => {
     const steps: Step[] = [
       {

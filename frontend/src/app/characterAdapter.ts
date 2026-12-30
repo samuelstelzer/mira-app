@@ -117,7 +117,12 @@ function mapCharacter({
       const definition = lookup(definitionId);
       if (definition?.type !== "item" || definition.origin !== origin)
         throw new InvalidResponse();
-      if (equipmentBasis && !("speedBonusFeet" in definition.data.effects))
+      if (
+        equipmentBasis &&
+        !("speedBonusFeet" in definition.data.effects) &&
+        !("armorClass" in definition.data.effects) &&
+        !("armorClassBonus" in definition.data.effects)
+      )
         throw new InvalidResponse();
       if (
         definition.data.stackable

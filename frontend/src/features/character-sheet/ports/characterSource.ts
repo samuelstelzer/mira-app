@@ -50,6 +50,7 @@ export interface CountDraft {
   rejection?: "invalid" | "unavailable" | "conflict";
 }
 export interface EquipmentDraft {
+  armor?: boolean;
   item: string;
   basis: string;
   equipped: boolean;
@@ -59,7 +60,9 @@ export interface EquipmentDraft {
 }
 export interface CharacterSource {
   equipment?: {
-    load(): EquipmentDraft[] | Promise<EquipmentDraft[]>;
+    load(
+      slot: "equipment" | "armor",
+    ): EquipmentDraft[] | Promise<EquipmentDraft[]>;
     store(
       item: string,
       previous: EquipmentDraft | undefined,
@@ -74,6 +77,7 @@ export interface CharacterSource {
         operation: string;
       },
       signal: AbortSignal,
+      slot: "equipment" | "armor",
     ): Promise<"saved" | "invalid" | "unavailable" | "conflict">;
   };
   counts?: {

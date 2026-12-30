@@ -9,11 +9,11 @@ const second = "00000000-0000-4000-8000-000000000106";
 const definition = "00000000-0000-4000-8000-000000000103";
 const endpoint = "/api/character/equipment";
 const route = "**" + endpoint;
-const button = (page: Page, name: string) =>
+export const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 const confirm = (page: Page) => button(page, "Änderung bestätigen");
 const saved = (page: Page) => page.getByText(/Ausrüstung gespeichert/);
-const row = (page: Page, id: string) =>
+export const row = (page: Page, id: string) =>
   page.locator('input[value="' + id + '"]');
 const inventory = (page: Page) => page.locator("section.inventory");
 const rows = () =>
@@ -29,7 +29,7 @@ function gate() {
   });
   return { release, wait };
 }
-async function signIn(page: Page, email = "Sam.a+Table@example.test") {
+export async function signIn(page: Page, email = "Sam.a+Table@example.test") {
   await page.getByLabel("E-Mail-Adresse").fill(email);
   await page.locator("input[name=password]").fill("Café at the table ");
   await button(page, "Anmelden").click();
@@ -52,7 +52,7 @@ async function prepare(page: Page, id = second, active = false) {
   await button(page, active ? "Ablegen" : "Anlegen").tap();
   await expect(confirm(page)).toBeEnabled();
 }
-async function submit(page: Page) {
+export async function submit(page: Page) {
   const read = page.waitForResponse("**/api/character");
   await confirm(page).press("Enter");
   await read;
@@ -207,7 +207,7 @@ export async function checkInterruption(page: Page, received: boolean) {
     ),
   ).toBe("1");
 }
-function post(page: Page, read: Response, data: object, count = false) {
+export function post(page: Page, read: Response, data: object, count = false) {
   return page.request.post(count ? "/api/character/count" : endpoint, {
     headers: {
       origin: new URL(page.url()).origin,

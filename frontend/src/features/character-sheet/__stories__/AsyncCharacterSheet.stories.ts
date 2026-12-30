@@ -34,30 +34,71 @@ function scene(source: () => CharacterSource): StoryObj<typeof meta> {
   };
 }
 
-export const Stiefel = scene(() => {
+export const Stiefel = scene(() => equipment(false));
+export const Ruestung = scene(() => equipment(true));
+function equipment(armor: boolean): CharacterSource {
   const name = {
     de: "Siebenmeilenstiefel der Wintersturmlichtungswächterin",
     en: "Seven-league boots of the Winterstorm Glade Warden",
   };
-  const items = ["pair-000105", "pair-000106"].map((id) => ({
-    id,
-    definitionId: "moon-boots",
-    equipped: false,
-  }));
+  const items = armor
+    ? [
+        {
+          id: "armor-000104",
+          definitionId: "leather",
+          equipped: false,
+          name: { de: "Beschlagene Lederrüstung +1", en: "+1 studded leather" },
+        },
+        {
+          id: "armor-000105",
+          definitionId: "plate",
+          equipped: true,
+          name: { de: "Platte", en: "Plate" },
+        },
+        {
+          id: "armor-000106",
+          definitionId: "shield",
+          equipped: false,
+          name: {
+            de: "Schild der Wintersturmlichtungswächterin",
+            en: "Shield of the Winterstorm Glade Warden",
+          },
+        },
+      ]
+    : ["pair-000105", "pair-000106"].map((id) => ({
+        id,
+        name,
+        definitionId: "moon-boots",
+        equipped: false,
+      }));
   let version = 1;
   let draft: EquipmentDraft | undefined;
   return {
     async read() {
       return {
         ...mira,
-        inventory: items.map(({ id }) => ({
+        inventory: items.map(({ id, name }) => ({
           id,
           name,
           quantity: 1,
           attuned: false,
           equipmentBasis: String(version),
         })),
-        input: { ...mira.input, items: items.map((item) => ({ ...item })) },
+        input: {
+          ...mira.input,
+          itemDefinitions: armor
+            ? [
+                ...mira.input.itemDefinitions,
+                { id: "plate", armorClass: { base: 18, modifiers: [] } },
+                { id: "shield", armorClassBonus: 2 },
+              ]
+            : mira.input.itemDefinitions,
+          items: items.map(({ id, definitionId, equipped }) => ({
+            id,
+            definitionId,
+            equipped,
+          })),
+        },
       };
     },
     equipment: {
@@ -76,7 +117,7 @@ export const Stiefel = scene(() => {
       },
     },
   };
-});
+}
 
 export const Einzelstuecke = scene(() => {
   const name = {
