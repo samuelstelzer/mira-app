@@ -149,7 +149,7 @@ test("withholds the previous option after reassignment until the citation itself
   assert.deepEqual(stale, unavailable);
   const refs = w.load();
   const claim = refs.mentions[4].assertions[0];
-  claim.ref = "FG-R6";
+  claim.ref = "FG-R4b";
   claim.assignment = claim.basis = "pending";
   w.save(refs);
   const check = w.read();
@@ -163,7 +163,7 @@ test("withholds the previous option after reassignment until the citation itself
   w.save(refs);
   const [renewed, other] = reopen(w);
   assert.deepEqual(renewed.target, fixed);
-  assert.equal(renewed.ref, "FG-R6");
+  assert.equal(renewed.ref, "FG-R4b");
   assert.deepEqual(other, independent);
   assert.equal(
     w.read("old-ward").status,

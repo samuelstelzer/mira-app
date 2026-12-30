@@ -4,6 +4,7 @@ import {
   readEditorialFile,
   variantFile,
   termFile,
+  referenceReviewFile,
   observationFile,
   materialReviewFile,
   propertyFiles,
@@ -23,6 +24,7 @@ import { resumeWording, wordingRange } from "./wording.ts";
 import { identityEvidence } from "./identity-evidence.ts";
 import { assessmentForDisplay } from "./assessment.ts";
 import { checkTermReferences } from "./term-references.ts";
+import { checkReferenceReview, savedChecks } from "./reference-review.ts";
 
 function reject(reason: string) {
   console.error(file + ": " + reason);
@@ -42,6 +44,7 @@ function check([use, scope, ...requested]: string[]) {
   if (
     use === undefined ||
     use === "term-references" ||
+    use === "reference-review" ||
     use === "assignment" ||
     use === "question" ||
     use === "observation" ||
@@ -58,22 +61,56 @@ function check([use, scope, ...requested]: string[]) {
       drafts,
     );
     findings.push(...records.findings);
-    if (!use || use === "term-references") {
-      if (use && (!scope || requested.length > 1 || requested[0] === ""))
+    if (!use || use === "term-references" || use === "reference-review") {
+      const reviewing = use === "reference-review";
+      if (reviewing && (!scope || requested.length))
+        return reject("expected reference-review <id>");
+      if (
+        use === "term-references" &&
+        (!scope || requested.length > 1 || requested[0] === "")
+      )
         return reject("expected term-references <spell> [scope]");
       const saved = readEditorialFile(termFile);
-      if (saved.findings.length || saved.value !== undefined || use) {
-        const { issues, results } = checkTermReferences(
+      const review = readEditorialFile(referenceReviewFile);
+      const checks = savedChecks(review.value, review.findings);
+      if (review.findings.length) {
+        for (const issue of review.findings)
+          console.error(referenceReviewFile + ":" + issue);
+        process.exitCode = 1;
+        return;
+      }
+      if (
+        saved.findings.length ||
+        saved.value !== undefined ||
+        use ||
+        review.value !== undefined
+      ) {
+        const { issues, results, blocked } = checkTermReferences(
           saved.value,
-          { reports, drafts, variants },
-          scope,
+          { reports, drafts, variants, checks },
+          reviewing ? undefined : scope,
           requested[0],
         );
-        for (const issue of [...saved.findings, ...issues]) {
+        for (const issue of [...saved.findings, ...(reviewing ? [] : issues)]) {
           console.error(termFile + ":" + issue);
           process.exitCode = 1;
         }
-        if (use && results.length)
+        if (reviewing || (!use && review.value !== undefined)) {
+          const checked = checkReferenceReview(
+            review.value,
+            saved.value,
+            results,
+            { reports, drafts, blocked, checks },
+            scope,
+          );
+          for (const issue of checked.issues) {
+            console.error(referenceReviewFile + ":" + issue);
+            process.exitCode = 1;
+          }
+          if (reviewing && checked.result)
+            console.log(JSON.stringify(checked.result, null, 2));
+        }
+        if (use === "term-references" && results.length)
           console.log(JSON.stringify(results, null, 2));
         if (use) return;
       }
@@ -320,7 +357,7 @@ function check([use, scope, ...requested]: string[]) {
   }
   if (use !== "excerpt")
     return reject(
-      "expected term-references <spell> [scope], identity <scope> <item>, assignment <scope> <item>, variant <id>, question <id>, observation <id>, duration <variant>, requirements <variant> [en|de], material-review <id>, weight <variant>, draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
+      "expected reference-review <id>, term-references <spell> [scope], identity <scope> <item>, assignment <scope> <item>, variant <id>, question <id>, observation <id>, duration <variant>, requirements <variant> [en|de], material-review <id>, weight <variant>, draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
     );
   if (!report) return reject("excerpt: missing or unknown scope");
   if (!requested.length)

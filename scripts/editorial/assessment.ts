@@ -2,6 +2,7 @@ import { fields, identity, isIdentifier, type Fields } from "./record.ts";
 import { permissionsFor, sourceUses } from "./permissions.ts";
 import { excerptsFor } from "./excerpts.ts";
 import { inventoriesFor } from "./inventory.ts";
+import { logId, permissionLogIds } from "./evidence-digest.ts";
 
 const sourceFields = [
   "id",
@@ -320,6 +321,8 @@ export function assess(records: unknown) {
         copyRef: source.copyRef,
       },
       approval: approval && { id: approval.id, ref: approval.ref },
+      evidenceLogIds: evidence.map((e) => logId(e.ref)),
+      permissionLogIds: permissionLogIds(source.terms),
       context: evidence
         .filter((e) => e.kind !== "erratum")
         .map(({ id, kind }) => ({ id, kind })),

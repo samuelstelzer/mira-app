@@ -272,6 +272,21 @@ test("withdraws both links, retains the independent finding and requires new com
   const restricted = w.read();
   assert.equal(restricted.status, 0, restricted.stderr);
   assert.equal(JSON.parse(restricted.stdout)[0].status, "withheld");
+  // The same unit also supports two positions in the separate bounded review.
+  const affectedReview = w.check("reference-review", "ward-pointers");
+  assert.equal(affectedReview.status, 1);
+  assert.deepEqual(
+    JSON.parse(affectedReview.stdout).entries.map(
+      (e: { status: string }) => e.status,
+    ),
+    ["recheck", "absent", "recheck", "deferred"],
+  );
+  assert.doesNotMatch(
+    affectedReview.stdout + affectedReview.stderr,
+    /PRIVATE SENTINEL|countable unit|sense-01/,
+  );
+  assert.equal(w.check().status, 1);
+  w.removeReferenceReview();
   assert.equal(w.check().status, 0);
   target.decisions.push({
     ...target.decisions[2],
