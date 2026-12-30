@@ -50,6 +50,7 @@ const { t, locale } = useI18n({
   messages: {
     de: {
       category: "Zurück zur Kategorie",
+      spells: "Zur Zauberliste",
       catalogue: "Zum Nachschlagewerk",
       back: "Zurück zu den Treffern",
       previous: "Zurück zur vorigen Variante",
@@ -69,6 +70,7 @@ const { t, locale } = useI18n({
     },
     en: {
       category: "Back to category",
+      spells: "Back to spells",
       catalogue: "Go to compendium",
       back: "Back to results",
       previous: "Back to previous variant",
@@ -149,7 +151,9 @@ watch(
         <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
           <path d="M2 5h2m3 0h11M2 10h2m3 0h11M2 15h2m3 0h11" />
         </svg>
-        {{ t(returnLabel) }}
+        {{
+          t(fromCategory && data?.category === "spell" ? "spells" : returnLabel)
+        }}
       </button>
     </div>
     <template v-if="data">

@@ -144,9 +144,11 @@ export async function checkEvidence(
   });
   await back.press("Enter");
 }
-export async function checkLostChoice(page: Page) {
+export async function checkLostChoice(page: Page, nested = false) {
   await page
-    .getByRole("button", { name: "Zurück zur Kategorie" })
+    .getByRole("button", {
+      name: nested ? "Zur Zauberliste" : "Zurück zur Kategorie",
+    })
     .press("Enter");
   await expect(page.getByRole("alert")).toContainText("nicht mehr verfügbar");
   await expect(page.getByRole("region", { name: "Zauber" })).toBeFocused();

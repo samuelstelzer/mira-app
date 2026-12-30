@@ -129,6 +129,33 @@ describe("AsyncPublishedRule", () => {
       }
     }
   });
+  it("names the original catalogue list only when a nested detail has a list to return to", async () => {
+    const wrapper = setup(
+      async () => ({ kind: "rule", rule }),
+      createPinia(),
+      "first",
+      true,
+    );
+    try {
+      await vi.waitFor(() => wrapper.get("article"));
+      await wrapper.setProps({ previousVariant: true });
+      expect(wrapper.get(".returns").text()).toContain(
+        "Zurück zur vorigen Variante",
+      );
+      expect(wrapper.findAll(".returns button")).toHaveLength(1);
+      await wrapper.setProps({ fromCategory: true });
+      const direct = wrapper.get(".returns button + button");
+      expect(direct.text()).toBe("Zur Zauberliste");
+      await direct.trigger("click");
+      expect(wrapper.emitted("results")).toHaveLength(1);
+      expect(wrapper.emitted("back")).toBeUndefined();
+      await wrapper.setProps({ previousVariant: false });
+      expect(wrapper.get(".returns").text()).toContain("Zurück zur Kategorie");
+      expect(wrapper.findAll(".returns button")).toHaveLength(1);
+    } finally {
+      wrapper.unmount();
+    }
+  });
   it("offers a separate return to results only after following a match to another variant", async () => {
     const wrapper = setup(async () => ({ kind: "rule", rule }));
     try {
