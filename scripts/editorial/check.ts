@@ -102,13 +102,20 @@ function check([use, scope, ...requested]: string[]) {
           console.log(JSON.stringify(matches[0], null, 2));
           return;
         }
-        const selected = pairs.filter(({ original, translation }) =>
-          [original, translation].some(
+        const findings = [
+          ...pairs,
+          ...ranges.flatMap((range) => range.absences),
+        ];
+        const selected = findings.filter((finding) =>
+          (["original", "translation"] as const).some(
             (side) =>
-              side.origin === scope &&
-              side.item.id === requested[0] &&
+              finding.missingFrom !== side &&
+              finding[side].origin === scope &&
+              finding[side].item.id === requested[0] &&
               (requested.length === 1 ||
-                orders(side).some((order) => String(order) === requested[1])),
+                orders(finding[side]).some(
+                  (order) => String(order) === requested[1],
+                )),
           ),
         );
         if (selected.length !== 1)

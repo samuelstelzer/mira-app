@@ -14,6 +14,13 @@ concordances:
     originalItem: ward
     translation: Lantern Press archive FG-S-DE
     translationItem: wacht
+  - id: guide-timing
+    issuer: Lantern Press
+    ref: FG-T-DE official German concordance to FG-T-EN, chapter 2 first spell
+    original: Lantern Press archive FG-T-EN
+    originalItem: ward
+    translation: Lantern Press archive FG-T-DE
+    translationItem: wacht
 pairs:
   - id: ward-protection
     concordance: guide-ward
@@ -124,6 +131,87 @@ pairs:
       fidelity: agrees
       reason: Both require one lit lantern and protect one chosen door. The continuation and timing fall outside this finding.
     basis: 63092bfac2aaca64aaabac8169cb12630a564e45ab290abd17a4d9c3828240cb
+  - id: timing-value
+    concordance: guide-timing
+    original:
+      scope: guide-timing-en
+      item: ward
+      name: Lantern Ward
+      decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      parts:
+        - { order: 1, role: Duration table, observation: The single table describes lantern protection. }
+        - { parent: timing, order: 1, role: Caption, observation: The table measures the duration of protection. }
+        - { parent: timing, order: 2, role: Unit, observation: The right column counts rounds. }
+        - { parent: timing, order: 3, role: Trigger, observation: The first row concerns steady light. }
+        - { parent: timing, order: 4, role: Duration, observation: The value is three rounds. }
+    translation:
+      scope: guide-timing-de
+      item: wacht
+      name: Laternenwacht
+      decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      parts:
+        - { order: 1, role: Timing prose, observation: Lantern protection lasts three rounds in steady light. }
+    comparison:
+      ref: Simulated review T5, table spanning pages 8–9 and first paragraph on page 12
+      correspondence: The publisher pairs the spells and the prose combines the caption, unit, light condition and value of the single row.
+      checked: Duration of lantern protection in steady light, count and unit only
+      units: { original: rounds, translation: rounds }
+      fidelity: agrees
+      reason: Both give three rounds in steady light. The separate footnote requires its own comparison.
+    basis: 9d3aa19276cbfc79695c9541173957f1637c86c92a412b8f0dc0d2733739520e
+absences:
+  - id: indoor-restriction
+    concordance: guide-timing
+    missingFrom: translation
+    original:
+      scope: guide-timing-en
+      item: ward
+      name: Lantern Ward
+      decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      parts:
+        - { parent: timing, order: 5, role: Restriction on the duration cell, observation: The three rounds for steady light apply only indoors. }
+    translation:
+      scope: guide-timing-de
+      item: wacht
+      name: Laternenwacht
+      decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      parts:
+        - { order: 1, role: Timing prose, observation: Lantern protection lasts three rounds in steady light. }
+        - { order: 2, role: Illustration, observation: A watchkeeper counts the three rounds of steady light. }
+    comparison:
+      ref: Simulated review T6, page 9 asterisk against the full German entry on page 12
+      checked: The marker qualifies the steady light value of three rounds in cell r1c2.
+      relocations: Checked the combined timing prose and the final example for an embedded or moved condition.
+      reason: Neither limits the duration to indoor use. The English restriction still applies and no outdoor duration follows.
+    basis: 52e8a829d9d9f22e7e8b4cbe13dd8ed8981cb41cca8fe1dcc29dc34cfa134ab2
+  - id: watchkeeper-example
+    concordance: guide-timing
+    missingFrom: original
+    original:
+      scope: guide-timing-en
+      item: ward
+      name: Lantern Ward
+      decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      parts:
+        - { order: 1, role: Duration table, observation: The single table describes lantern protection. }
+        - { parent: timing, order: 1, role: Caption, observation: The table measures the duration of protection. }
+        - { parent: timing, order: 2, role: Unit, observation: The right column counts rounds. }
+        - { parent: timing, order: 3, role: Trigger, observation: The first row concerns steady light. }
+        - { parent: timing, order: 4, role: Duration, observation: The value is three rounds. }
+        - { parent: timing, order: 5, role: Restriction on the duration cell, observation: The three rounds for steady light apply only indoors. }
+    translation:
+      scope: guide-timing-de
+      item: wacht
+      name: Laternenwacht
+      decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      parts:
+        - { order: 2, role: Illustration, observation: A watchkeeper counts the three rounds of steady light. }
+    comparison:
+      ref: Simulated review T7, final illustration on page 12 against pages 8–9
+      checked: The worked watchkeeper illustration applies the three-round count without a new rule.
+      relocations: Checked the entire table including its caption, headings, row and note for a separate or embedded example.
+      reason: The English entry has the rule and its restriction but no illustration before the next spell.
+    basis: 7629a01b406f6094011c8f238f09d491fc1626f672bf200ac08272e143b75d8f
 reviews:
   - concordance: guide-split
     result: partial
@@ -138,3 +226,6 @@ reviews:
         resolution:
           pair: ward-calculation
           ref: Second view S6 of FG-S-DE page 12 revealed the calculation before the increase.
+  - concordance: guide-timing
+    result: complete
+    questions: []

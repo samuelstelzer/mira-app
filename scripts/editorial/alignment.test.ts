@@ -6,6 +6,74 @@ const en = "guide-v1-en-lantern";
 const de = "guide-v1-de-wacht";
 const splitEn = "guide-split-en";
 const splitDe = "guide-split-de";
+const timingEn = "guide-timing-en";
+const timingDe = "guide-timing-de";
+
+test("reopens the missing indoor qualification and added illustration on the complete pair", (t) => {
+  const { check } = workspace(t);
+  const result = check("alignment-range", timingEn, "ward");
+  assert.equal(result.status, 0, result.stderr);
+  const range = JSON.parse(result.stdout);
+  assert.equal(range.status, "complete");
+  assert.equal(range.fidelity, undefined);
+  assert.deepEqual(range.original.unchecked, []);
+  assert.deepEqual(range.translation.unchecked, []);
+  const [duration] = range.pairs;
+  assert.equal(duration.comparison.fidelity, "agrees");
+  assert.deepEqual(duration.comparison.units, {
+    original: "rounds",
+    translation: "rounds",
+  });
+  assert.equal(duration.original.parts.at(-1).cell, "r1c2");
+  assert.match(duration.original.parts.at(-1).observation, /three rounds/);
+  assert.match(duration.translation.parts[0].observation, /three rounds/);
+  const [omission, addition] = range.absences;
+  assert.equal(omission.missingFrom, "translation");
+  const [note] = omission.original.parts;
+  assert.deepEqual(position(note), ["footnote", "timing", 5, "9"]);
+  assert.equal(note.qualifies, "r1c2");
+  assert.equal(note.qualifiedCells[0].cell, "r1c2");
+  assert.deepEqual(
+    note.qualifiedCells[0].qualifiers.map((p: { kind: string }) => p.kind),
+    ["caption", "unit", "condition"],
+  );
+  assert.match(note.observation, /indoors/);
+  assert.match(omission.comparison.relocations, /prose.*example/);
+  assert.equal(omission.translation.item.endBefore, "Next spell on page 12");
+  assert.deepEqual(omission.translation.parts.map(position), [
+    ["paragraph", "wacht", 1, "12"],
+    ["example", "wacht", 2, "12"],
+  ]);
+  assert.equal(addition.missingFrom, "original");
+  assert.deepEqual(addition.translation.parts.map(position), [
+    ["example", "wacht", 2, "12"],
+  ]);
+  assert.equal(addition.original.item.page, "8");
+  assert.equal(addition.original.item.endBefore, "Next spell on page 9");
+  assert.equal(addition.original.parts.length, 6);
+  assert.equal(
+    check("alignment-range", timingDe, "wacht").stdout,
+    result.stdout,
+  );
+  assert.equal(
+    check("alignment-range", timingEn, "ward").stdout,
+    result.stdout,
+  );
+});
+
+test("selects only the source position of an absence, never the positions searched", (t) => {
+  const { check } = workspace(t);
+  for (const [scope, item, order, id] of [
+    [timingEn, "ward", "timing/5", "indoor-restriction"],
+    [timingDe, "wacht", "2", "watchkeeper-example"],
+    [timingEn, "ward", "timing/4", "timing-value"],
+    [timingDe, "wacht", "1", "timing-value"],
+  ]) {
+    const result = check("alignment", scope, item, order);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(JSON.parse(result.stdout).id, id);
+  }
+});
 
 function workspace(t: TestContext) {
   const w = propertyWorkspace(t, "alignment", de);
@@ -168,7 +236,9 @@ for (const part of ["opening", "scaling"]) {
     const w = workspace(t);
     const sources = w
       .load("sources")
-      .filter((s: { id: string }) => [en, de, splitEn, splitDe].includes(s.id));
+      .filter((s: { id: string }) =>
+        [en, de, splitEn, splitDe, timingEn, timingDe].includes(s.id),
+      );
     const { inventory } = sources.find((s: { id: string }) => s.id === en);
     inventory.comparison.result = "open";
     inventory.comparison.gaps = [
@@ -303,7 +373,7 @@ const defects: [string, (saved: Saved) => void, RegExp][] = [
     ({ pairs }) => {
       pairs.push({ ...pairs[0], id: "another" });
     },
-    /pairs\[4\].*another.*duplicate link/,
+    /pairs\[\d+\].*another.*duplicate link/,
   ],
   [
     "a claim without a review",
@@ -571,3 +641,282 @@ test("withholds open evidence without locator permission even before the first p
   );
   assert.equal(w.check().status, 1);
 });
+
+function timingWorkspace(t: TestContext) {
+  const w = workspace(t);
+  const saved = w.load();
+  const duration = saved.pairs.find(
+    (p: { id: string }) => p.id === "timing-value",
+  );
+  const [omission, addition] = saved.absences;
+  const read = () => w.check("alignment-range", timingDe, "wacht");
+  return { ...w, saved, duration, omission, addition, read };
+}
+
+function movedCondition(t: TestContext) {
+  const w = timingWorkspace(t);
+  const { duration, omission, saved } = w;
+  saved.absences.shift();
+  duration.original.parts.push(omission.original.parts[0]);
+  duration.translation.parts[0].observation =
+    "Steady light indoors gives three rounds of lantern protection.";
+  duration.comparison = {
+    ...duration.comparison,
+    ref: "Simulated T8 review of German prose with the restriction restored",
+    checked:
+      "Steady light, count, unit and location condition of the marked cell",
+    correspondence:
+      "The prose combines the timing rule and its indoor qualification.",
+    reason: "Both limit the three rounds of steady light to indoor use.",
+  };
+  w.save(saved);
+  const pending = w.read();
+  assert.match(pending.stderr, /timing-value.*repeat comparison/);
+  duration.basis = pending.stderr.match(/timing-value.* ([a-f0-9]{64})$/m)?.[1];
+  w.save(saved);
+  return w;
+}
+
+test("matches the moved indoor condition to the duration prose without reporting an omission", (t) => {
+  const w = movedCondition(t);
+  const result = w.check("alignment", timingEn, "ward", "timing/5");
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(
+    w.check("alignment", timingDe, "wacht", "1").stdout,
+    result.stdout,
+  );
+  const match = JSON.parse(result.stdout);
+  assert.equal(match.original.parts.at(-1).qualifies, "r1c2");
+  assert.match(match.translation.parts[0].observation, /indoors/);
+  assert.equal(match.comparison.fidelity, "agrees");
+  const range = JSON.parse(w.read().stdout);
+  assert.equal(range.status, "complete");
+  assert.deepEqual(
+    range.absences.map((a: { id: string }) => a.id),
+    ["watchkeeper-example"],
+  );
+});
+
+test("rejects two confirmed readings of the same note and preserves the independent illustration", (t) => {
+  const w = movedCondition(t);
+  w.saved.absences.push(w.omission);
+  w.save(w.saved);
+  const audit = w.check();
+  assert.equal(audit.status, 1);
+  assert.match(
+    audit.stderr,
+    /indoor-restriction.*contradictory.*guide-timing-en.*timing\/5.*timing-value/,
+  );
+  const range = JSON.parse(w.read().stdout);
+  assert.equal(range.status, "partial");
+  assert.deepEqual(range.pairs, []);
+  assert.deepEqual(
+    range.absences.map((a: { id: string }) => a.id),
+    ["watchkeeper-example"],
+  );
+  assert.equal(w.check("alignment", timingEn, "ward", "timing/5").status, 1);
+});
+
+test("keeps an unreadable continuation open until both searches have been reviewed", (t) => {
+  const w = timingWorkspace(t);
+  const review = w.saved.reviews[1];
+  const gap = {
+    id: "blurred-illustration",
+    original: "timing/5",
+    translation: 2,
+    status: "unreadable",
+    locator: "Page 12 below the timing paragraph",
+    reason: "The continuation could contain the restriction.",
+    needed: "A clear copy through the next spell",
+  };
+  review.questions = [gap];
+  w.save(w.saved);
+  const blocked = w.read();
+  assert.match(blocked.stderr, /indoor-restriction.*open questions/);
+  assert.deepEqual(JSON.parse(blocked.stdout).absences, []);
+  const absences = w.saved.absences;
+  w.saved.absences = [];
+  review.result = "partial";
+  w.save(w.saved);
+  const partial = JSON.parse(w.read().stdout);
+  assert.deepEqual(partial.open, [gap]);
+  assert.equal(partial.pairs[0].id, "timing-value");
+  assert.equal(w.check().status, 0);
+  review.result = "complete";
+  review.questions[0].resolution = {
+    absences: ["indoor-restriction", "watchkeeper-example"],
+    ref: "Clear T6 and T7 views reveal only the extra illustration.",
+  };
+  w.saved.absences = absences;
+  w.save(w.saved);
+  const resumed = w.read();
+  assert.equal(resumed.status, 0, resumed.stderr);
+  const range = JSON.parse(resumed.stdout);
+  assert.equal(range.status, "complete");
+  assert.deepEqual(range.resolved, review.questions);
+  assert.deepEqual(range.pairs, partial.pairs);
+});
+
+for (const [label, change, reason] of [
+  [
+    "a missing relocation check",
+    ({ omission }) => delete omission.comparison.relocations,
+    /indoor-restriction.*relocations: expected/,
+  ],
+  [
+    "an incomplete search",
+    ({ addition }) => addition.original.parts.pop(),
+    /watchkeeper-example.*original.*entire checked entry/,
+  ],
+  [
+    "an unchecked German addition",
+    ({ saved }) => saved.absences.pop(),
+    /cannot complete/,
+  ],
+  [
+    "an unchecked English note",
+    ({ saved }) => saved.absences.shift(),
+    /cannot complete/,
+  ],
+] as [string, (w: ReturnType<typeof timingWorkspace>) => void, RegExp][]) {
+  test("rejects " + label, (t) => {
+    const w = timingWorkspace(t);
+    change(w);
+    w.save(w.saved);
+    const audit = w.check();
+    assert.equal(audit.status, 1);
+    assert.match(audit.stderr, reason);
+  });
+}
+
+for (const resumed of [false, true])
+  test(
+    "preserves the independent example when the German end reopens " +
+      (resumed ? "after resolving a gap" : "without a previous gap"),
+    (t) => {
+      const w = timingWorkspace(t);
+      if (resumed) {
+        w.saved.reviews[1].questions = [
+          {
+            id: "previous-gap",
+            original: "timing/5",
+            translation: 2,
+            status: "unreadable",
+            locator: "Page 12 illustration",
+            reason: "First copy blurred",
+            needed: "A second view",
+            resolution: {
+              absences: ["indoor-restriction", "watchkeeper-example"],
+              ref: "Clear T6 and T7 views of the illustration.",
+            },
+          },
+        ];
+        w.save(w.saved);
+        assert.equal(JSON.parse(w.read().stdout).status, "complete");
+      }
+      const sources = w.load("sources");
+      const { comparison } = sources.find(
+        (s: { id: string }) => s.id === timingDe,
+      ).inventory;
+      comparison.result = "open";
+      comparison.gaps = [
+        {
+          part: "end",
+          locator: "Next entry",
+          status: "unexamined",
+          reason: "Continuation possible",
+        },
+      ];
+      w.save(sources, "sources");
+      const result = w.read();
+      assert.match(result.stderr, /indoor-restriction.*entire checked entry/);
+      const range = JSON.parse(result.stdout);
+      assert.equal(range.status, "partial");
+      assert.equal(range.open.length, resumed ? 1 : 0);
+      assert.deepEqual(
+        range.absences.map((a: { id: string }) => a.id),
+        ["watchkeeper-example"],
+      );
+    },
+  );
+
+for (const kind of ["row", "unit", "condition"])
+  test("withholds a note with an unchecked " + kind, (t) => {
+    const w = timingWorkspace(t);
+    const sources = w.load("sources");
+    const { entries, comparison } = sources.find(
+      (s: { id: string }) => s.id === timingEn,
+    ).inventory;
+    comparison.result = "open";
+    comparison.gaps = [
+      {
+        part: kind,
+        locator: entries.find((e: { kind: string }) => e.kind === kind).locator,
+        status: "unexamined",
+        reason: "Value obscured",
+      },
+    ];
+    w.save(sources, "sources");
+    const result = w.read();
+    assert.match(result.stderr, /indoor-restriction.*qualified cell/);
+    assert.deepEqual(JSON.parse(result.stdout).absences, []);
+  });
+
+for (const kind of ["unit", "condition"])
+  test(
+    "requires a fresh note review after changing the " + kind + " locator",
+    (t) => {
+      const w = timingWorkspace(t);
+      const sources = w.load("sources");
+      const { entries, comparison } = sources.find(
+        (s: { id: string }) => s.id === timingEn,
+      ).inventory;
+      for (const parts of [entries, comparison.examined])
+        parts.find((e: { kind: string }) => e.kind === kind).locator =
+          "Rechecked " + kind + " location";
+      w.save(sources, "sources");
+      const result = w.read();
+      assert.match(result.stderr, /indoor-restriction.*repeat comparison/);
+      assert.deepEqual(JSON.parse(result.stdout).absences, []);
+    },
+  );
+
+for (const broken of ["unknown", "watchkeeper-example"]) {
+  test(
+    "withholds the unreferenced omission after resolving with " + broken,
+    (t) => {
+      const w = timingWorkspace(t);
+      w.saved.reviews[1].questions = [
+        {
+          id: "previous-gap",
+          original: "timing/5",
+          translation: 2,
+          status: "unreadable",
+          locator: "Page 12 illustration",
+          reason: "First copy blurred",
+          needed: "A second view",
+          resolution: {
+            absences: [broken, "watchkeeper-example"],
+            ref: "Second view",
+          },
+        },
+      ];
+      w.save(w.saved);
+      const result = w.read();
+      assert.match(result.stderr, /resolution: expected a checked absence/);
+      const range = JSON.parse(result.stdout);
+      assert.equal(range.status, "partial");
+      assert.equal(range.open[0].id, "previous-gap");
+      assert.deepEqual(
+        range.absences.map((a: { id: string }) => a.id),
+        ["watchkeeper-example"],
+      );
+      const note = w.check("alignment", timingEn, "ward", "timing/5");
+      assert.equal(note.status, 1);
+      assert.equal(note.stdout, "");
+      const example = w.check("alignment", timingDe, "wacht", "2");
+      assert.equal(JSON.parse(example.stdout).id, "watchkeeper-example");
+      assert.equal(w.check().status, 1);
+    },
+  );
+}

@@ -169,7 +169,23 @@ mise run editorial:check alignment-range guide-split-de wacht
 - **L8 · Start** With only the English inventory and publisher concordance, leave the pair list empty for this entry. German coverage is `unknown`. Neither a missing inventory nor a missing transcription establishes absence. Compare permitted observations directly. Record the opening independently as in `split-opening`.
 - **L9 · Pause** In [alignment.yaml](alignment.yaml), add one `reviews` record for the concordance with `result: partial` and a list of `questions`. Give each question a unique ID, candidate inventory orders (`original` and `translation`), a permitted locator, the reason and the evidence needed. Use `unexamined`, `unreadable`, `restricted`, `deferred` or `disputed` for the status. Keep restricted wording out of every field. The three alignment uses in L1 must be permitted for both copies even before the first match. Leave unconfirmed links out of `pairs`.
 - **L10 · Resolve** Check the clearer view against the same copy. For `blurred-calculation`, the worked example follows the English increase but precedes the German increase. Save the checked pair and add a `resolution` citing its ID in `pair` and the new evidence in `ref`. Preserve the initial reason and unrelated questions. An unsupported resolution returns to `open` and fails the general audit.
-- **L11 · Bound** Review `unchecked` orders and open questions on both sides. Claim `complete` only after checking both inventory boundaries and matching every part of both entries. An open far boundary leaves independently checked passages available. The general audit rejects unsupported claims. This status covers only the selected entry and does not imply agreement, publication approval or a finding of absence.
+- **L11 · Bound** Review `unchecked` orders and open questions on both sides. Claim `complete` only after checking both inventory boundaries and accounting for every part of both entries through a match or a confirmed absence. An open far boundary leaves independently checked passages available. The general audit rejects unsupported claims. This status covers only the selected entry and does not imply agreement, publication approval or a finding of absence.
+
+### Check an omission and an addition
+
+The separate synthetic Field Guide printing 1T has the same count in both languages. Read the bounded comparison from either side, then inspect the English footnote and the German illustration individually.
+
+```sh
+mise run editorial:check alignment-range guide-timing-en ward
+mise run editorial:check alignment-range guide-timing-de wacht
+mise run editorial:check alignment guide-timing-en ward timing/5
+mise run editorial:check alignment guide-timing-de wacht 2
+```
+
+- **L12 · Locate** Use `parent` and `order` for parts inside a table. Use `<table ID>/<order>` in queries and questions. Check the footnote against its `qualifiedCells` on page 9. The agreement in `timing-value` covers three rounds in steady light. Look for the indoor condition in the prose and illustration on page 12. If the prose incorporates it, group the note with the duration in the same pair and review that match again.
+- **L13 · Search** Record a separate finding in `absences` only after searching the entire opposite entry. Set `missingFrom` to `translation` for an omission or `original` for an addition. Cite the source part on one side and every searched part in order on the other, with the same permissions and evidence as in L1–L5. Record the review `ref`, what was `checked`, possible `relocations` including combined passages, and the `reason`. Review the evidence before saving its `basis`. Searched positions alone never count as matches.
+- **L14 · Recheck** Keep a possible continuation open as in L9. If the two candidates turn out to be separate discrepancies, cite both confirmed IDs in `resolution.absences` and the new evidence in `resolution.ref`. Reopening one search preserves the independent finding. Recheck a note when its cell, caption, unit or conditions change. A simultaneous match and absence for the same position withhold both claims until corrected. Run the general audit after resolving the conflict.
+- **L15 · Interpret** The German entry omits the indoor restriction. The English entry has no counterpart to the German watchkeeper example. Both differences remain on this `complete` pair. The English condition still governs. The comparison establishes no outdoor duration and says nothing about other entries.
 
 ## Distinguish alternatives
 

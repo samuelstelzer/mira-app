@@ -11,6 +11,34 @@ const alignmentUses = ["facts", "locators", "evidence"];
 
 type Inventory = NonNullable<Report["inventory"]>;
 
+function footnoteEvidence(inventory: Inventory, note: Fields) {
+  const cells: Fields[] = [];
+  for (const [index, row] of inventory.entries.entries()) {
+    if (
+      row.parent !== note.parent ||
+      row.kind !== "row" ||
+      (note.qualifies !== "all" && note.qualifies !== row.cell)
+    )
+      continue;
+    if (!checkedPosition(inventory, index)) return;
+    const qualifiers: Fields[] = [];
+    for (const [i, part] of inventory.entries.entries()) {
+      if (
+        part.parent !== row.parent ||
+        (part.kind !== "unit" &&
+          part.kind !== "condition" &&
+          part.kind !== "caption") ||
+        (part.qualifies !== "all" && part.qualifies !== row.cell)
+      )
+        continue;
+      if (!checkedPosition(inventory, i)) return;
+      qualifiers.push(position(part));
+    }
+    cells.push({ ...position(row), qualifiers });
+  }
+  return cells;
+}
+
 function checkedPosition(inventory: Inventory, index: number) {
   const review = inventory.comparison;
   if (!review || inventory.recheck || index < 0) return false;
@@ -51,20 +79,49 @@ function checkedParts(
   let previous = -1;
   for (const [i, raw] of parts.entries()) {
     const path = single ? at : at + ".parts[" + i + "]";
-    const part = fields(raw, path, ["role", "observation"], ["order"], issues);
+    const part = fields(
+      raw,
+      path,
+      ["role", "observation"],
+      ["order", "parent"],
+      issues,
+    );
+    const parent = "parent" in part ? part.parent : inventory.item;
     const index = inventory.entries.findIndex(
       (e) =>
-        e.parent === inventory.item &&
+        e.parent === parent &&
         e.order === part.order &&
-        (e.kind === "paragraph" ||
-          (!single && (e.kind === "scaling" || e.kind === "example"))),
+        (single
+          ? e.kind === "paragraph"
+          : e.kind !== "chapter" && e.kind !== "spell"),
     );
-    if (!checkedPosition(inventory, index)) {
+    const owner = inventory.entries.findIndex(
+      (e) =>
+        e.id === parent && e.kind === "table" && e.parent === inventory.item,
+    );
+    if (
+      !checkedPosition(inventory, index) ||
+      (parent !== inventory.item && !checkedPosition(inventory, owner))
+    ) {
       withheld.push(
         path +
           " (" +
           origin +
-          ").order: expected a checked paragraph or example within known boundaries",
+          ").order: expected a checked paragraph, example or table part within known boundaries",
+      );
+      continue;
+    }
+    const entry = inventory.entries[index];
+    const qualifiedCells =
+      entry.kind === "footnote"
+        ? footnoteEvidence(inventory, entry)
+        : undefined;
+    if (entry.kind === "footnote" && !qualifiedCells?.length) {
+      withheld.push(
+        path +
+          " (" +
+          origin +
+          ").qualifies: expected a checked qualified cell with its caption, unit and conditions",
       );
       continue;
     }
@@ -72,7 +129,8 @@ function checkedParts(
       issues.push(path + ".order: expected distinct parts in inventory order");
     previous = index;
     checked.push({
-      ...position(inventory.entries[index]),
+      ...position(entry),
+      qualifiedCells,
       role: part.role,
       observation: part.observation,
     });
@@ -179,7 +237,13 @@ function passage(
 type Side = NonNullable<ReturnType<typeof passage>>;
 
 export function orders(side: Side) {
-  return side.parts ? side.parts.map((p) => p.order) : [side.paragraph.order];
+  return side.parts
+    ? side.parts.map((p) => partOrder(p, side.item.id))
+    : [side.paragraph.order];
+}
+
+function partOrder(part: Fields, item: unknown) {
+  return part.parent === item ? part.order : part.parent + "/" + part.order;
 }
 
 export function checkAlignment(
@@ -194,7 +258,7 @@ export function checkAlignment(
     value,
     "alignment",
     [],
-    ["concordances", "pairs", "reviews"],
+    ["concordances", "pairs", "absences", "reviews"],
     issues,
   );
   const ids = new Map<string, string>();
@@ -222,20 +286,41 @@ export function checkAlignment(
     );
     concordances.set(identity(record.id, path, ids, issues), record);
   }
-  const pairs: Pair[] = [];
-  const seen = new Set<string>();
-  for (const [i, raw] of saved.pairs.entries()) {
+  const confirmed: Pair[] = [];
+  const seen = new Map<string, { id: string; absent: boolean }>();
+  const conflicts = new Set<string>();
+  if ("absences" in saved && !Array.isArray(saved.absences))
+    issues.push("absences: expected a list");
+  const claims = [
+    ...saved.pairs.map((raw, i) => ({
+      raw,
+      path: "pairs[" + i + "]",
+      absent: false,
+    })),
+    ...(Array.isArray(saved.absences) ? saved.absences : []).map((raw, i) => ({
+      raw,
+      path: "absences[" + i + "]",
+      absent: true,
+    })),
+  ];
+  for (const { raw, path, absent } of claims) {
     const start = issues.length;
-    const path = "pairs[" + i + "]";
     const claim = fields(
       raw,
       path,
-      ["id", "concordance", "basis"],
+      absent
+        ? ["id", "concordance", "basis", "missingFrom"]
+        : ["id", "concordance", "basis"],
       ["original", "translation", "comparison"],
       issues,
     );
     const id = identity(claim.id, path, ids, issues);
     const at = path + " (" + id + ")";
+    const { missingFrom } = claim;
+    if (absent && missingFrom !== "original" && missingFrom !== "translation") {
+      issues.push(at + ".missingFrom: expected original or translation");
+      continue;
+    }
     const concordance =
       typeof claim.concordance === "string" &&
       concordances.get(claim.concordance);
@@ -264,8 +349,10 @@ export function checkAlignment(
     const comparison = fields(
       claim.comparison,
       at + ".comparison",
-      ["ref", "correspondence", "checked", "fidelity", "reason"],
-      ["units"],
+      absent
+        ? ["ref", "checked", "relocations", "reason"]
+        : ["ref", "correspondence", "checked", "fidelity", "reason"],
+      absent ? [] : ["units"],
       issues,
     );
     if ("units" in comparison) {
@@ -285,7 +372,11 @@ export function checkAlignment(
         continue;
       }
     }
-    if (comparison.fidelity !== "agrees" && comparison.fidelity !== "differs")
+    if (
+      !absent &&
+      comparison.fidelity !== "agrees" &&
+      comparison.fidelity !== "differs"
+    )
       issues.push(at + ".comparison.fidelity: expected agrees or differs");
     if (!original || !translation || issues.length !== start) continue;
 
@@ -297,7 +388,28 @@ export function checkAlignment(
       issues.push(
         at + ".translation: expected this original and rules edition",
       );
-    for (const side of [original, translation]) {
+    const sides = { original, translation };
+    if (missingFrom === "original" || missingFrom === "translation") {
+      const searched = sides[missingFrom];
+      const inventory = reports.find(
+        (r) => r.origin === searched.origin,
+      )?.inventory;
+      if (
+        inventory?.completeness !== "complete" ||
+        orders(searched).length !== inventory.entries.length - 2
+      ) {
+        withheld.push(
+          at +
+            "." +
+            missingFrom +
+            ": expected the entire checked entry including both boundaries and possible relocations",
+        );
+        continue;
+      }
+    }
+    for (const name of ["original", "translation"] as const) {
+      if (name === missingFrom) continue;
+      const side = sides[name];
       for (const order of orders(side)) {
         const key = JSON.stringify([
           original.origin,
@@ -305,14 +417,34 @@ export function checkAlignment(
           side.origin,
           order,
         ]);
-        if (seen.has(key))
+        const previous = seen.get(key);
+        if (previous && previous.absent !== absent) {
+          conflicts.add(previous.id);
+          conflicts.add(id);
+          withheld.push(
+            at +
+              ": contradictory absence and match at " +
+              side.origin +
+              " order " +
+              order +
+              " with " +
+              previous.id,
+          );
+        } else if (previous)
           issues.push(
             at + ": duplicate link at " + side.origin + " order " + order,
           );
-        seen.add(key);
+        else seen.set(key, { id, absent });
       }
     }
-    const evidence = { id, concordance, original, translation, comparison };
+    const evidence = {
+      id,
+      concordance,
+      original,
+      translation,
+      comparison,
+      missingFrom,
+    };
     const basis = digest(evidence);
     if (claim.basis !== basis) {
       withheld.push(
@@ -340,13 +472,14 @@ export function checkAlignment(
     if (en && de && en !== de)
       issues.push(at + ": incompatible assigned variants");
     if (issues.length === start)
-      pairs.push({
+      confirmed.push({
         ...evidence,
         rulesEdition,
         variant: en && de ? en.variant.id : undefined,
         basis,
       });
   }
+  const pairs = confirmed.filter((p) => !p.missingFrom && !conflicts.has(p.id));
   const reviews = new Map<string, Fields>();
   if (saved.reviews !== undefined && !Array.isArray(saved.reviews))
     issues.push("reviews: expected a list");
@@ -373,12 +506,17 @@ export function checkAlignment(
     }
   const ranges = [...concordances.values()].map((c) => {
     const linked = pairs.filter((p) => p.concordance === c);
-    const original = coverage(c, "original", reports, linked);
-    const translation = coverage(c, "translation", reports, linked);
+    const findings = confirmed.filter(
+      (p) => p.concordance === c && p.missingFrom && !conflicts.has(p.id),
+    );
+    const original = entryRange(c, "original", reports);
+    const translation = entryRange(c, "translation", reports);
     const review = reviews.get(String(c.id));
     const path = "reviews (" + c.id + ")";
     const open: Fields[] = [],
       resolved: Fields[] = [];
+    let searchOpen = false;
+    const unresolved = new Set<Pair>();
     const seen = new Set<string>();
     const permitted = mayReadQuestions(
       original.scope,
@@ -416,11 +554,7 @@ export function checkAlignment(
         ] as const) {
           const order = q[side];
           const key = side + ":" + JSON.stringify(order);
-          if (
-            !Number.isSafeInteger(order) ||
-            !range.positions.includes(order) ||
-            seen.has(key)
-          )
+          if (!range.positions.includes(order) || seen.has(key))
             issues.push(
               at +
                 "." +
@@ -437,16 +571,51 @@ export function checkAlignment(
         if (!("resolution" in q)) {
           if (matches.length)
             issues.push(at + ": open position already matched");
+          searchOpen = true;
           open.push(q);
           continue;
         }
         const r = fields(
           q.resolution,
           at + ".resolution",
-          ["pair", "ref"],
-          [],
+          ["ref"],
+          ["pair", "absences"],
           issues,
         );
+        if ("absences" in r) {
+          // A stale two-way resolution reopens the question, but either
+          // independently checked search can still stand on its own.
+          const refs = r.absences;
+          const checked =
+            Array.isArray(refs) && refs.length === 2 && !("pair" in r)
+              ? (["original", "translation"] as const).filter((side) =>
+                  findings.some(
+                    (f) =>
+                      refs.includes(f.id) &&
+                      f.missingFrom !== side &&
+                      orders(f[side]).includes(q[side]),
+                  ),
+                )
+              : [];
+          if (checked.length !== 2) {
+            if (!checked.length) searchOpen = true;
+            for (const side of ["original", "translation"] as const) {
+              if (checked.includes(side)) continue;
+              for (const finding of findings) {
+                if (
+                  finding.missingFrom !== side &&
+                  orders(finding[side]).includes(q[side])
+                )
+                  unresolved.add(finding);
+              }
+            }
+            withheld.push(
+              at + ".resolution: expected a checked absence for each position",
+            );
+            open.push({ ...q, resolution: undefined });
+          } else resolved.push(q);
+          continue;
+        }
         const pair = matches.find(
           (p) =>
             p.id === r.pair &&
@@ -454,18 +623,32 @@ export function checkAlignment(
             orders(p.translation).includes(q.translation),
         );
         if (!pair) {
+          searchOpen = true;
           withheld.push(
             at + ".resolution: expected a checked pair at both positions",
           );
           open.push({ ...q, resolution: undefined });
         } else resolved.push(q);
       }
+    const absences = findings.filter((finding) => {
+      if (permitted && !searchOpen && !unresolved.has(finding)) return true;
+      withheld.push(
+        path +
+          " (" +
+          finding.id +
+          "): cannot confirm absence with open questions",
+      );
+      return false;
+    });
+    const reviewed = [...linked, ...absences];
+    const en = coverage(original, "original", reviewed);
+    const de = coverage(translation, "translation", reviewed);
     const complete =
       permitted &&
       review?.result === "complete" &&
       !open.length &&
-      original.status === "complete" &&
-      translation.status === "complete";
+      en.status === "complete" &&
+      de.status === "complete";
     if (review?.result === "complete" && !complete)
       withheld.push(
         path +
@@ -473,9 +656,10 @@ export function checkAlignment(
       );
     return {
       concordance: c.id,
-      original,
-      translation,
+      original: en,
+      translation: de,
       pairs: linked,
+      absences,
       open,
       resolved,
       status: complete ? "complete" : "partial",
@@ -485,6 +669,7 @@ export function checkAlignment(
 }
 
 type Pair = {
+  missingFrom?: unknown;
   id: string;
   concordance: Fields;
   original: Side;
@@ -529,11 +714,10 @@ function mayReadQuestions(
   return start === withheld.length;
 }
 
-function coverage(
+function entryRange(
   c: Fields,
   side: "original" | "translation",
   reports: Report[],
-  pairs: Pair[],
 ) {
   const item = c[side + "Item"];
   const report = reports.find(
@@ -544,11 +728,25 @@ function coverage(
       r.inventory?.item === item,
   );
   const inventory = report?.inventory;
-  const matched = pairs.flatMap((p) => orders(p[side]));
-  const unchecked = inventory?.entries
-    .slice(2)
-    .filter((e) => e.parent !== item || !matched.includes(e.order))
-    .map((e) => e.order);
+  return {
+    scope: report?.origin,
+    item,
+    inventory,
+    positions: inventory?.entries.slice(2).map((e) => partOrder(e, item)) ?? [],
+  };
+}
+
+function coverage(
+  { inventory, ...range }: ReturnType<typeof entryRange>,
+  side: "original" | "translation",
+  pairs: Pair[],
+) {
+  const matched = pairs.flatMap((p) =>
+    p.missingFrom === side ? [] : orders(p[side]),
+  );
+  const unchecked = inventory
+    ? range.positions.filter((order) => !matched.includes(order))
+    : undefined;
   const status = !inventory
     ? "unknown"
     : inventory.completeness === "complete" &&
@@ -557,15 +755,5 @@ function coverage(
         matched.length
       ? "complete"
       : "partial";
-  return {
-    scope: report?.origin,
-    item,
-    status,
-    unchecked,
-    positions:
-      inventory?.entries
-        .slice(2)
-        .filter((e) => e.parent === item)
-        .map((e) => e.order) ?? [],
-  };
+  return { ...range, status, unchecked };
 }
