@@ -10,6 +10,7 @@ export type Context = {
   observations: MaterialObservation[];
   materialOnly?: boolean;
   language?: string;
+  withheldNames?: ReadonlySet<string>;
   variants: Selection[];
   reports: Report[];
   drafts: () => WordingRecords;
@@ -120,9 +121,12 @@ export function checkProperties(
               (o) => o.evidence.copy.language === language,
             )
           : undefined;
+      const display = local ?? original;
       const reading = language && {
-        language: local?.evidence.copy.language ?? source.copy.language,
-        name: local?.name ?? original.name,
+        language: display.evidence.copy.language,
+        ...(context.withheldNames?.has(display.evidence.origin)
+          ? { origin: display.evidence.origin, reason: "heading unavailable" }
+          : { name: display.name }),
       };
       result = { ...answer, reading };
     }

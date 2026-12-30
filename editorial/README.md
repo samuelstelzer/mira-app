@@ -198,6 +198,24 @@ mise run editorial:check names v-lantern-ward en 2024 "Second printing"
 - **N27 · Reopen** Either spelling leads to one question for the second printing. Read the local observation on page 40 and `decision.earlier` on pages 8–9 with their own credits and reviews. Read both notices and the request to the editor in `decision.question`. The original remains current in its own printing. A changed basis withholds the affected judgment until rechecked. A broken heading link leaves the cited printing unresolved. If the file cannot be read as a list, only the verified observations remain available until the file is repaired.
 - **N28 · Apply the limitation** In that same record, preserve the question and follow the [settled example](../scripts/editorial/reprint-name.fixture.ts). Cite the independent printing list L1a in `limitation.ref`. Set `limitation.scope` and `limitation.revision` to the earlier source and revision covered by L1 alone. Compare B2 with both headings again. Record `historical` for the old name with B2 as `noticeRef`, a fresh review `ref` and its `reason`. Repeat N13 and the three queries. The second printing now has one current heading and a historical use linked to it. The saved question explains the earlier dispute.
 
+## Withdraw and restore a copied heading
+
+Use the [permission exercise](../scripts/editorial/glossary.test.ts) in a temporary copy. It simulates private storage of one German heading. Identification, translation and redistribution each have their own decision.
+
+- **N29 · Prepare** Keep a neutral location such as “Kapitel 2, erster Zauber auf Seite 12” in the German occurrence's `name`. Check the first German printing as in N6. Approval for a paragraph on the same page, another language, version or printing cannot cover the heading. Compare the heading only after checking storage and the exact approval. Record the credit and change notices.
+- **N30 · Compare** Follow N17–N19 for the independent editorial term _Türschutz_. The subject index for the corrected English entry identifies the protected door. The term has its own German index decision and review. Use the first command below to check the publisher result followed by the editorial alternative.
+
+```sh
+mise run editorial:check names v-lantern-ward de 2024
+mise run editorial:name --withdraw n-ward-german
+mise run editorial:check
+```
+
+- **N31 · Withdraw** Run the second command as part of withdrawing storage. It replaces that glossary entry with its stable identifiers and digests of the comparison and approval references. It needs no spelling or current assignment. Remove any other unauthorized copies from working files, including labels, notes, decisions and drafts. Retain only permitted evidence. Record the superseding storage decision as in C3 and remove the old excerpt approval. The command changes only the working glossary. It leaves Git history alone.
+- **N32 · Check** Run the last command after cleanup. The audit rejects a retained copy under blocked terms and accepts a documented gap. Read-only checks never remove data. Reopen by spelling and variant as in N4 and N7. Only the independent alternative remains in German. An unsuccessful text search lists restricted locations without linking them to the input. The withdrawn entry holds no spelling to match. The assignment and material views withhold its display name. Check other free text against its own permissions.
+- **N33 · Restore** Append a new usable storage decision. Obtain a fresh explicit approval with its own ID and reference for the same position. Compare the heading with the printing again. Follow N5 with the original name ID, target, occurrence and part, the current decision and approval IDs and a fresh comparison reference. Reusing an earlier reference with different spacing fails. Repeat the first command to check that the current name appears once before the alternative.
+- **N34 · Earlier exercises** A temporary glossary created before withdrawal support lacks the `references` history. Discard that synthetic working copy and repeat the exercise in a clean one. Do not copy the old glossary or invent references. If the assignment itself was reopened, follow N16 as well. A correction to an approval reference under continuing permission still requires a fresh comparison. It can keep the approval ID.
+
 ## Compare printings
 
 These queries reopen one choice from the German translation and the renamed English reprint. The last query follows the variant to the [separately permitted duration](#verify-a-qualified-duration).

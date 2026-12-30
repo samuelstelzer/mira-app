@@ -1145,8 +1145,8 @@ const alias = {
   basis: "pending",
 };
 
-function editorialWorkspace(t: TestContext) {
-  const { sources, catalogue } = bilingualExample();
+function editorialWorkspace(t: TestContext, example = bilingualExample()) {
+  const { sources, catalogue } = example;
   const w = workspace(t, sources, catalogue);
   const saved = w.record();
   assert.equal(saved.status, 0, saved.stderr);
@@ -1164,6 +1164,443 @@ function editorialWorkspace(t: TestContext) {
   };
   return { ...w, writeTerms, reviewed };
 }
+
+const doorProtection = {
+  ...alias,
+  id: "t-tuerschutz",
+  language: "de",
+  spelling: "Türschutz",
+  decision: "Simulated German index decision A2",
+  evidence: "Independent subject index for the corrected English entry 2.1",
+  reason: "Describes the protected door in the 2024 option, excluding camps.",
+  ref: "Simulated review T2 against the subject index",
+};
+
+function permissionWorkspace(t: TestContext) {
+  const example = bilingualExample();
+  const { german, catalogue } = example;
+  const local = catalogue.occurrences.find(
+    (o: { id: string }) => o.id === germanName.occurrence,
+  );
+  local.name = "Kapitel 2, erster Zauber auf Seite 12";
+  german.decisions.push(
+    {
+      id: "no-translation",
+      use: "translation",
+      result: "excluded",
+      reason: "Simulated private notes only",
+    },
+    {
+      id: "no-distribution",
+      use: "redistribution",
+      result: "excluded",
+      reason: "Simulated private notes only",
+    },
+  );
+  const w = editorialWorkspace(t, example);
+  w.writeTerms(w.reviewed(doorProtection));
+  const names = () => w.check("names", germanName.variant, "de", "2024");
+  const withdraw = () => {
+    german.decisions.push({
+      id: "withdrawn",
+      use: "storage",
+      supersedes: germanName.review.decision,
+      result: "excluded",
+      reason: "Simulated withdrawal of permission",
+    });
+    w.save();
+  };
+  return { ...w, german, names, withdraw };
+}
+
+for (const [field, value, reason] of [
+  ["version", "2", /excerptApproval.version/],
+  ["language", "en", /excerptApproval.language/],
+  ["revision", "Second German printing", /excerptApproval.revision/],
+  ["parts", [], /outside approval/],
+  ["missing", undefined, /approval missing/],
+] as const) {
+  test("refuses German heading approval (" + field + ")", (t) => {
+    const { sources, german, catalogue } = bilingualExample();
+    const w = workspace(t, sources, catalogue);
+    if (field === "parts") {
+      const { parent, kind, locator, order, page } =
+        german.inventory.entries[2];
+      const entry = { parent, kind, locator, order };
+      german.excerptParts.push({
+        id: "paragraph",
+        appliesTo: german.id,
+        boundary: "clear",
+        page,
+        entry,
+      });
+      german.excerptApproval.parts = [
+        { part: "paragraph", page, entry: { ...entry } },
+      ];
+    } else if (field === "missing") delete german.excerptApproval;
+    else german.excerptApproval[field] = value;
+    w.save();
+    blocked(w.record(germanName), reason);
+    assert.equal(existsSync(w.path), false);
+    blocked(w.find(germanName.spelling), /no verified name|excerptApproval/);
+  });
+}
+
+test("keeps German name permission separate from identification, translation and redistribution", (t) => {
+  const w = permissionWorkspace(t);
+  const before = singleName(w.names());
+  assert.equal(before.origin, "editorial");
+  assert.equal(before.usage, "alternative");
+  assert.equal(before.evidence, doorProtection.evidence);
+  assert.equal(before.reason, doorProtection.reason);
+  const saved = w.record(germanName);
+  assert.equal(saved.status, 0, saved.stderr);
+  const report = JSON.parse(w.check().stdout).find(
+    (r: { origin: string }) => r.origin === germanName.scope,
+  );
+  assert.equal(report.permissions.identity.result, "usable");
+  assert.equal(report.permissions.storage.result, "usable");
+  assert.equal(report.permissions.translation.result, "excluded");
+  assert.equal(report.permissions.redistribution.result, "excluded");
+  const publisher = singleName(w.find(germanName.spelling));
+  assert.equal(publisher.origin, "publisher");
+  assert.equal(publisher.usage, "current");
+  assert.deepEqual(publisher.review, germanName.review);
+  assert.match(
+    publisher.credit,
+    /Lantern Press, Field Guide .*First German printing.*p\. 12/,
+  );
+  assert.equal(
+    publisher.terms.credit,
+    "Cite Lantern Press, deposit copy and page",
+  );
+  assert.equal(publisher.terms.changes, "Mark changes separately");
+  assert.equal(publisher.changes, germanName.changes);
+  assert.deepEqual(JSON.parse(w.names().stdout), [publisher, before]);
+});
+
+test("withdraws a copied heading without retaining the spelling or old comparison", (t) => {
+  const w = permissionWorkspace(t);
+  const old = {
+    ...germanName,
+    review: {
+      ...germanName.review,
+      usageReason: "PRIVATE SENTINEL " + germanName.spelling,
+    },
+  };
+  assert.equal(w.record(old).status, 0);
+  w.withdraw();
+  const reason = /guide-v1-de-wacht.*p\. 12.*storage excluded/;
+  blocked(w.check(), reason);
+  blocked(w.find(germanName.spelling), reason);
+  assert.equal(singleName(w.names()).spelling, doorProtection.spelling);
+  const removed = w.record(null, "--withdraw", germanName.id);
+  assert.equal(removed.status, 0, removed.stderr);
+  for (const file of [
+    "glossary.json",
+    "sources.yaml",
+    "variants.yaml",
+    "editorial-terms.yaml",
+  ])
+    assert.doesNotMatch(
+      readFileSync(join(w.directory, file), "utf8"),
+      /PRIVATE SENTINEL|Laternenwacht|comparison N2/,
+    );
+  assert.equal(w.check().status, 0);
+  blocked(w.record(old, "--recheck"), reason);
+  blocked(w.find(germanName.spelling), reason);
+  const result = w.names();
+  assert.match(result.stderr, reason);
+  assert.doesNotMatch(
+    result.stdout + result.stderr,
+    /PRIVATE SENTINEL|Laternenwacht|comparison N2/,
+  );
+  assert.deepEqual(
+    singleName(result),
+    singleName(w.find(doorProtection.spelling)),
+  );
+  const english = w.find();
+  assert.equal(singleName(english).language, "en");
+  assert.equal(english.stderr, "");
+  assert.equal(w.check("names", englishName.variant, "en").stderr, "");
+});
+
+test("rejects retained evidence and altered withdrawal history without echoing either", (t) => {
+  const w = permissionWorkspace(t);
+  assert.equal(w.record(germanName).status, 0);
+  w.withdraw();
+  assert.equal(w.record(null, "--withdraw", germanName.id).status, 0);
+  const [original, gap] = w.read();
+  for (const corrupted of [
+    { ...gap, name: { ...gap.name, spelling: germanName.spelling } },
+    { ...gap, printing: { ref: "PRIVATE SENTINEL" } },
+    { ...gap, references: [] },
+    { ...gap, name: { ...gap.name, occurrence: englishName.occurrence } },
+  ]) {
+    w.write([original, corrupted]);
+    blocked(w.check(), /invalid withdrawn heading/);
+    blocked(w.find(germanName.spelling), /invalid withdrawn heading/);
+    assert.equal(singleName(w.names()).origin, "editorial");
+  }
+});
+
+test("keeps a withdrawn heading out of display labels and stale usage decisions", (t) => {
+  const w = permissionWorkspace(t);
+  assert.equal(w.record(germanName).status, 0);
+  w.withdraw();
+  assert.equal(w.record(null, "--withdraw", germanName.id).status, 0);
+  const local = w.catalogue.occurrences.find(
+    (o: { id: string }) => o.id === germanName.occurrence,
+  );
+  local.name = germanName.spelling;
+  w.catalogue.variants.find(
+    (v: { id: string }) => v.id === germanName.variant,
+  ).label = germanName.spelling;
+  w.german.inventory.entries[1].label = "PRIVATE SENTINEL";
+  w.save();
+  for (const file of ["material-observations.yaml", "requirements.yaml"])
+    copyFileSync(
+      new URL("../../editorial/" + file, import.meta.url),
+      join(w.directory, file),
+    );
+  const audit = w.check();
+  assert.equal(audit.status, 0, audit.stderr);
+  assert.doesNotMatch(audit.stdout, /PRIVATE SENTINEL|Laternenwacht/);
+  writeFileSync(
+    join(w.directory, "name-usages.yaml"),
+    stringify([
+      {
+        ...replacement,
+        name: germanName.id,
+        reason: "PRIVATE SENTINEL " + germanName.spelling,
+      },
+    ]),
+  );
+  blocked(w.check(), /missing verified name/);
+  blocked(w.find(germanName.spelling), /storage excluded/);
+  for (const result of [
+    w.names(),
+    w.find(doorProtection.spelling),
+    w.check("variant", germanName.variant),
+    w.check("assignment", germanName.scope, germanName.item),
+    w.check("identity", germanName.scope, germanName.item),
+    w.check("range", germanName.scope, germanName.item),
+    w.check("draft", germanName.scope, germanName.item),
+    w.check("resume", germanName.scope, germanName.item),
+    w.check("requirements", germanName.variant, "de"),
+  ]) {
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(
+      /PRIVATE SENTINEL|Laternenwacht/.test(result.stdout + result.stderr),
+      false,
+    );
+  }
+});
+
+test("keeps a withdrawn heading hidden when its retained source ID is damaged", (t) => {
+  const w = bilingualWorkspace(t);
+  assert.equal(w.record(null, "--withdraw", germanName.id).status, 0);
+  const records = w.read();
+  for (const scope of ["missing", englishName.scope]) {
+    records[1].name.scope = scope;
+    w.write(records);
+    blocked(w.check(), /invalid withdrawn heading/);
+    const result = w.check("variant", germanName.variant);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout.includes(germanName.spelling), false);
+  }
+});
+
+test("keeps a withdrawn heading out of related choices after its printing comparison lapses", (t) => {
+  const w = permissionWorkspace(t);
+  assert.equal(w.record(germanName).status, 0);
+  w.withdraw();
+  assert.equal(w.record(null, "--withdraw", germanName.id).status, 0);
+  const variant = w.catalogue.variants.find(
+    (v: { id: string }) => v.id === germanName.variant,
+  );
+  variant.label = germanName.spelling;
+  const local = w.catalogue.occurrences.find(
+    (o: { id: string }) => o.id === germanName.occurrence,
+  );
+  local.comparison.ref = "A revised comparison of the German printing";
+  w.save();
+  for (const id of [germanName.variant, "v-ward-expedition"]) {
+    const result = w.check("variant", id);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stderr, /repeat comparison against local evidence/);
+    const { variant: selected, alternatives } = JSON.parse(result.stdout);
+    const ward = [selected, ...alternatives].find(
+      (v) => v.id === germanName.variant,
+    );
+    assert.ok(ward);
+    assert.equal(ward.label, undefined);
+  }
+});
+
+test("keeps a withdrawn heading out of an open assignment and its material observation", (t) => {
+  const w = permissionWorkspace(t);
+  assert.equal(w.record(germanName).status, 0);
+  const question = {
+    id: "q-german",
+    scope: germanName.scope,
+    item: germanName.item,
+    name: germanName.spelling,
+    candidates: [germanName.variant],
+    locator: "PRIVATE SENTINEL",
+    reason: "Recheck the German concordance",
+    needed: "Confirmation for the first printing",
+  };
+  const { occurrences, variants, questions } = w.catalogue;
+  const index = occurrences.findIndex(
+    (o: { id: string }) => o.id === germanName.occurrence,
+  );
+  const [printing] = occurrences.splice(index, 1);
+  questions.push(question);
+  const variant = variants.find(
+    (v: { id: string }) => v.id === germanName.variant,
+  );
+  variant.label = germanName.spelling;
+  const records = w.read();
+  records[1].question = question.id;
+  w.write(records);
+  copyFileSync(
+    new URL("../../editorial/material-observations.yaml", import.meta.url),
+    join(w.directory, "material-observations.yaml"),
+  );
+  w.withdraw();
+  const checkQuestion = () => {
+    const direct = w.check("question", question.id);
+    const choice = w.check("variant", germanName.variant);
+    const observation = w.check("observation", "german-lens");
+    for (const result of [direct, choice, observation]) {
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(
+        /PRIVATE SENTINEL|Laternenwacht/.test(result.stdout + result.stderr),
+        false,
+      );
+    }
+    const expected = {
+      origin: germanName.scope,
+      item: germanName.item,
+      page: "12",
+      reason: "heading unavailable",
+    };
+    assert.deepEqual(JSON.parse(direct.stdout), expected);
+    assert.deepEqual(JSON.parse(observation.stdout).question, expected);
+    assert.ok(
+      JSON.parse(choice.stdout).questions.some(
+        (q: { origin: string }) => q.origin === germanName.scope,
+      ),
+    );
+  };
+  checkQuestion();
+  assert.equal(w.record(null, "--withdraw", germanName.id).status, 0);
+  checkQuestion();
+  questions.pop();
+  occurrences.push(printing);
+  w.german.decisions.push({
+    id: "restored",
+    use: "storage",
+    supersedes: "withdrawn",
+    result: "usable",
+    termsRef: "heading-notice",
+    reason: "Simulated restoration",
+  });
+  const approval = w.german.excerptApproval;
+  approval.id = "new-approval";
+  approval.ref = "Simulated new approval";
+  w.save();
+  const review = {
+    ...germanName.review,
+    decision: "restored",
+    approval: approval.id,
+    ref: "German comparison N8",
+  };
+  blocked(
+    w.record({ ...germanName, review }, "--recheck"),
+    /fresh assignment comparison/,
+  );
+});
+
+test("keeps a withdrawn heading out of the parent chapter inventory", (t) => {
+  const w = bilingualWorkspace(t);
+  w.source.inventory.entries[1].label = "PRIVATE SENTINEL";
+  w.source.decisions.pop();
+  w.save();
+  assert.equal(w.record(null, "--withdraw", englishName.id).status, 0);
+  for (const result of [
+    w.check(),
+    w.check("parts", "guide-v1-en-chapter-two"),
+  ]) {
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout.includes("PRIVATE SENTINEL"), false);
+  }
+});
+
+test("requires both fresh approval and fresh comparison for a restored heading", (t) => {
+  const w = permissionWorkspace(t);
+  assert.equal(w.record(germanName).status, 0);
+  w.withdraw();
+  assert.equal(w.record(null, "--withdraw", germanName.id).status, 0);
+  const gap = w.read();
+  w.german.decisions.push({
+    id: "restored",
+    use: "storage",
+    supersedes: "withdrawn",
+    result: "usable",
+    termsRef: "heading-notice",
+    reason: "New simulated permission for this heading",
+  });
+  const approval = w.german.excerptApproval;
+  const withdrawnReference = approval.ref;
+  delete w.german.excerptApproval;
+  w.save();
+  const review = {
+    ...germanName.review,
+    decision: "restored",
+    ref: "German confirmation N7",
+  };
+  const recheck = () => w.record({ ...germanName, review }, "--recheck");
+  blocked(recheck(), /approval missing/);
+  blocked(w.find(germanName.spelling), /fresh approval/);
+  assert.equal(singleName(w.names()).origin, "editorial");
+  w.german.excerptApproval = approval;
+  w.save();
+  blocked(recheck(), /fresh approval/);
+  approval.id = review.approval = "new-heading-approval";
+  approval.ref = "  " + approval.ref.replaceAll(" ", "   ");
+  w.save();
+  blocked(recheck(), /fresh approval/);
+  approval.ref = "Separate permission for the first heading on page 12";
+  w.save();
+  review.ref = germanName.review.ref.replaceAll(" ", "  ");
+  blocked(recheck(), /fresh comparison/);
+  blocked(w.record({ ...germanName, review }), /duplicate/);
+  assert.deepEqual(w.read(), gap);
+  assert.equal(singleName(w.names()).spelling, doorProtection.spelling);
+  review.ref = "German confirmation N7";
+  const renewed = recheck();
+  assert.equal(renewed.status, 0, renewed.stderr);
+  const publisher = singleName(w.find(germanName.spelling));
+  assert.deepEqual(publisher.review, review);
+  const alternative = singleName(w.find(doorProtection.spelling));
+  assert.deepEqual(JSON.parse(w.names().stdout), [publisher, alternative]);
+  blocked(recheck(), /fresh comparison/);
+  assert.deepEqual(JSON.parse(w.names().stdout), [publisher, alternative]);
+  assert.equal(w.check().status, 0);
+  approval.ref = withdrawnReference;
+  review.ref = "German comparison N9 after restoration";
+  w.catalogue.occurrences.find(
+    (o: { id: string }) => o.id === germanName.occurrence,
+  ).name = germanName.spelling;
+  w.save();
+  blocked(recheck(), /fresh approval/);
+  assert.equal(singleName(w.names()).origin, "editorial");
+  const choice = w.check("variant", germanName.variant);
+  assert.equal(choice.status, 0, choice.stderr);
+  assert.equal(choice.stdout.includes(germanName.spelling), false);
+});
 
 test("editorial term adds an alternative to the same 2024 door ward", (t) => {
   const w = editorialWorkspace(t);

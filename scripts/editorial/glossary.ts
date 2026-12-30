@@ -1,5 +1,6 @@
 import { capture, type Report } from "./drafts.ts";
 import { digest } from "./evidence-digest.ts";
+import { comparisonHistory, withdrawnLocation } from "./name-withdrawal.ts";
 import { fields, identity, isIdentifier, type Fields } from "./record.ts";
 import { verifiedWording, type WordingRecords } from "./identity-evidence.ts";
 import type { Selection } from "./variants.ts";
@@ -38,14 +39,30 @@ export function termQuery(input: unknown) {
     (purpose === undefined || name.review?.purpose === purpose);
 }
 
-export function reviewName(context: GlossaryContext, input: unknown) {
-  const checked = inspectName(context, input);
+export function reviewName(
+  context: GlossaryContext,
+  input: unknown,
+  previous?: Fields,
+) {
+  const checked = inspectName(context, input, undefined, previous);
   if (typeof checked === "string") return checked;
   if ("open" in checked) return "name.occurrence: missing confirmed assignment";
   return checked;
 }
 
-function inspectName(context: GlossaryContext, input: unknown, saved?: Fields) {
+function headingLocation(report: Report, item: unknown) {
+  const heading = report.inventory?.entries.find(
+    (e) => e.id === item && e.kind === "spell",
+  );
+  return report.origin + (heading ? " (p. " + heading.page + ")" : "");
+}
+
+function inspectName(
+  context: GlossaryContext,
+  input: unknown,
+  saved?: Fields,
+  prior?: Fields,
+) {
   const issues: string[] = [];
   const name = fields(
     input,
@@ -106,7 +123,12 @@ function inspectName(context: GlossaryContext, input: unknown, saved?: Fields) {
   if (storage.result !== "usable") {
     const conflict =
       storage.terms?.effect === "disputed" ? " (disputed terms)" : "";
-    return report.origin + ": storage " + storage.result + conflict;
+    return (
+      headingLocation(report, name.item) +
+      ": storage " +
+      storage.result +
+      conflict
+    );
   }
   const { draft, findings } = capture(
     report,
@@ -153,8 +175,12 @@ function inspectName(context: GlossaryContext, input: unknown, saved?: Fields) {
         localBasis: occurrence.printing.localBasis,
       }
     : undefined;
+  if (!draft.approval) return "name.review: expected approval";
+  const references = comparisonHistory(review, draft.approval, saved, prior);
+  if (typeof references === "string") return references;
   const basis = digest({
     name,
+    references,
     draft,
     assignment: selection.originalBasis,
     localAssignment: question ? previous?.localBasis : printing?.localBasis,
@@ -198,7 +224,7 @@ function inspectName(context: GlossaryContext, input: unknown, saved?: Fields) {
     return "printing: evidence changed, repeat name comparison";
   const { evidence } = occurrence;
   return {
-    record: { name, basis, printing },
+    record: { name, basis, printing, references },
     result: {
       ...name,
       id: name.id,
@@ -230,6 +256,7 @@ function inspectName(context: GlossaryContext, input: unknown, saved?: Fields) {
 
 export function checkGlossary(context: GlossaryContext, records: unknown[]) {
   const issues: string[] = [];
+  const restrictions = [];
   const ids = new Map<string, string>();
   const occurrences = new Set<string>();
   const duplicateIds = new Set<string>();
@@ -244,16 +271,20 @@ export function checkGlossary(context: GlossaryContext, records: unknown[]) {
       value,
       path,
       ["basis"],
-      ["name", "question", "printing"],
+      ["name", "question", "printing", "references", "withdrawn"],
       issues,
     );
     if (issues.length !== before) continue;
-    const checked = inspectName(context, record.name, record);
+    const checked =
+      "withdrawn" in record
+        ? inspectWithdrawal(context, record)
+        : inspectName(context, record.name, record);
     if (typeof checked === "string") {
       issues.push(path + "." + checked);
       continue;
     }
-    const { id, occurrence } = checked.open ?? checked.result;
+    const { id, occurrence } =
+      "restriction" in checked ? checked : (checked.open ?? checked.result);
     if (ids.has(id)) duplicateIds.add(id);
     identity(id, path + ".name", ids, issues);
     if (occurrences.has(occurrence)) {
@@ -261,7 +292,9 @@ export function checkGlossary(context: GlossaryContext, records: unknown[]) {
       issues.push(path + ".name.occurrence: duplicate current heading");
     }
     occurrences.add(occurrence);
-    if (checked.open) {
+    if ("restriction" in checked) {
+      restrictions.push(checked.restriction);
+    } else if (checked.open) {
       const { result } = checked.open;
       if (questions.has(result.question))
         issues.push(path + ".question: duplicate suspended heading");
@@ -276,11 +309,57 @@ export function checkGlossary(context: GlossaryContext, records: unknown[]) {
   // Neither side of a collision wins by file order.
   return {
     issues,
+    restrictions,
     pending: pending.filter(
       (n) => !duplicateIds.has(n.id) && !duplicateOccurrences.has(n.occurrence),
     ),
     names: names.filter(
       (n) => !duplicateIds.has(n.id) && !duplicateOccurrences.has(n.occurrence),
     ),
+  };
+}
+
+function inspectWithdrawal(context: GlossaryContext, record: Fields) {
+  const location = withdrawnLocation(record);
+  if (typeof location === "string") return location;
+  const report = context.reports.find((r) => r.origin === location.scope);
+  const selection = context.variants.find(
+    (v) => v.variant.id === location.variant,
+  );
+  const assigned = selection?.occurrences.some(
+    (o) =>
+      o.id === location.occurrence &&
+      o.evidence.origin === location.scope &&
+      o.evidence.item.id === location.item,
+  );
+  const suspended = selection?.questions.some(
+    (q) =>
+      q.id === record.question &&
+      q.status === "open" &&
+      q.scope === location.scope &&
+      q.item === location.item,
+  );
+  if (
+    !report ||
+    selection?.variant.concept !== location.concept ||
+    (!assigned && !suspended)
+  )
+    return "withdrawn heading: expected the original assignment";
+  const storage = report.permissions.storage.result;
+  const reason =
+    storage === "usable"
+      ? "withdrawn heading requires fresh approval and comparison"
+      : "storage " + storage;
+  return {
+    id: String(location.id),
+    occurrence: String(location.occurrence),
+    restriction: {
+      origin: report.origin,
+      variant: location.variant,
+      language: report.copy.language,
+      rulesEdition: report.sourceDetails.rulesEdition,
+      revision: report.copy.revision,
+      message: headingLocation(report, location.item) + ": " + reason,
+    },
   };
 }

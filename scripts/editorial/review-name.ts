@@ -2,11 +2,13 @@ import { readFileSync } from "node:fs";
 import { readSources, readEditorialFile, variantFile } from "./source-file.ts";
 import { checkVariants } from "./variants.ts";
 import { readDrafts } from "./draft-files.ts";
-import { glossaryFile, saveName } from "./glossary-file.ts";
+import { glossaryFile, saveName, withdrawName } from "./glossary-file.ts";
 
 function recordName([mode, ...extra]: string[]) {
+  if (mode === "--withdraw" && extra.length === 1)
+    return withdrawName(extra[0]);
   if (extra.length || (mode !== undefined && mode !== "--recheck"))
-    return "expected [--recheck]";
+    return "expected [--recheck] or --withdraw <id>";
   let input: unknown;
   try {
     input = JSON.parse(readFileSync(0, "utf8"));

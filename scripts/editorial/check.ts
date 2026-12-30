@@ -10,7 +10,11 @@ import {
   propertyFiles,
 } from "./source-file.ts";
 import { readFileSync } from "node:fs";
-import { readGlossary, glossaryFile } from "./glossary-file.ts";
+import {
+  readGlossary,
+  glossaryFile,
+  withheldDisplays,
+} from "./glossary-file.ts";
 import { termQuery } from "./glossary.ts";
 import { checkEditorialTerms } from "./editorial-terms.ts";
 import { checkNameUsages } from "./name-usages.ts";
@@ -65,6 +69,36 @@ function check([use, scope, ...requested]: string[]) {
     return;
   }
   const report = reports.find((item) => item.origin === scope);
+  const withdrawn = new Map<string, string>();
+  const { origins: hidden, variants: hiddenVariants } = [
+    "variant",
+    "assignment",
+    "requirements",
+    "identity",
+    "question",
+    "observation",
+    "draft",
+    "resume",
+    "parts",
+    "range",
+  ].includes(use)
+    ? withheldDisplays(reports)
+    : { origins: new Set<string>(), variants: new Set<unknown>() };
+  const omitLabel = (key: string, value: unknown) =>
+    key === "label" ? undefined : value;
+  const displayQuestion = (question: Fields | undefined) => {
+    if (!question || !hidden.has(String(question.scope))) return question;
+    const source = reports.find((r) => r.origin === question.scope);
+    const position = source?.inventory?.entries.find(
+      (e) => e.id === question.item,
+    );
+    return {
+      origin: source?.origin,
+      item: position?.id,
+      page: position?.page,
+      reason: "heading unavailable",
+    };
+  };
   let savedDrafts: ReturnType<typeof readDrafts> | undefined;
   const drafts = () => (savedDrafts ??= readDrafts(reports));
   if (
@@ -97,12 +131,13 @@ function check([use, scope, ...requested]: string[]) {
       return;
     }
     if (!use || use === "term" || use === "names") {
-      const { issues, names, pending } = readGlossary({
+      const { issues, names, pending, restrictions } = readGlossary({
         reports,
         variants,
         drafts,
       });
       for (const issue of issues) console.error(glossaryFile + ":" + issue);
+      for (const gap of restrictions) withdrawn.set(gap.origin, gap.message);
       const fileTerms = readEditorialFile(editorialTermFile);
       const editorial = checkEditorialTerms(fileTerms.value, variants);
       const termIssues = [...fileTerms.findings, ...editorial.issues];
@@ -181,6 +216,17 @@ function check([use, scope, ...requested]: string[]) {
           )
             results.push(q.result);
         }
+        // A withdrawal keeps no spelling to match. Report gaps on a miss
+        // without claiming that the search text belongs to a particular gap.
+        for (const gap of restrictions) {
+          if (
+            matchesTerm
+              ? !results.length
+              : gap.variant === scope &&
+                inContext(gap.language, gap.rulesEdition, gap.revision)
+          )
+            console.error("Restricted heading: " + gap.message);
+        }
         if (!results.length)
           return reject(
             nameLanguage
@@ -217,7 +263,13 @@ function check([use, scope, ...requested]: string[]) {
         const question = questions.find(
           (q: Fields) => q.scope === observation.origin,
         );
-        console.log(JSON.stringify({ observation, question }, null, 2));
+        console.log(
+          JSON.stringify(
+            { observation, question: displayQuestion(question) },
+            null,
+            2,
+          ),
+        );
         return;
       }
     }
@@ -275,7 +327,14 @@ function check([use, scope, ...requested]: string[]) {
       const { issues, result } = checkProperties(
         property,
         saved.value,
-        { variants, reports, drafts, observations, language },
+        {
+          variants,
+          reports,
+          drafts,
+          observations,
+          language,
+          withheldNames: hidden,
+        },
         scope,
       );
       for (const issue of [...saved.findings, ...issues]) {
@@ -294,7 +353,7 @@ function check([use, scope, ...requested]: string[]) {
         process.exitCode = 1;
         return;
       }
-      console.log(JSON.stringify(question, null, 2));
+      console.log(JSON.stringify(displayQuestion(question), null, 2));
       return;
     }
     if (use === undefined || use === "duration") {
@@ -331,7 +390,36 @@ function check([use, scope, ...requested]: string[]) {
         process.exitCode = 1;
         return;
       }
-      console.log(JSON.stringify(selected, null, 2));
+      const occurrences = selected.occurrences.map((o) => {
+        const { origin, item } = o.evidence;
+        if (!hidden.has(origin)) return o;
+        return {
+          id: o.id,
+          origin,
+          item: item.id,
+          page: item.page,
+          reason: "heading unavailable",
+        };
+      });
+      const withholdLabels = variants.some(
+        (v) =>
+          (selected.variant.id === v.variant.id ||
+            selected.alternatives.some((a) => a.id === v.variant.id)) &&
+          (hiddenVariants.has(v.variant.id) ||
+            v.occurrences.some((o) => hidden.has(o.evidence.origin)) ||
+            v.questions.some((q: Fields) => hidden.has(String(q.scope)))),
+      );
+      console.log(
+        JSON.stringify(
+          {
+            ...selected,
+            occurrences,
+            questions: selected.questions.map(displayQuestion),
+          },
+          withholdLabels ? omitLabel : undefined,
+          2,
+        ),
+      );
       return;
     }
   }
@@ -348,7 +436,9 @@ function check([use, scope, ...requested]: string[]) {
     );
     if (typeof result === "string")
       return reject(report.origin + ": " + result);
-    console.log(JSON.stringify(result, null, 2));
+    console.log(
+      JSON.stringify(result, hidden.has(scope) ? omitLabel : undefined, 2),
+    );
     return;
   }
   if (use === undefined || use === "draft" || use === "resume") {
@@ -376,7 +466,28 @@ function check([use, scope, ...requested]: string[]) {
       return;
     }
     if (use === undefined) {
-      console.log(JSON.stringify(reports, null, 2));
+      const visible = reports.map((source) => {
+        const restriction = withdrawn.get(source.origin);
+        if (restriction) return { origin: source.origin, restriction };
+        const retained = source.inventory?.extension?.retained;
+        if (!retained?.some((part) => withdrawn.has(part.scope))) return source;
+        const inventory = source.inventory;
+        return {
+          ...source,
+          inventory: {
+            ...inventory,
+            entries: inventory?.entries.map((entry, index) =>
+              retained.some(
+                (part) =>
+                  withdrawn.has(part.scope) && part.examined.includes(index),
+              )
+                ? { ...entry, label: undefined }
+                : entry,
+            ),
+          },
+        };
+      });
+      console.log(JSON.stringify(visible, null, 2));
       return;
     }
     if (!report || requested.length !== 1)
@@ -393,7 +504,9 @@ function check([use, scope, ...requested]: string[]) {
       process.exitCode = 1;
       return;
     }
-    console.log(JSON.stringify(result, null, 2));
+    console.log(
+      JSON.stringify(result, hidden.has(scope) ? omitLabel : undefined, 2),
+    );
     return;
   }
   if (use === "range" && (!report || requested.length !== 1))
@@ -411,7 +524,18 @@ function check([use, scope, ...requested]: string[]) {
       if (report.inventory.completeness !== "complete")
         return reject(scope + ".inventory: range open");
     }
-    console.log(JSON.stringify(report.inventory, null, 2));
+    console.log(
+      JSON.stringify(
+        report.inventory,
+        hidden.has(scope) ||
+          report.inventory.extension?.retained.some((part) =>
+            hidden.has(part.scope),
+          )
+          ? omitLabel
+          : undefined,
+        2,
+      ),
+    );
     return;
   }
   if (use === "inventory" && report && !requested.length) {
