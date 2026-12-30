@@ -8,6 +8,276 @@ const splitEn = "guide-split-en";
 const splitDe = "guide-split-de";
 const timingEn = "guide-timing-en";
 const timingDe = "guide-timing-de";
+const revisedDe = "guide-v1-de-revised";
+
+test("traces the earlier German reading to the printed English cell before E1", (t) => {
+  const { check } = workspace(t);
+  const earlier = check("alignment", de, "wacht", "2");
+  assert.equal(earlier.status, 0, earlier.stderr);
+  const { original, translation, variant, comparison, duration } = JSON.parse(
+    earlier.stdout,
+  );
+  assert.equal(variant, "v-lantern-ward");
+  assert.deepEqual(translation.parts.map(position), [
+    ["paragraph", "wacht", 2, "12"],
+  ]);
+  assert.deepEqual(translation.errata, []);
+  assert.deepEqual(original.parts.slice(-2).map(position), [
+    ["row", "progression", 4, "9"],
+    ["footnote", "progression", 5, "9"],
+  ]);
+  assert.equal(original.parts.at(-1).qualifies, "r1c2");
+  assert.equal(duration.scope, en);
+  assert.equal(duration.correction, "e1");
+  assert.equal(duration.printedRounds, 2);
+  assert.equal(duration.governingRounds, 3);
+  assert.equal(duration.translationRounds, 2);
+  assert.equal(duration.state, "earlier");
+  assert.match(duration.ref, /FG-1-DE-A/);
+  assert.match(comparison.checked, /steady light indoors/i);
+  assert.equal(comparison.fidelity, "differs");
+  for (const order of ["progression/4", "progression/5"]) {
+    assert.equal(
+      check("alignment", en, "ward", order, "guide-ward").stdout,
+      earlier.stdout,
+    );
+  }
+});
+
+test("distinguishes the German reprint incorporating E1 without overwriting the first reading", (t) => {
+  const { check } = workspace(t);
+  const revised = check("alignment", revisedDe, "wacht-revised", "2");
+  assert.equal(revised.status, 0, revised.stderr);
+  const { duration, translation, comparison } = JSON.parse(revised.stdout);
+  assert.equal(duration.state, "incorporated");
+  assert.equal(duration.translationRounds, 3);
+  assert.equal(duration.governingRounds, 3);
+  assert.match(duration.ref, /FG-1-DE-B/);
+  assert.equal(translation.copy.revision, "Second German printing");
+  assert.deepEqual(translation.errata, []);
+  assert.equal(comparison.fidelity, "agrees");
+  assert.equal(
+    check("alignment", en, "ward", "progression/5", "guide-revised").stdout,
+    revised.stdout,
+  );
+  assert.equal(check("alignment", en, "ward", "progression/5").status, 1);
+  assert.equal(
+    JSON.parse(check("alignment", de, "wacht", "2").stdout).duration
+      .translationRounds,
+    2,
+  );
+});
+
+const correctionDefects: [
+  string,
+  (pair: Saved, correction: Saved) => void,
+  RegExp,
+][] = [
+  [
+    "English erratum applied to the German copy",
+    (p) => (p.duration.scope = de),
+    /duration: expected the documented correction/,
+  ],
+  [
+    "unsubstantiated correction",
+    (p) => (p.duration.correction = "unknown"),
+    /duration: expected the documented correction/,
+  ],
+  [
+    "missing comparison of the corrected cell",
+    (p) => delete p.duration,
+    /duration: expected a record/,
+  ],
+  [
+    "publication date alone",
+    (p) => delete p.duration.ref,
+    /duration.ref: expected/,
+  ],
+  [
+    "different deposit copy",
+    (p) => (p.duration.copyRef = "PRIVATE SENTINEL"),
+    /printing-specific/,
+  ],
+  [
+    "contradictory earlier count",
+    (p) => (p.duration.translationRounds = 3),
+    /printing-specific/,
+  ],
+  [
+    "unsupported agreement",
+    (p) => (p.comparison.fidelity = "agrees"),
+    /printing-specific/,
+  ],
+  [
+    "missing location restriction",
+    (p) => p.original.parts.pop(),
+    /corrected cell/,
+  ],
+  ["wrong cell", (_, c) => (c.cell = "r1c3"), /applicable English correction/],
+  [
+    "German scope on the correction",
+    (_, c) => (c.scope = de),
+    /applicable English correction/,
+  ],
+  [
+    "missing review of the correction",
+    (_, c) => delete c.ref,
+    /durationCorrections.*ref: expected/,
+  ],
+];
+for (const [name, mutate, reason] of correctionDefects) {
+  test("rejects correction evidence with " + name, (t) => {
+    const w = workspace(t);
+    const saved = w.load();
+    const earlier = saved.pairs.find(
+      (p: { id: string }) => p.id === "ward-duration-earlier",
+    );
+    mutate(earlier, saved.durationCorrections[0]);
+    w.save(saved);
+    const result = w.check("alignment", de, "wacht", "2");
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /ward-duration-earlier.*duration/);
+    assert.match(result.stderr, reason);
+    assert.doesNotMatch(result.stderr, /PRIVATE SENTINEL|two rounds/);
+  });
+}
+
+test("withholds conflicting correction evidence even when the first record still matches", (t) => {
+  const w = workspace(t);
+  const saved = w.load();
+  saved.durationCorrections.push({
+    ...saved.durationCorrections[0],
+    governingRounds: 4,
+  });
+  w.save(saved);
+  const result = w.check("alignment", de, "wacht", "2");
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /durationCorrections.*duplicate correction/);
+  assert.equal(w.check("alignment", en, "ward", "2").status, 0);
+});
+
+for (const part of ["scaling", "opening"]) {
+  test("requires a fresh comparison when E1 also covers the " + part, (t) => {
+    const w = workspace(t);
+    const sources = w.load("sources");
+    const source = sources.find((s: { id: string }) => s.id === en);
+    source.excerptParts.find((p: { id: string }) => p.id === part).correction =
+      "e1";
+    w.save(sources, "sources");
+    const scaling = w.check("alignment", en, "ward", "2");
+    const opening = w.pair();
+    const [affected, independent] =
+      part === "scaling" ? [scaling, opening] : [opening, scaling];
+    assert.equal(affected.status, 1);
+    assert.equal(affected.stdout, "");
+    assert.match(affected.stderr, /repeat comparison/);
+    assert.equal(independent.status, 0, independent.stderr);
+    assert.equal(w.check("alignment", de, "wacht", "2").status, 0);
+  });
+}
+
+test("withholds both readings when a second footnote qualifies the cell", (t) => {
+  const w = workspace(t);
+  const sources = w.load("sources");
+  const { inventory } = sources.find((s: { id: string }) => s.id === en);
+  for (const entries of [inventory.entries, inventory.comparison.examined]) {
+    entries.push({
+      ...entries.at(-1),
+      order: 6,
+      locator: "Second marker below table",
+    });
+  }
+  w.save(sources, "sources");
+  for (const [scope, item] of [
+    [de, "wacht"],
+    [revisedDe, "wacht-revised"],
+  ]) {
+    const result = w.check("alignment", scope, item, "2");
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /corrected cell/);
+  }
+  assert.equal(w.check("alignment", en, "ward", "2").status, 0);
+});
+
+for (const change of ["footnote", "E1"]) {
+  test(
+    "withholds both durations after a changed " +
+      change +
+      " but keeps the independent scaling and opening",
+    (t) => {
+      const w = workspace(t);
+      const sources = w.load("sources");
+      const source = sources.find((s: { id: string }) => s.id === en);
+      const scaling = () => w.check("alignment", en, "ward", "2");
+      const initial = scaling();
+      assert.equal(initial.status, 0, initial.stderr);
+      if (change === "footnote") {
+        for (const entries of [
+          source.inventory.entries,
+          source.inventory.comparison.examined,
+        ]) {
+          entries.find((e: { kind: string }) => e.kind === "footnote").locator =
+            "Revised marker at bottom of table";
+        }
+      } else {
+        source.evidence.find((e: { id: string }) => e.id === "e1").ref =
+          "Revised E1 notice for cell r1c2";
+      }
+      w.save(sources, "sources");
+      for (const scope of [de, revisedDe]) {
+        const stale = w.check(
+          "alignment",
+          scope,
+          scope === de ? "wacht" : "wacht-revised",
+          "2",
+        );
+        assert.equal(stale.status, 1);
+        assert.equal(stale.stdout, "");
+        assert.match(stale.stderr, /ward-duration-earlier.*repeat comparison/);
+        const range = w.check(
+          "alignment-range",
+          scope,
+          scope === de ? "wacht" : "wacht-revised",
+        );
+        assert.equal(range.status, 0, range.stderr);
+        assert.doesNotMatch(
+          range.stdout,
+          /governingRounds|ward-duration|translationRounds/,
+        );
+        assert.ok(JSON.parse(range.stdout).translation.unchecked.includes(2));
+      }
+      assert.equal(w.pair().status, 0);
+      assert.equal(scaling().stdout, initial.stdout);
+      const saved = w.load();
+      const earlier = saved.pairs.find(
+        (p: { id: string }) => p.id === "ward-duration-earlier",
+      );
+      earlier.comparison.ref =
+        "Simulated review P4 of the revised " +
+        change +
+        " and both printed counts";
+      w.save(saved);
+      const pending = w.check("alignment", de, "wacht", "2");
+      earlier.basis = pending.stderr.match(
+        /ward-duration-earlier.* ([a-f0-9]{64})$/m,
+      )?.[1];
+      w.save(saved);
+      const renewed = w.check("alignment", de, "wacht", "2");
+      assert.equal(renewed.status, 0, renewed.stderr);
+      assert.equal(
+        JSON.parse(renewed.stdout).comparison.ref,
+        earlier.comparison.ref,
+      );
+      assert.equal(
+        w.check("alignment", revisedDe, "wacht-revised", "2").status,
+        1,
+      );
+    },
+  );
+}
 
 test("reopens the missing indoor qualification and added illustration on the complete pair", (t) => {
   const { check } = workspace(t);
@@ -237,7 +507,9 @@ for (const part of ["opening", "scaling"]) {
     const sources = w
       .load("sources")
       .filter((s: { id: string }) =>
-        [en, de, splitEn, splitDe, timingEn, timingDe].includes(s.id),
+        [en, de, revisedDe, splitEn, splitDe, timingEn, timingDe].includes(
+          s.id,
+        ),
       );
     const { inventory } = sources.find((s: { id: string }) => s.id === en);
     inventory.comparison.result = "open";

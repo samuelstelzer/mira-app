@@ -70,9 +70,11 @@ function check([use, scope, ...requested]: string[]) {
     if (use === undefined || use === "alignment" || use === "alignment-range") {
       if (
         use === "alignment" &&
-        (!scope || !requested.length || requested.length > 2)
+        (!scope || !requested.length || requested.length > 3)
       )
-        return reject("expected alignment <scope> <item> [order]");
+        return reject(
+          "expected alignment <scope> <item> [order [concordance]]",
+        );
       const saved = readEditorialFile(alignmentFile);
       const { issues, pairs, withheld, ranges } = checkAlignment(
         saved.value,
@@ -95,28 +97,34 @@ function check([use, scope, ...requested]: string[]) {
               (s) => s.scope === scope && s.item === requested[0],
             ),
           );
-          if (requested.length !== 1 || matches.length !== 1)
+          const selected = matches.filter(
+            (r) => requested.length === 1 || r.concordance === requested[1],
+          );
+          if (requested.length > 2 || selected.length !== 1)
             return reject(
-              "expected alignment-range <scope> <item> for one concordance",
+              "expected alignment-range <scope> <item> [concordance] for one concordance",
             );
-          console.log(JSON.stringify(matches[0], null, 2));
+          console.log(JSON.stringify(selected[0], null, 2));
           return;
         }
         const findings = [
           ...pairs,
           ...ranges.flatMap((range) => range.absences),
         ];
-        const selected = findings.filter((finding) =>
-          (["original", "translation"] as const).some(
-            (side) =>
-              finding.missingFrom !== side &&
-              finding[side].origin === scope &&
-              finding[side].item.id === requested[0] &&
-              (requested.length === 1 ||
-                orders(finding[side]).some(
-                  (order) => String(order) === requested[1],
-                )),
-          ),
+        const selected = findings.filter(
+          (finding) =>
+            (requested.length < 3 || finding.concordance.id === requested[2]) &&
+            (["original", "translation"] as const).some(
+              (side) =>
+                finding.missingFrom !== side &&
+                finding[side].origin === scope &&
+                finding[side].item.id === requested[0] &&
+                (requested.length === 1
+                  ? !!finding[side].paragraph
+                  : orders(finding[side]).some(
+                      (order) => String(order) === requested[1],
+                    )),
+            ),
         );
         if (selected.length !== 1)
           return reject(
@@ -358,7 +366,7 @@ function check([use, scope, ...requested]: string[]) {
   }
   if (use !== "excerpt")
     return reject(
-      "expected alignment <scope> <item> [order], alignment-range <scope> <item>, identity <scope> <item>, assignment <scope> <item>, variant <id>, question <id>, observation <id>, duration <variant>, requirements <variant> [en|de], material-review <id>, weight <variant>, draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
+      "expected alignment <scope> <item> [order [concordance]], alignment-range <scope> <item> [concordance], identity <scope> <item>, assignment <scope> <item>, variant <id>, question <id>, observation <id>, duration <variant>, requirements <variant> [en|de], material-review <id>, weight <variant>, draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
     );
   if (!report) return reject("excerpt: missing or unknown scope");
   if (!requested.length)

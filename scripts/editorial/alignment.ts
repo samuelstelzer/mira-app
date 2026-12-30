@@ -1,5 +1,9 @@
 import type { Report } from "./drafts.ts";
 import { digest } from "./evidence-digest.ts";
+import {
+  compareDurationPrinting,
+  durationCorrections,
+} from "./duration-alignment.ts";
 import { fields, identity, type Fields } from "./record.ts";
 import type { Selection } from "./variants.ts";
 
@@ -146,6 +150,26 @@ function checkedParts(
   return { parts: checked };
 }
 
+function appliesToPassage(report: Report, id: string, parts: Fields[]) {
+  const links = report.excerpts.filter((p) => p.correction === id);
+  if (!links.length) return true;
+  return links.some(({ entry }) => {
+    if (!entry || entry.kind === "spell") return true;
+    const target = report.inventory?.entries.find(
+      (e) =>
+        e.parent === entry.parent &&
+        e.order === entry.order &&
+        e.kind === entry.kind,
+    );
+    if (!target) return true;
+    return parts.some(
+      (p) =>
+        (p.parent === target.parent && p.order === target.order) ||
+        (target.kind === "table" && p.parent === target.id),
+    );
+  });
+}
+
 function passage(
   raw: unknown,
   side: "original" | "translation",
@@ -228,7 +252,9 @@ function passage(
     item: position(entry),
     ...positions,
     inventoryRef: inventory.comparison.ref,
-    errata,
+    errata: errata.filter(({ id }) =>
+      appliesToPassage(report, id, positions.parts ?? [positions.paragraph]),
+    ),
     rights,
     rulesEdition: sourceDetails.rulesEdition,
   };
@@ -258,10 +284,15 @@ export function checkAlignment(
     value,
     "alignment",
     [],
-    ["concordances", "pairs", "absences", "reviews"],
+    ["concordances", "pairs", "absences", "reviews", "durationCorrections"],
     issues,
   );
   const ids = new Map<string, string>();
+  const corrections = durationCorrections(
+    saved.durationCorrections,
+    reports,
+    withheld,
+  );
   const concordances = new Map<string, Fields>();
   if (!Array.isArray(saved.concordances) || !Array.isArray(saved.pairs)) {
     issues.push("alignment: expected concordances and pairs lists");
@@ -311,7 +342,9 @@ export function checkAlignment(
       absent
         ? ["id", "concordance", "basis", "missingFrom"]
         : ["id", "concordance", "basis"],
-      ["original", "translation", "comparison"],
+      absent
+        ? ["original", "translation", "comparison"]
+        : ["original", "translation", "comparison", "duration"],
       issues,
     );
     const id = identity(claim.id, path, ids, issues);
@@ -380,6 +413,24 @@ export function checkAlignment(
       issues.push(at + ".comparison.fidelity: expected agrees or differs");
     if (!original || !translation || issues.length !== start) continue;
 
+    const before = withheld.length;
+    const source = reports.find((r) => r.origin === original.origin);
+    if (!source) continue;
+    const duration = absent
+      ? undefined
+      : compareDurationPrinting(
+          claim.duration,
+          corrections,
+          source,
+          original.parts ?? [],
+          translation.parts ?? [],
+          translation.copy.copyRef,
+          comparison,
+          at + ".duration",
+          withheld,
+        );
+    if (withheld.length !== before) continue;
+
     const { rulesEdition } = original;
     if (
       translation.originalScope !== original.origin ||
@@ -444,6 +495,7 @@ export function checkAlignment(
       translation,
       comparison,
       missingFrom,
+      duration,
     };
     const basis = digest(evidence);
     if (claim.basis !== basis) {
@@ -474,6 +526,11 @@ export function checkAlignment(
     if (issues.length === start)
       confirmed.push({
         ...evidence,
+        // The entry lookup also shows the printing's notices for context.
+        // Only applicable notices above are dependencies of the comparison.
+        original: original.paragraph
+          ? { ...original, errata: source.errata }
+          : original,
         rulesEdition,
         variant: en && de ? en.variant.id : undefined,
         basis,
@@ -675,6 +732,7 @@ type Pair = {
   original: Side;
   translation: Side;
   comparison: Fields;
+  duration?: ReturnType<typeof compareDurationPrinting>;
   rulesEdition: unknown;
   variant: unknown;
   basis: string;

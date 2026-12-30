@@ -21,6 +21,23 @@ concordances:
     originalItem: ward
     translation: Lantern Press archive FG-T-DE
     translationItem: wacht
+  - id: guide-revised
+    issuer: Lantern Press
+    ref: FG-1-DE-B publisher concordance, revised German entry 2.1 to FG-1-EN-A entry 2.1
+    original: Lantern Press archive, FG-1-EN-A, print copy 17
+    originalItem: ward
+    translation: Lantern Press archive, FG-1-DE-B, deposit copy
+    translationItem: wacht-revised
+durationCorrections:
+  - scope: guide-v1-en-lantern
+    correction: e1
+    table: progression
+    cell: r1c2
+    signal: steady-light
+    environment: indoors
+    printedRounds: 2
+    governingRounds: 3
+    ref: Simulated review P1, FG-1-EN-A page 9 against E1, only the marked count changes
 pairs:
   - id: ward-protection
     concordance: guide-ward
@@ -46,7 +63,7 @@ pairs:
       checked: Base effect, required light source, number and choice of doors only
       fidelity: agrees
       reason: Both require one lit lantern and protect one chosen door. The continuation and timing fall outside this finding.
-    basis: bb29ef02aad62d9e79ca850dbe3cb66b6927c10c4aa311a8ff41caf20ac0d501
+    basis: f9637a375f39bea507dc5c5c8314a80b56dae16a2227cf6d7cdbdafab6e1b5b0
   - id: ward-scaling
     concordance: guide-split
     original:
@@ -159,6 +176,102 @@ pairs:
       fidelity: agrees
       reason: Both give three rounds in steady light. The separate footnote requires its own comparison.
     basis: 9d3aa19276cbfc79695c9541173957f1637c86c92a412b8f0dc0d2733739520e
+  - id: ward-duration-earlier
+    concordance: guide-ward
+    original:
+      scope: guide-v1-en-lantern
+      item: ward
+      name: Lantern Ward
+      decisions: { facts: compare-facts, locators: compare-locators, evidence: compare-evidence }
+      parts:
+        - { order: 3, role: Duration table, observation: The first data row gives the timing of the ward. }
+        - { parent: progression, order: 1, role: Caption, observation: The heading identifies the duration schedule. }
+        - { parent: progression, order: 2, role: Unit, observation: The right column counts rounds. }
+        - { parent: progression, order: 3, role: Condition, observation: The first row concerns steady light. }
+        - { parent: progression, order: 4, role: Printed value, observation: The marked cell originally gives two rounds. }
+        - { parent: progression, order: 5, role: Location restriction, observation: The marker limits this cell to indoor use. }
+    translation:
+      scope: guide-v1-de-wacht
+      item: wacht
+      name: Laternenwacht
+      decisions: { facts: compare-facts, locators: compare-locators, evidence: compare-evidence }
+      parts:
+        - { order: 2, role: Qualified duration, observation: Steady light indoors gives two rounds. }
+    duration:
+      scope: guide-v1-en-lantern
+      correction: e1
+      copyRef: Lantern Press archive, FG-1-DE-A, deposit copy
+      state: earlier
+      translationRounds: 2
+      ref: Lantern Press, FG-1-DE-A translator's key 2.1, second paragraph follows the uncorrected row of FG-1-EN-A
+    comparison:
+      ref: Simulated review P2, English table and marker on page 9 against FG-1-DE-A paragraph 2 on page 12
+      correspondence: The publisher pairs the spells. The second paragraph combines the count with its column unit, row condition and footnote.
+      checked: Count in rounds for steady light indoors before and after the English correction
+      units: { original: rounds, translation: rounds }
+      fidelity: differs
+      reason: The translation preserves the original two rounds faithfully. E1 changes only the English count to three.
+    basis: e698d4899e7aff19879c3e38cfa1c4976ce6d91be963f77a075592ad8f36c53c
+  - id: ward-duration-revised
+    concordance: guide-revised
+    original:
+      scope: guide-v1-en-lantern
+      item: ward
+      name: Lantern Ward
+      decisions: { facts: compare-facts, locators: compare-locators, evidence: compare-evidence }
+      parts:
+        - { order: 3, role: Duration table, observation: The first data row gives the timing of the ward. }
+        - { parent: progression, order: 1, role: Caption, observation: The heading identifies the duration schedule. }
+        - { parent: progression, order: 2, role: Unit, observation: The right column counts rounds. }
+        - { parent: progression, order: 3, role: Condition, observation: The first row concerns steady light. }
+        - { parent: progression, order: 4, role: Printed value, observation: The marked cell originally gives two rounds. }
+        - { parent: progression, order: 5, role: Location restriction, observation: The marker limits this cell to indoor use. }
+    translation:
+      scope: guide-v1-de-revised
+      item: wacht-revised
+      name: Laternenwacht
+      decisions: { facts: compare-facts, locators: compare-locators, evidence: compare-evidence }
+      parts:
+        - { order: 2, role: Qualified duration, observation: Steady light indoors gives three rounds. }
+    duration:
+      scope: guide-v1-en-lantern
+      correction: e1
+      copyRef: Lantern Press archive, FG-1-DE-B, deposit copy
+      state: incorporated
+      translationRounds: 3
+      ref: Lantern Press, FG-1-DE-B revision register 2.1, second paragraph incorporates the new count from E1
+    comparison:
+      ref: Simulated review P3, English table and marker on page 9 against FG-1-DE-B paragraph 2 on page 12
+      correspondence: The publisher pairs the spells. The second paragraph combines the count with its column unit, row condition and footnote.
+      checked: Count in rounds for steady light indoors before and after the English correction
+      units: { original: rounds, translation: rounds }
+      fidelity: agrees
+      reason: The revised translation incorporates the corrected count under the same restriction.
+    basis: a38b8d3ca9f333ae2f15850657947f24d8d27ac011acba9eb905971005eca1bd
+  - id: ward-revised-scaling
+    concordance: guide-revised
+    original:
+      scope: guide-v1-en-lantern
+      item: ward
+      name: Lantern Ward
+      decisions: { facts: compare-facts, locators: compare-locators, evidence: compare-evidence }
+      parts:
+        - { order: 2, role: Scaling above the table, observation: A higher casting level adds one protected door. }
+    translation:
+      scope: guide-v1-de-revised
+      item: wacht-revised
+      name: Laternenwacht
+      decisions: { facts: compare-facts, locators: compare-locators, evidence: compare-evidence }
+      parts:
+        - { order: 1, role: Increase in the opening, observation: One extra door receives protection at a higher casting level. }
+    comparison:
+      ref: Simulated review P5, FG-1-EN-A page 9 continuation against FG-1-DE-B page 12 opening
+      correspondence: Both spell entries increase the number of guarded doors when cast at a higher level.
+      checked: Scaling condition and additional door count only
+      units: { original: doors, translation: doors }
+      fidelity: agrees
+      reason: The German opening includes the same increase of one door under the same condition.
+    basis: 57634ee97ca28a0254c325ec0a21b03b24c062f614500efd3f3fb223c4b5273c
 absences:
   - id: indoor-restriction
     concordance: guide-timing

@@ -187,6 +187,23 @@ mise run editorial:check alignment guide-timing-de wacht 2
 - **L14 · Recheck** Keep a possible continuation open as in L9. If the two candidates turn out to be separate discrepancies, cite both confirmed IDs in `resolution.absences` and the new evidence in `resolution.ref`. Reopening one search preserves the independent finding. Recheck a note when its cell, caption, unit or conditions change. A simultaneous match and absence for the same position withhold both claims until corrected. Run the general audit after resolving the conflict.
 - **L15 · Interpret** The German entry omits the indoor restriction. The English entry has no counterpart to the German watchkeeper example. Both differences remain on this `complete` pair. The English condition still governs. The comparison establishes no outdoor duration and says nothing about other entries.
 
+### Trace a correction across printings
+
+Use `alignment <scope> <item> [order [concordance]]`. Without an order the entry lookup selects the single-paragraph comparison. For a table position shared by several printings, select the publisher's concordance. The same selector follows the item in `alignment-range`.
+
+```sh
+mise run editorial:check alignment guide-v1-de-wacht wacht 2
+mise run editorial:check alignment guide-v1-en-lantern ward progression/5 guide-ward
+mise run editorial:check alignment guide-v1-de-revised wacht-revised 2
+mise run editorial:check alignment guide-v1-en-lantern ward progression/4 guide-revised
+mise run editorial:check alignment-range guide-v1-en-lantern ward guide-revised
+mise run editorial:check alignment guide-v1-en-lantern ward 2
+```
+
+- **L16 · Original** In [the comparison record](alignment.yaml), cite the English erratum and its exact table and cell in `durationCorrections`. Compare the printed count, caption, column unit, row condition and footnote against the notice. In this example E1 changes two rounds to three for steady light indoors on page 9. The corrected English count governs. The [rule property](#verify-a-qualified-duration) has its own review.
+- **L17 · Translation** Cite the English scope and correction under `duration` on each pair. Record the German copy reference, printed count and a publisher reference establishing which reading the translator used. The translator's key supports `earlier` for the two rounds on page 12. The revision register supports `incorporated` for the three rounds in the second German printing. Dates alone cannot establish either cause. Neither German copy has a local erratum. The first pair retains its existing variant. The new comparison assigns no variant.
+- **L18 · Recheck** After a change to the footnote or correction, review each affected pair again following L4. A range shows the unchecked positions until that pair has a fresh basis. The last query still returns the separate scaling comparison above the table. Preserve permitted earlier reasons in version control.
+
 ## Distinguish alternatives
 
 Open the selected spell by its stable ID or by a local occurrence. Read `alternatives` for the other confirmed options in the same concept. Follow their IDs to inspect the original observations, printings and corrections. The 2014 predecessor and 2024 expedition spell each have their own original. The correction to the 2024 door ward adds no choice. The identically named navigation spell in _Harbour Signals_ has a separate concept and an empty list of alternatives.
