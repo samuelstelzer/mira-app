@@ -467,6 +467,8 @@ for (const account of [sam, jo])
       const peer = await context.newPage();
       await peer.goto("/");
       await expect(heading(peer, "Nera")).toBeVisible();
+      await begin(page);
+      await begin(peer, "4");
       await visibility(peer, true);
       await expect(heading(peer, "Nera")).toHaveCount(0);
       const late = await context.newPage();
@@ -506,14 +508,27 @@ for (const account of [sam, jo])
       await enter(page, account);
       const name = account === sam ? "Nera" : "Sora";
       await expect(heading(page, name)).toBeVisible();
-      expect((await status(page)).signOutId).not.toBe(previous.signOutId);
-      expect(
-        await page.evaluate(async () =>
-          [...Object.keys(localStorage), ...(await caches.keys())].filter((k) =>
-            k.startsWith("mira:personal:"),
-          ),
-        ),
-      ).toEqual([]);
+      const current = await status(page);
+      expect(current.signOutId).not.toBe(previous.signOutId);
+      expect(current.returnFrom).toBe(
+        account === sam ? previous.signOutId : null,
+      );
+      const remaining = await page.evaluate(async (id) => {
+        const personal = (key: string) => key.startsWith("mira:personal:");
+        const local = Object.keys(localStorage).filter(personal);
+        return {
+          caches: (await caches.keys()).filter(personal).length,
+          other: local.filter(
+            (key) => !key.startsWith("mira:personal:" + id + ":damage:"),
+          ).length,
+          total: local.length,
+        };
+      }, current.signOutId);
+      expect(remaining).toEqual({
+        caches: 0,
+        other: 0,
+        total: account === sam ? 2 : 0,
+      });
       release();
       await done;
       await expect(late.locator("body")).not.toContainText("Old response");
@@ -522,14 +537,49 @@ for (const account of [sam, jo])
         if (r.url().endsWith("/api/character"))
           targets.push(r.headers()["x-mira-character"] ?? "entry");
       });
-      await visibility(peer, false);
+      // Hold the resumed tab's own read even after the other tab has signed in.
+      let resume!: () => void;
+      const paused = new Promise<void>((resolve) => {
+        resume = resolve;
+      });
+      await peer.route(
+        "**/api/character",
+        async (route) => {
+          await paused;
+          await route.continue();
+        },
+        { times: 1 },
+      );
+      const requested = peer.waitForRequest("**/api/character");
+      try {
+        await visibility(peer, false);
+        const request = await requested;
+        expect(request.headers()["x-mira-session"]).toBe(current.signOutId);
+        await expect(panel(peer)).toHaveCount(0);
+        await expect(peer.locator("body")).not.toContainText("Nera");
+      } finally {
+        resume();
+      }
       await expect(heading(peer, name)).toBeVisible();
-      if (account === jo) expect(targets).toEqual(["entry"]);
+      expect(targets).toEqual([
+        account === sam ? process.env.MIRA_TEST_NERA : "entry",
+      ]);
+      async function checkInputs() {
+        if (account === sam) {
+          await expect(field(page)).toHaveValue("8");
+          await expect(field(peer)).toHaveValue("4");
+        } else
+          for (const tab of [page, peer])
+            await expect(panel(tab).locator("input")).toHaveCount(0);
+      }
+      await checkInputs();
       await peer.reload();
       await expect(heading(peer, name)).toBeVisible();
+      await checkInputs();
       await peer.goto("about:blank");
       await peer.goBack();
       await expect(heading(peer, name)).toBeVisible();
+      await checkInputs();
       if (account === jo)
         await expect(peer.locator("body")).not.toContainText("Nera");
     },
