@@ -5,6 +5,7 @@ import type { SpellRowViewModel } from "./spellRowViewModel";
 const props = defineProps<{
   source: SpellRowViewModel["sources"][number];
   language: "de" | "en";
+  exact?: boolean;
 }>();
 const { t } = useI18n();
 const citation = computed(() => {
@@ -16,7 +17,9 @@ const citation = computed(() => {
   };
   // Page numbers belong to a particular language edition.
   const locationLanguage =
-    !hasLocation(props.language) && hasLocation(other) ? other : props.language;
+    !props.exact && !hasLocation(props.language) && hasLocation(other)
+      ? other
+      : props.language;
   const titleLanguage = publication.translations[locationLanguage]
     ? locationLanguage
     : locationLanguage === "de"
@@ -38,6 +41,10 @@ const location = computed(() => citation.value.location);
     </span>
     <span :lang="citation.titleLanguage"
       >{{ citation.title?.name }} ({{ source.publication.year }})</span
+    >
+    <span v-if="citation.title?.revision" class="location"
+      >{{ citation.titleLanguage.toUpperCase() }} · Revision
+      {{ citation.title.revision }}</span
     >
     <span v-if="location" class="location">
       <template v-if="citation.locationLanguage !== citation.titleLanguage"

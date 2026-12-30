@@ -37,6 +37,64 @@ describe("readSpell", () => {
       },
     };
   }
+  it.each([
+    [{ en: { revision: "B" } }, {}, true],
+    [{ de: { revision: "A" } }, {}, false],
+    [{ en: {} }, {}, false],
+    [
+      { en: { revision: "B" }, de: { revision: "A" } },
+      { publishedTranslationDe: "Behalte ihn." },
+      true,
+    ],
+    [
+      { en: { revision: "B" }, de: {} },
+      { publishedTranslationDe: "Behalte ihn." },
+      false,
+    ],
+    [
+      { en: { revision: "B" }, de: {} },
+      { editorialTranslationDe: "Behalte ihn." },
+      true,
+    ],
+  ] as const)(
+    "checks the cited revisions %j for wording with %j",
+    async (translations, translation, valid) => {
+      const source = reader("publication");
+      const result = readSpell(
+        {
+          ...source,
+          async find(context, id) {
+            const entry = await source.find(context, id);
+            if (!entry) return;
+            if (id === spell.identity.id)
+              return {
+                ...entry,
+                data: {
+                  sources: [
+                    {
+                      publicationId: "first",
+                      material: {
+                        kind: "original",
+                        wordingEn: "Keep it.",
+                        ...translation,
+                      },
+                    },
+                  ],
+                },
+              };
+            return { ...entry, data: { year: 2017, translations } };
+          },
+        },
+        "active",
+        spell.identity.id,
+      );
+      if (valid)
+        await expect(result).resolves.toMatchObject({
+          publications: [{ identity: { id: "first" } }],
+        });
+      else await expect(result).rejects.toThrow("Publikationsrevision fehlt");
+    },
+  );
   describe("given an opaque ID and unavailable optional provenance", () => {
     it("keeps the explicit edition and resolves all publications in citation order", async () => {
       const result = await readSpell(

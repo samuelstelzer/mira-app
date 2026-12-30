@@ -93,17 +93,63 @@ function localized<T>(value: unknown, parse: (entry: unknown) => T) {
     ...("en" in entries ? { en: parse(entries.en) } : {}),
   };
 }
+function claimText(value: unknown) {
+  const content = text(value);
+  if (!content.trim()) throw new InvalidResponse();
+  return content;
+}
+function editorialText(value: unknown) {
+  const row = object(value, ["de", "en"]);
+  return {
+    de: claimText(row.de),
+    ...("en" in row ? { en: claimText(row.en) } : {}),
+  };
+}
+function materialEvidence(value: unknown) {
+  const claim = object(value, [
+    "kind",
+    "wordingEn",
+    "publishedTranslationDe",
+    "clarificationEn",
+    "editorialTranslationDe",
+    "summary",
+    "conclusion",
+  ]);
+  const { kind } = claim;
+  if (kind !== "original" && kind !== "correction") throw new InvalidResponse();
+  return {
+    kind,
+    wordingEn: claimText(claim.wordingEn),
+    ...("publishedTranslationDe" in claim
+      ? { publishedTranslationDe: claimText(claim.publishedTranslationDe) }
+      : {}),
+    ...("clarificationEn" in claim
+      ? { clarificationEn: claimText(claim.clarificationEn) }
+      : {}),
+    ...("editorialTranslationDe" in claim
+      ? { editorialTranslationDe: claimText(claim.editorialTranslationDe) }
+      : {}),
+    ...("summary" in claim ? { summary: editorialText(claim.summary) } : {}),
+    ...("conclusion" in claim
+      ? { conclusion: editorialText(claim.conclusion) }
+      : {}),
+  } as const;
+}
 function publication(value: unknown) {
   const data = object(value, ["year", "translations"]);
   const translations = localized(data.translations, (row) => {
-    const title = object(row, ["name", "abbreviation"]);
-    return { name: text(title.name), abbreviation: text(title.abbreviation) };
+    const title = object(row, ["name", "abbreviation", "revision"]);
+    return {
+      name: text(title.name),
+      abbreviation: text(title.abbreviation),
+      ...("revision" in title ? { revision: claimText(title.revision) } : {}),
+    };
   });
   if (!translations.de && !translations.en) throw new InvalidResponse();
   return { year: integer(data.year, 1), translations };
 }
 function citation(value: unknown) {
-  const source = object(value, ["publicationId", "translations"]);
+  const source = object(value, ["publicationId", "translations", "material"]);
   const locations =
     "translations" in source
       ? localized(source.translations, (row) => {
@@ -117,7 +163,13 @@ function citation(value: unknown) {
           };
         })
       : {};
-  return { publicationId: text(source.publicationId), locations };
+  return {
+    publicationId: text(source.publicationId),
+    locations,
+    ...("material" in source
+      ? { material: materialEvidence(source.material) }
+      : {}),
+  };
 }
 function school(value: unknown) {
   const labels = object(value, ["de", "en"]);

@@ -62,14 +62,28 @@ export async function readSpell(
   for (const source of sources) {
     if (typeof source?.publicationId !== "string" || !source.publicationId)
       throw new Error("Publikationsverweis fehlt");
-    publications.push(
-      await requireDefinition(
-        reader,
-        contextId,
-        source.publicationId,
-        "publication",
-      ),
+    const publication = await requireDefinition(
+      reader,
+      contextId,
+      source.publicationId,
+      "publication",
     );
+    if (source.material) {
+      const { translations } = publication.data;
+      const languages =
+        source.material.publishedTranslationDe === undefined
+          ? ["en"]
+          : ["en", "de"];
+      for (const language of languages) {
+        const title =
+          translations &&
+          typeof translations === "object" &&
+          Reflect.get(translations, language);
+        if (typeof title?.revision !== "string" || !title.revision.trim())
+          throw new Error("Publikationsrevision fehlt");
+      }
+    }
+    publications.push(publication);
   }
   return { spell, publications };
 }

@@ -16,6 +16,8 @@ Returning restores the filters from the moment the player opened the grant, incl
 
 The detail shares the row's data. Prefer the location in the interface language. If only the other edition has a location, label its language and use the matching title when available. The [read contract](../../specs/features/read.md) supplies the publication once even if two spells cite it. Storybook uses the same component with local page state. Verify URLs and browser history in the built app.
 
+Material evidence stays with the quoted language edition. The English correction in Night Notes has a section and no page. Its retired link does not hide the clarification or the editorial conclusion. The confirmed consumption remains visible even where the published German translation differs.
+
 Starlight presents an attack with a localized table and a descriptive exception. Star Path shows healing instead. Night Watch retains its duration and citation without a description. The [properties view](../../frontend/src/features/spells/SpellProperties.vue) renders the selected variant's display text, including formulas, without passing it to Mechanics.
 
 The [component detail](../../frontend/src/features/spells/SpellComponents.vue) shows each requirement alongside its own evidence. The Nera story exercises the same minimum value field with Star Path (5 GP), Starlight (unknown), Sparks (disputed), Night Watch (restricted) and Moon Trace (no minimum required). Mist Call omits components. The app test checks that Night Watch’s synthetic package description stays out of the HTTP response.

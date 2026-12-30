@@ -264,6 +264,61 @@ describe("validateOverview", () => {
     if (valid) expect(validate).not.toThrow();
     else expect(validate).toThrow();
   });
+  it.each([
+    [
+      {
+        kind: "correction",
+        wordingEn: "Spend the sand.",
+        clarificationEn: "A pinch is enough.",
+        editorialTranslationDe: "Verbrauche den Sand.",
+        summary: { de: "Eine Prise.", en: "One pinch." },
+        conclusion: {
+          de: "Eine Prise je Anwendung.",
+          en: "One pinch per use.",
+        },
+      },
+      true,
+    ],
+    [
+      {
+        kind: "original",
+        wordingEn: "Keep it.",
+        publishedTranslationDe: "Behalte ihn.",
+      },
+      true,
+    ],
+    [{ kind: "clarification", wordingEn: "Keep it." }, false],
+    [{ conclusion: { de: "Kein Verbrauch." } }, false],
+  ] as const)("checks a published material statement %j", (material, valid) => {
+    const validate = () =>
+      validateOverview({
+        character: data,
+        items: [],
+        definitions: [
+          {
+            ...citedSpell,
+            data: {
+              ...citedSpell.data,
+              sources: [{ publicationId: "atlas", material }],
+            },
+          },
+          {
+            id: "atlas",
+            type: "publication",
+            origin: "compendium",
+            data: {
+              year: 2017,
+              translations: {
+                en: { name: "Atlas", abbreviation: "A", revision: "B" },
+                de: { name: "Atlas", abbreviation: "A", revision: "A" },
+              },
+            },
+          },
+        ],
+      });
+    if (valid) expect(validate).not.toThrow();
+    else expect(validate).toThrow();
+  });
   it("accepts a citation without a spell rank", () => {
     expect(() =>
       validateOverview({

@@ -215,6 +215,103 @@ describe("characterAdapter", () => {
         ],
       };
     }
+    const evidence = {
+      kind: "correction",
+      wordingEn: "Spend the sand.",
+      clarificationEn: "A pinch is enough.",
+      editorialTranslationDe: "Verbrauche den Sand.",
+      summary: { de: "Eine Prise.", en: "One pinch." },
+      conclusion: { de: "Eine Prise je Anwendung.", en: "One pinch per use." },
+    };
+    function withEvidence(
+      material: unknown,
+      revision: unknown,
+      german?: { revision?: string },
+    ) {
+      const response = minimal("atlas", 42);
+      return {
+        ...response,
+        definitions: response.definitions.map((d) => {
+          if (d.type === "spell")
+            return {
+              ...d,
+              data: {
+                translations,
+                sources: [
+                  {
+                    publicationId: "atlas",
+                    material,
+                    translations: { en: { section: "Sand" } },
+                  },
+                ],
+              },
+            };
+          if (d.id === "atlas")
+            return {
+              ...publication,
+              data: {
+                year: 2017,
+                translations: {
+                  en: { ...publication.data.translations.en, revision },
+                  ...(german
+                    ? { de: { name: "Norden", abbreviation: "N", ...german } }
+                    : {}),
+                },
+              },
+            };
+          return d;
+        }),
+      };
+    }
+    it("keeps the published German wording on its own revision", async () => {
+      const material = {
+        ...evidence,
+        publishedTranslationDe: "Nimm den Sand.",
+      };
+      const snapshot = await read(
+        withEvidence(material, "B", { revision: "A" }),
+      );
+      expect(snapshot.spells?.[0]?.sources[0]).toMatchObject({
+        material,
+        publication: {
+          translations: { de: { revision: "A" }, en: { revision: "B" } },
+        },
+      });
+      await expect(read(withEvidence(material, "B", {}))).rejects.toMatchObject(
+        { reason: "contract" },
+      );
+    });
+    it("keeps statements tied to the cited revision when the page is absent", async () => {
+      const snapshot = await read(withEvidence(evidence, "B"));
+      expect(snapshot.spells?.[0]?.sources).toEqual([
+        {
+          material: evidence,
+          locations: { en: { section: "Sand" } },
+          publication: {
+            year: 2017,
+            translations: {
+              en: { name: "North", abbreviation: "N", revision: "B" },
+            },
+          },
+        },
+      ]);
+    });
+    it.each([
+      [evidence, ""],
+      [evidence, undefined],
+      [{ ...evidence, kind: "summary" }, "A"],
+      [{ ...evidence, wordingEn: "" }, "A"],
+      [{ ...evidence, publishedTranslationDe: "Fehlt" }, "A"],
+      [{ ...evidence, summary: { de: "" } }, "A"],
+      [{ ...evidence, internal: "Secret" }, "A"],
+    ] as const)(
+      "rejects an unsupported origin %j",
+      async (material, revision) => {
+        await expect(
+          read(withEvidence(material, revision)),
+        ).rejects.toMatchObject({ reason: "contract" });
+      },
+    );
     it("resolves the location and book without inventing a rank", async () => {
       const sheet = await read(minimal("atlas", 42));
       expect(sheet.spells?.[0]?.rank).toBeUndefined();

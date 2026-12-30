@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { checkPresentation } from "./presentation";
+import { checkMaterialOrigins } from "./materialOrigins";
 test("Mira Story", async ({ page }) => {
   await page.goto("/iframe.html?id=spielansicht--mira&viewMode=story");
   await expect(page.getByText("Mira Thalwind", { exact: true })).toBeVisible({
@@ -138,6 +139,7 @@ test("keeps Nera's list readable and selectable in both languages and themes", a
         await expect(detail).toContainText(
           en ? "spellcasting ability modifier" : "Zauberattributsmodifikator",
         );
+        await checkMaterialOrigins(detail, en);
         const back = detail.getByRole("button", {
           name: en ? "Back to spells" : "Zurück zu den Zaubern",
         });
@@ -223,6 +225,8 @@ test("keeps gaps readable next to confirmed values at 320px", async ({
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(320);
     if (name.test("Sternenpfad")) {
+      await expect(detail).not.toContainText("Redaktioneller Schluss");
+      await expect(detail).not.toContainText("Night Notes");
       await expect(detail).toContainText("Trefferpunkte zurückgewinnen");
       await expect(detail).toContainText("Berührung");
       await expect(detail.getByRole("table")).toHaveCount(0);
@@ -234,6 +238,27 @@ test("keeps gaps readable next to confirmed values at 320px", async ({
       });
     await detail.getByRole("button").click();
   }
+});
+test("keeps a German citation without German wording", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(
+    "/iframe.html?id=spielansicht--deutsche-fundstelle&viewMode=story",
+  );
+  const original = page.getByRole("region", {
+    name: "Veröffentlichter Wortlaut",
+  });
+  await expect(original).toContainText("EN · Revision 1");
+  await expect(original).toContainText("Fundstelle · DE");
+  await expect(original).toContainText("DE · Revision 2");
+  await expect(original).toContainText("Himmelslichter · S. 17");
+  await expect(original.getByRole("link")).toHaveAttribute(
+    "href",
+    "https://example.test/17",
+  );
+  await expect(original).not.toContainText("Veröffentlichte Übersetzung");
+  await original.screenshot({
+    path: test.info().outputPath("citation-de.jpg"),
+  });
 });
 test("labels the English source on a German sheet without a German location", async ({
   page,

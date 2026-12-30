@@ -4,8 +4,8 @@ import type { CharacterData } from "@/features/character-sheet/ports/characterSo
 const publication = {
   year: 2017,
   translations: {
-    de: { name: "Wege durch die Nacht", abbreviation: "WdN" },
-    en: { name: "Trails at Night", abbreviation: "TaN" },
+    de: { name: "Wege durch die Nacht", abbreviation: "WdN", revision: "2" },
+    en: { name: "Trails at Night", abbreviation: "TaN", revision: "1" },
   },
 };
 const source = {
@@ -211,9 +211,49 @@ export const nera: CharacterData = {
       sources: [
         {
           publication,
+          material: {
+            kind: "original",
+            wordingEn: "The sand fades as the light goes out.",
+            publishedTranslationDe:
+              "Der Sand bleibt zurück, wenn das Licht erlischt.",
+          },
           locations: {
             de: { page: 17, section: "Himmelslichter" },
             en: { page: 23, section: "Celestial Lights" },
+          },
+        },
+        {
+          publication: {
+            year: 2021,
+            translations: {
+              en: {
+                name: "Night Notes",
+                abbreviation: "NN",
+                revision: "3",
+              },
+            },
+          },
+          material: {
+            kind: "correction",
+            wordingEn: "Casting consumes the star sand, even on a miss.",
+            clarificationEn:
+              "The ring marks a hit. It does not determine when you spend the sand.",
+            editorialTranslationDe:
+              "Beim Wirken wird der Sternensand verbraucht, auch wenn der Angriff verfehlt.",
+            summary: {
+              de: "Der Verbrauch hängt nicht vom Treffer ab.",
+              en: "Consumption does not depend on a hit.",
+            },
+            conclusion: {
+              de: "Auch für einen zweiten Versuch brauchst du neuen Sternensand.",
+              en: "A second attempt also needs fresh star sand.",
+            },
+          },
+          locations: {
+            en: {
+              section: "Star sand",
+              url: "retired:night-notes",
+            },
           },
         },
       ],

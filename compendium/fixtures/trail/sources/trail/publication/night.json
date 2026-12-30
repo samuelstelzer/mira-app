@@ -1,7 +1,11 @@
 {
   "year": 2017,
   "translations": {
-    "de": { "name": "Wege durch die Nacht", "abbreviation": "WdN" },
-    "en": { "name": "Trails at Night", "abbreviation": "TaN" }
+    "de": {
+      "name": "Wege durch die Nacht",
+      "abbreviation": "WdN",
+      "revision": "2"
+    },
+    "en": { "name": "Trails at Night", "abbreviation": "TaN", "revision": "1" }
   }
 }

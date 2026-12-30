@@ -87,11 +87,24 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
           school: spell.data.school,
           components: spell.data.components,
           properties: spell.data.properties,
-          sources: spell.data.sources.map(({ publicationId, locations }) => {
-            const book = index.get(publicationId);
-            if (book?.type !== "publication") throw new InvalidResponse();
-            return { publication: book.data, locations };
-          }),
+          sources: spell.data.sources.map(
+            ({ publicationId, locations, material }) => {
+              const book = index.get(publicationId);
+              if (book?.type !== "publication") throw new InvalidResponse();
+              if (
+                material &&
+                (!book.data.translations.en?.revision ||
+                  (material.publishedTranslationDe &&
+                    !book.data.translations.de?.revision))
+              )
+                throw new InvalidResponse();
+              return {
+                publication: book.data,
+                locations,
+                ...(material ? { material } : {}),
+              };
+            },
+          ),
           edition: spell.edition,
         };
       }),

@@ -125,13 +125,29 @@ const location = closed({
   section: Type.Optional(text),
   url: Type.Optional(text),
 });
+const claimText = Type.String({ pattern: "\\S" });
+const editorialText = closed({ de: claimText, en: Type.Optional(claimText) });
+const materialEvidence = closed({
+  kind: Type.Union([Type.Literal("original"), Type.Literal("correction")]),
+  wordingEn: claimText,
+  publishedTranslationDe: Type.Optional(claimText),
+  clarificationEn: Type.Optional(claimText),
+  editorialTranslationDe: Type.Optional(claimText),
+  summary: Type.Optional(editorialText),
+  conclusion: Type.Optional(editorialText),
+});
 const citation = closed({
+  material: Type.Optional(materialEvidence),
   publicationId: text,
   translations: Type.Optional(
     closed({ de: Type.Optional(location), en: Type.Optional(location) }),
   ),
 });
-const title = closed({ name: text, abbreviation: text });
+const title = closed({
+  name: text,
+  abbreviation: text,
+  revision: Type.Optional(claimText),
+});
 const gap = [
   Type.Literal("unknown"),
   Type.Literal("disputed"),

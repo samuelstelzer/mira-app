@@ -99,9 +99,11 @@ const RuleSetEntrySchema = closedObject({
   }),
 });
 
+const claimText = Type.String({ pattern: "\\S" });
 const publicationTitle = closedObject({
   name: nonEmptyString,
   abbreviation: nonEmptyString,
+  revision: Type.Optional(claimText),
 });
 const PublicationEntrySchema = closedObject({
   ...EntryMetadataSchema.properties,
@@ -122,7 +124,21 @@ const location = closedObject({
   section: Type.Optional(nonEmptyString),
   url: Type.Optional(nonEmptyString),
 });
+const editorialText = closedObject({
+  de: claimText,
+  en: Type.Optional(claimText),
+});
+const materialEvidence = closedObject({
+  kind: Type.Union([Type.Literal("original"), Type.Literal("correction")]),
+  wordingEn: claimText,
+  publishedTranslationDe: Type.Optional(claimText),
+  clarificationEn: Type.Optional(claimText),
+  editorialTranslationDe: Type.Optional(claimText),
+  summary: Type.Optional(editorialText),
+  conclusion: Type.Optional(editorialText),
+});
 const citation = closedObject({
+  material: Type.Optional(materialEvidence),
   publicationId: reference({
     expectedType: "publication",
     relationship: "citation",

@@ -18,6 +18,34 @@ export const Mira: StoryObj<typeof meta> = { args: { character: overview } };
 export const Nera: StoryObj<typeof meta> = {
   args: { character: buildCharacterSheet(nera) },
 };
+export const DeutscheFundstelle: StoryObj<typeof meta> = {
+  args: {
+    page: { spellId: "light", classId: "ranger", grantKey: "guidingLight" },
+    character: buildCharacterSheet({
+      ...nera,
+      spells: nera.spells?.map((spell) => ({
+        ...spell,
+        sources: spell.sources.map((source) =>
+          source.material?.kind === "original"
+            ? {
+                ...source,
+                material: {
+                  kind: "original",
+                  wordingEn: source.material.wordingEn,
+                },
+                locations: {
+                  de: {
+                    ...source.locations.de,
+                    url: "https://example.test/17",
+                  },
+                },
+              }
+            : source,
+        ),
+      })),
+    }),
+  },
+};
 export const EnglischeFundstelle: StoryObj<typeof meta> = {
   args: {
     page: { spellId: "mist", classId: "ranger", grantKey: "mistCall" },

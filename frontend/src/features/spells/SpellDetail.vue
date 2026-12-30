@@ -5,8 +5,15 @@ import type { SpellRowViewModel } from "./spellRowViewModel";
 import SpellCitation from "./SpellCitation.vue";
 import SpellComponents from "./SpellComponents.vue";
 import SpellProperties from "./SpellProperties.vue";
+import SpellMaterialEvidence from "./SpellMaterialEvidence.vue";
 
-defineProps<{ spell?: SpellRowViewModel }>();
+const props = defineProps<{ spell?: SpellRowViewModel }>();
+const citations = computed(
+  () => props.spell?.sources.filter((source) => !source.material) ?? [],
+);
+const evidence = computed(
+  () => props.spell?.sources.filter((source) => source.material) ?? [],
+);
 defineEmits<{ close: [] }>();
 const { t, locale } = useI18n();
 const language = computed(() => (locale.value === "en" ? "en" : "de"));
@@ -59,10 +66,20 @@ onMounted(() => back.value?.focus());
         <small>{{ t("components") }}</small>
         <SpellComponents :components="spell.components" :language="language" />
       </section>
-      <section v-if="spell.sources.length">
+      <section v-if="evidence.length" :aria-label="t('materialEvidence')">
+        <small>{{ t("materialEvidence") }}</small>
+        <p>{{ t("authority") }}</p>
+        <SpellMaterialEvidence
+          v-for="(source, index) in evidence"
+          :key="index"
+          :source="source"
+          :language="language"
+        />
+      </section>
+      <section v-if="citations.length">
         <small>{{ t("citation") }}</small>
         <SpellCitation
-          v-for="(source, index) in spell.sources"
+          v-for="(source, index) in citations"
           :key="index"
           :source="source"
           :language="language"

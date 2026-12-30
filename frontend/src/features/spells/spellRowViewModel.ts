@@ -52,10 +52,22 @@ export interface SpellRowViewModel {
   properties?: SpellProperties;
   school?: { de: string; en?: string };
   sources: {
+    material?: {
+      kind: "original" | "correction";
+      wordingEn: string;
+      publishedTranslationDe?: string;
+      clarificationEn?: string;
+      editorialTranslationDe?: string;
+      summary?: ComponentText;
+      conclusion?: ComponentText;
+    };
     publication: {
       year: number;
       translations: Partial<
-        Record<"de" | "en", { name: string; abbreviation: string }>
+        Record<
+          "de" | "en",
+          { name: string; abbreviation: string; revision?: string }
+        >
       >;
     };
     locations: Partial<

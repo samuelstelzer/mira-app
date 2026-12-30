@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { checkPresentation } from "./presentation";
+import { checkMaterialOrigins } from "./materialOrigins";
 
 const scenario = process.env.MIRA_TEST_CASE;
 if (!scenario) throw new Error("Run mise run test:e2e with an isolated seed");
@@ -165,6 +166,7 @@ if (scenario === "invalidSpell") {
         await expect(detail.getByRole("table").getByRole("cell")).toHaveText(
           en ? ["2d6", "3d6", "4d6"] : ["2W6", "3W6", "4W6"],
         );
+        await checkMaterialOrigins(detail, en);
         expect(
           await page.evaluate(() => document.documentElement.scrollWidth),
         ).toBe(width);
@@ -187,6 +189,10 @@ if (scenario === "invalidSpell") {
           en ? "1d8 per rank above 2" : "1W8 zusätzlich je Rang über 2",
         );
         await expect(detail.getByRole("table")).toHaveCount(0);
+        await expect(detail).not.toContainText(
+          en ? "Editorial conclusion" : "Redaktioneller Schluss",
+        );
+        await expect(detail).not.toContainText("Night Notes");
         await expect(detail).not.toContainText(
           en ? "Ranged spell attack" : "Zauberfernangriff",
         );
@@ -229,8 +235,11 @@ if (scenario === "invalidSpell") {
       definitions.filter((d: { type: string }) => d.type === "spell"),
     ).toHaveLength(6);
     expect(
-      definitions.filter((d: { type: string }) => d.type === "publication"),
-    ).toHaveLength(1);
+      definitions
+        .filter((d: { type: string }) => d.type === "publication")
+        .map((d: { id: string }) => d.id)
+        .sort(),
+    ).toEqual(["trail:publication:night", "trail:publication:notes"]);
     expect(definitions).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ type: "rule-set", edition: "2024" }),

@@ -214,6 +214,63 @@ describe("spell components", () => {
   });
 });
 
+describe("material evidence", () => {
+  const material = {
+    kind: "correction",
+    wordingEn: "Spend the sand.",
+    clarificationEn: "A pinch is enough.",
+    editorialTranslationDe: "Verbrauche den Sand.",
+    summary: { de: "Eine Prise.", en: "One pinch." },
+    conclusion: { de: "Eine Prise je Anwendung.", en: "One pinch per use." },
+  };
+  it.each([
+    [material, true],
+    [
+      {
+        kind: "original",
+        wordingEn: "Keep it.",
+        publishedTranslationDe: "Behalte ihn.",
+      },
+      true,
+    ],
+    [{ ...material, kind: "clarification" }, false],
+    [{ ...material, wordingEn: "" }, false],
+    [{ conclusion: material.conclusion }, false],
+    [{ ...material, summary: { de: "", en: "None" } }, false],
+    [{ ...material, internal: "private" }, false],
+  ] as const)("checks the published basis %j", (claim, expected) => {
+    expect(isEntry(citedSpell({ ...citation, material: claim }))).toBe(
+      expected,
+    );
+  });
+  it("extracts a single publication reference for several statements", () => {
+    const entry = citedSpell({ ...citation, material });
+    if (!isEntry(entry)) throw Error("Rejected evidence");
+    expect(extractReferences(entry)).toEqual([
+      {
+        targetId: publication.id,
+        expectedType: "publication",
+        relationship: "citation",
+      },
+    ]);
+  });
+  it.each([
+    ["First", true],
+    ["", false],
+  ])("checks the language edition revision %s", (revision, expected) => {
+    expect(
+      isEntry({
+        ...publication,
+        data: {
+          year: 2017,
+          translations: {
+            en: { ...publication.data.translations.en, revision },
+          },
+        },
+      }),
+    ).toBe(expected);
+  });
+});
 describe("isEntry", () => {
   it.each([
     [{ de: "Illusion", en: "Illusion" }, true],

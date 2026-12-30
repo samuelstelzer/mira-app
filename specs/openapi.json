@@ -944,6 +944,78 @@
                                         "publicationId"
                                       ],
                                       "properties": {
+                                        "material": {
+                                          "type": "object",
+                                          "required": [
+                                            "kind",
+                                            "wordingEn"
+                                          ],
+                                          "properties": {
+                                            "kind": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "const": "original"
+                                                },
+                                                {
+                                                  "type": "string",
+                                                  "const": "correction"
+                                                }
+                                              ]
+                                            },
+                                            "wordingEn": {
+                                              "type": "string",
+                                              "pattern": "\\S"
+                                            },
+                                            "publishedTranslationDe": {
+                                              "type": "string",
+                                              "pattern": "\\S"
+                                            },
+                                            "clarificationEn": {
+                                              "type": "string",
+                                              "pattern": "\\S"
+                                            },
+                                            "editorialTranslationDe": {
+                                              "type": "string",
+                                              "pattern": "\\S"
+                                            },
+                                            "summary": {
+                                              "type": "object",
+                                              "required": [
+                                                "de"
+                                              ],
+                                              "properties": {
+                                                "de": {
+                                                  "type": "string",
+                                                  "pattern": "\\S"
+                                                },
+                                                "en": {
+                                                  "type": "string",
+                                                  "pattern": "\\S"
+                                                }
+                                              },
+                                              "additionalProperties": false
+                                            },
+                                            "conclusion": {
+                                              "type": "object",
+                                              "required": [
+                                                "de"
+                                              ],
+                                              "properties": {
+                                                "de": {
+                                                  "type": "string",
+                                                  "pattern": "\\S"
+                                                },
+                                                "en": {
+                                                  "type": "string",
+                                                  "pattern": "\\S"
+                                                }
+                                              },
+                                              "additionalProperties": false
+                                            }
+                                          },
+                                          "additionalProperties": false
+                                        },
                                         "publicationId": {
                                           "type": "string",
                                           "minLength": 1
@@ -1919,6 +1991,10 @@
                                           "abbreviation": {
                                             "type": "string",
                                             "minLength": 1
+                                          },
+                                          "revision": {
+                                            "type": "string",
+                                            "pattern": "\\S"
                                           }
                                         },
                                         "additionalProperties": false
@@ -1937,6 +2013,10 @@
                                           "abbreviation": {
                                             "type": "string",
                                             "minLength": 1
+                                          },
+                                          "revision": {
+                                            "type": "string",
+                                            "pattern": "\\S"
                                           }
                                         },
                                         "additionalProperties": false
