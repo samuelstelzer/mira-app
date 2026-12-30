@@ -69,7 +69,7 @@ const { draft, restoring, failed, reserve, update } = useDamageDraft(
           }"
           :draft="draft"
           :failed="failed"
-          :locked="!!problem || isLoading || restoring"
+          :locked="!!problem || restoring"
           @reserve="reserve"
           @update="update"
         />
