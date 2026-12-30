@@ -26,6 +26,13 @@ const { t } = useI18n({
   messages: {
     de: {
       label: "Neue Gesamtzahl",
+      amount: "Zugang",
+      add: "Zugang bestätigen",
+      invalidAmount:
+        "Gib eine positive ganze Zahl ein. Insgesamt sind höchstens 2.147.483.647 möglich.",
+      refused: "Zugang abgelehnt. Bitte prüfe die Eingabe.",
+      unavailable: "Dieser Zugang ist nicht mehr möglich.",
+      changed: "Die Definition hat sich geändert. Prüfe den Typ erneut.",
       apply: "Korrektur bestätigen",
       cancel: "Abbrechen",
       review: "Eingabe erneut prüfen",
@@ -38,13 +45,20 @@ const { t } = useI18n({
       saving: "Wird gespeichert · noch unbestätigt",
       unknown:
         "Antwort fehlt · noch unbestätigt. Mira prüft den Vorgang erneut.",
-      conflict: "Bestand geändert. Aktuell {n}.",
+      conflict: "Stapel oder Definition geändert. Aktuell {n}.",
       gone: "Dieser Stapel lässt sich nicht mehr berichtigen.",
       drop: "Eingabe verwerfen",
       intent: "Deine Eingabe {n}",
     },
     en: {
       label: "New total",
+      amount: "Amount to add",
+      add: "Confirm addition",
+      invalidAmount:
+        "Enter a positive whole number. The total cannot exceed 2,147,483,647.",
+      refused: "Addition rejected. Check your entry.",
+      unavailable: "This addition is no longer available.",
+      changed: "The definition changed. Check the type again.",
       apply: "Confirm correction",
       cancel: "Cancel",
       review: "Review my entry",
@@ -56,7 +70,7 @@ const { t } = useI18n({
       rejected: "Correction rejected. Check your entry.",
       saving: "Saving · unconfirmed",
       unknown: "No reply · unconfirmed. Mira will check again.",
-      conflict: "Stock changed. Current count {n}.",
+      conflict: "Stack or definition changed. Current count {n}.",
       gone: "This stack can no longer be corrected.",
       drop: "Discard entry",
       intent: "Your entry {n}",
@@ -76,11 +90,14 @@ function update(event: Event) {
   <form @submit.prevent="emit('count', { kind: 'confirm', item: edit.item })">
     <strong>{{ title }}</strong>
     <template v-if="edit.state === 'unavailable'">
-      <p role="alert">{{ t("gone") }} {{ t("intent", { n: edit.input }) }}</p>
+      <p role="alert">
+        {{ t(edit.definitionId ? "unavailable" : "gone") }}
+        {{ t("intent", { n: edit.input }) }}
+      </p>
     </template>
     <template v-else>
       <label v-if="!pending"
-        >{{ t("label") }}
+        >{{ t(edit.definitionId ? "amount" : "label") }}
         <input
           ref="input"
           type="text"
@@ -92,17 +109,22 @@ function update(event: Event) {
         />
       </label>
       <div aria-live="polite">
-        <p v-if="edit.state === 'invalid'" role="alert">{{ t("rejected") }}</p>
+        <p v-if="edit.state === 'invalid'" role="alert">
+          {{ t(edit.definitionId ? "refused" : "rejected") }}
+        </p>
         <p v-else-if="edit.total === undefined && !conflict">
-          {{ t("invalid") }}
+          {{ t(edit.definitionId ? "invalidAmount" : "invalid") }}
         </p>
         <p v-else>
           {{ t("before", { n: edit.before }) }}
+          <template v-if="edit.definitionId"> + {{ edit.input }}</template>
           <template v-if="!conflict">
             → {{ t("after", { n: edit.total }) }}</template
           >
         </p>
-        <p v-if="conflict" role="alert">{{ t("conflict", { n: current }) }}</p>
+        <p v-if="conflict" role="alert">
+          {{ edit.creating ? t("changed") : t("conflict", { n: current }) }}
+        </p>
         <p v-if="edit.total === 0 && !conflict && edit.state !== 'invalid'">
           {{ t("remove") }}
         </p>
@@ -130,7 +152,7 @@ function update(event: Event) {
           edit.total === current
         "
       >
-        {{ t("apply") }}
+        {{ t(edit.definitionId ? "add" : "apply") }}
       </button>
       <button
         type="button"

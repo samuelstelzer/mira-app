@@ -1,8 +1,10 @@
-import { object, InvalidResponse } from "./validation";
+import { object, InvalidResponse, uuid } from "./validation";
 export async function correctCount(
   session: string,
   target: string,
-  command: { item: string; operation: string; basis: string; total: number },
+  command: { item: string; operation: string; basis: string } & (
+    { total: number } | { amount: number; definitionId: string }
+  ),
   signal: AbortSignal,
 ) {
   const response = await fetch("/api/character/count", {
@@ -32,7 +34,10 @@ export async function correctCount(
   )
     return "invalid" as const;
   if (response.status !== 200) throw new InvalidResponse();
-  const { outcome } = object(body, ["outcome"]);
+  const { outcome, item } = object(body, ["outcome", "item"]);
+  if (command.item === "new" && outcome === "saved")
+    return { outcome, item: uuid(item) } as const;
+  if (item !== undefined) throw new InvalidResponse();
   if (
     outcome === "saved" ||
     outcome === "invalid" ||

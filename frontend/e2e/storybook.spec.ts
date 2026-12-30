@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { preview } from "./counts";
+import { previewAddition } from "./receive";
 import { checkCopies } from "./inventory";
 import { checkPresentation } from "./presentation";
 import { checkWarning, pauseClock } from "./recovery";
@@ -504,3 +505,22 @@ for (const [story, expected] of [
     });
   });
 }
+test("adds to a named stack and creates a separate one", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(
+    "/iframe.html?id=spielansicht-abruf--trankstapel&viewMode=story",
+  );
+  await page.getByRole("radio").check();
+  await page.getByRole("button", { name: "Stapel auffüllen" }).tap();
+  await previewAddition(page);
+  await page.getByRole("button", { name: "Zugang bestätigen" }).click();
+  await expect(page.getByText(/Gespeichert · Menge 5/)).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.getByText("Neuen Stapel erfassen").click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page.getByRole("button", { name: /Heiltrank/ }).tap();
+  await page.getByRole("button", { name: "Zugang bestätigen" }).tap();
+  await expect(page.getByRole("radio")).toHaveCount(2);
+});

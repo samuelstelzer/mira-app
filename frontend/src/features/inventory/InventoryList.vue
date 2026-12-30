@@ -5,6 +5,7 @@ import RefreshValue from "@/shared/RefreshValue.vue";
 import CountEditor from "./CountEditor.vue";
 import type {
   InventoryRowViewModel,
+  StackOptionViewModel,
   CorrectionViewModel,
   CountActionViewModel,
 } from "./inventoryRowViewModel";
@@ -14,8 +15,9 @@ const props = defineProps<{
   edits?: CorrectionViewModel[];
   editable?: boolean;
   writable?: boolean;
-  saved?: { item: string; total: number };
+  saved?: { item: string; total: number; awaitingRead?: boolean };
   items: InventoryRowViewModel[];
+  options?: StackOptionViewModel[];
   visible: boolean;
 }>();
 const { t, locale } = useI18n();
@@ -32,13 +34,66 @@ const missing = computed(
   () =>
     selected.value && !props.items.some((item) => item.id === selected.value),
 );
-function title(item: InventoryRowViewModel) {
-  const name = item.name;
+function translated(name: InventoryRowViewModel["name"]) {
   return name
     ? locale.value === "en"
       ? (name.en ?? name.de)
       : name.de
     : t("unnamedItem");
+}
+function title(item: InventoryRowViewModel) {
+  const option = props.options?.find((o) => o.id === item.definitionId);
+  const type =
+    option &&
+    props.options?.some(
+      (o) =>
+        o.id !== option.id && translated(o.name) === translated(option.name),
+    )
+      ? optionTitle(option)
+      : translated(item.name);
+  return item.localName ? item.localName + " (" + type + ")" : type;
+}
+function optionTitle(option: StackOptionViewModel) {
+  const name = translated(option.name);
+  const duplicate = props.options?.some(
+    (o) =>
+      o.id !== option.id &&
+      translated(o.name) === name &&
+      o.origin === option.origin &&
+      o.edition === option.edition,
+  );
+  const suffix = option.id.slice(-6);
+  const code = props.options?.some(
+    (o) => o.id !== option.id && o.id.endsWith(suffix),
+  )
+    ? option.id
+    : suffix;
+  return [name, t(option.origin), option.edition, duplicate ? code : undefined]
+    .filter(Boolean)
+    .join(" · ");
+}
+function editTitle(edit: CorrectionViewModel) {
+  if (!edit.creating) return identity(edit.item);
+  const option = props.options?.find((o) => o.id === edit.definitionId);
+  return (
+    t("newStack") + " · " + (option ? optionTitle(option) : edit.definitionId)
+  );
+}
+const available = computed(() =>
+  props.options?.filter(
+    (option) =>
+      !props.edits?.some((d) => d.creating && d.definitionId === option.id),
+  ),
+);
+const picker = ref<HTMLDetailsElement>();
+function createStack(option: StackOptionViewModel) {
+  if (picker.value) picker.value.open = false;
+  emit("count", {
+    kind: "edit",
+    item: "new",
+    input: "1",
+    definitionId: option.id,
+  });
 }
 </script>
 
@@ -75,31 +130,65 @@ function title(item: InventoryRowViewModel) {
       </li>
     </ul>
     <p v-else>{{ t("emptyInventory") }}</p>
-    <button
+    <template
       v-if="chosen?.basis && !edits?.some((d) => d.item === chosen?.id)"
-      type="button"
-      :disabled="!editable"
-      @click="
-        emit('count', {
-          kind: 'edit',
-          item: chosen.id,
-          input: String(chosen.quantity),
-        })
-      "
     >
-      {{ t("correctCount") }}
-    </button>
+      <button
+        type="button"
+        :disabled="!editable"
+        @click="
+          emit('count', {
+            kind: 'edit',
+            item: chosen.id,
+            input: String(chosen.quantity),
+          })
+        "
+      >
+        {{ t("correctCount") }}
+      </button>
+      <button
+        v-if="options?.some((o) => o.id === chosen?.definitionId)"
+        type="button"
+        :disabled="!editable"
+        @click="
+          emit('count', {
+            kind: 'edit',
+            item: chosen.id,
+            input: '1',
+            definitionId: chosen.definitionId,
+          })
+        "
+      >
+        {{ t("addCount") }}
+      </button>
+    </template>
+    <details ref="picker" v-if="available?.length">
+      <summary>{{ t("newStack") }}</summary>
+      <p>{{ t("separateStack") }}</p>
+      <button
+        v-for="option in available"
+        :key="option.id"
+        type="button"
+        :disabled="!editable"
+        @click="createStack(option)"
+      >
+        {{ optionTitle(option) }}
+      </button>
+    </details>
     <CountEditor
       v-for="edit in edits"
       :key="edit.item"
-      :title="identity(edit.item)"
+      :title="editTitle(edit)"
       :current="items.find((i) => i.id === edit.item)?.quantity"
       :edit="edit"
       :editable="editable"
       :writable="writable"
       @count="emit('count', $event)"
     />
-    <p v-if="saved" role="status" class="saved">
+    <p v-if="saved?.awaitingRead" role="status" class="saved">
+      {{ t("additionConfirmed", { n: saved.total }) }}
+    </p>
+    <p v-else-if="saved" role="status" class="saved">
       {{ identity(saved.item) }} ·
       {{
         t(saved.total === 0 ? "removedStack" : "savedCount", { n: saved.total })
@@ -160,10 +249,29 @@ small {
   font-variant-numeric: tabular-nums;
 }
 button {
+  margin-inline-end: var(--space-xs);
+  overflow-wrap: anywhere;
   margin-top: var(--space-sm);
   border: 1px solid currentColor;
   padding: var(--space-sm) var(--space-md);
   max-width: 100%;
+}
+details {
+  margin-top: var(--space-sm);
+  border-top: var(--panel-border);
+  font: var(--font-control);
+}
+summary {
+  cursor: pointer;
+  color: var(--color-primary);
+  padding-block: var(--space-md);
+  &:focus-visible {
+    outline: var(--focus-ring);
+  }
+}
+details p {
+  margin: 0;
+  line-height: 1.55;
 }
 .saved {
   color: var(--color-primary);

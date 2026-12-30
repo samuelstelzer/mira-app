@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { checkPresentation } from "./presentation";
 import { visibility } from "./visibility";
+import { checkReceipt } from "./receive";
 import { checkCounts } from "./counts";
 import { checkInventory } from "./inventory";
 import { checkRefresh } from "./refresh";
@@ -108,22 +109,25 @@ async function checkImages(page: Page, prefix: string) {
   }
 }
 
-if (scenario === "counts") {
-  test("corrects a prepared stack across devices and reconciles interruptions", async ({
-    page,
-    browser,
-  }) => {
-    test.setTimeout(150000);
-    const other = await browser.newPage({
-      locale: "de-DE",
-      reducedMotion: "reduce",
-    });
-    try {
-      await checkCounts(page, other);
-    } finally {
-      await other.close();
-    }
-  });
+if (scenario === "receive" || scenario === "counts") {
+  test(
+    scenario === "receive"
+      ? "creates and replenishes distinct stacks"
+      : "corrects a prepared stack across devices and reconciles interruptions",
+    async ({ page, browser }) => {
+      test.setTimeout(150000);
+      const other = await browser.newPage({
+        locale: "de-DE",
+        reducedMotion: "reduce",
+      });
+      try {
+        if (scenario === "receive") await checkReceipt(page, other);
+        else await checkCounts(page, other);
+      } finally {
+        await other.close();
+      }
+    },
+  );
 } else if (scenario === "inventory") {
   test("selects the exact owned copy across refreshes", async ({
     page,

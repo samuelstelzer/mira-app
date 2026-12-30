@@ -33,8 +33,13 @@ function scene(source: () => CharacterSource): StoryObj<typeof meta> {
 }
 
 export const Trankstapel = scene(() => {
-  let quantity = 3;
   const item = "00000000-0000-4000-8000-000000000311";
+  const definitionId = "potion";
+  const stacks = new Map([[item, 3]]);
+  const name = {
+    de: "Heiltrank der Wintersturmlichtungswächterin",
+    en: "Healing potion of the Winterstorm Glade Warden",
+  };
   const drafts = new Map<
     string,
     import("@/features/character-sheet/ports/characterSource").CountDraft
@@ -43,19 +48,16 @@ export const Trankstapel = scene(() => {
     async read() {
       return {
         ...mira,
-        inventory: quantity
-          ? [
-              {
-                id: item,
-                quantity,
-                basis: String(quantity),
-                name: {
-                  de: "Heiltrank der Wintersturmlichtungswächterin",
-                  en: "Healing potion of the Winterstorm Glade Warden",
-                },
-              },
-            ]
-          : [],
+        stackOptions: [
+          { id: definitionId, origin: "homebrew", basis: "allowed", name },
+        ],
+        inventory: Array.from(stacks, ([id, quantity]) => ({
+          id,
+          quantity,
+          basis: String(quantity),
+          definitionId,
+          name,
+        })),
       };
     },
     counts: {
@@ -65,9 +67,17 @@ export const Trankstapel = scene(() => {
         else drafts.delete(id);
       },
       observe: () => () => {},
-      async submit({ total }) {
-        quantity = total;
-        return "saved";
+      async submit(command) {
+        const id = command.item === "new" ? crypto.randomUUID() : command.item;
+        const total =
+          "total" in command
+            ? command.total
+            : (stacks.get(id) ?? 0) + command.amount;
+        if (total) stacks.set(id, total);
+        else stacks.delete(id);
+        return command.item === "new"
+          ? { outcome: "saved", item: id }
+          : "saved";
       },
     },
   };

@@ -1,11 +1,20 @@
 import type { CharacterInput } from "@mira/character-mechanics";
 
 export interface CharacterData {
+  stackOptions?: {
+    id: string;
+    origin: "homebrew" | "compendium";
+    edition?: string;
+    name: { de: string; en?: string };
+    basis: string;
+  }[];
   name: string;
   inventory: {
     id: string;
     quantity: number;
     basis?: string;
+    definitionId?: string;
+    localName?: string;
     name?: { de: string; en?: string };
   }[];
   spells?: {
@@ -24,6 +33,7 @@ export interface CharacterData {
 }
 
 export interface CountDraft {
+  definitionId?: string;
   item: string;
   basis: string;
   before: number;
@@ -43,12 +53,18 @@ export interface CharacterSource {
     submit(
       command: {
         item: string;
+        draftKey?: string;
         basis: string;
-        total: number;
         operation: string;
-      },
+      } & ({ total: number } | { amount: number; definitionId: string }),
       signal: AbortSignal,
-    ): Promise<"saved" | "invalid" | "unavailable" | "conflict">;
+    ): Promise<
+      | "saved"
+      | { outcome: "saved"; item: string }
+      | "invalid"
+      | "unavailable"
+      | "conflict"
+    >;
   };
   scope?: string[];
   read(signal: AbortSignal): Promise<CharacterData>;

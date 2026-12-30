@@ -92,7 +92,7 @@ function itemData(value: unknown) {
   };
 }
 
-function names(value: unknown) {
+export function names(value: unknown) {
   const translations = object(value, ["de", "en"]);
   const name = (row: unknown) => text(object(row, ["name"]).name);
   return {

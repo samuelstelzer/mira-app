@@ -75,8 +75,7 @@ export async function checkCounts(page: Page, other: Page) {
   fixture(`INSERT INTO homebrew.entries(id,rule_context_id,type,data)
  SELECT d,rule_context_id,'item',jsonb_build_object('stackable',true,'spells','[]'::jsonb,'translations',jsonb_build_object('de',jsonb_build_object('name',de),'en',jsonb_build_object('name',en))) FROM app.characters CROSS JOIN (VALUES
  ('00000000-0000-4000-8000-000000000301'::uuid,'Heiltrank','Healing potion'),
- ('00000000-0000-4000-8000-000000000302'::uuid,'Starker Heiltrank','Greater healing potion'),
- ('00000000-0000-4000-8000-000000000303'::uuid,'Rationen','Rations')) entries(d,de,en);
+ ('00000000-0000-4000-8000-000000000302'::uuid,'Starker Heiltrank','Greater healing potion')) entries(d,de,en);
  INSERT INTO app.items(id,character_id,homebrew_entry_id,quantity,equipped,attuned)
  SELECT ('00000000-0000-4000-8000-00000000031'||n)::uuid,id,('00000000-0000-4000-8000-00000000030'||n)::uuid,q,false,false FROM app.characters CROSS JOIN (VALUES(1,3),(2,1),(3,5)) stacks(n,q)`);
   const before = fixture(snapshot);

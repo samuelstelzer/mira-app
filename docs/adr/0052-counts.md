@@ -18,6 +18,12 @@ Under the [verified session](0047-session-return.md), resolve the character befo
 
 [Migration 0011](../../backend/infrastructure/database/migrations/0011_daffy_scourge.sql) grants the runtime item revision reads, receipt reads and inserts, and execution of one owner function with a fixed search path. The function locks the owned stack and its sources, checks stackability and flags, and changes only the quantity and metadata or removes the row. The runtime has no direct item write permission.
 
+## Extension for stack additions
+
+Keep the same confirmation, protected storage and transaction boundary for additions. Bind an addition to the amount and exact definition ID in a distinct fingerprint. For a new stack, bind the option basis to the owner, character, rule context and revision, origin and resolved definition including its version. A separate stack has no dependency on another copy's count. Give each new stack draft its own protected slot based on the original option basis. Keep that key local across reviews. Only send `new` as the item target for creation.
+
+[Migration 0012](../../backend/infrastructure/database/migrations/0012_cooing_firelord.sql) lets the runtime read local names and call a separate owner function for insertion. It locks the character, context and selected source. Generate each new identity on the server and store it with the receipt in the same transaction. The receipt deliberately survives removal of the row. A replay can identify a creation without creating a replacement. Existing additions use the locked update function with the server-calculated total.
+
 ## Consequences
 
 Retain receipts for delayed reconciliation. Each stores the operation identity, owner, fingerprint and outcome without the submitted count or character content. There is no expiry policy for receipts yet.

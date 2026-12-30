@@ -5,6 +5,7 @@ import type { runtimePool } from "./runtime-pool.ts";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { sql, DrizzleQueryError } from "drizzle-orm";
 import { contextReader } from "./rule-context.ts";
+import { stackOptions } from "./stack-options.ts";
 import { parseCharacter, validateOverview } from "../character-contract.ts";
 import {
   readCharacter,
@@ -50,13 +51,14 @@ export async function readSnapshot(
         definitionId: string;
         origin: "compendium" | "homebrew";
         basis: string;
+        localName: string | null;
         quantity: number;
         equipped: boolean;
         attuned: boolean;
       }>(sql`
  SELECT id,coalesce(compendium_entry_id,homebrew_entry_id::text) AS "definitionId",
  CASE WHEN homebrew_entry_id IS NULL THEN 'compendium' ELSE 'homebrew' END AS origin,
- quantity,equipped,attuned,
+ quantity,equipped,attuned,local_name AS "localName",
  (SELECT jsonb_build_array(c.owner_id,c.id,r.id,r.revision,i.id,i.revision,i.quantity,i.compendium_entry_id,i.homebrew_entry_id,
     (SELECT h.revision FROM homebrew.entries h WHERE h.id=i.homebrew_entry_id),
     (SELECT jsonb_agg(jsonb_build_array(p.namespace,p.version) ORDER BY p.namespace,p.version)
@@ -64,9 +66,9 @@ export async function readSnapshot(
        WHERE p.rule_context_id=r.id AND e.entry_id=i.compendium_entry_id))::text
     FROM app.characters c JOIN app.rule_contexts r ON r.id=c.rule_context_id WHERE c.id=i.character_id) AS basis
  FROM app.items i WHERE character_id=${id} ORDER BY id`);
-      return rows.rows.map(({ basis, ...item }) => {
+      return rows.rows.map(({ basis, localName, ...item }) => {
         bases.set(item.id, basis);
-        return item;
+        return localName === null ? item : { ...item, localName };
       });
     },
   });
@@ -86,9 +88,13 @@ export async function readSnapshot(
           ]),
         );
     }
-    validateOverview(result);
+    const snapshot = {
+      ...result,
+      stackOptions: await stackOptions(db, id, owner),
+    };
+    validateOverview(snapshot);
+    return snapshot;
   }
-  return result;
 }
 
 class InvalidSnapshot extends Error {}

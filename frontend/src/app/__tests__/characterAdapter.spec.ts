@@ -22,6 +22,42 @@ describe("characterAdapter", () => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
   });
+  const option = {
+    id: "ration",
+    basis: "b".repeat(64),
+    origin: "compendium",
+    edition: "2024",
+    translations: { de: { name: "Rationen" } },
+  };
+  it("keeps available stack definitions outside the calculation inputs", async () => {
+    const dto = characterResponse();
+    const sheet = await read({ ...dto, stackOptions: [option] });
+    expect(sheet.stackOptions).toEqual([
+      {
+        id: "ration",
+        basis: option.basis,
+        origin: "compendium",
+        edition: "2024",
+        name: { de: "Rationen" },
+      },
+    ]);
+    expect(sheet.input.itemDefinitions).not.toContainEqual(
+      expect.objectContaining({ id: "ration" }),
+    );
+  });
+  it.each([
+    [option, option],
+    [{ ...option, basis: "bad" }],
+    [{ ...option, edition: undefined }],
+    [{ ...option, origin: "homebrew" }],
+  ])(
+    "rejects malformed or ambiguous stack options %#",
+    async (...stackOptions) => {
+      await expect(
+        read({ ...characterResponse(), stackOptions }),
+      ).rejects.toMatchObject({ reason: "contract" });
+    },
+  );
   it("discards a late positive response without revoking a possibly extended session", async () => {
     vi.useFakeTimers();
     const notify = vi.fn();

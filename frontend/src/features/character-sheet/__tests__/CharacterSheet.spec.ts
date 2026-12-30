@@ -8,6 +8,59 @@ import { createSheetI18n } from "@/features/character-sheet/i18n";
 import { createSheetBuilder } from "@/features/character-sheet/application/buildCharacterSheet";
 
 describe("CharacterSheet", () => {
+  it.each([
+    ["de", "Pfeile", "Eigene Regel"],
+    ["en", "Arrows", "Homebrew"],
+  ])(
+    "identifies namesakes in the list, draft and confirmation in %s",
+    (language, label, origin) => {
+      const name = { de: "Pfeile", en: "Arrows" };
+      const stackOptions = ["type-000304", "type-000305"].map((id) => ({
+        id,
+        origin: "homebrew" as const,
+        basis: id,
+        name,
+      }));
+      const character = createSheetBuilder()({
+        ...mira,
+        stackOptions,
+        inventory: stackOptions.map(({ id }, index) => ({
+          id: "copy-" + index,
+          definitionId: id,
+          quantity: 3,
+          basis: "original",
+          name,
+        })),
+      });
+      const sheet = mount(CharacterSheet, {
+        props: {
+          character,
+          edits: [
+            {
+              item: "copy-0",
+              before: 3,
+              input: "1",
+              total: 4,
+              state: "draft",
+              definitionId: "type-000304",
+            },
+          ],
+          saved: { item: "copy-1", total: 3 },
+        },
+        global: { plugins: [createSheetI18n(language)] },
+      });
+      try {
+        const variant = label + " · " + origin + " · ";
+        const rows = sheet.findAll("li label");
+        expect(rows[0]?.text()).toContain(variant + "000304");
+        expect(rows[1]?.text()).toContain(variant + "000305");
+        expect(sheet.get("form strong").text()).toContain(variant + "000304");
+        expect(sheet.get(".saved").text()).toContain(variant + "000305");
+      } finally {
+        sheet.unmount();
+      }
+    },
+  );
   describe("given identical swords with a shared ID suffix", () => {
     const first = "00000000-0000-4000-8000-000000000201";
     const second = "00000000-0000-4000-8001-000000000201";

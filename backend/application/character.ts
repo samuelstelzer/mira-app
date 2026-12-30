@@ -39,6 +39,7 @@ interface Character {
 }
 interface Item {
   id: string;
+  localName?: string;
   definitionId: string;
   origin: "homebrew" | "compendium";
   equipped: boolean;

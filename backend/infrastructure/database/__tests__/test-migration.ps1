@@ -119,13 +119,18 @@ $dropRegistration = 'DROP TABLE app.registration_sources, app.registration_links
 $forgetOwnership = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[8].when);"
 $forgetProfiles = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[9].when);"
 $forgetReturn = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[10].when);"
+$forgetStack = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[12].when);"
+$dropStack = "DROP FUNCTION app.create_stack(uuid,uuid,uuid,text,integer); ALTER TABLE app.items DROP COLUMN local_name; ALTER TABLE app.count_receipts DROP COLUMN created_item; $forgetStack"
+Invoke-OwnerSql $forgetStack
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql $dropStack
 $forgetCount = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[11].when);"
 $dropCount = "DROP FUNCTION app.correct_stack(uuid,uuid,uuid,integer); DROP TABLE app.count_receipts; ALTER TABLE app.accounts DROP COLUMN count_seed; REVOKE SELECT (revision) ON app.items FROM mira_app; $forgetCount"
 Invoke-OwnerSql $forgetCount
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql $dropCount
 $dropReturn = "DROP TRIGGER end_suspended_sessions ON app.accounts; DROP FUNCTION app.end_suspended_sessions(); ALTER TABLE app.sign_in_sessions DROP COLUMN return_from; $forgetReturn"
-$dropProfiles = "$dropCount $dropReturn DROP TABLE app.account_profiles; $forgetProfiles"
+$dropProfiles = "$dropStack $dropCount $dropReturn DROP TABLE app.account_profiles; $forgetProfiles"
 Invoke-OwnerSql $forgetReturn
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[10])',$($journal[10].when)); ALTER TABLE app.accounts DISABLE TRIGGER end_suspended_sessions"
@@ -234,6 +239,7 @@ $oldRows = "$(Get-RowSnapshotSql ($contextTables + 'app.items' + $signInTables +
 # Der zufällige Vorgabewert von 0011 schreibt die Kontotabelle neu. Alle alten
 # Spalten vergleichen, den neuen Schlüssel und seine Stabilität separat prüfen.
 $oldRows = $oldRows.Replace('t.xmin, to_jsonb(t) FROM app.accounts', "NULL::xid, to_jsonb(t)-'count_seed' FROM app.accounts")
+$oldRows = $oldRows.Replace('to_jsonb(t) FROM app.items', "to_jsonb(t)-'local_name' FROM app.items")
 $previous = @(Invoke-OwnerSql $oldRows)
 Invoke-Migration
 Assert-Journal

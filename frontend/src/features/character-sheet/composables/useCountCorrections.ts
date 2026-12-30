@@ -5,13 +5,14 @@ import type {
   CharacterData,
 } from "@/features/character-sheet/ports/characterSource";
 import {
-  parseTotal,
+  resultingTotal,
   type CountAction,
 } from "@/features/character-sheet/application/countInput";
 
 export function useCountCorrections(
   counts: CharacterSource["counts"],
   rows: () => CharacterData["inventory"] | undefined,
+  options: () => CharacterData["stackOptions"],
   editable: () => boolean,
   ready: () => boolean,
   covered: () => boolean,
@@ -20,13 +21,24 @@ export function useCountCorrections(
   const drafts = ref<CountDraft[]>([]);
   const sending = ref(new Set<string>());
   const failed = ref(false);
-  const saved = ref<{ item: string; total: number }>();
+  const saved = ref<{ item: string; total: number; awaitingRead?: boolean }>();
   const confirmed = ref(new Map<string, { basis: string; total: number }>());
+  const created = ref<
+    Array<CharacterData["inventory"][number] & { code: string }>
+  >([]);
   const savedAt = ref<Date>();
   let controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   function row(item: string) {
     return rows()?.find((i) => i.id === item);
+  }
+  function target(item: string, definitionId?: string) {
+    if (!definitionId) return row(item);
+    const option = options()?.find((o) => o.id === definitionId);
+    if (!option) return;
+    if (item.startsWith("new:")) return { quantity: 0, basis: option.basis };
+    const current = row(item);
+    return current?.definitionId === definitionId ? current : undefined;
   }
   let generation = 0;
   async function load() {
@@ -63,7 +75,7 @@ export function useCountCorrections(
       return sending.value.has(d.operation)
         ? ("saving" as const)
         : ("unknown" as const);
-    const current = row(d.item);
+    const current = target(d.item, d.definitionId);
     if (!current?.basis) return "unavailable" as const;
     if (current.basis !== d.basis) return "conflict" as const;
     return d.rejection ?? ("draft" as const);
@@ -73,9 +85,11 @@ export function useCountCorrections(
       const state = editState(d);
       return {
         item: d.item,
+        creating: d.item.startsWith("new:"),
         before: d.before,
         input: d.input,
-        total: parseTotal(d.input),
+        definitionId: d.definitionId,
+        total: resultingTotal(d),
         state,
       };
     }),
@@ -86,9 +100,10 @@ export function useCountCorrections(
       if (!covered() && navigator.onLine) void refresh();
     }, 3000);
   }
-  async function submit(d: CountDraft) {
-    const { operation, item, basis } = d;
-    const total = parseTotal(d.input);
+  async function submit(d: CountDraft, recovering = false) {
+    const { operation, item, basis, definitionId } = d;
+    const creating = item.startsWith("new:");
+    const total = resultingTotal(d);
     if (
       !counts ||
       !operation ||
@@ -101,15 +116,23 @@ export function useCountCorrections(
     sending.value.add(operation);
     try {
       const result = await counts.submit(
-        { operation, item, basis, total },
+        {
+          operation,
+          ...(creating ? { item: "new", draftKey: item } : { item }),
+          basis,
+          ...(definitionId
+            ? { definitionId, amount: total - d.before }
+            : { total }),
+        },
         signal,
       );
       if (signal.aborted) return;
       if (!drafts.value.some((other) => other.operation === operation)) return;
-      if (result !== "saved") {
+      if (typeof result === "string" && result !== "saved") {
         await store(item, d, {
           item,
           basis,
+          definitionId,
           input: d.input,
           before: d.before,
           rejection: result,
@@ -120,11 +143,24 @@ export function useCountCorrections(
       // Supersede any read started before confirmation, including a manual refresh.
       savedAt.value = new Date();
       if (await store(item, d)) {
-        const current = row(item);
-        if (current?.basis === basis)
-          confirmed.value.set(item, { basis, total });
+        const id = typeof result === "object" ? result.item : item;
+        const current = row(id);
+        const option = options()?.find((o) => o.id === definitionId);
+        if (!recovering && creating && !current && option?.basis === basis)
+          created.value.push({
+            id,
+            code: id,
+            quantity: total,
+            name: option.name,
+            definitionId,
+          });
+        if (current?.basis === basis && !creating)
+          confirmed.value.set(id, { basis, total });
         if (current?.basis === basis || (current?.quantity ?? 0) === total)
-          saved.value = { item, total };
+          saved.value = { item: id, total };
+        // A receipt can outlive the stack. Acknowledge it without restoring a removed row.
+        if (creating && !current)
+          saved.value = { item: id, total, awaitingRead: recovering };
       }
       await refresh();
     } catch {
@@ -134,7 +170,19 @@ export function useCountCorrections(
     }
   }
   async function act(action: CountAction) {
-    const { item, kind } = action;
+    const { kind } = action;
+    let item = action.item;
+    if (kind === "edit" && item === "new") {
+      const option = options()?.find((o) => o.id === action.definitionId);
+      if (
+        !option ||
+        drafts.value.some(
+          (d) => d.item.startsWith("new:") && d.definitionId === option.id,
+        )
+      )
+        return;
+      item = "new:" + option.basis;
+    }
     const previous = drafts.value.find((d) => d.item === item);
     if (previous?.operation || covered() || failed.value) return;
     saved.value = undefined;
@@ -142,9 +190,17 @@ export function useCountCorrections(
       void store(item, previous);
       return;
     }
-    const current = row(item);
+    const definitionId =
+      previous?.definitionId ??
+      (kind === "edit" ? action.definitionId : undefined);
+    const current = target(item, definitionId);
     if (!current?.basis || !editable() || (kind !== "edit" && !ready())) return;
-    const next = { item, basis: current.basis, before: current.quantity };
+    const next = {
+      item,
+      basis: current.basis,
+      before: current.quantity,
+      definitionId,
+    };
     if (kind === "review" && previous) {
       void store(item, previous, { ...next, input: previous.input });
       return;
@@ -159,7 +215,7 @@ export function useCountCorrections(
       return;
     }
     if (kind !== "confirm" || !previous || previous.rejection) return;
-    const total = parseTotal(previous.input);
+    const total = resultingTotal(previous);
     if (total === undefined || total === current.quantity) return;
     const pending = { ...previous, operation: crypto.randomUUID() };
     const signal = controller.signal;
@@ -185,11 +241,14 @@ export function useCountCorrections(
     async () => {
       if (!ready()) return;
       confirmed.value.clear();
+      created.value = [];
       const last = saved.value;
       if (last && (row(last.item)?.quantity ?? 0) !== last.total)
         saved.value = undefined;
+      else if (last?.awaitingRead)
+        saved.value = { item: last.item, total: last.total };
       if (await load())
-        for (const d of drafts.value) if (d.operation) void submit(d);
+        for (const d of drafts.value) if (d.operation) void submit(d, true);
     },
     { immediate: true, flush: "post" },
   );
@@ -206,6 +265,7 @@ export function useCountCorrections(
     saved,
     savedAt,
     confirmed,
+    created,
     failed,
     pending: computed(() => drafts.value.filter((d) => d.operation).length),
   };

@@ -12,7 +12,11 @@ The [spells feature](../../frontend/src/features/spells/) owns the list mapper, 
 
 The [connection indicator](../../frontend/src/features/character-sheet/ConnectionStatus.vue) shares the successful read time and refresh action with the failure notice. A read cannot supply a save time. The [value highlight](../../frontend/src/shared/RefreshValue.vue) compares individual values across successful reads using the sheet ViewModel identity. Render only the active view's fields so values revealed later start without a highlight. A new read, language change or leaving a field clears its mark within the two-second window.
 
+The [stack option reader](../../backend/infrastructure/database/stack-options.ts) resolves named, stackable plain items in the same snapshot. The inventory can offer a new stack even on an empty sheet. Existing stacks use their own identity and basis for additions and corrections. See the [request contract](../../specs/features/possessions.md#record-a-stack-before-play).
+
 ## Verification
+
+- **Additions** Run `mise run test:e2e receive` for the [receipt scenario](../../frontend/e2e/receive.ts). Compare an empty inventory, a new ration stack, an increment to ordinary potions and two named arrow stacks. Check the original operation after a lost request or response, a changed definition, separate copies, receipt rollback and another device. Use **Spielansicht → Abruf → Trankstapel** to exercise both actions with long translations.
 
 - **Inputs** Run each child mapper with its minimum public input and again with unrelated extra fields changed. Results must agree. Avoid copying solely to remove extras. Test signed presentation with a supplied modifier and distinct availability reasons for two spell sources.
 - **Access** Exercise real resolved imports. Permit public Character Mechanics types only in the adapter, ports, application and mappers. Permit operations only through the application. Check the actual export used. Importing a ViewModel type cannot authorize its mapper. Probe aliases, type paths, re-exports, dynamic imports, self-entry imports and indirect paths through helpers. Ensure forbidden paths resolve before testing rejection.

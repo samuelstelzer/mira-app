@@ -144,6 +144,7 @@ const server = "app/server.ts";
 const characterReader = "infrastructure/database/character.ts";
 const characterSeed = "infrastructure/database/seed-character.ts";
 const contract = "infrastructure/character-contract.ts";
+const stackOptions = "infrastructure/database/stack-options.ts";
 for (const [file, source] of [
   [server, 'import "../http/correct-count.ts"'],
   [server, 'import "../infrastructure/database/correct-count.ts"'],
@@ -206,6 +207,14 @@ for (const [file, source] of [
   ["infrastructure/database/seed-sign-in.ts", 'import "./owner.ts"'],
   [characterReader, 'import "./runtime-pool.ts"'],
   [characterReader, 'import "./rule-context.ts"'],
+  [characterReader, 'import "./stack-options.ts"'],
+  [stackOptions, 'import "./rule-context.ts"'],
+  [stackOptions, 'import "../../application/homebrew.ts"'],
+  [stackOptions, 'import "../../application/rule-context.ts"'],
+  [stackOptions, 'import "../character-contract.ts"'],
+  [stackOptions, 'import "../session-secrets.ts"'],
+  [stackOptions, 'import "drizzle-orm"'],
+  [stackOptions, 'import "typebox/value"'],
   [characterSeed, 'import "./owner.ts"'],
   [contract, 'import "typebox/value"'],
   [
@@ -258,6 +267,9 @@ for (const [file, source] of [
     'import "../infrastructure/database/correct-count.ts"',
   ],
   ["infrastructure/database/correct-count.ts", 'import "./owner.ts"'],
+  [stackOptions, 'import "./owner.ts"'],
+  [stackOptions, 'import "fastify"'],
+  [character, 'import "../infrastructure/database/stack-options.ts"'],
   ["infrastructure/database/correct-count.ts", 'import "fastify"'],
   [server, 'import "./seed-character.ts"'],
   [server, 'import "../infrastructure/database/seed-character.ts"'],

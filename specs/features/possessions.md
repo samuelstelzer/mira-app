@@ -32,6 +32,14 @@ An authorised sheet response supplies `X-Mira-Count-Key` for [protected local dr
 
 A recorded outcome is `saved`, `conflict`, `invalid` or `unavailable`. Foreign and missing entries are equally unavailable. Repeating the identical operation [reconciles its outcome](../../docs/adr/0052-counts.md) before any new effect. Refresh the authorised sheet to show the current count. A new confirmation after conflict requires a new operation and the reviewed basis.
 
+## Record a stack before play
+
+The sheet lists available plain stack definitions in `stackOptions`, including translated names, origin, edition for published items, definition ID and an opaque basis. An owned item may carry a separate `localName`. Keep that name unchanged when translating its type. Only owned items contribute to the character calculation.
+
+Use the [same endpoint and headers](#correct-an-existing-stack) with `amount` instead of `total`. Include the selected `definitionId` and a fresh `operation`. For a separate stack, use `item: "new"` and the option basis. For an addition, send the existing item UUID and its item basis. Send a positive integer. The resulting total must fit the same limit as a correction. The server calculates the result against the checked basis.
+
+The response for a saved new stack includes its server-assigned `item` UUID. A retry of that exact operation returns the original identity even when inventory has since changed. Refresh before showing the current state. On conflict, review the increment against the current count. If the selected stack now refers to a different definition, discard the draft and select again.
+
 ## Acceptance criteria
 
 Use independent synthetic fixtures. For saved changes verify the same entries, counts and references after reopening and on a second authorised device after refresh.

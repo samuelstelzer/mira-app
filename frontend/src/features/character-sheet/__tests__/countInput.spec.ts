@@ -1,5 +1,24 @@
 import { describe, it, expect } from "vitest";
-import { parseTotal } from "@/features/character-sheet/application/countInput";
+import {
+  parseTotal,
+  resultingTotal,
+} from "@/features/character-sheet/application/countInput";
+describe("resultingTotal", () => {
+  it("distinguishes a delivery from a correction", () => {
+    expect(
+      resultingTotal({ input: "2", before: 3, definitionId: "potion" }),
+    ).toBe(5);
+    expect(resultingTotal({ input: "2", before: 3 })).toBe(2);
+  });
+  it.each(["0", "-1", "1.5", "2147483645"])(
+    "rejects an invalid addition %s",
+    (input) => {
+      expect(
+        resultingTotal({ input, before: 3, definitionId: "potion" }),
+      ).toBeUndefined();
+    },
+  );
+});
 describe("parseTotal", () => {
   it.each([
     ["0", 0],

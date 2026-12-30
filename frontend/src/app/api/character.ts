@@ -1,15 +1,54 @@
 import { sessionDeadline } from "./session";
 import { characterDocument, inventory } from "./characterDocument";
-import { definitions } from "./definitions";
-import { InvalidResponse, object } from "./validation";
+import { definitions, names } from "./definitions";
+import {
+  InvalidResponse,
+  object,
+  array,
+  unique,
+  text,
+  uuid,
+} from "./validation";
 export { InvalidResponse };
 export class InvalidCharacter extends Error {}
 export class InvalidJson extends Error {}
 export class SourceUnavailable extends Error {}
 
 function characterDto(value: unknown) {
-  const body = object(value, ["character", "items", "definitions"]);
+  const body = object(value, [
+    "character",
+    "items",
+    "definitions",
+    "stackOptions",
+  ]);
+  const stackOptions = array(
+    "stackOptions" in body ? body.stackOptions : [],
+  ).map((entry) => {
+    const option = object(entry, [
+      "id",
+      "basis",
+      "origin",
+      "edition",
+      "translations",
+    ]);
+    const { origin } = option;
+    if (
+      (origin !== "homebrew" && origin !== "compendium") ||
+      (origin === "homebrew" && "edition" in option) ||
+      !/^[a-f0-9]{64}$/.test(text(option.basis))
+    )
+      throw new InvalidResponse();
+    return {
+      id: origin === "homebrew" ? uuid(option.id) : text(option.id),
+      basis: text(option.basis),
+      origin,
+      edition: origin === "compendium" ? text(option.edition) : undefined,
+      name: names(option.translations),
+    } as const;
+  });
+  unique(stackOptions);
   return {
+    stackOptions,
     character: characterDocument(body.character),
     items: inventory(body.items),
     definitions: definitions(body.definitions),

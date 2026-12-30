@@ -279,6 +279,7 @@ export const countReceipts = app.table(
       .references(() => accounts.id),
     operation: uuid().notNull(),
     fingerprint: text().notNull(),
+    createdItem: uuid("created_item"),
     outcome: text().notNull(),
   },
   (t) => [
@@ -304,6 +305,7 @@ export const items = app.table(
       () => homebrewEntries.id,
     ),
     quantity: integer().notNull(),
+    localName: text("local_name"),
     equipped: boolean().notNull(),
     attuned: boolean().notNull(),
   },

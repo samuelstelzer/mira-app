@@ -99,6 +99,7 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
   const counts = useCountCorrections(
     source.counts,
     () => character.value?.inventory,
+    () => character.value?.stackOptions,
     () => editable.value,
     () => writable.value,
     covered,
@@ -110,16 +111,22 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
   );
   const displayed = computed(() => {
     const sheet = character.value;
-    if (!sheet || !counts.confirmed.value.size) return sheet;
+    if (
+      !sheet ||
+      (!counts.confirmed.value.size && !counts.created.value.length)
+    )
+      return sheet;
     return {
       ...sheet,
-      inventory: sheet.inventory.flatMap((item) => {
-        const update = counts.confirmed.value.get(item.id);
-        if (!update || update.basis !== item.basis) return [item];
-        return update.total === 0
-          ? []
-          : [{ ...item, quantity: update.total, basis: undefined }];
-      }),
+      inventory: sheet.inventory
+        .flatMap((item) => {
+          const update = counts.confirmed.value.get(item.id);
+          if (!update || update.basis !== item.basis) return [item];
+          return update.total === 0
+            ? []
+            : [{ ...item, quantity: update.total, basis: undefined }];
+        })
+        .concat(counts.created.value),
     };
   });
   return {

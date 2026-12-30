@@ -12,6 +12,14 @@ export function createSheetI18n(language: string) {
         storageFailed:
           "Eingabe konnte nicht gesichert werden. Bitte aktualisiere den Bogen.",
         correctCount: "Menge berichtigen",
+        addCount: "Stapel auffüllen",
+        additionConfirmed:
+          "Zugang bestätigt (+{n}). Der aktuelle Bestand wird beim nächsten Abruf angezeigt.",
+        newStack: "Neuen Stapel erfassen",
+        separateStack:
+          "Eigenen Stapel anlegen, auch wenn dieser Typ schon im Inventar ist.",
+        homebrew: "Eigene Regel",
+        compendium: "Kompendium",
         savedCount: "Gespeichert · Menge {n}",
         removedStack: "Stapel entfernt",
         inventory: "Inventar",
@@ -78,6 +86,14 @@ export function createSheetI18n(language: string) {
         overview: "Overview",
         storageFailed: "Could not protect this draft. Refresh the sheet.",
         correctCount: "Correct count",
+        addCount: "Add to stack",
+        additionConfirmed:
+          "Addition confirmed (+{n}). The next refresh will show the current inventory.",
+        newStack: "Record new stack",
+        separateStack:
+          "Create a separate stack even if you already own this type.",
+        homebrew: "Homebrew",
+        compendium: "Compendium",
         savedCount: "Saved · Quantity {n}",
         removedStack: "Stack removed",
         inventory: "Inventory",

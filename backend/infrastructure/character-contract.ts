@@ -93,6 +93,7 @@ export function parseCharacter(value: unknown) {
 
 const item = closed({
   id: uuid,
+  localName: Type.Optional(text),
   definitionId: text,
   origin: Type.Union([Type.Literal("compendium"), Type.Literal("homebrew")]),
   quantity: Type.Integer({ minimum: 1, maximum: 2147483647 }),
@@ -196,7 +197,26 @@ const definition = Type.Union([
     data: itemData,
   }),
 ]);
+export const stackData = closed({
+  spells: noSpells,
+  translations: names,
+  stackable: Type.Literal(true),
+});
 export const overview = closed({
+  stackOptions: Type.Optional(
+    Type.Array(
+      closed({
+        id: text,
+        basis: Type.String({ pattern: "^[a-f0-9]{64}$" }),
+        origin: Type.Union([
+          Type.Literal("homebrew"),
+          Type.Literal("compendium"),
+        ]),
+        edition: Type.Optional(text),
+        translations: names,
+      }),
+    ),
+  ),
   character,
   items: Type.Array(item),
   definitions: Type.Array(definition, { minItems: 1 }),

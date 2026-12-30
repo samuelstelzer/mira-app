@@ -64,6 +64,8 @@ deny mira_app 'UPDATE app.count_receipts SET outcome=NULL'
 deny mira_app 'DELETE FROM app.count_receipts'
 deny mira_importer 'SELECT operation FROM app.count_receipts'
 deny mira_importer 'SELECT app.correct_stack(NULL,NULL,NULL,0)'
+deny mira_importer 'SELECT app.create_stack(NULL,NULL,NULL,NULL,1)'
+query mira_app -c 'SELECT local_name FROM app.items' -c 'SELECT created_item FROM app.count_receipts' -c 'SELECT app.create_stack(NULL,NULL,NULL,NULL,1)' >/dev/null
 echo 'Charakter- und Inventarrechte geprüft'
 deny mira_app 'SELECT created_at FROM app.rule_contexts'
 deny mira_app 'SELECT updated_at FROM app.rule_contexts'

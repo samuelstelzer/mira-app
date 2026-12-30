@@ -8,15 +8,27 @@ const uuid = Type.String({
   pattern: "^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$",
 });
 const reference = Type.String({ pattern: "^[a-f0-9]{64}$" });
-export const correction = Type.Object(
-  {
-    operation: uuid,
-    item: uuid,
-    basis: reference,
-    total: Type.Integer({ minimum: 0, maximum: 2147483647 }),
-  },
-  { additionalProperties: false },
-);
+export const correction = Type.Union([
+  Type.Object(
+    {
+      operation: uuid,
+      item: uuid,
+      basis: reference,
+      total: Type.Integer({ minimum: 0, maximum: 2147483647 }),
+    },
+    { additionalProperties: false },
+  ),
+  Type.Object(
+    {
+      operation: uuid,
+      item: Type.Union([uuid, Type.Literal("new")]),
+      definitionId: Type.String({ minLength: 1 }),
+      basis: reference,
+      amount: Type.Integer({ minimum: 1, maximum: 2147483647 }),
+    },
+    { additionalProperties: false },
+  ),
+]);
 export function countApi(
   api: FastifyInstance,
   origin: string,
@@ -51,6 +63,6 @@ export function countApi(
       return reply.code(401).send({ code: "session_changed" });
     if (outcome === "denied")
       return reply.code(404).send({ code: "character_missing" });
-    return { outcome };
+    return typeof outcome === "string" ? { outcome } : outcome;
   });
 }

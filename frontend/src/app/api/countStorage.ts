@@ -2,6 +2,7 @@ import { accessKey, currentNonce, requireCurrent } from "./browserSignOut";
 import { correctCount } from "./correctCount";
 
 interface CountDraft {
+  definitionId?: string;
   item: string;
   basis: string;
   before: number;
@@ -157,12 +158,15 @@ export function countAdapter(
       return () => window.removeEventListener("storage", listener);
     },
     async submit(
-      command: Parameters<typeof correctCount>[2],
+      {
+        draftKey,
+        ...command
+      }: Parameters<typeof correctCount>[2] & { draftKey?: string },
       signal: AbortSignal,
     ) {
       const nonce = currentNonce();
       const id = target();
-      const key = scope() + command.item;
+      const key = scope() + (draftKey ?? command.item);
       signal.throwIfAborted();
       if (
         !id ||

@@ -19,7 +19,12 @@ import { countAdapter, clearCounts } from "@/app/api/countStorage";
 import portrait from "@mondwacht/mira.png";
 import illustration from "@mondwacht/reise.png";
 
-function mapCharacter({ character, items, definitions }: CharacterDto) {
+function mapCharacter({
+  character,
+  items,
+  definitions,
+  stackOptions,
+}: CharacterDto) {
   const { origin, levels, baseAbilities } = character;
   const index = new Map(definitions.map((entry) => [entry.id, entry]));
   const used = new Set<string>();
@@ -81,7 +86,16 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
   ] as const;
   let armored = false;
   const inventory = items.map(
-    ({ id, definitionId, origin, equipped, attuned, quantity, basis }) => {
+    ({
+      id,
+      definitionId,
+      origin,
+      equipped,
+      attuned,
+      quantity,
+      basis,
+      localName,
+    }) => {
       const definition = lookup(definitionId);
       if (definition?.type !== "item" || definition.origin !== origin)
         throw new InvalidResponse();
@@ -98,12 +112,14 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
       return {
         id,
         quantity,
-        ...(basis ? { basis } : {}),
+        ...(basis ? { basis, definitionId } : {}),
+        ...(localName ? { localName } : {}),
         name: definition.data.name,
       };
     },
   );
   const result = {
+    stackOptions,
     inventory,
     name: character.name,
     spells: levels.flatMap(({ classId, selections }) =>
