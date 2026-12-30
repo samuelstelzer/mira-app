@@ -116,6 +116,15 @@ export async function postSpend(
   spend:
     | {
         id: string;
+        version: string;
+        remaining: number;
+        sourceId: string;
+        key: string;
+        linkKey?: string;
+        amount: number;
+      }
+    | {
+        id: string;
         remaining: number;
         version: string;
         classId: string;
@@ -145,13 +154,17 @@ export async function postSpend(
       "X-Mira-Character": target,
       "X-Mira-Start": operation,
       "X-Mira-Request":
-        "die" in spend
+        "sourceId" in spend
           ? check
-            ? "check-dice"
-            : "spend-dice"
-          : check
-            ? "check-slot"
-            : "spend-slot",
+            ? "check-counter"
+            : "spend-counter"
+          : "die" in spend
+            ? check
+              ? "check-dice"
+              : "spend-dice"
+            : check
+              ? "check-slot"
+              : "spend-slot",
     },
     body: JSON.stringify(spend),
   });

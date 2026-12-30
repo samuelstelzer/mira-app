@@ -222,6 +222,61 @@ describe("AsyncCharacterSheet", () => {
       });
     },
   );
+  it.each(["0", "2"])(
+    "does not submit the old amount after a failed write of %s",
+    async (amount) => {
+      sheet.unmount();
+      const now = new Date();
+      const data: CharacterData = {
+        ...mira,
+        hitDice: [{ classId: "ranger", die: 10, remaining: 2 }],
+        play: {
+          number: 1,
+          operation: "play",
+          pending: false,
+          slotVersion: "v1",
+          timing: {
+            startedAt: now,
+            lastActivityAt: now,
+            since: now,
+            playedMs: 0,
+            status: "active",
+            transition: "pause",
+          },
+        },
+      };
+
+      let stored: ResourceWork | undefined;
+      let fail = false;
+      const submit = vi.fn(async () => "confirmed" as const);
+      sheet = openSheet(async () => ({ ...data }), i18n, undefined, undefined, {
+        list: () => (stored ? [stored] : []),
+        observe: () => () => {},
+        submit,
+        replace: (_, next) => {
+          if (fail) {
+            fail = false;
+            throw new DOMException("full", "QuotaExceededError");
+          }
+          stored = next;
+          return true;
+        },
+      });
+      await (await waitFor(".action button")).trigger("click");
+      const field = sheet.get<HTMLInputElement>(".action input");
+      fail = true;
+      await field.setValue(amount);
+      expect(stored?.dice?.input).toBe("1");
+      expect(field.element.value).toBe(amount);
+      expect(sheet.get(".confirm").attributes("disabled")).toBeDefined();
+      expect(sheet.text()).toContain("nicht gesichert");
+      await sheet.get(".confirm").trigger("click");
+      expect(submit).not.toHaveBeenCalled();
+      await field.setValue("2");
+      expect(sheet.get(".confirm").attributes("disabled")).toBeUndefined();
+      expect(stored?.dice?.input).toBe("2");
+    },
+  );
   it.each([false, true])(
     "keeps local dice input during refresh with changed balance %s",
     async (changed) => {

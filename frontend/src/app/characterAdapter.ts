@@ -118,6 +118,19 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
     )
       throw new InvalidResponse();
   }
+  for (const pool of character.counters ?? []) {
+    if (
+      pool.unit === "points" &&
+      !levels.some((l) => l.classId === pool.sourceId)
+    )
+      throw new InvalidResponse();
+    if (
+      pool.links.some(
+        (link) => link.itemId && !items.some((item) => item.id === link.itemId),
+      )
+    )
+      throw new InvalidResponse();
+  }
   for (const { classId, die } of character.hitDice ?? []) {
     const source = lookup(classId);
     if (
@@ -154,6 +167,7 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
   let armored = false;
   const result = {
     name: character.name,
+    counters: character.counters,
     diceSources: definitions
       .filter((d) => d.type === "class")
       .map((d) => ({ id: d.id, name: d.data.name, edition: d.edition })),

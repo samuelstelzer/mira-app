@@ -1121,7 +1121,7 @@
     "/api/play": {
       "post": {
         "operationId": "savePlay",
-        "description": "Use both cookies. Use a JSON body only for spend-slot / check-slot (rank) and spend-dice / check-dice (class and die, active play only). Check never charges. Reuse the same action ID and inputs on retry. Read the protected sheet again after saving or losing a reply. A matching operation is idempotent.",
+        "description": "Use both cookies. Use a JSON body only for spend-slot / check-slot (rank), spend-dice / check-dice (class and die) or spend-counter / check-counter (source and local key, optional fixed-cost link). Dice and counters require active play. Check never charges. Reuse the same action ID and inputs on retry. Read the protected sheet again after saving or losing a reply. A matching operation is idempotent.",
         "parameters": [
           {
             "in": "header",
@@ -1143,7 +1143,9 @@
                 "spend-slot",
                 "check-slot",
                 "spend-dice",
-                "check-dice"
+                "check-dice",
+                "spend-counter",
+                "check-counter"
               ]
             }
           },
@@ -1262,6 +1264,53 @@
                         "type": "integer",
                         "minimum": 1,
                         "maximum": 2147483647
+                      },
+                      "amount": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483647
+                      },
+                      "remaining": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483647
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "version",
+                      "remaining",
+                      "sourceId",
+                      "key",
+                      "amount"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Fresh lowercase UUID v4 per confirmed spend"
+                      },
+                      "version": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$",
+                        "description": "Use X-Mira-Slot-Version during active play."
+                      },
+                      "sourceId": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "key": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "linkKey": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "If supplied, amount must match this link's fixed cost."
                       },
                       "amount": {
                         "type": "integer",
@@ -1463,6 +1512,172 @@
                         "levels"
                       ],
                       "properties": {
+                        "counters": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "sourceId",
+                              "key",
+                              "source",
+                              "name",
+                              "description",
+                              "unit",
+                              "maximum",
+                              "recovery",
+                              "links"
+                            ],
+                            "properties": {
+                              "sourceId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "key": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "source": {
+                                "type": "object",
+                                "required": [
+                                  "de",
+                                  "en"
+                                ],
+                                "properties": {
+                                  "de": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "en": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "name": {
+                                "type": "object",
+                                "required": [
+                                  "de",
+                                  "en"
+                                ],
+                                "properties": {
+                                  "de": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "en": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "description": {
+                                "type": "object",
+                                "required": [
+                                  "de",
+                                  "en"
+                                ],
+                                "properties": {
+                                  "de": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "en": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "unit": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "const": "points"
+                                  },
+                                  {
+                                    "type": "string",
+                                    "const": "uses"
+                                  }
+                                ]
+                              },
+                              "maximum": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                              },
+                              "minimum": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 2147483647
+                              },
+                              "remaining": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 2147483647
+                              },
+                              "recovery": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "const": "long"
+                                  },
+                                  {
+                                    "type": "string",
+                                    "const": "shortOrLong"
+                                  }
+                                ]
+                              },
+                              "links": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "key",
+                                    "name",
+                                    "cost"
+                                  ],
+                                  "properties": {
+                                    "key": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "name": {
+                                      "type": "object",
+                                      "required": [
+                                        "de",
+                                        "en"
+                                      ],
+                                      "properties": {
+                                        "de": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "en": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    },
+                                    "cost": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 2147483647
+                                    },
+                                    "itemId": {
+                                      "type": "string",
+                                      "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                                    }
+                                  },
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        },
                         "hitDiceRecovery": {
                           "type": "string",
                           "const": "long"

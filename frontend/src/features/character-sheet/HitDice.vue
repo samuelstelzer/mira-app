@@ -7,7 +7,7 @@ import type {
   ResourcePreview,
   ResourceIntent,
 } from "./resourceChoiceViewModel";
-import DiceAction from "./DiceAction.vue";
+import AmountAction from "./AmountAction.vue";
 const props = defineProps<{
   pools: DicePool[];
   previews: ResourcePreview[];
@@ -57,7 +57,7 @@ const removed = computed(() =>
         <p v-if="row.remaining === null">{{ t("diceMissing") }}</p>
         <p v-else-if="row.remaining === 0">{{ t("diceEmpty") }}</p>
         <p v-else-if="row.remaining > row.maximum">{{ t("slotInvalid") }}</p>
-        <DiceAction
+        <AmountAction
           :row="row"
           :active="active"
           :blocked="blocked"
@@ -72,7 +72,7 @@ const removed = computed(() =>
             {{ p.dice.classId }} · {{ t("dieLabel", { die: p.dice.die }) }}
           </h3>
           <p>{{ t("diceRemoved") }}</p>
-          <DiceAction
+          <AmountAction
             :row="{ ...p.dice, maximum: 0, remaining: null }"
             :preview="p"
             @action="emit('action', $event)"

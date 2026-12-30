@@ -93,7 +93,9 @@ export function playApi(
     const action = h["x-mira-request"];
     const spendingDice = action === "spend-dice" || action === "check-dice";
     const spendingSlot = action === "spend-slot" || action === "check-slot";
-    const spending = spendingDice || spendingSlot;
+    const spendingCounter =
+      action === "spend-counter" || action === "check-counter";
+    const spending = spendingDice || spendingSlot || spendingCounter;
     const transition = h["x-mira-transition"];
     if (
       h.origin !== origin ||
@@ -121,9 +123,10 @@ export function playApi(
     )
       return reply.code(400).send({ code: "invalid_request" });
     const slot = spendingSlot ? readSlot(request.body) : undefined;
+    const counter = spendingCounter ? readCounter(request.body) : undefined;
     const dice = spendingDice ? readDice(request.body) : undefined;
     if (
-      (spending && !slot && !dice) ||
+      (spending && !slot && !dice && !counter) ||
       (action === "start-play" || spending
         ? transition !== undefined
         : !valid(transition))
@@ -131,11 +134,13 @@ export function playApi(
       return reply.code(400).send({ code: "invalid_request" });
     try {
       const result = await save({
-        spend: slot
-          ? { slot, check: action === "check-slot" }
-          : dice
-            ? { dice, check: action === "check-dice" }
-            : undefined,
+        spend: counter
+          ? { counter, check: action === "check-counter" }
+          : slot
+            ? { slot, check: action === "check-slot" }
+            : dice
+              ? { dice, check: action === "check-dice" }
+              : undefined,
         change:
           !spending && action !== "start-play" && valid(transition)
             ? { action, transition }
@@ -219,4 +224,21 @@ function readDice(body: unknown) {
   )
     return;
   return { ...spend.base, classId, die, amount };
+}
+
+function readCounter(body: unknown) {
+  const spend = readSpend(body, ["sourceId", "key", "linkKey", "amount"]);
+  if (!spend) return;
+  const { sourceId, key, linkKey, amount } = spend.data;
+  function identifier(value: unknown): value is string {
+    return typeof value === "string" && !!value && !value.includes("\0");
+  }
+  if (
+    !identifier(sourceId) ||
+    !identifier(key) ||
+    (linkKey !== undefined && !identifier(linkKey)) ||
+    !positive(amount)
+  )
+    return;
+  return { ...spend.base, sourceId, key, linkKey, amount };
 }

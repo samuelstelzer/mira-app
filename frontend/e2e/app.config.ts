@@ -1,14 +1,14 @@
 import { defineConfig } from "@playwright/test";
 
 const scenario = process.env.MIRA_TEST_CASE;
-const dice = scenario === "dice";
-const port = dice ? 15757 : 14173;
-const apiPort = dice ? 15758 : 13000;
+const limited = scenario === "dice" || scenario === "counter";
+const port = limited ? 15757 : 14173;
+const apiPort = limited ? 15758 : 13000;
 const baseURL = "http://127.0.0.1:" + port;
 const signIn = scenario === "sign-in" || scenario === "registration";
 if (
   !scenario ||
-  !/^(T0[234]|T14|E[123]|STR9|missing|Nera|invalidSpell|slots|spend|dice|refresh|own|play|return|sign-in|registration)$/.test(
+  !/^(T0[234]|T14|E[123]|STR9|missing|Nera|invalidSpell|slots|spend|dice|counter|refresh|own|play|return|sign-in|registration)$/.test(
     scenario,
   )
 )
@@ -20,8 +20,10 @@ export default defineConfig({
       ? "registration.spec.ts"
       : signIn
         ? ["sign-in.spec.ts", "sign-out.spec.ts"]
-        : dice
-          ? "dice.spec.ts"
+        : limited
+          ? scenario === "counter"
+            ? "counter.spec.ts"
+            : "dice.spec.ts"
           : scenario === "spend"
             ? "spend.spec.ts"
             : scenario === "play"
@@ -33,7 +35,7 @@ export default defineConfig({
                   : "app.spec.ts",
   outputDir: "../test-results/app/" + scenario,
   workers: 1,
-  expect: { timeout: dice || scenario === "spend" ? 15000 : 5000 },
+  expect: { timeout: limited || scenario === "spend" ? 15000 : 5000 },
   timeout: 45000,
   webServer: [
     {
@@ -41,7 +43,7 @@ export default defineConfig({
         scenario === "return" ||
         scenario === "play" ||
         scenario === "spend" ||
-        dice
+        limited
           ? "mise exec -- node backend/app/__tests__/session-clock.ts"
           : "mise run backend:dev",
       cwd: "../..",

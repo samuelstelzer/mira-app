@@ -122,6 +122,69 @@ function slotBalances(value: unknown) {
   );
   return balances;
 }
+function counterText(value: unknown) {
+  const names = object(value, ["de", "en"]);
+  return { de: text(names.de), en: text(names.en) };
+}
+function units(value: unknown, minimum: number) {
+  const result = integer(value, minimum);
+  if (result > 2147483647) throw new InvalidResponse();
+  return result;
+}
+function counters(value: unknown) {
+  const pools = array(value).map((entry) => {
+    const data = object(entry, [
+      "sourceId",
+      "key",
+      "source",
+      "name",
+      "description",
+      "unit",
+      "minimum",
+      "maximum",
+      "remaining",
+      "recovery",
+      "links",
+    ]);
+    const { unit, recovery } = data;
+    if (
+      (unit !== "points" && unit !== "uses") ||
+      (recovery !== "long" && recovery !== "shortOrLong")
+    )
+      throw new InvalidResponse();
+    const maximum = units(data.maximum, 1);
+    const minimum = "minimum" in data ? units(data.minimum, 0) : 0;
+    const remaining =
+      "remaining" in data ? units(data.remaining, minimum) : undefined;
+    if (minimum > maximum || (remaining !== undefined && remaining > maximum))
+      throw new InvalidResponse();
+    const links = array(data.links).map((row) => {
+      const link = object(row, ["key", "name", "cost", "itemId"]);
+      return {
+        key: text(link.key),
+        name: counterText(link.name),
+        cost: units(link.cost, 1),
+        itemId: "itemId" in link ? uuid(link.itemId) : undefined,
+      };
+    });
+    unique(links.map((l) => ({ id: l.key })));
+    return {
+      sourceId: text(data.sourceId),
+      key: text(data.key),
+      source: counterText(data.source),
+      name: counterText(data.name),
+      description: counterText(data.description),
+      unit,
+      maximum,
+      minimum,
+      remaining,
+      recovery,
+      links,
+    } as const;
+  });
+  unique(pools.map((p) => ({ id: JSON.stringify([p.sourceId, p.key]) })));
+  return pools;
+}
 function hitDice(value: unknown) {
   const dice = array(value).map((entry) => {
     const data = object(entry, ["classId", "die", "remaining"]);
@@ -142,6 +205,7 @@ export function characterDocument(value: unknown) {
     "baseAbilities",
     "origin",
     "levels",
+    "counters",
     "hitDiceRecovery",
     "hitDice",
     "slotBalances",
@@ -171,6 +235,7 @@ export function characterDocument(value: unknown) {
       },
     },
     levels: levels(data.levels),
+    counters: "counters" in data ? counters(data.counters) : undefined,
     hitDiceRecovery: "hitDiceRecovery" in data ? ("long" as const) : undefined,
     hitDice: "hitDice" in data ? hitDice(data.hitDice) : undefined,
     slotBalances:

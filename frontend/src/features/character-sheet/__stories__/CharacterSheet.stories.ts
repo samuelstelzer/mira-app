@@ -126,7 +126,7 @@ export const Slow = {
 
 export const Trefferwuerfel: StoryObj<typeof meta> = {
   args: {
-    diceActive: true,
+    playActive: true,
     character: {
       ...overview,
       hitDice: [
@@ -162,6 +162,67 @@ export const Trefferwuerfel: StoryObj<typeof meta> = {
         id: "one",
         dice: { classId: "warlock", die: 8, input: "1" },
         remaining: 2,
+        sameSession: true,
+        state: "draft",
+      },
+    ],
+  },
+};
+
+export const Zaehler: StoryObj<typeof meta> = {
+  args: {
+    playActive: true,
+    character: {
+      ...overview,
+      counters: [
+        {
+          key: "focus",
+          sourceId: "ranger",
+          source: {
+            de: "Wintersturmlichtungswaldläuferin",
+            en: "Winterglade ranger",
+          },
+          name: { de: "Fokus", en: "Focus" },
+          description: {
+            de: "Für drei Techniken.",
+            en: "For three techniques.",
+          },
+          unit: "points",
+          minimum: 1,
+          remaining: 3,
+          maximum: 5,
+          recovery: "shortOrLong",
+          links: [
+            {
+              key: "leap",
+              name: { de: "Weitsprung", en: "Long jump" },
+              cost: 2,
+            },
+          ],
+        },
+        {
+          key: "echo",
+          sourceId: "grove",
+          source: { de: "Hain", en: "Grove" },
+          name: { de: "Nachhall", en: "Echo" },
+          description: { de: "Für den Waldruf.", en: "For the forest call." },
+          unit: "uses",
+          maximum: 4,
+          recovery: "long",
+          links: [],
+        },
+      ],
+    },
+    previews: [
+      {
+        id: "one",
+        counter: {
+          sourceId: "ranger",
+          key: "focus",
+          input: "2",
+          linkKey: "leap",
+        },
+        remaining: 3,
         sameSession: true,
         state: "draft",
       },

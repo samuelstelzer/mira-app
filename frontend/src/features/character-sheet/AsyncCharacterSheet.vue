@@ -86,7 +86,7 @@ const { t, locale } = useI18n();
     <CharacterSheet
       v-if="!covered && character"
       :character="character"
-      :dice-active="slotActive && play?.timing?.status === 'active'"
+      :play-active="slotActive && play?.timing?.status === 'active'"
       :slot-active="slotActive"
       :resource-blocked="resourceBlocked"
       :draft-blocked="draftBlocked"

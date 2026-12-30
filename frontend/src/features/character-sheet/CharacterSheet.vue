@@ -3,10 +3,12 @@ import { useI18n } from "vue-i18n";
 import { computed, nextTick, provide, ref, watch } from "vue";
 import RefreshValue from "@/shared/RefreshValue.vue";
 import { refreshKey } from "@/shared/refreshKey";
+import Counters from "./Counters.vue";
 import HitDice from "./HitDice.vue";
 import SlotAction from "./SlotAction.vue";
 import type {
   DicePool,
+  CounterPool,
   ResourcePreview,
   ResourceIntent,
 } from "./resourceChoiceViewModel";
@@ -22,13 +24,14 @@ import AbilityScores from "./AbilityScores.vue";
 
 const emit = defineEmits<{ resourceAction: [intent: ResourceIntent] }>();
 const props = defineProps<{
-  diceActive?: boolean;
+  playActive?: boolean;
   slotActive?: boolean;
   resourceBlocked?: boolean;
   draftBlocked?: boolean;
   previews?: ResourcePreview[];
   character: CharacterSheetViewModel & {
     hitDice?: DicePool[];
+    counters?: CounterPool[];
     spells: SpellRowViewModel[];
     spellSlots: SpellSlotViewModel[];
   };
@@ -37,7 +40,7 @@ const { t, locale } = useI18n();
 provide(refreshKey, { snapshot: () => props.character, locale });
 const missingChoices = computed(() =>
   props.previews
-    ?.filter((choice) => !choice.dice)
+    ?.filter((choice) => !choice.dice && !choice.counter)
     .filter(
       (choice) =>
         !props.character.spellSlots.some(
@@ -120,11 +123,20 @@ watch(
           @action="emit('resourceAction', $event)"
         />
       </SpellSlots>
+      <Counters
+        class="slots"
+        :pools="character.counters ?? []"
+        :previews="previews ?? []"
+        :active="playActive"
+        :blocked="resourceBlocked"
+        :draft-blocked="draftBlocked"
+        @action="emit('resourceAction', $event)"
+      />
       <HitDice
         class="slots"
         :pools="character.hitDice ?? []"
         :previews="previews ?? []"
-        :active="diceActive"
+        :active="playActive"
         :draft-blocked="draftBlocked"
         :blocked="resourceBlocked"
         @action="emit('resourceAction', $event)"

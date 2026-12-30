@@ -139,6 +139,62 @@ describe("playApi", () => {
       await api.close();
     }
   });
+  const counter = {
+    id: slot.id,
+    version: reference,
+    remaining: 2,
+    amount: 1,
+    sourceId: "ranger",
+    key: "focus",
+    linkKey: "step",
+  };
+  it.each([
+    { amount: 0 },
+    { amount: -1 },
+    { amount: 1.2 },
+    { key: "" },
+    { linkKey: null },
+    { die: 10 },
+    { sourceId: "" },
+    { rank: 1 },
+    { activate: "resume" },
+    { remaining: null },
+    { id: "bad" },
+  ])("rejects malformed counter %o", async (change) => {
+    const api = characterApi(async () => ({ kind: "unauthorized" }));
+    playApi(api, origin, async () => "confirmed");
+    try {
+      const res = await api.inject({
+        method: "POST",
+        url: "/api/play",
+        headers: { ...headers, "x-mira-request": "spend-counter" },
+        payload: { ...counter, ...change },
+      });
+      expect(res.statusCode).toBe(400);
+    } finally {
+      await api.close();
+    }
+  });
+  it("checks a counter receipt without spending", async () => {
+    const api = characterApi(async () => ({ kind: "unauthorized" }));
+    let spend;
+    playApi(api, origin, async (request) => {
+      spend = request.spend;
+      return "ready";
+    });
+    try {
+      const res = await api.inject({
+        method: "POST",
+        url: "/api/play",
+        headers: { ...headers, "x-mira-request": "check-counter" },
+        payload: counter,
+      });
+      expect(res.statusCode).toBe(202);
+      expect(spend).toEqual({ counter, check: true });
+    } finally {
+      await api.close();
+    }
+  });
   const dice = {
     id: slot.id,
     version: reference,

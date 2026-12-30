@@ -122,13 +122,20 @@ $forgetReturn = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($jo
 $forgetPlay = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[11].when);"
 $forgetTransitions = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[12].when);"
 $dropTransitions = "DROP TABLE app.play_transitions; $forgetTransitions"
+$forgetCounters = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[15].when);"
+Invoke-OwnerSql $forgetCounters
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[15])',$($journal[15].when)); ALTER TABLE app.slot_spends DROP COLUMN link_key"
+Invoke-Migration -ExpectNonEmpty
+$previous = (Get-Content -Raw "$PSScriptRoot/../migrations/$($journal[14].tag).sql") -split '--> statement-breakpoint'
+Invoke-OwnerSql "ALTER TABLE app.slot_spends DROP COLUMN counter_source, DROP COLUMN counter_key; $forgetCounters $($previous[4]) $($previous[-1])"
 $forgetDice = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[14].when);"
 Invoke-OwnerSql $forgetDice
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[14])',$($journal[14].when)); ALTER TABLE app.slot_spends DROP CONSTRAINT spend_source"
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "ALTER TABLE app.slot_spends DROP COLUMN class_id, DROP COLUMN die, DROP COLUMN amount, ALTER COLUMN rank SET NOT NULL; $forgetDice"
-$forgetSpends = "$forgetDice DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[13].when);"
+$forgetSpends = "$forgetCounters $forgetDice DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[13].when);"
 Invoke-OwnerSql $forgetSpends
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[13])',$($journal[13].when)); ALTER TABLE app.slot_spends DISABLE TRIGGER apply_slot_spend"
@@ -329,6 +336,20 @@ DO $$ BEGIN
   INSERT INTO app.slot_spends(session,action,proposal,class_id,die,balance_index,remaining,occurred_at)
   SELECT operation,gen_random_uuid(),'missing','test',8,0,1,now() FROM app.play_sessions;
   RAISE EXCEPTION 'Missing dice accepted';
+ EXCEPTION WHEN serialization_failure THEN NULL; END;
+END $$;
+'@
+Invoke-OwnerSql @'
+DO $$ BEGIN
+ BEGIN
+  INSERT INTO app.slot_spends(session,action,proposal,counter_source,counter_key,rank,remaining,occurred_at)
+  SELECT operation,gen_random_uuid(),'mixed','ranger','focus',1,1,now() FROM app.play_sessions;
+  RAISE EXCEPTION 'Mixed counter accepted';
+ EXCEPTION WHEN check_violation THEN NULL; END;
+ BEGIN
+  INSERT INTO app.slot_spends(session,action,proposal,counter_source,counter_key,balance_index,remaining,occurred_at)
+  SELECT operation,gen_random_uuid(),'missing','ranger','focus',0,1,now() FROM app.play_sessions;
+  RAISE EXCEPTION 'Missing counter accepted';
  EXCEPTION WHEN serialization_failure THEN NULL; END;
 END $$;
 '@

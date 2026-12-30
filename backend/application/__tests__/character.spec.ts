@@ -98,6 +98,57 @@ function reader(overrides: Partial<CharacterReader> = {}): CharacterReader {
     ...overrides,
   };
 }
+describe("readCharacter with counters", () => {
+  const name = { de: "Probe", en: "Sample" };
+  const link = { key: "leap", name, cost: 2 };
+  const pool = {
+    sourceId: "class",
+    key: "focus",
+    name,
+    description: name,
+    source: name,
+    unit: "points" as const,
+    recovery: "long" as const,
+    minimum: 1,
+    maximum: 5,
+    links: [link],
+  };
+  type Pools = NonNullable<
+    NonNullable<Awaited<ReturnType<CharacterReader["character"]>>>["counters"]
+  >;
+  function withCounters(counters: Pools) {
+    return reader({
+      character: async () => {
+        const original = await reader().character();
+        if (!original) throw Error("Missing fixture");
+        return { ...original, counters };
+      },
+    });
+  }
+  it("preserves missing amounts and equal names across sources", async () => {
+    const counters: Pools = [
+      pool,
+      { ...pool, sourceId: "journey", unit: "uses", remaining: 3 },
+    ];
+    await expect(readCharacter(withCounters(counters))).resolves.toMatchObject({
+      character: { counters },
+    });
+  });
+  it.each([
+    [pool, pool],
+    [{ ...pool, sourceId: "foreign" }],
+    [{ ...pool, minimum: 6 }],
+    [{ ...pool, remaining: 0 }],
+    [{ ...pool, remaining: 6 }],
+    [{ ...pool, links: [link, link] }],
+    [{ ...pool, links: [{ ...link, itemId: "foreign" }] }],
+  ])(
+    "rejects ambiguous counters, foreign sources and invalid bounds %#",
+    async (...counters) => {
+      await expect(readCharacter(withCounters(counters))).rejects.toThrow();
+    },
+  );
+});
 describe("readCharacter with casting grants", () => {
   function caster(mechanic = "spellcasting", parent = "class") {
     const base = reader();

@@ -206,6 +206,14 @@ async function assertMigrationTarget(client: Client) {
       "Zieldatenbank ist nicht leer und die Würfelbuchungen passen nicht zum Journal",
     );
 
+  const counters = await client.query(`
+ SELECT count(*)::int AS columns FROM pg_attribute WHERE attrelid=to_regclass('app.slot_spends')
+ AND attname IN ('counter_source','counter_key','link_key') AND NOT attisdropped`);
+  if (counters.rows[0].columns !== (applied.length >= 16 ? 3 : 0))
+    throw Error(
+      "Zieldatenbank ist nicht leer und die Zählerbuchungen passen nicht zum Journal",
+    );
+
   // Migration 0001 introduces the importer's only write operation.
   const installer = await client.query(`
     SELECT proowner = current_user::regrole AND prosecdef AS owned

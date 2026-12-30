@@ -71,7 +71,31 @@ const subsequent = closed({
   hitPointRollAdjustment: nonnegative,
 });
 
+const counterText = closed({ de: text, en: text });
+const units = (minimum: number) =>
+  Type.Integer({ minimum, maximum: 2147483647 });
+const counter = closed({
+  sourceId: text,
+  key: text,
+  source: counterText,
+  name: counterText,
+  description: counterText,
+  unit: Type.Union([Type.Literal("points"), Type.Literal("uses")]),
+  maximum: units(1),
+  minimum: Type.Optional(units(0)),
+  remaining: Type.Optional(units(0)),
+  recovery: Type.Union([Type.Literal("long"), Type.Literal("shortOrLong")]),
+  links: Type.Array(
+    closed({
+      key: text,
+      name: counterText,
+      cost: units(1),
+      itemId: Type.Optional(uuid),
+    }),
+  ),
+});
 const character = closed({
+  counters: Type.Optional(Type.Array(counter)),
   hitDiceRecovery: Type.Optional(Type.Literal("long")),
   hitDice: Type.Optional(
     Type.Array(

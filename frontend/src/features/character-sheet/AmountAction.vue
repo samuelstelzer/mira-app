@@ -3,29 +3,48 @@ import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import type {
   DicePool,
+  CounterPool,
   ResourceIntent,
   ResourcePreview,
 } from "./resourceChoiceViewModel";
 const props = defineProps<{
-  row: DicePool;
+  row?: DicePool | CounterPool;
   preview?: ResourcePreview;
   active?: boolean;
   blocked?: boolean;
   draftBlocked?: boolean;
 }>();
 const emit = defineEmits<{ action: [intent: ResourceIntent] }>();
-const { t } = useI18n();
-const input = computed(() => props.preview?.dice?.input ?? "1");
+const { t, locale } = useI18n();
+const input = computed(
+  () =>
+    props.preview?.unsavedInput ??
+    props.preview?.counter?.input ??
+    props.preview?.dice?.input ??
+    "1",
+);
+const minimum = computed(() =>
+  props.row && "unit" in props.row ? (props.row.minimum ?? 0) : 0,
+);
+const limit = computed(() => (props.preview?.remaining ?? 0) - minimum.value);
+const fixed = computed(() => props.preview?.counter?.linkKey);
+const linked = computed(() =>
+  props.row && "unit" in props.row
+    ? props.row.links.find((l) => l.key === fixed.value)
+    : undefined,
+);
 const usable = computed(
   () =>
     props.active &&
-    !!props.row.remaining &&
+    !!props.row?.remaining &&
+    props.row.remaining > minimum.value &&
+    (!fixed.value ||
+      (linked.value?.cost === Number(input.value) &&
+        Number(input.value) <= props.row.remaining - minimum.value)) &&
     props.row.remaining <= props.row.maximum,
 );
 const invalid = computed(
-  () =>
-    !/^[1-9][0-9]*$/.test(input.value) ||
-    Number(input.value) > (props.preview?.remaining ?? 0),
+  () => !/^[1-9][0-9]*$/.test(input.value) || Number(input.value) > limit.value,
 );
 const field = ref<HTMLInputElement>();
 const primary = ref<HTMLButtonElement>();
@@ -34,7 +53,10 @@ let restore = false;
 watch(
   () => props.preview?.state,
   () => {
-    if (restore) {
+    if (fixed.value && props.preview?.state === "draft") {
+      primary.value?.focus();
+      restore = false;
+    } else if (restore) {
       (field.value ?? primary.value ?? status.value)?.focus({
         preventScroll: true,
       });
@@ -44,7 +66,22 @@ watch(
   { flush: "post" },
 );
 function act(action: ResourceIntent["action"], value = input.value) {
+  if (action === "confirm" && field.value && field.value.value !== input.value)
+    return;
   restore = action !== "edit";
+  if (!props.row) {
+    if (action === "discard" && props.preview?.counter)
+      emit("action", { action, counter: props.preview.counter });
+    return;
+  }
+  if ("unit" in props.row) {
+    const { sourceId, key } = props.row;
+    emit("action", {
+      action,
+      counter: { sourceId, key, input: value, linkKey: fixed.value },
+    });
+    return;
+  }
   const { classId, die } = props.row;
   emit("action", { action, dice: { classId, die, input: value } });
 }
@@ -58,8 +95,26 @@ function edit(event: Event) {
     class="action"
     @keydown.enter="$event.repeat && $event.preventDefault()"
   >
-    <label v-if="preview?.state === 'draft'"
-      >{{ t("diceAmount") }}
+    <p v-if="preview?.unsavedInput !== undefined" class="warning">
+      {{ t("slotStorage") }}
+    </p>
+    <p v-if="fixed">
+      {{
+        t("fixedCost", {
+          name: (locale === "en" ? linked?.name.en : linked?.name.de) ?? fixed,
+          amount: input,
+        })
+      }}
+    </p>
+    <p v-if="fixed && preview?.state === 'rejected' && !usable">
+      {{ t("costChanged") }}
+    </p>
+    <label v-if="preview?.state === 'draft' && !fixed"
+      >{{
+        row && "unit" in row
+          ? t("counterAmount", { unit: t(row.unit) })
+          : t("diceAmount")
+      }}
       <input
         ref="field"
         inputmode="numeric"
@@ -86,9 +141,9 @@ function edit(event: Event) {
         invalid
           ? preview.state === "rejected"
             ? t("diceChanged", { amount: input, before: preview.remaining })
-            : preview.remaining === 1
+            : limit === 1 && row && "die" in row
               ? t("diceLast")
-              : t("diceInvalid", { max: preview.remaining })
+              : t("diceInvalid", { max: limit })
           : t(
               preview.state === "draft"
                 ? "slotPreview"
@@ -108,8 +163,11 @@ function edit(event: Event) {
       <button
         v-if="preview?.state === 'draft'"
         type="button"
+        ref="primary"
         class="confirm"
-        :disabled="blocked || invalid || !usable"
+        :disabled="
+          blocked || invalid || !usable || preview.unsavedInput !== undefined
+        "
         @click="$event.detail <= 1 && act('confirm')"
       >
         {{ t("diceConfirm") }}

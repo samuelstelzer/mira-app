@@ -12,7 +12,7 @@ const contextId = "00000000-0000-4000-8000-000000000100";
 const bootsId = "00000000-0000-4000-8000-000000000103";
 const boots = { spells: [], speedBonusFeet: 5 };
 function example(mode: string) {
-  const dice = mode === "dice";
+  const dice = mode === "dice" || mode === "counter";
   const slots = mode === "slots" || dice;
   const slotClasses = [
     "arcana:class:wizard:2024",
@@ -46,6 +46,7 @@ function example(mode: string) {
     selections: { abilityScoreIncrease: { dexterity: 1, wisdom: 1 } },
   };
   const data = {
+    ...(mode === "counter" ? { counters: exampleCounters() } : {}),
     portraitId: "00000000-0000-4000-8000-000000000101",
     illustrationId: "00000000-0000-4000-8000-000000000102",
     baseAbilities: {
@@ -120,6 +121,7 @@ export async function seedCharacter(mode: string) {
   if (
     ![
       "dice",
+      "counter",
       "slots",
       "T02",
       "T03",
@@ -153,7 +155,7 @@ export async function seedCharacter(mode: string) {
         tx,
         contextId,
         "C",
-        mode === "slots" || mode === "dice"
+        mode === "slots" || mode === "dice" || mode === "counter"
           ? "arcana:rule-set:standard:2024"
           : "core:rule-set:standard:2024",
         supplement,
@@ -204,3 +206,81 @@ export async function seedCharacter(mode: string) {
   });
 }
 export { SelectionConflict };
+
+function exampleCounters() {
+  const echo = {
+    key: "echo",
+    name: { de: "Nachhall", en: "Echo" },
+    unit: "uses",
+    maximum: 4,
+    recovery: "long",
+  };
+  return [
+    {
+      sourceId: "arcana:class:ranger:2024",
+      key: "focus",
+      source: { de: "Waldläufer · 2024", en: "Ranger · 2024" },
+      name: { de: "Fokus", en: "Focus" },
+      description: {
+        de: "Gemeinsamer Vorrat für drei Techniken.",
+        en: "Shared by three techniques.",
+      },
+      unit: "points",
+      maximum: 5,
+      minimum: 1,
+      remaining: 5,
+      recovery: "shortOrLong",
+      links: [
+        {
+          key: "step",
+          name: { de: "Leiser Schritt", en: "Quiet step" },
+          cost: 1,
+        },
+        { key: "guard", name: { de: "Deckung", en: "Cover" }, cost: 1 },
+        { key: "leap", name: { de: "Weitsprung", en: "Long jump" }, cost: 2 },
+      ],
+    },
+    {
+      ...echo,
+      sourceId: "grove",
+      source: { de: "Hain", en: "Grove" },
+      description: {
+        de: "Für den Ruf des Waldes.",
+        en: "For the forest call.",
+      },
+      remaining: 3,
+      links: [
+        { key: "call", name: { de: "Waldruf", en: "Forest call" }, cost: 1 },
+      ],
+    },
+    {
+      ...echo,
+      sourceId: "trail",
+      source: { de: "Bergpfad", en: "Mountain trail" },
+      description: {
+        de: "Für den Weg über Geröll.",
+        en: "For crossing scree.",
+      },
+      remaining: 4,
+      links: [
+        {
+          key: "stride",
+          name: { de: "Wanderstiefel", en: "Walking boots" },
+          itemId: "00000000-0000-4000-8000-000000000105",
+          cost: 1,
+        },
+      ],
+    },
+    {
+      sourceId: "mist",
+      key: "veil",
+      source: { de: "Morgennebel", en: "Morning mist" },
+      name: { de: "Schleier", en: "Veil" },
+      description: { de: "Für den Rückzug.", en: "For retreat." },
+      unit: "uses",
+      maximum: 2,
+      recovery: "long",
+      links: [],
+    },
+  ];
+}

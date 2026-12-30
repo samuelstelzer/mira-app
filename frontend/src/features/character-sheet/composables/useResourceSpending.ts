@@ -10,6 +10,12 @@ import type {
   ResourcePreview,
 } from "@/features/character-sheet/resourceChoiceViewModel";
 function samePool(a: ResourceChoice, b: ResourceChoice) {
+  if (a.counter || b.counter)
+    return (
+      !!a.counter &&
+      a.counter.sourceId === b.counter?.sourceId &&
+      a.counter.key === b.counter.key
+    );
   if (a.dice || b.dice)
     return (
       !!a.dice &&
@@ -29,6 +35,8 @@ export function useResourceSpending(
   const port = source.resources;
   const work = ref<ResourceWork[]>([]);
   const failed = ref(false);
+  // Keep a failed edit visible but separate from the durable, submittable draft.
+  const unsaved = ref(new Map<string, string>());
   const sending = new Map<string, AbortController>();
   const pending = computed(() =>
     work.value.some((w) => w.state === "pending" || w.state === "saved"),
@@ -49,7 +57,13 @@ export function useResourceSpending(
       return { activate: undefined, version: play.slotVersion };
   });
   const active = computed(() => !!proposal.value);
+  function findCounter(counter: NonNullable<ResourceChoice["counter"]>) {
+    return sheet()?.counters?.find(
+      (c) => c.sourceId === counter.sourceId && c.key === counter.key,
+    );
+  }
   function balance(choice: ResourceWork | ResourceIntent) {
+    if (choice.counter) return findCounter(choice.counter)?.remaining;
     const dice = choice.dice;
     if (dice)
       return sheet()?.hitDice?.find(
@@ -81,6 +95,7 @@ export function useResourceSpending(
     work.value.map((w) => ({
       ...w,
       sameSession: sameSession(w),
+      unsavedInput: unsaved.value.get(w.id),
       state: w.state === "draft" && !matches(w) ? "rejected" : w.state,
     })),
   );
@@ -93,6 +108,9 @@ export function useResourceSpending(
           if (item.state === "saved") port.replace(item, undefined);
         }
       work.value = port.list();
+      for (const id of unsaved.value.keys())
+        if (!work.value.some((w) => w.id === id && w.state === "draft"))
+          unsaved.value.delete(id);
       failed.value = false;
     } catch {
       failed.value = true;
@@ -108,9 +126,15 @@ export function useResourceSpending(
       return false;
     }
   }
+  function edit(old: ResourceWork, next: ResourceWork, input: string) {
+    if (replace(old, next)) unsaved.value.delete(old.id);
+    else if (work.value.some((w) => w.id === old.id && w.state === "draft"))
+      unsaved.value.set(old.id, input);
+  }
   function clear() {
     for (const controller of sending.values()) controller.abort();
     sending.clear();
+    unsaved.value.clear();
     work.value = [];
   }
   const stop = port?.observe((submitted) => {
@@ -186,10 +210,31 @@ export function useResourceSpending(
       !navigator.onLine
     )
       return;
-    if (choice.dice && proposal.value.activate) return;
+    if ((choice.dice || choice.counter) && proposal.value.activate) return;
+    const counter = choice.counter;
+    const pool = counter && findCounter(counter);
+    if (
+      counter &&
+      (!pool ||
+        remaining <= (pool.minimum ?? 0) ||
+        (counter.linkKey !== undefined &&
+          (pool.links.find((l) => l.key === counter.linkKey)?.cost !==
+            Number(counter.input) ||
+            Number(counter.input) > remaining - (pool.minimum ?? 0))))
+    )
+      return;
     if (choice.action === "edit") {
+      if (
+        old?.state === "draft" &&
+        old.counter &&
+        counter &&
+        !counter.linkKey &&
+        !old.counter.linkKey &&
+        matches(old)
+      )
+        edit(old, { ...old, counter }, counter.input);
       if (old?.state === "draft" && old.dice && choice.dice && matches(old))
-        replace(old, { ...old, dice: choice.dice });
+        edit(old, { ...old, dice: choice.dice }, choice.dice.input);
       return;
     }
     if (choice.action === "prepare") {
@@ -199,15 +244,23 @@ export function useResourceSpending(
         operation: play.operation,
         ...proposal.value,
         evening: play.number,
-        ...(choice.dice
-          ? { dice: choice.dice }
-          : { rank: choice.rank, pactSourceId: choice.pactSourceId }),
+        ...(counter
+          ? { counter }
+          : choice.dice
+            ? { dice: choice.dice }
+            : { rank: choice.rank, pactSourceId: choice.pactSourceId }),
         remaining,
         state: "draft",
       });
       return;
     }
-    if (!old || old.state !== "draft" || !matches(old)) return;
+    if (
+      !old ||
+      old.state !== "draft" ||
+      !matches(old) ||
+      unsaved.value.has(old.id)
+    )
+      return;
     if (
       old.dice &&
       (!/^[1-9][0-9]*$/.test(old.dice.input) ||
@@ -215,8 +268,24 @@ export function useResourceSpending(
         choice.dice?.input !== old.dice.input)
     )
       return;
+    if (
+      old.counter &&
+      (!counter ||
+        counter.linkKey !== old.counter.linkKey ||
+        counter.input !== old.counter.input ||
+        !/^[1-9][0-9]*$/.test(counter.input) ||
+        Number(counter.input) > remaining - (pool?.minimum ?? 0))
+    )
+      return;
     const submitted: ResourceWork = { ...old, state: "pending" };
     if (replace(old, submitted)) void send(submitted, false);
   }
-  return { act, previews, pending, activationPending, active, failed };
+  return {
+    act,
+    previews,
+    pending,
+    activationPending,
+    active,
+    failed: computed(() => failed.value || unsaved.value.size > 0),
+  };
 }

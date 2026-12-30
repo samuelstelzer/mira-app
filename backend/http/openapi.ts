@@ -330,7 +330,7 @@ export const openapi = {
       post: {
         operationId: "savePlay",
         description:
-          "Use both cookies. Use a JSON body only for spend-slot / check-slot (rank) and spend-dice / check-dice (class and die, active play only). Check never charges. Reuse the same action ID and inputs on retry. Read the protected sheet again after saving or losing a reply. A matching operation is idempotent.",
+          "Use both cookies. Use a JSON body only for spend-slot / check-slot (rank), spend-dice / check-dice (class and die) or spend-counter / check-counter (source and local key, optional fixed-cost link). Dice and counters require active play. Check never charges. Reuse the same action ID and inputs on retry. Read the protected sheet again after saving or losing a reply. A matching operation is idempotent.",
         parameters: [
           {
             in: "header",
@@ -351,6 +351,8 @@ export const openapi = {
                 "check-slot",
                 "spend-dice",
                 "check-dice",
+                "spend-counter",
+                "check-counter",
               ],
             },
           },
@@ -429,6 +431,49 @@ export const openapi = {
                       },
                       classId: { type: "string", minLength: 1 },
                       die: { type: "integer", minimum: 1, maximum: 2147483647 },
+                      amount: {
+                        type: "integer",
+                        minimum: 1,
+                        maximum: 2147483647,
+                      },
+                      remaining: {
+                        type: "integer",
+                        minimum: 1,
+                        maximum: 2147483647,
+                      },
+                    },
+                  },
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    required: [
+                      "id",
+                      "version",
+                      "remaining",
+                      "sourceId",
+                      "key",
+                      "amount",
+                    ],
+                    properties: {
+                      id: {
+                        type: "string",
+                        format: "uuid",
+                        description:
+                          "Fresh lowercase UUID v4 per confirmed spend",
+                      },
+                      version: {
+                        ...signOutId,
+                        description:
+                          "Use X-Mira-Slot-Version during active play.",
+                      },
+                      sourceId: { type: "string", minLength: 1 },
+                      key: { type: "string", minLength: 1 },
+                      linkKey: {
+                        type: "string",
+                        minLength: 1,
+                        description:
+                          "If supplied, amount must match this link's fixed cost.",
+                      },
                       amount: {
                         type: "integer",
                         minimum: 1,

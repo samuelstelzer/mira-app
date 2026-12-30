@@ -640,3 +640,32 @@ test("shows an unknown die count beside an independent preview", async ({
   await expect(region.getByLabel("Dice spent")).toHaveValue("1");
   await region.screenshot({ path: info.outputPath("dice-en.png") });
 });
+
+test("shows a linked fixed cost next to an unknown balance", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/iframe.html?id=spielansicht--zaehler&viewMode=story");
+  const region = page.getByRole("region", {
+    name: /Punkte und Anwendungen|Points and uses/,
+  });
+  await expect(region).toContainText("Unbekannt von 4");
+  await expect(region).toContainText("Danach übrig: 1");
+  await region.getByRole("button", { name: /Weitsprung/ }).press("Enter");
+  await expect(
+    region.getByRole("heading", { name: /Fähigkeit/ }),
+  ).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await region.screenshot({ path: info.outputPath("counter-de.png") });
+  await region.getByRole("button", { name: "Zurück zu Fokus" }).tap();
+  await expect(region.getByRole("heading", { name: "Fokus" })).toBeFocused();
+  await page.getByRole("button", { name: "English" }).tap();
+  await page.getByRole("switch").tap();
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await expect(region).toContainText("Unknown of 4");
+  await expect(region).toContainText("Remaining afterwards: 1");
+  await region.screenshot({ path: info.outputPath("counter-en.png") });
+});

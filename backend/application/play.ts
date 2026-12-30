@@ -1,4 +1,4 @@
-import type { SlotSpend, DiceSpend } from "./spend-resource.ts";
+import type { SlotSpend, DiceSpend, CounterSpend } from "./spend-resource.ts";
 export interface Proposal {
   number: number;
   operation: string;
@@ -37,7 +37,9 @@ export type SavePlay = (request: {
   session: string;
   target: string;
   spend?:
-    { check: boolean; slot: SlotSpend } | { check: boolean; dice: DiceSpend };
+    | { check: boolean; slot: SlotSpend }
+    | { check: boolean; dice: DiceSpend }
+    | { check: boolean; counter: CounterSpend };
   change?: { action: "pause-play" | "resume-play"; transition: string };
   operation: string;
 }) => Promise<"ready" | "confirmed" | "conflict" | "denied" | "unauthorized">;

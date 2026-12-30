@@ -16,6 +16,7 @@ export function resolveEntry(owned: readonly string[], target?: string) {
 interface Increase {
   abilityScoreIncrease: Record<string, number>;
 }
+type CounterText = { de: string; en: string };
 interface Character {
   contextId: string;
   name: string;
@@ -27,6 +28,19 @@ interface Character {
     species: { speciesId: string };
     background: { backgroundId: string; selections: Increase };
   };
+  counters?: {
+    sourceId: string;
+    key: string;
+    source: CounterText;
+    name: CounterText;
+    description: CounterText;
+    unit: "points" | "uses";
+    maximum: number;
+    minimum?: number;
+    remaining?: number;
+    recovery: "long" | "shortOrLong";
+    links: { key: string; name: CounterText; cost: number; itemId?: string }[];
+  }[];
   hitDiceRecovery?: "long";
   hitDice?: { classId: string; die: number; remaining: number }[];
   slotBalances?: { rank: number; remaining: number; pactSourceId?: string }[];
@@ -202,6 +216,27 @@ export async function readCharacter(reader: CharacterReader) {
         throw new Error("Klassenname fehlt");
     }
   }
+  unique(
+    (character.counters ?? []).map((pool) => {
+      if (
+        (pool.unit === "points" &&
+          !levels.some((l) => l.classId === pool.sourceId)) ||
+        (pool.minimum ?? 0) > pool.maximum ||
+        (pool.remaining !== undefined &&
+          (pool.remaining > pool.maximum ||
+            pool.remaining < (pool.minimum ?? 0)))
+      )
+        throw Error("Ungültiger Vorrat");
+      unique(
+        pool.links.map((link) => {
+          if (link.itemId && !items.some((i) => i.id === link.itemId))
+            throw Error("Unbekannter Gegenstand");
+          return { id: link.key };
+        }),
+      );
+      return { id: JSON.stringify([pool.sourceId, pool.key]) };
+    }),
+  );
   unique(
     (character.hitDice ?? []).map(({ classId, die }) => {
       if (

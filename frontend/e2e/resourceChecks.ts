@@ -28,7 +28,7 @@ export function resourceChecks({
   counts: (page: Page) => Locator;
   choose: (page: Page, index?: number) => Locator;
   confirm: (page: Page) => Locator;
-  kind: "slot" | "dice";
+  kind: "slot" | "dice" | "counter";
   initial: string[];
   after: string[];
   independent: string[];
@@ -157,16 +157,22 @@ export function resourceChecks({
     await confirm(page).click();
     await choose(other, 1).click();
     await confirm(other).click();
-    await expect(counts(other).nth(1)).toHaveText("1 von 2");
+    await expect(counts(other).nth(1)).toHaveText(
+      kind === "counter" ? "2 von 4 · Anwendungen" : "1 von 2",
+    );
     await page.unroute("**/api/play");
     await page.reload();
     await expect(panel(page)).toContainText("Stand geändert", {
       timeout: 10000,
     });
-    await expect(panel(page)).toContainText("2 → 1");
+    await expect(panel(page)).toContainText(
+      kind === "counter" ? "3 → 2" : "2 → 1",
+    );
     expect(spent()).toBe("1");
     await panel(page).getByText("Neu prüfen").click();
-    await expect(panel(page)).toContainText("Danach übrig: 0");
+    await expect(panel(page)).toContainText(
+      kind === "counter" ? "Danach übrig: 1" : "Danach übrig: 0",
+    );
     await panel(page).getByText("Verwerfen").click();
     expect(spent()).toBe("1");
     await other.close();
@@ -188,7 +194,7 @@ export function resourceChecks({
     });
     await context.route("**/api/play", async (r) => {
       const data = r.request().postDataJSON();
-      if (data.rank === 1 || data.die === 10) {
+      if (data.rank === 1 || data.die === 10 || data.key === "focus") {
         const saved = await r.fetch();
         await wait;
         await r.fulfill({ response: saved });

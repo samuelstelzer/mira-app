@@ -1,8 +1,20 @@
 type ResourceWork = (
-  | { rank: number; pactSourceId?: string; dice?: never }
   | {
       rank?: never;
       pactSourceId?: never;
+      dice?: never;
+      counter: {
+        sourceId: string;
+        key: string;
+        linkKey?: string;
+        input: string;
+      };
+    }
+  | { rank: number; pactSourceId?: string; dice?: never; counter?: never }
+  | {
+      rank?: never;
+      pactSourceId?: never;
+      counter?: never;
       dice: { classId: string; die: number; input: string };
     }
 ) & {
@@ -49,9 +61,11 @@ export function resourceWork(
     return (
       resourcePrefix(session, scope()) +
       JSON.stringify(
-        work.dice
-          ? ["dice", work.dice.classId, work.dice.die]
-          : [work.rank, work.pactSourceId],
+        work.counter
+          ? ["counter", work.counter.sourceId, work.counter.key]
+          : work.dice
+            ? ["dice", work.dice.classId, work.dice.die]
+            : [work.rank, work.pactSourceId],
       )
     );
   }
@@ -87,28 +101,38 @@ export function resourceWork(
       const reference = scope();
       if (localStorage.getItem(key(work)) !== JSON.stringify(work))
         return "uncertain" as const;
-      const { id, version, remaining, operation, dice } = work;
+      const { id, version, remaining, operation, dice, counter } = work;
       const outcome = await postSpend(
         session,
         reference,
         operation,
-        dice
+        counter
           ? {
               id,
               version,
               remaining,
-              classId: dice.classId,
-              die: dice.die,
-              amount: Number(dice.input),
+              sourceId: counter.sourceId,
+              key: counter.key,
+              linkKey: counter.linkKey,
+              amount: Number(counter.input),
             }
-          : {
-              id,
-              version,
-              remaining,
-              rank: work.rank,
-              pactSourceId: work.pactSourceId,
-              activate: work.activate,
-            },
+          : dice
+            ? {
+                id,
+                version,
+                remaining,
+                classId: dice.classId,
+                die: dice.die,
+                amount: Number(dice.input),
+              }
+            : {
+                id,
+                version,
+                remaining,
+                rank: work.rank,
+                pactSourceId: work.pactSourceId,
+                activate: work.activate,
+              },
         check,
         AbortSignal.any([signal, AbortSignal.timeout(15000)]),
       );
@@ -124,10 +148,8 @@ export function resourceWork(
     observe(refresh: (submitted: boolean) => void) {
       function changed(event: StorageEvent) {
         const reference = target();
-        if (
-          reference &&
-          event.key?.startsWith(resourcePrefix(session, reference))
-        ) {
+        // Before the first sheet resolves, any submission in this session may supersede it.
+        if (event.key?.startsWith(resourcePrefix(session, reference))) {
           let changedSubmission = true;
           try {
             changedSubmission =

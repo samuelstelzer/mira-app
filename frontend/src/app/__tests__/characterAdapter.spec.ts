@@ -24,6 +24,38 @@ describe("characterAdapter", () => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
   });
+  it.each(["pending", "saved", "removed", "draft"] as const)(
+    "tracks peer %s while the initial target is unresolved",
+    async (state) => {
+      const stop = characterAdapter.resources?.observe(() => {});
+      try {
+        const current = read(characterResponse());
+        window.dispatchEvent(
+          new StorageEvent("storage", {
+            key:
+              "mira:personal:" +
+              session +
+              ":slots:" +
+              headers["X-Mira-Character"] +
+              ":pool",
+            oldValue:
+              state === "removed" ? JSON.stringify({ state: "saved" }) : null,
+            newValue: state === "removed" ? null : JSON.stringify({ state }),
+          }),
+        );
+        if (state === "draft")
+          await expect(current).resolves.toMatchObject({
+            name: "Mira Thalwind",
+          });
+        else
+          await expect(current).rejects.toMatchObject({
+            reason: "unavailable",
+          });
+      } finally {
+        stop?.();
+      }
+    },
+  );
   it("keeps a successful read valid when a draft is discarded", async () => {
     localStorage.setItem("mira:access", session);
     try {
@@ -44,6 +76,52 @@ describe("characterAdapter", () => {
     } finally {
       localStorage.clear();
     }
+  });
+  const name = { de: "Probe", en: "Sample" };
+  const link = { key: "leap", cost: 2, name };
+  const pool = {
+    sourceId: "ranger",
+    source: name,
+    key: "focus",
+    name,
+    description: name,
+    unit: "points",
+    maximum: 5,
+    minimum: 1,
+    recovery: "long",
+    links: [link],
+  };
+  it("preserves an unknown counter independently of another source", async () => {
+    const dto = characterResponse();
+    const counters = [
+      pool,
+      { ...pool, sourceId: "personal", unit: "uses", remaining: 4 },
+    ];
+    await expect(
+      read({ ...dto, character: { ...dto.character, counters } }),
+    ).resolves.toMatchObject({ counters });
+  });
+  it.each([
+    [pool, pool],
+    [{ ...pool, sourceId: "other" }],
+    [{ ...pool, minimum: 6 }],
+    [{ ...pool, remaining: 0 }],
+    [{ ...pool, remaining: 6 }],
+    [{ ...pool, remaining: null }],
+    [{ ...pool, unit: "charges" }],
+    [{ ...pool, links: [link, link] }],
+    [{ ...pool, links: [{ ...link, cost: 0 }] }],
+    [
+      {
+        ...pool,
+        links: [{ ...link, itemId: "00000000-0000-4000-8000-000000000999" }],
+      },
+    ],
+  ])("rejects an invalid counter %#", async (...counters) => {
+    const dto = characterResponse();
+    await expect(
+      read({ ...dto, character: { ...dto.character, counters } }),
+    ).rejects.toMatchObject({ reason: "contract" });
   });
   const die = { classId: "ranger", die: 10, remaining: 0 };
   it.each([

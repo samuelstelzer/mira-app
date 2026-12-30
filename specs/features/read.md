@@ -30,6 +30,12 @@ Show the evening number, requested start or resume and cost together. Discarding
 
 After an unknown outcome, authorize and refresh first. Send `check-slot` with the original inputs. Only 204 proves this action was saved. Only 202 permits automatic retry with those same inputs. A conflict stops replay. Show the changed balance and original intent, allow discard or a new preview on the original target. Follow the [receipt decision](../../docs/adr/0050-play.md#slot-spending). Clear local work on confirmed sign-out, account change or known denial.
 
+## Spending points and uses
+
+Read optional `counters` from the same authorized snapshot as levels and items. Identify a pool by `sourceId` and local `key`. For class points the source ID must be the full ID of a class in the level history. Display localized `source`, `name` and `description`, `unit` (`points` or `uses`), `maximum`, `minimum` (defaults to zero) and `recovery` (`long` or `shortOrLong`). Missing `remaining` means unknown. A link has a local `key`, translated `name`, fixed positive whole `cost` and optionally an owned `itemId`. Each link displays its pool's single current balance.
+
+Use the [slot protocol](#spending-a-slot) with `spend-counter` and `check-counter` during active play. Send `id`, `version` from `X-Mira-Slot-Version`, `sourceId`, `key`, original `remaining` and positive whole `amount`. For a linked spend include `linkKey` and the exact fixed cost as the amount. Omit the link for a direct entry. Reject a missing balance, a different cost or an amount that would cross the minimum. Neither path invokes the ability or item, changes inventory or restores uses.
+
 ## Spending hit dice
 
 Read optional `hitDice` entries with `classId`, `die` and nonnegative whole `remaining`. Require a unique class from the level history and its actual die size. Count levels per class to obtain the maximum. Display the optional `hitDiceRecovery` condition (`long` in the fixture). Show missing amounts and rules as unknown. Do not initialize existing characters on read.

@@ -1,6 +1,7 @@
 import {
   decideSpend,
   decideHitDice,
+  decideCounter,
 } from "../../application/spend-resource.ts";
 import { startingSlots, startingDice } from "./resource-capacities.ts";
 import {
@@ -162,6 +163,10 @@ async function playContext(
           ...snapshot.character,
           slotBalances: undefined,
           hitDice: undefined,
+          counters: snapshot.character.counters?.map((pool) => ({
+            ...pool,
+            remaining: undefined,
+          })),
         },
       },
     ]),
@@ -304,28 +309,43 @@ export function playStore(
               const { check } = spend;
               const slot = "slot" in spend ? spend.slot : undefined;
               const dice = "dice" in spend ? spend.dice : undefined;
+              const counter = "counter" in spend ? spend.counter : undefined;
               const { id, version, remaining } =
-                "slot" in spend ? spend.slot : spend.dice;
+                "slot" in spend
+                  ? spend.slot
+                  : "dice" in spend
+                    ? spend.dice
+                    : spend.counter;
               const activate = slot?.activate;
               // Preserve existing proposal identities across deployments.
               const proposal = digest(
                 JSON.stringify(
-                  dice
+                  counter
                     ? [
-                        "dice",
+                        "counter",
                         version,
-                        dice.classId,
-                        dice.die,
+                        counter.sourceId,
+                        counter.key,
+                        counter.linkKey,
                         remaining,
-                        dice.amount,
+                        counter.amount,
                       ]
-                    : [
-                        version,
-                        slot?.rank,
-                        slot?.pactSourceId,
-                        remaining,
-                        ...(activate ? [activate] : []),
-                      ],
+                    : dice
+                      ? [
+                          "dice",
+                          version,
+                          dice.classId,
+                          dice.die,
+                          remaining,
+                          dice.amount,
+                        ]
+                      : [
+                          version,
+                          slot?.rank,
+                          slot?.pactSourceId,
+                          remaining,
+                          ...(activate ? [activate] : []),
+                        ],
                 ),
               );
               const saved = (
@@ -349,29 +369,37 @@ export function playStore(
               };
               const resolved = validateOverview(snapshot);
               const effect =
-                "dice" in spend
-                  ? decideHitDice(
+                "counter" in spend
+                  ? decideCounter(
                       {
                         ...context,
-                        balances: snapshot.character.hitDice ?? [],
-                        capacities: startingDice(resolved),
+                        counters: snapshot.character.counters ?? [],
                       },
-                      spend.dice,
+                      spend.counter,
                     )
-                  : decideSpend(
-                      {
-                        ...context,
-                        balances: snapshot.character.slotBalances ?? [],
-                        capacities: startingSlots(resolved),
-                      },
-                      spend.slot,
-                    );
+                  : "dice" in spend
+                    ? decideHitDice(
+                        {
+                          ...context,
+                          balances: snapshot.character.hitDice ?? [],
+                          capacities: startingDice(resolved),
+                        },
+                        spend.dice,
+                      )
+                    : decideSpend(
+                        {
+                          ...context,
+                          balances: snapshot.character.slotBalances ?? [],
+                          capacities: startingSlots(resolved),
+                        },
+                        spend.slot,
+                      );
               if (check)
                 return effect ? ("ready" as const) : ("conflict" as const);
               if (!effect && !("startedAt" in play)) return "conflict" as const;
               receipt = sql`
-                INSERT INTO app.slot_spends(session,action,proposal,rank,pact_source_id,class_id,die,amount,remaining,balance_index,occurred_at)
-                VALUES(${play.operation},${id},${proposal},${slot?.rank ?? null},${slot?.pactSourceId ?? null},${dice?.classId ?? null},${dice?.die ?? null},${dice?.amount ?? 1},${effect?.remaining ?? remaining},${effect?.index ?? null},${new Date(now)})`;
+                INSERT INTO app.slot_spends(session,action,proposal,rank,pact_source_id,class_id,die,counter_source,counter_key,link_key,amount,remaining,balance_index,occurred_at)
+                VALUES(${play.operation},${id},${proposal},${slot?.rank ?? null},${slot?.pactSourceId ?? null},${dice?.classId ?? null},${dice?.die ?? null},${counter?.sourceId ?? null},${counter?.key ?? null},${counter?.linkKey ?? null},${counter?.amount ?? dice?.amount ?? 1},${effect?.remaining ?? remaining},${effect?.index ?? null},${new Date(now)})`;
               if (!effect) {
                 await tx.execute(receipt);
                 if (!sessionActive(result.current, clock()))

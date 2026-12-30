@@ -18,6 +18,7 @@ export function createSheetBuilder() {
       last = { key, result: calculateCharacter(data.input) };
     return {
       ...mapCharacterSheet(last.result, data),
+      counters: data.counters,
       hitDice: initialHitDice(data.input.levels, data.input.classes).map(
         ({ classId, die, remaining: maximum }) => ({
           classId,
