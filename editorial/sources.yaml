@@ -1698,3 +1698,66 @@
       examined:
         - { id: ch-a, kind: chapter, order: 1, locator: Chapter 1 }
         - { id: unit-entry, kind: rule, parent: ch-a, order: 3, page: "6", locator: Third definition in left column, endBefore: Fourth definition }
+- id: guide-v1-en-shade
+  publication: Field Guide
+  issuer: Lantern Press
+  version: "1"
+  language: en
+  location: Chapter 1, shade definition on page 6
+  rulesEdition: "2024"
+  published: "2025-03-14"
+  revision: First printing
+  copyRef: Lantern Press archive, FG-1-EN-A, print copy 17
+  termsRef: FG-1-EN-A, inside front cover, notice A
+  captures:
+    - id: markers
+      from: guide-v1-en-shade
+      method: Direct inspection of copy 17
+      changes: Editorial location labels
+      limits: One definition only
+      currency: First printing
+      reliability: Checked against both entry markers
+      saves: Locating the same definition again
+      result: useful
+      reason: Bounded by adjacent entries
+  evidence: []
+  terms:
+    - id: inventory-notice
+      use: inventory
+      effect: permits
+      appliesTo: guide-v1-en-shade
+      version: "1"
+      language: en
+      revision: First printing
+      ref: FG-1-EN-A, notice A §2
+      material: Definition boundary and location
+      restrictions: Structural labels only
+      credit: Cite Lantern Press and page
+      changes: Mark normalized positions
+  decisions:
+    - { id: locate-shade, use: inventory, result: usable, termsRef: inventory-notice, reason: Notice A covers structural facts }
+  inventoryScope: { chapter: ch-a, item: shade-entry, page: "6" }
+  inventory:
+    appliesTo: guide-v1-en-shade
+    decision: locate-shade
+    publication: Field Guide
+    version: "1"
+    language: en
+    revision: First printing
+    entries:
+      - { id: ch-a, kind: chapter, order: 1, locator: Chapter 1 }
+      - { id: shade-entry, kind: rule, parent: ch-a, order: 4, page: "6", locator: Fourth definition in left column, endBefore: Right column heading }
+    comparison:
+      ref: Simulated log S8, checked both markers on page 6
+      appliesTo: guide-v1-en-shade
+      item: shade-entry
+      copyRef: Lantern Press archive, FG-1-EN-A, print copy 17
+      publication: Field Guide
+      version: "1"
+      language: en
+      revision: First printing
+      result: complete
+      gaps: []
+      examined:
+        - { id: ch-a, kind: chapter, order: 1, locator: Chapter 1 }
+        - { id: shade-entry, kind: rule, parent: ch-a, order: 4, page: "6", locator: Fourth definition in left column, endBefore: Right column heading }

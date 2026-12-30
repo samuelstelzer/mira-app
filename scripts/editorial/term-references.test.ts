@@ -55,7 +55,9 @@ test("preserves unique positions and the shared target through renaming and reor
   const sources = w.load("sources");
   sources[0].inventory.entries[1].label = "Revised display name";
   sources[0].inventory.entries.reverse();
-  sources.at(-1).inventory.entries[1].label = "Alternative label";
+  sources.find(
+    (s: { id: string }) => s.id === "guide-v1-en-units",
+  ).inventory.entries[1].label = "Alternative label";
   w.save(sources, "sources");
   refs.mentions.reverse();
   refs.permissions.reverse();
@@ -67,7 +69,7 @@ test("preserves unique positions and the shared target through renaming and reor
   const found = JSON.parse(ward.stdout);
   assert.deepEqual(
     found.map((r: { id: string }) => r.id),
-    ["ward-first", "ward-second", "ward-options"],
+    ["ward-first", "ward-second", "ward-options", "ward-shade"],
   );
   const second = JSON.parse(beacon.stdout);
   assert.deepEqual(
@@ -192,7 +194,7 @@ for (const [index, role] of [
         assert.match(issues.join(" "), new RegExp(role + ".*permission open"));
         assert.deepEqual(
           results.map((r) => r.id),
-          index === 0 ? [] : ["ward-second"],
+          index === 0 ? [] : ["ward-second", "ward-shade"],
         );
       },
     );
@@ -325,10 +327,10 @@ for (const change of ["table", "opening", "unlocated"]) {
       const ward = check("ward");
       if (change === "table") {
         assert.deepEqual(ward.issues, []);
-        assert.equal(ward.results.length, 2);
+        assert.equal(ward.results.length, 3);
       } else {
         assert.equal(ward.results.length, 0);
-        assert.equal(ward.issues.length, 2);
+        assert.equal(ward.issues.length, 3);
         assert.match(ward.issues[0], /repeat comparison/);
       }
       const beacon = check("beacon");

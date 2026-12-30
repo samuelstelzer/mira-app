@@ -2,7 +2,8 @@ import type { Report } from "./drafts.ts";
 import type { WordingRecords } from "./identity-evidence.ts";
 import { digest } from "./evidence-digest.ts";
 import { fields, identity, type Fields } from "./record.ts";
-import { termEvidence } from "./term-evidence.ts";
+import { logId, termEvidence } from "./term-evidence.ts";
+import { sectionPointer, resolveSection } from "./section-citation.ts";
 import { checkOptions } from "./rule-options.ts";
 import type { Selection } from "./variants.ts";
 
@@ -40,12 +41,6 @@ function ruleAssignment(
       (c) => c.result === "alternative" && c.subject === member.variant.id,
     )?.basis,
   };
-}
-
-function logId(ref: unknown) {
-  return typeof ref === "string"
-    ? digest(ref.trim().replace(/\s+/g, " "))
-    : undefined;
 }
 
 export function checkTermReferences(
@@ -107,6 +102,7 @@ export function checkTermReferences(
         "retired",
         "context",
         "assertions",
+        "resolution",
       ],
       issues,
     );
@@ -117,7 +113,9 @@ export function checkTermReferences(
         !mention.assertions.length ||
         typeof mention.context !== "string" ||
         !mention.context.trim() ||
-        ["review", "basis", "withdrawn", "retired"].some((k) => k in mention)
+        ["review", "basis", "withdrawn", "retired", "resolution"].some(
+          (k) => k in mention,
+        )
       )
         issues.push(
           path + ": expected only a context and separate option assertions",
@@ -138,7 +136,10 @@ export function checkTermReferences(
     }
     if (
       withdrawn !== undefined &&
-      (withdrawn !== "definition" || "review" in mention || "basis" in mention)
+      (withdrawn !== "definition" ||
+        "review" in mention ||
+        "basis" in mention ||
+        "resolution" in mention)
     )
       issues.push(
         path + ".withdrawn: remove the previous claim after withdrawal",
@@ -219,7 +220,16 @@ export function checkTermReferences(
       mention.review,
       "review",
       ["ref", "context", "reading", "reason"],
-      ["sense", "support", "wording", "concept", "definition", "passage"],
+      [
+        "sense",
+        "support",
+        "wording",
+        "concept",
+        "definition",
+        "passage",
+        "pointer",
+        "question",
+      ],
       errors,
     );
     if (
@@ -231,6 +241,7 @@ export function checkTermReferences(
       review.reading !== "defined" &&
       review.reading !== "ordinary" &&
       review.reading !== "footnote" &&
+      review.reading !== "section" &&
       review.reading !== "rule"
     )
       errors.push("review.reading: expected a contextual judgment");
@@ -241,6 +252,11 @@ export function checkTermReferences(
       errors.push("only a rule reference can identify a rule concept");
     if (review.reading !== "footnote" && "passage" in review)
       errors.push("only a footnote citation can identify a table note");
+    if (
+      review.reading !== "section" &&
+      ("pointer" in review || "question" in review || "resolution" in mention)
+    )
+      errors.push("expected a section citation");
     if (
       review.reading === "ordinary" &&
       ("sense" in review || "support" in review)
@@ -259,6 +275,8 @@ export function checkTermReferences(
       mention.occurrence +
       ")";
     let target, definition, support, assignment, ruleDefinition, passage;
+    const section =
+      review.reading === "section" ? sectionPointer(review, errors) : undefined;
     if (review.reading === "footnote") {
       if ("sense" in review || "support" in review)
         errors.push("footnote citation cannot also establish a defined term");
@@ -366,6 +384,18 @@ export function checkTermReferences(
         at +
           ": repeat comparison against current evidence" +
           (mention.basis === "pending" ? " " + basis : ""),
+      );
+      continue;
+    }
+    if (section) {
+      results.push(
+        resolveSection(
+          { id, position, ...section },
+          mention,
+          at,
+          locate,
+          issues,
+        ),
       );
       continue;
     }
