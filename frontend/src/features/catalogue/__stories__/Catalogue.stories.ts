@@ -27,6 +27,14 @@ const spell = {
 } as const;
 const bless = { ...spell, conceptId: "bless", de: "Segnen", en: "Bless" };
 const spells = [
+  { ...spell, id: "lantern:spell:dawn:2024", de: "Morgenrot", en: "Dawn" },
+  {
+    ...spell,
+    id: "lantern:spell:moon-ward:2014",
+    edition: "2014",
+    de: "Mondschutz",
+    en: "Moon Ward",
+  },
   { ...bless, id: "lantern:spell:bless:2024" },
   { ...bless, id: "lantern:spell:bless:2014", edition: "2014" },
   {
@@ -82,6 +90,62 @@ function detail(entry: (typeof spells)[number]): CatalogueData {
     (row) =>
       row.conceptId && row.conceptId === entry.conceptId && row.id !== id,
   );
+  if (id === "lantern:spell:hill-bless:2024")
+    return {
+      kind: "rule",
+      rule: {
+        ...base,
+        rank: 1,
+        editorialCredit: "Mira",
+        description: {
+          de: "Eine Glocke läutet auf dem nächsten Hügel.",
+          en: "A bell rings on the nearest hill.",
+        },
+        sources: [{ ...hill, locations: { en: { page: 31 } } }],
+      },
+    };
+  if (id === "lantern:spell:moon-ward:2014")
+    return {
+      kind: "rule",
+      rule: {
+        ...base,
+        rank: 1,
+        description: {
+          de: "Ein blasser Ring umgibt dein Lager.",
+          en: "A pale ring surrounds your camp.",
+        },
+        sources: [
+          {
+            publication: sea,
+            locations: {
+              de: { section: "Nachtwache", page: 28 },
+              en: { section: "Night watch", page: 34 },
+            },
+          },
+          hill,
+        ],
+      },
+    };
+  if (id === "lantern:spell:dawn:2024")
+    return {
+      kind: "rule",
+      rule: {
+        ...base,
+        rank: 1,
+        components: {
+          verbal: "disputed",
+          somatic: "restricted",
+          material: { status: "notRequired" },
+        },
+        description: { en: "A flash at daybreak reveals the mark of Bless." },
+        sources: [
+          {
+            publication: sea,
+            locations: { en: { section: "Sunrise", page: 45 } },
+          },
+        ],
+      },
+    };
   if (id === "lantern:spell:bless:2014")
     return {
       kind: "rule",

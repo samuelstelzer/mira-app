@@ -10,7 +10,7 @@ interface Selection {
 const commonGrants: Selection[] = [
   {
     namespace: "lantern",
-    version: "I",
+    version: "J",
     type: "spell",
     publications: ["lantern:publication:sea", "lantern:publication:hill"],
     ids: [
@@ -199,6 +199,7 @@ export class InvalidPublishedRule extends Error {
 
 // Permission to read a name does not authorize unpublished wording.
 const publishedContent = new Set([
+  "lantern:spell:hill-bless:2024",
   "lantern:spell:bless:2014",
   "lantern:spell:bless:2024",
   "lantern:spell:dawn:2024",

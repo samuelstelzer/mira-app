@@ -562,7 +562,7 @@ export function searchTests() {
       "Strittig",
       "eingeschränkt",
       "Nicht erforderlich",
-      "Text · EN",
+      "Original · EN",
       "daybreak",
       "Salt Atlas",
       "Sunrise",

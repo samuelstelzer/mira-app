@@ -3,6 +3,7 @@ import { checkPresentation } from "./presentation";
 import { checkWarning, pauseClock } from "./recovery";
 import { checkConnection } from "./connection";
 import { presentation } from "./damage";
+import { checkCatalogueReading } from "./catalogueReading";
 import {
   checkCatalogueChoices,
   checkEvidence,
@@ -65,7 +66,7 @@ test("marks a disputed component with an English-only passage", async ({
     "Strittig",
     "eingeschränkt",
     "Nicht erforderlich",
-    "Text · EN",
+    "Original · EN",
     "daybreak",
     "Salt Atlas",
     "Sunrise",
@@ -189,7 +190,7 @@ test.describe("catalogue choices", () => {
     test("catalogue detail " + story, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 700 });
       await page.goto("/iframe.html?id=katalog--" + story + "&viewMode=story");
-      await page.getByRole("button", { name: "Zauber 7" }).tap();
+      await page.getByRole("button", { name: "Zauber 9" }).tap();
       await page.getByRole("button", { name: /Segnen.*2014/ }).press("Enter");
       await expect(page.getByRole("alert")).toContainText(expected);
       await expect(page.getByRole("article")).toHaveCount(0);
@@ -201,11 +202,20 @@ test.describe("catalogue choices", () => {
       }
     });
   }
+  for (const width of [320, 1280]) {
+    for (const theme of ["dark", "light"] as const) {
+      test("reads catalogue gaps " + width + " " + theme, async ({ page }) => {
+        await page.goto("/iframe.html?id=katalog--kategorien&viewMode=story");
+        await page.getByRole("button", { name: "Zauber 9" }).tap();
+        await checkCatalogueReading(page, width, theme);
+      });
+    }
+  }
   test("reads the credited catalogue evidence in both themes and languages", async ({
     page,
   }) => {
     await page.goto("/iframe.html?id=katalog--kategorien&viewMode=story");
-    await page.getByRole("button", { name: "Zauber 7" }).tap();
+    await page.getByRole("button", { name: "Zauber 9" }).tap();
     for (const width of [320, 1280]) {
       await page.setViewportSize({ width, height: 800 });
       for (const theme of ["dark", "light"]) {
@@ -231,7 +241,7 @@ test.describe("catalogue choices", () => {
   }) => {
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto("/iframe.html?id=katalog--kategorien&viewMode=story");
-    await page.getByRole("button", { name: "Zauber 7" }).tap();
+    await page.getByRole("button", { name: "Zauber 9" }).tap();
     await checkCatalogueChoices(page);
     await page.screenshot({
       path: test.info().outputPath("choices.png"),
@@ -244,7 +254,7 @@ test("returns to the same category after retry or an empty list", async ({
 }) => {
   await page.setViewportSize({ width: 320, height: 600 });
   await page.goto("/iframe.html?id=katalog--wiederholen&viewMode=story");
-  const spells = page.getByRole("button", { name: "Zauber 7" });
+  const spells = page.getByRole("button", { name: "Zauber 9" });
   await spells.press("Enter");
   await expect(page.getByRole("alert")).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("retry.png") });
@@ -258,7 +268,7 @@ test("returns to the same category after retry or an empty list", async ({
     page.getByRole("button", { name: /Bless.*2014/ }),
   ).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "All categories" }).click();
-  await expect(page.getByRole("button", { name: "Spells 7" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Spells 9" })).toBeFocused();
   await page.getByRole("button", { name: "Classes 0" }).click();
   await expect(page.getByRole("status")).toHaveText(
     "No entries available in this category.",

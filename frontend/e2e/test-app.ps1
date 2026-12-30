@@ -79,13 +79,13 @@ SELECT count(*)>0 FROM app.sign_in_failures WHERE cardinality(failures)=5;
         }
         if ($scenario -in 'Catalogue','Spells') {
             Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/lantern-A.json')
-            Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/lantern-I.json')
+            Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/lantern-J.json')
             if ($scenario -eq 'Catalogue') {
                 Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/trail-A.json')
             }
             if ($scenario -eq 'Spells') {
                 $removed = docker @compose exec -T db sh /migrator-psql.sh -qAt -c 'SET ROLE mira_owner' -c @'
-DELETE FROM compendium.entry_references WHERE namespace='lantern' AND version='I'
+DELETE FROM compendium.entry_references WHERE namespace='lantern' AND version='J'
 AND source_id='lantern:spell:moon-ward:2014' AND relationship='citation'
 AND target_id='lantern:publication:hill' RETURNING target_id
 '@
@@ -95,7 +95,7 @@ AND target_id='lantern:publication:hill' RETURNING target_id
         } elseif ($scenario -in 'Nera','invalidSpell') {
             Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/trail-A.json')
             if ($scenario -eq 'Nera') {
-                Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/lantern-I.json')
+                Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/lantern-J.json')
             }
             Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character','Nera')
             $seeded = @(Get-SeedSnapshot)
@@ -104,7 +104,7 @@ AND target_id='lantern:publication:hill' RETURNING target_id
             if ($scenario -eq 'Nera') {
                 $waiver = docker @compose exec -T db sh /migrator-psql.sh -qAt -c 'SET ROLE mira_owner' -c @'
 INSERT INTO app.rule_context_packages(rule_context_id,namespace,version)
-SELECT rule_context_id,'lantern','I' FROM app.characters WHERE name='Nera';
+SELECT rule_context_id,'lantern','J' FROM app.characters WHERE name='Nera';
 
 -- This fixture binds the private waiver to the selected variant. The sheet currently reads names and ranks only.
 WITH waiver AS (

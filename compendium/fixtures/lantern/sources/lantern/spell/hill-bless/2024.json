@@ -1,7 +1,11 @@
 {
   "rank": 1,
+  "reviewedTranslation": {
+    "text": "Eine Glocke läutet auf dem nächsten Hügel.",
+    "credit": "Mira"
+  },
   "sources": [
-    { "publicationId": "lantern:publication:hill" }
+    { "publicationId": "lantern:publication:hill", "translations": { "en": { "page": 31 } } }
   ],
   "translations": {
     "de": { "name": "Segnen" },
