@@ -110,3 +110,11 @@
       copyRef: Lantern Press archive, FG-1-DE-A, deposit copy
       page: "12"
       pageTo: "12"
+
+- id: ward-reading
+  unit: variant
+  kind: spell
+  variant: v-lantern-ward
+  scope: guide-v1-en-lantern
+  evidenceLanguage: en
+  readingLanguage: de

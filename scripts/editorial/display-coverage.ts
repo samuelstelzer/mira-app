@@ -16,7 +16,7 @@ const copyKeys = [
   "copyRef",
 ] as const;
 
-function decision({ id, result, terms }: Decision) {
+export function decision({ id, result, terms }: Decision) {
   return result === "usable" ? { id, result, terms: terms?.id } : { result };
 }
 
@@ -26,6 +26,7 @@ type RangeContext = {
   range: Fields;
   path: string;
   issues: string[];
+  presentationKey?: "presentation";
 };
 
 const uses = {
@@ -48,29 +49,53 @@ export function isDisplaySelection(selection: Fields) {
   );
 }
 
-function assessDisplay(
-  { report, item, range, path, issues }: RangeContext,
+export const obligations = ["credit", "changes", "restrictions"] as const;
+
+export function checkObligations(
+  review: Fields,
+  at: string,
+  permission: Decision,
+  gaps: string[],
+  issues: string[],
+  use?: "translation" | "redistribution",
+) {
+  for (const key of obligations)
+    if (key in review && typeof review[key] !== "string")
+      issues.push(at + "." + key + ": expected a notice");
+  if (permission.result !== "usable") return;
+  const prefix = use ? use + ": " : "";
+  if (review.decision !== permission.id)
+    gaps.push(prefix + "recheck current decision");
+  for (const key of obligations)
+    if (review[key] !== permission.terms?.[key])
+      gaps.push(prefix + "check " + key);
+}
+
+export function assessDisplay(
+  { report, item, range, path, issues, presentationKey }: RangeContext,
   output: keyof typeof uses,
   gaps: string[],
+  translation?: string,
 ) {
   const use = uses[output];
   const permission = report.permissions[use];
   if (permission.result !== "usable") gaps.push(use + " " + permission.result);
-  const at = path + "." + output;
-  const obligations = ["credit", "changes", "restrictions"] as const;
+  const field = presentationKey ?? output;
+  const at = path + "." + field;
   let support: "supported" | "unsupported" | "unverified" = "unverified";
   let reviewId: string | undefined;
-  if (output in range) {
+  if (field in range) {
     const review = fields(
-      range[output],
+      range[field],
       at,
       ["scope", "language", "use", "ref", "support", "decision"],
-      [...obligations],
+      translation ? [...obligations, "translation"] : [...obligations],
       issues,
     );
     if (
       review.scope !== report.origin ||
-      review.language !== report.copy.language ||
+      review.language !== (translation ? "de" : report.copy.language) ||
+      review.translation !== translation ||
       review.use !== use ||
       !isIdentifier(review.ref) ||
       !isIdentifier(review.decision)
@@ -82,17 +107,21 @@ function assessDisplay(
     if (review.support === "supported" || review.support === "unsupported")
       support = review.support;
     else issues.push(at + ".support: expected supported or unsupported");
-    for (const key of obligations)
-      if (key in review && typeof review[key] !== "string")
-        issues.push(at + "." + key + ": expected a notice");
     if (support !== "supported") gaps.push("presentation " + support);
-    if (permission.result === "usable") {
-      if (review.decision !== permission.id)
-        gaps.push("recheck current decision");
-      else if (isIdentifier(review.ref)) reviewId = review.ref;
-      for (const key of obligations)
-        if (review[key] !== permission.terms?.[key]) gaps.push("check " + key);
-    }
+    checkObligations(
+      review,
+      at,
+      permission,
+      gaps,
+      issues,
+      translation ? "redistribution" : undefined,
+    );
+    if (
+      permission.result === "usable" &&
+      review.decision === permission.id &&
+      isIdentifier(review.ref)
+    )
+      reviewId = review.ref;
   } else gaps.push("presentation unverified");
   return {
     ...inventoryOutcome([{ item }], true, () => !gaps.length),
@@ -104,7 +133,10 @@ function assessDisplay(
   };
 }
 
-function inspectWording(context: RangeContext, saved: WordingRecords) {
+export function inspectOfficialWording(
+  context: Pick<RangeContext, "report" | "item" | "path" | "issues">,
+  saved: WordingRecords,
+) {
   const { report, item } = context;
   const { storage } = report.permissions;
   const gaps: string[] = [];
@@ -133,14 +165,21 @@ function inspectWording(context: RangeContext, saved: WordingRecords) {
     context.issues.push(
       context.path + ".wording: invalid excerpt or comparison link",
     );
-  if (typeof state === "string" || state.completeness !== "verified")
-    gaps.push("verify complete wording");
+  const verified =
+    typeof state !== "string" && state.completeness === "verified";
+  if (!verified) gaps.push("verify complete wording");
   return {
-    ...assessDisplay(context, "wording", gaps),
+    gaps,
+    verified,
     storage: decision(storage),
     approval: report.approval?.id,
     ...(pending.length ? { pendingApprovalPositions: pending } : {}),
   };
+}
+
+function inspectWording(context: RangeContext, saved: WordingRecords) {
+  const { gaps, ...text } = inspectOfficialWording(context, saved);
+  return { ...assessDisplay(context, "wording", gaps), ...text };
 }
 
 function inspectTargets(

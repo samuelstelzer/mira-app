@@ -3,6 +3,10 @@ import type { WordingRecords } from "./identity-evidence.ts";
 import { fields, isIdentifier, type Fields } from "./record.ts";
 import { resumeWording } from "./wording.ts";
 import { checkTableCoverage } from "./table-coverage.ts";
+import {
+  checkReadingCoverage,
+  isReadingSelection,
+} from "./reading-coverage.ts";
 import { inventoryOutcome } from "./inventory-outcome.ts";
 import {
   checkDisplayCoverage,
@@ -261,13 +265,15 @@ export function checkSelections(
     }
     ids.add(selection.id);
     if (requested !== undefined && requested !== selection.id) continue;
-    const checked = isDisplaySelection(selection)
-      ? checkDisplayCoverage(selection, reports, drafts, evidence)
-      : selection.unit === "variant"
-        ? checkVariantCoverage(selection, evidence)
-        : selection.kind === "table"
-          ? checkTableCoverage(selection, reports)
-          : checkCoverage(selection, reports, drafts);
+    const checked = isReadingSelection(selection)
+      ? checkReadingCoverage(selection, reports, drafts, evidence?.variants)
+      : isDisplaySelection(selection)
+        ? checkDisplayCoverage(selection, reports, drafts, evidence)
+        : selection.unit === "variant"
+          ? checkVariantCoverage(selection, evidence)
+          : selection.kind === "table"
+            ? checkTableCoverage(selection, reports)
+            : checkCoverage(selection, reports, drafts);
     for (const issue of checked.issues) issues.push(path + "." + issue);
     if (requested) result = checked.result;
   }

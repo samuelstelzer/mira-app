@@ -738,6 +738,61 @@ test("counts 300 variants from their own persisted original comparisons", (t) =>
   assert.ok(reopened.stdout === run.stdout);
 });
 
+test("keeps the earlier German printing and a namesake outside the current official wording", (t) => {
+  const w = propertyWorkspace(t, "coverage", "ward-reading");
+  const checked = w.read();
+  assert.equal(checked.status, 0, checked.stderr);
+  const { officialWording, governing, offered } = JSON.parse(checked.stdout);
+  assert.deepEqual(officialWording.open, ["v-lantern-ward"]);
+  assert.equal(officialWording.printings.length, 1);
+  const [printing] = officialWording.printings;
+  assert.equal(printing.occurrence, "o-ward-german");
+  assert.equal(printing.page, "12");
+  assert.equal(printing.matches, false);
+  assert.equal(governing.occurrence, "o-ward-first");
+  assert.equal(offered, undefined);
+  const selections = w.load();
+  selections.find((s: { id: string }) => s.id === "ward-reading").variant =
+    "v-harbour-signal";
+  w.save(selections);
+  const wrong = w.read();
+  assert.equal(wrong.status, 1);
+  assert.match(wrong.stderr, /coverage\.variant/);
+  assert.equal(wrong.stdout, "");
+});
+
+test("tracks storage and approval separately for the German printing", (t) => {
+  const w = propertyWorkspace(t, "coverage", "ward-reading");
+  const read = () => {
+    const checked = w.read();
+    assert.equal(checked.status, 0, checked.stderr);
+    assert.doesNotMatch(checked.stdout, /SENTINEL/);
+    return JSON.parse(checked.stdout);
+  };
+  const before = read();
+  const sources = w.load("sources");
+  const german = sources.find(
+    (s: { id: string }) => s.id === "guide-v1-de-wacht",
+  );
+  german.decisions.push({
+    id: "withdrawn",
+    use: "storage",
+    result: "excluded",
+    reason: "SENTINEL",
+  });
+  w.save(sources, "sources");
+  const after = read();
+  assert.deepEqual(after.original, before.original);
+  assert.deepEqual(after.reading, before.reading);
+  assert.deepEqual(after.governing, before.governing);
+  assert.ok(before.officialWording.printings[0].gaps.includes("storage open"));
+  const [printing] = after.officialWording.printings;
+  assert.ok(printing.gaps.includes("storage excluded"));
+  assert.ok(printing.gaps.includes("approval missing"));
+  assert.deepEqual(printing.pendingApprovalPositions, [1, 2, 3]);
+  assert.doesNotMatch(JSON.stringify(printing), /redistribution|presentation/);
+});
+
 test("counts each material question once across printings and languages", (t) => {
   const w = propertyWorkspace(t, "coverage", "ward-materials");
   const run = w.read();

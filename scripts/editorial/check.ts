@@ -23,6 +23,7 @@ import { resumeWording, wordingRange } from "./wording.ts";
 import { identityEvidence } from "./identity-evidence.ts";
 import { checkSelections } from "./coverage.ts";
 import { isDisplaySelection } from "./display-coverage.ts";
+import { isReadingSelection } from "./reading-coverage.ts";
 import type { VariantEvidence } from "./variant-coverage.ts";
 
 function reject(reason: string) {
@@ -41,11 +42,6 @@ function check([use, scope, ...requested]: string[]) {
   }
   const saved =
     !use || use === "coverage" ? readEditorialFile(coverageFile) : undefined;
-  const display =
-    use === "coverage" &&
-    scope &&
-    Array.isArray(saved?.value) &&
-    saved.value.find((s) => s?.id === scope && isDisplaySelection(s));
   const report = reports.find((item) => item.origin === scope);
   let savedDrafts: ReturnType<typeof readDrafts> | undefined;
   const drafts = () => (savedDrafts ??= readDrafts(reports));
@@ -69,11 +65,22 @@ function check([use, scope, ...requested]: string[]) {
   }
   if (use === "coverage") {
     if (!scope || requested.length) return reject("expected coverage <id>");
-    if (display) {
-      if (display.unit !== "spell") return coverage();
+    const selection =
+      Array.isArray(saved?.value) && saved.value.find((s) => s?.id === scope);
+    const reading = selection && isReadingSelection(selection);
+    const display = selection && isDisplaySelection(selection);
+    if (reading) {
+      const source = reports.find((r) => r.origin === selection.scope);
       if (
-        !Array.isArray(display.ranges) ||
-        !display.ranges.some((range: Fields | null) => {
+        source?.permissions.inventory.result !== "usable" ||
+        source.permissions.identity.result !== "usable"
+      )
+        return coverage();
+    } else if (display) {
+      if (selection.unit !== "spell") return coverage();
+      if (
+        !Array.isArray(selection.ranges) ||
+        !selection.ranges.some((range: Fields | null) => {
           const permissions = reports.find(
             (r) => r.origin === range?.scope,
           )?.permissions;
@@ -85,14 +92,18 @@ function check([use, scope, ...requested]: string[]) {
         })
       )
         return coverage();
+    }
+    if (reading || display) {
       const records = readEditorialFile(variantFile);
-      const requirements = readEditorialFile(propertyFiles.requirements);
+      const requirements = reading
+        ? undefined
+        : readEditorialFile(propertyFiles.requirements);
       const checked = checkVariants(records.value, reports, drafts);
       // Variant diagnostics may contain a withheld scope or a comparison location.
       if (
         records.findings.length ||
         checked.findings.length ||
-        requirements.findings.length
+        requirements?.findings.length
       )
         return reject("coverage: invalid assignment or requirement evidence");
       return coverage({
@@ -101,14 +112,10 @@ function check([use, scope, ...requested]: string[]) {
         reports,
         drafts,
         observations: [],
-        requirements: requirements.value,
+        requirements: requirements?.value,
       });
     }
-    if (
-      !Array.isArray(saved?.value) ||
-      !saved.value.some((s) => s?.id === scope && s.unit === "variant")
-    )
-      return coverage();
+    if (selection?.unit !== "variant") return coverage();
   }
   if (
     use === undefined ||

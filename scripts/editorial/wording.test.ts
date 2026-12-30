@@ -760,8 +760,7 @@ test("counts only a current wording comparison without disclosing the transcript
   assert.doesNotMatch(JSON.stringify(changed), /PRIVATE SENTINEL|Indoors only/);
 });
 
-test("requires a credited presentation even after full wording verification", () => {
-  const source = permittedSpell();
+function permitSharing(source: ReturnType<typeof permittedSpell>) {
   const terms = {
     ...source.terms[1],
     id: "share",
@@ -780,17 +779,7 @@ test("requires a credited presentation even after full wording verification", ()
     termsRef: "share",
     reason: "Simulation only",
   });
-  const r = report(source);
-  const drafts = captured(r);
-  const review = compareWording(r, "ward", drafts, original);
-  assert.ok(typeof review !== "string");
-  const selections = parse(readFileSync(coverageFile, "utf8"));
-  const selected = selections.find(
-    (s: { id: string }) => s.id === "use-limits",
-  );
-  const [range] = selected.ranges;
-  selected.ranges = [range];
-  range.wording = {
+  return {
     scope,
     language: "en",
     use: "redistribution",
@@ -799,7 +788,24 @@ test("requires a credited presentation even after full wording verification", ()
     support: "supported",
     changes: terms.changes,
     restrictions: terms.restrictions,
+    credit: terms.credit,
   };
+}
+
+test("requires a credited presentation even after full wording verification", () => {
+  const source = permittedSpell();
+  const selections = parse(readFileSync(coverageFile, "utf8"));
+  const selected = selections.find(
+    (s: { id: string }) => s.id === "use-limits",
+  );
+  const [range] = selected.ranges;
+  selected.ranges = [range];
+  const { credit, ...presentation } = permitSharing(source);
+  range.wording = presentation;
+  const r = report(source);
+  const drafts = captured(r);
+  const review = compareWording(r, "ward", drafts, original);
+  assert.ok(typeof review !== "string");
   function read() {
     const checked = checkSelections(
       [selected],
@@ -813,10 +819,288 @@ test("requires a credited presentation even after full wording verification", ()
     return JSON.parse(result).ranges[0].wording;
   }
   assert.deepEqual(read().gaps, ["check credit"]);
-  range.wording.credit = terms.credit;
+  range.wording.credit = credit;
   assert.deepEqual(read().met, ["ward"]);
   drafts[7].value.wording = "SENTINEL";
   assert.deepEqual(read().open, ["ward"]);
+});
+
+function readingWorkspace(t: TestContext) {
+  const w = workspace(t);
+  const selection = parse(readFileSync(coverageFile, "utf8")).find(
+    (s: { id: string }) => s.id === "ward-reading",
+  );
+  assert.ok(selection, "expected the saved reading selection");
+  selection.presentation = permitSharing(w.source);
+  w.save();
+  writeFileSync(
+    join(w.directory, "variants.yaml"),
+    stringify(originalCatalogue()),
+  );
+  const r = report(w.source);
+  const drafts = captured(r);
+  const review = compareWording(r, "ward", drafts, original);
+  assert.ok(typeof review !== "string");
+  const dir = join(w.directory, "drafts");
+  mkdirSync(dir);
+  for (const draft of drafts)
+    writeFileSync(
+      join(dir, scope + "." + draft.part + ".json"),
+      JSON.stringify(draft.value),
+    );
+  writeFileSync(join(dir, scope + ".json"), JSON.stringify(review));
+  function run() {
+    w.save();
+    writeFileSync(
+      join(w.directory, "coverage.yaml"),
+      stringify([selection], { aliasDuplicateObjects: false }),
+    );
+    return w.check("coverage", "ward-reading");
+  }
+  function read() {
+    const checked = run();
+    assert.equal(checked.status, 0, checked.stderr);
+    assert.equal(checked.stderr, "");
+    assert.doesNotMatch(checked.stdout, /Indoors only|Lantern Ward|SENTINEL/);
+    return JSON.parse(checked.stdout);
+  }
+  return { ...w, selection, run, read };
+}
+
+test("offers verified English as fallback without counting either German outcome", (t) => {
+  const w = readingWorkspace(t);
+  const first = w.read();
+  assert.deepEqual(first.offered, { kind: "fallback", language: "en", scope });
+  assert.equal(first.expected, 1);
+  assert.deepEqual(first.reading.open, ["v-lantern-ward"]);
+  assert.deepEqual(first.officialWording.open, ["v-lantern-ward"]);
+  assert.equal(first.original.occurrence, "o-ward-first");
+  assert.equal(first.original.language, "en");
+  assert.deepEqual(w.read(), first);
+  w.selection.readingLanguage = "en";
+  const english = w.read();
+  assert.deepEqual(english.offered, {
+    kind: "official",
+    language: "en",
+    scope,
+  });
+  assert.deepEqual(english.officialWording.met, ["v-lantern-ward"]);
+  assert.deepEqual(english.reading.met, ["v-lantern-ward"]);
+  assert.deepEqual(english.governing, first.governing);
+});
+
+function translatedReading(t: TestContext) {
+  const w = readingWorkspace(t);
+  const { source, selection } = w;
+  const notices = {
+    credit: "Name the original issuer",
+    changes: "Mark editorial changes",
+    restrictions: "Simulated German reading only",
+  };
+  source.terms.push({
+    ...source.terms[1],
+    ...notices,
+    id: "translate",
+    use: "translation",
+    material: "Full spell",
+  });
+  source.decisions.push({
+    id: "translate-test",
+    use: "translation",
+    result: "usable",
+    termsRef: "translate",
+    reason: "Simulation only",
+  });
+  const before = w.read();
+  const id = "test-reading";
+  selection.translation = {
+    id,
+    scope,
+    variant: "v-lantern-ward",
+    language: "de",
+    label: "editorial",
+    review: {
+      ref: "review-test",
+      translation: id,
+      basis: before.original.basis,
+    },
+    permission: { decision: "translate-test", ...notices },
+    presentation: {
+      ...selection.presentation,
+      language: "de",
+      ref: "display-test",
+      translation: id,
+    },
+  };
+  return { ...w, before, translation: selection.translation };
+}
+
+test("closes only the German reading after an independent translation review", (t) => {
+  const w = translatedReading(t);
+  const current = w.read();
+  assert.deepEqual(current.offered, {
+    kind: "editorial",
+    language: "de",
+    scope,
+    translation: "test-reading",
+  });
+  assert.deepEqual(current.reading.met, ["v-lantern-ward"]);
+  assert.deepEqual(current.reading.gaps, []);
+  assert.deepEqual(current.officialWording, w.before.officialWording);
+  assert.deepEqual(current.original, w.before.original);
+  assert.deepEqual(current.governing, w.before.governing);
+  assert.equal(current.governing.effects.occurrence, "o-ward-first");
+  assert.equal(current.translation.review, "review-test");
+  assert.deepEqual(w.read(), current);
+  assert.equal(w.check().status, 0);
+  delete w.selection.presentation;
+  const germanOnly = w.read();
+  assert.deepEqual(germanOnly.offered, current.offered);
+  assert.equal(germanOnly.original.wording.complete, false);
+});
+
+test("keeps the German reading open for each missing prerequisite", (t) => {
+  const w = translatedReading(t);
+  const { translation, selection } = w;
+  for (const [key, gap] of [
+    ["review", "translation review missing"],
+    ["label", "editorial label missing"],
+    ["permission", "translation obligations unverified"],
+    ["presentation", "presentation unverified"],
+  ] as const) {
+    selection.translation = { ...translation };
+    delete selection.translation[key];
+    const open = w.read();
+    assert.deepEqual(open.reading.open, ["v-lantern-ward"]);
+    assert.ok(open.reading.gaps.includes(gap), gap);
+    assert.deepEqual(open.offered, w.before.offered);
+    assert.deepEqual(open.governing, w.before.governing);
+  }
+  selection.translation = translation;
+  translation.presentation.support = "unsupported";
+  assert.ok(w.read().reading.gaps.includes("presentation unsupported"));
+  translation.presentation.support = "supported";
+  w.source.decisions.push({
+    use: "translation",
+    id: "withdrawn",
+    supersedes: "translate-test",
+    result: "excluded",
+    reason: "SENTINEL",
+  });
+  const withheld = w.read();
+  assert.deepEqual(withheld.offered, w.before.offered);
+  assert.ok(withheld.reading.gaps.includes("translation excluded"));
+  assert.deepEqual(withheld.officialWording, w.before.officialWording);
+});
+
+test("identifies which German reading permission lacks credit", (t) => {
+  const w = translatedReading(t);
+  const { permission, presentation } = w.translation;
+  const credit = permission.credit;
+  delete permission.credit;
+  const first = w.read();
+  permission.credit = credit;
+  delete presentation.credit;
+  const second = w.read();
+  assert.deepEqual(first.reading.gaps, ["translation: check credit"]);
+  assert.deepEqual(second.reading.gaps, ["redistribution: check credit"]);
+  assert.deepEqual(first.offered, w.before.offered);
+  assert.deepEqual(second.offered, w.before.offered);
+});
+
+test("reopens the German reading after changing only a verified English note", (t) => {
+  const w = translatedReading(t);
+  const current = w.read();
+  const note = { ...original.examined[8], wording: "* Only indoors." };
+  assert.equal(w.revise("notes", note.wording).status, 0);
+  const changed = w.read();
+  assert.equal(changed.offered, undefined);
+  assert.equal(changed.original.wording.verified, false);
+  assert.deepEqual(changed.governing, current.governing);
+  assert.deepEqual(changed.officialWording, current.officialWording);
+  assert.equal(
+    w.compare({ ...original, ref: "W2", examined: [note] }).status,
+    0,
+  );
+  const renewed = w.read();
+  assert.deepEqual(renewed.offered, w.before.offered);
+  assert.ok(
+    renewed.reading.gaps.includes(
+      "renew translation review against current wording",
+    ),
+  );
+  w.translation.review = {
+    ...w.translation.review,
+    ref: "review-two",
+    basis: renewed.original.basis,
+  };
+  assert.deepEqual(w.read().offered, current.offered);
+});
+
+test("rejects mismatched reading selection evidence without exposing submitted text", (t) => {
+  const w = translatedReading(t);
+  for (const [record, key, value] of [
+    [w.selection, "variant", "v-harbour-signal"],
+    [w.selection, "evidenceLanguage", "de"],
+    [w.translation, "scope", "guide-v1-de-wacht"],
+    [w.translation, "variant", "v-ward-legacy"],
+    [w.translation, "label", "official"],
+    [w.translation.review, "translation", "another-reading"],
+    [w.translation.presentation, "translation", "another-reading"],
+    [w.translation.presentation, "language", "en"],
+    [w.translation, "wording", "SENTINEL"],
+  ] as const) {
+    const prior = record[key];
+    record[key] = value;
+    const failed = w.run();
+    assert.equal(failed.status, 1, key);
+    assert.equal(failed.stdout, "");
+    assert.match(failed.stderr, /coverage\./);
+    if (record === w.translation.presentation)
+      assert.match(failed.stderr, /coverage\.translation\.presentation/);
+    assert.doesNotMatch(failed.stderr, /SENTINEL|Indoors only|Lantern Ward/);
+    if (prior === undefined) delete record[key];
+    else record[key] = prior;
+  }
+});
+
+test("withdraws both German reading and fallback when redistribution is excluded", (t) => {
+  const w = translatedReading(t);
+  w.source.decisions.push({
+    use: "redistribution",
+    id: "withdrawn",
+    supersedes: "share-test",
+    result: "excluded",
+    reason: "SENTINEL",
+  });
+  const current = w.read();
+  assert.equal(current.offered, undefined);
+  assert.ok(current.reading.gaps.includes("redistribution excluded"));
+  assert.equal(current.original.wording.verified, true);
+  assert.deepEqual(current.governing, w.before.governing);
+});
+
+test("withholds the reading selection when inventory or identity permission is lost", (t) => {
+  const w = translatedReading(t);
+  for (const [use, supersedes] of [
+    ["inventory", "record-structure"],
+    ["identity", "identify-spell"],
+  ]) {
+    w.source.decisions.push({
+      use,
+      id: "withdrawn",
+      supersedes,
+      result: "excluded",
+      reason: "SENTINEL",
+    });
+    assert.deepEqual(w.read(), {
+      id: "ward-reading",
+      unit: "variant",
+      expected: null,
+      reason: use + " excluded",
+    });
+    w.source.decisions.pop();
+  }
 });
 
 test("invalidates the saved comparison after edits to the wording or evidence", () => {
