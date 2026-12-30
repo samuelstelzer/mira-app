@@ -21,16 +21,39 @@ function location(value: unknown) {
     ...("page" in place ? { page: integer(place.page, 1) } : {}),
   };
 }
+function readingNote(value: unknown) {
+  const row = object(value, ["kind", "credit", "de", "en"]);
+  const { kind } = row;
+  if (kind !== "clarification" && kind !== "summary" && kind !== "conclusion")
+    throw new InvalidResponse();
+  return {
+    kind,
+    credit: label(row.credit),
+    de: label(row.de),
+    en: label(row.en),
+  } as const;
+}
 function citation(value: unknown) {
-  const row = object(value, ["publication", "locations"]);
-  const publication = object(row.publication, ["year", "translations"]);
+  const row = object(value, ["publication", "locations", "notes"]);
+  const publication = object(row.publication, [
+    "year",
+    "translations",
+    "revision",
+  ]);
   const translations = localized(publication.translations, (v) => {
     const title = object(v, ["name", "abbreviation"]);
     return { name: label(title.name), abbreviation: label(title.abbreviation) };
   });
   if (!translations.de && !translations.en) throw new InvalidResponse();
   return {
-    publication: { year: integer(publication.year, 1), translations },
+    publication: {
+      year: integer(publication.year, 1),
+      translations,
+      ...("revision" in publication
+        ? { revision: label(publication.revision) }
+        : {}),
+    },
+    ...("notes" in row ? { notes: array(row.notes).map(readingNote) } : {}),
     locations: localized(row.locations, location),
   };
 }
@@ -113,11 +136,18 @@ function publishedRule(value: unknown, id: string) {
       : {}),
   };
 }
-export async function fetchPublishedRule(id: string, signal: AbortSignal) {
-  const response = await fetch("/api/rules/" + encodeURIComponent(id), {
-    signal,
-    cache: "no-store",
-  });
+export async function fetchPublishedRule(
+  id: string,
+  signal: AbortSignal,
+  from?: "catalogue",
+) {
+  const response = await fetch(
+    "/api/rules/" + encodeURIComponent(id) + (from ? "?from=catalogue" : ""),
+    {
+      signal,
+      cache: "no-store",
+    },
+  );
   if (response.status === 404 || response.status === 500)
     return response.status;
   if (response.status !== 200) throw new Error("Read failed");

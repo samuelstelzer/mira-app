@@ -34,8 +34,15 @@ interface PublishedRuleData {
     source: string | null;
   }[];
   sources: {
+    notes?: {
+      kind: "clarification" | "summary" | "conclusion";
+      credit: string;
+      de: string;
+      en: string;
+    }[];
     publication: {
       year: number;
+      revision?: string;
       translations: Partial<
         Record<"de" | "en", { name: string; abbreviation: string }>
       >;
@@ -80,7 +87,11 @@ export type CatalogueData =
     };
 export interface CatalogueSource {
   read(
-    target: Category | { query: string } | { id: string } | undefined,
+    target:
+      | Category
+      | { query: string }
+      | { id: string; from?: "catalogue" }
+      | undefined,
     signal: AbortSignal,
   ): Promise<CatalogueData>;
 }

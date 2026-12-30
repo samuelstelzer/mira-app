@@ -6,6 +6,7 @@ import { publishedRuleQuery } from "@/features/catalogue/publishedRuleQuery";
 export function usePublishedRule(
   current: () => string,
   open: (id: string) => void,
+  catalogue: boolean,
 ) {
   const source = inject(catalogueSourceKey);
   if (!source) throw new Error("Missing CatalogueSource");
@@ -15,7 +16,7 @@ export function usePublishedRule(
     error,
     isLoading,
     refetch,
-  } = useQuery(() => publishedRuleQuery(source, target.value));
+  } = useQuery(() => publishedRuleQuery(source, target.value, catalogue));
   // Keep the last confirmed detail mounted while the candidate is in flight.
   const data = shallowRef<typeof response.value>();
   // Only this mounted reading session may recover a visited variant offline.

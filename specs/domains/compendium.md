@@ -12,7 +12,9 @@ A spell requires at least one nonblank name across its German and English transl
 
 One optional sibling Markdown document per language and entry, e.g. `2024.de.md`, supplies the entire `data.translations.de.description`. Keep names, short descriptions, structured properties and citations alongside localized content. Headings, paragraphs, lists, tables, emphasis, links and exceptions are editorial. Reorganizing a heading changes content without granting an effect. Future articles, media and chapter navigation remain separate. Follow [source permissions](../../docs/operations.md#rules-and-sources).
 
-**RULE-111** A publication entry owns year and localized title and abbreviation. A citation has one `sources[].publicationId` and optional translated `page`, `section` and `url` for each edition of the publication. Different localized pages emit one reference. Keep target rules edition separate from publication year.
+**RULE-111** A publication entry owns year, optional `revision` and localized title and abbreviation. A citation has one `sources[].publicationId` and optional translated `page`, `section` and `url` for each edition of the publication. Different localized pages emit one reference. Keep target rules edition separate from publication year.
+
+A spell citation can carry `notes` for that source. Each note identifies an official clarification (`clarification`), a summary (`summary`) or an editorial conclusion (`conclusion`), with a nonblank `credit` and separate German and English texts (`de`, `en`). Read these only with permission for both the content and that publication. Keep the published wording separate.
 
 A spell citation can document `recordedNames` for that variant. Each record requires a nonblank `name`, `language` (`de` or `en`), `kind` (`alternative` or `historical`) and explicit `access` (`public` or `restricted`). The builder omits restricted records before hashing. The importer rejects packages containing them. Only [name search](../features/name-search.md) exposes the matching record, subject to the entry's reading grant.
 

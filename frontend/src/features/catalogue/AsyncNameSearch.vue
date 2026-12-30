@@ -127,7 +127,6 @@ function clear() {
         <p v-if="lost" role="alert">{{ t("lost") }}</p>
         <CatalogueList
           v-if="data.length"
-          open-on-select
           :entries="data"
           :restore-id="pending?.id"
           @open="emit('open', $event, input)"

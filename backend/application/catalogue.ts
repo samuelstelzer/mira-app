@@ -10,7 +10,7 @@ interface Selection {
 const commonGrants: Selection[] = [
   {
     namespace: "lantern",
-    version: "H",
+    version: "I",
     type: "spell",
     publications: ["lantern:publication:sea", "lantern:publication:hill"],
     ids: [
@@ -80,6 +80,7 @@ export interface CatalogueRow {
     publicationId: string;
     publication: unknown;
     locations: unknown;
+    notes?: unknown;
   }[];
   recordedNames?: readonly (RecordedName & {
     access: "public" | "restricted";
@@ -198,14 +199,20 @@ export class InvalidPublishedRule extends Error {
 
 // Permission to read a name does not authorize unpublished wording.
 const publishedContent = new Set([
+  "lantern:spell:bless:2014",
   "lantern:spell:bless:2024",
   "lantern:spell:dawn:2024",
   "lantern:spell:moon-ward:2014",
   "lantern:spell:moon-ward:2024",
 ]);
 
-export async function readPublishedRule(read: CatalogueReader, id: string) {
-  const grant = searchGrants.find((g) => g.ids.includes(id));
+export async function readPublishedRule(
+  read: CatalogueReader,
+  id: string,
+  from: "catalogue" | "search" = "search",
+) {
+  const grants = from === "catalogue" ? catalogueGrants : searchGrants;
+  const grant = grants.find((g) => g.ids.includes(id));
   if (!grant) return null;
   const permitted = (await read([grant], id)).filter(
     (row) =>
@@ -219,11 +226,18 @@ export async function readPublishedRule(read: CatalogueReader, id: string) {
   if (!row) return null;
   if (rows.length !== 1 || !row.edition?.trim() || (!row.de && !row.en))
     throw new InvalidPublishedRule();
+  const content = publishedContent.has(id);
   const sources = (row.citations ?? []).flatMap(
-    ({ publicationId, publication, locations }) => {
+    ({ publicationId, publication, locations, notes }) => {
       if (!grant.publications.includes(publicationId)) return [];
       if (!publication) throw new InvalidPublishedRule();
-      return [{ publication, locations }];
+      return [
+        {
+          publication,
+          locations,
+          ...(content && notes != null ? { notes } : {}),
+        },
+      ];
     },
   );
   const base = {
@@ -235,7 +249,6 @@ export async function readPublishedRule(read: CatalogueReader, id: string) {
     sources,
   };
   if (grant.type === "class") return { ...base, hitDie: row.hitDie };
-  const content = publishedContent.has(id);
   if (content && !sources.length) throw new InvalidPublishedRule();
   const related = permitted
     .flatMap((candidate) => {

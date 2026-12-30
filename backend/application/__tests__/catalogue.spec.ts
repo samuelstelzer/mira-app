@@ -7,7 +7,7 @@ const spell = {
   edition: "2024",
   conceptId: null,
   source: "Salt Atlas",
-  version: "H",
+  version: "I",
   id: "lantern:spell:bless:2024",
   type: "spell",
   de: "Segnen",
@@ -309,6 +309,43 @@ describe("readPublishedRule", () => {
     description: { en: "Light" },
     citations: [citation],
   };
+  it("keeps catalogue evidence and related choices within its own grants", async () => {
+    const id = "lantern:spell:bless:2014";
+    const notes = [
+      { kind: "summary", credit: "Mira", de: "Licht", en: "Light" },
+    ];
+    const current = {
+      ...entry,
+      conceptId: "bless",
+      id,
+      edition: "2014",
+      citations: [
+        { ...citation, notes },
+        { ...citation, publicationId: "private", notes },
+      ],
+    };
+    const rows = async () => [
+      current,
+      { ...entry, conceptId: "bless" },
+      { ...entry, conceptId: "bless", id: "lantern:spell:moon-ward:2024" },
+    ];
+    expect(await readPublishedRule(rows, id)).toBeNull();
+    expect(
+      await readPublishedRule(
+        rows,
+        "lantern:spell:moon-ward:2024",
+        "catalogue",
+      ),
+    ).toBeNull();
+    const result = await readPublishedRule(rows, id, "catalogue");
+    expect(result).toMatchObject({
+      id,
+      edition: "2014",
+      description: { en: "Light" },
+      related: [{ id: spell.id }],
+      sources: [{ notes }],
+    });
+  });
   it("offers only explicitly related permitted variants in the selected revision", async () => {
     const ward = {
       ...entry,
@@ -410,12 +447,14 @@ describe("readPublishedRule", () => {
         {
           ...entry,
           id,
+          citations: [{ ...citation, notes: ["Restricted"] }],
           reviewedTranslation: { text: "Restricted", credit: "Internal" },
         },
       ],
       id,
     );
     expect(result).not.toBeNull();
+    expect(JSON.stringify(result)).not.toContain("Restricted");
     expect(result).not.toHaveProperty("description");
     expect(result).not.toHaveProperty("editorialCredit");
   });

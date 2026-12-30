@@ -6,7 +6,6 @@ import CatalogueLabel from "./CatalogueLabel.vue";
 import { groupEntries } from "./groupEntries";
 const props = defineProps<{
   entries: Entry[];
-  openOnSelect?: boolean;
   restoreId?: string;
 }>();
 const { locale } = useI18n();
@@ -14,10 +13,8 @@ const groups = computed(() => groupEntries(props.entries, locale.value));
 const emit = defineEmits<{ open: [id: string] }>();
 const selected = ref(props.restoreId);
 function choose(id: string) {
-  if (props.openOnSelect) {
-    selected.value = id;
-    emit("open", id);
-  } else selected.value = selected.value === id ? undefined : id;
+  selected.value = id;
+  emit("open", id);
 }
 </script>
 <template>

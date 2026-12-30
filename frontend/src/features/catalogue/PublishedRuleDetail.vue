@@ -121,6 +121,7 @@ p {
   margin: 0;
 }
 h1 {
+  hyphens: auto;
   font: var(--font-title);
   letter-spacing: var(--tracking-title);
   margin: var(--space-xs) 0;

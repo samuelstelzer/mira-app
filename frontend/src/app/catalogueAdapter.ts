@@ -6,7 +6,7 @@ export const catalogueAdapter: CatalogueSource = {
   async read(target, signal) {
     try {
       if (typeof target === "object" && "id" in target) {
-        const rule = await fetchPublishedRule(target.id, signal);
+        const rule = await fetchPublishedRule(target.id, signal, target.from);
         if (rule === 404 || rule === 500)
           throw new CatalogueReadError(
             rule === 404 ? "unavailable" : "integrity",

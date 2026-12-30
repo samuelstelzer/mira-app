@@ -86,6 +86,28 @@ function citedSpell(source: unknown) {
   return { ...spell, data: { ...spell.data, sources: [source] } };
 }
 
+describe("attributed reading notes", () => {
+  const note = {
+    kind: "conclusion",
+    credit: "Mira",
+    de: "Bleibt erhalten.",
+    en: "Retained.",
+  };
+  it("accepts a publication revision and a credited note on a citation", () => {
+    expect(
+      isEntry({ ...publication, data: { ...publication.data, revision: "2" } }),
+    ).toBe(true);
+    expect(isEntry(citedSpell({ ...citation, notes: [note] }))).toBe(true);
+  });
+  it.each([{ credit: " " }, { kind: "private" }, { de: "" }])(
+    "rejects invalid attribution %#",
+    (change) => {
+      expect(
+        isEntry(citedSpell({ ...citation, notes: [{ ...note, ...change }] })),
+      ).toBe(false);
+    },
+  );
+});
 describe("spell components", () => {
   it.each(["disputed", "unknown", "notRequired", "restricted"])(
     "keeps a %s property alongside a known material",

@@ -7,14 +7,20 @@ import CatalogueList from "./CatalogueList.vue";
 type Kind = "spell" | "class";
 const props = defineProps<{
   category?: Kind;
+  choice?: { id: string; top: number };
   restore?: { category: Kind; top: number };
 }>();
-const emit = defineEmits<{ open: [category: Kind]; back: [] }>();
+const emit = defineEmits<{
+  open: [category: Kind];
+  read: [id: string];
+  back: [];
+}>();
 const { data, error, isLoading, retry } = useCatalogue(props.category);
 const { t } = useI18n({
   useScope: "local",
   messages: {
     de: {
+      lost: "Die gewählte Regel ist nicht mehr verfügbar.",
       overview: "Nachschlagewerk",
       spell: "Zauber",
       class: "Klassen",
@@ -27,6 +33,7 @@ const { t } = useI18n({
       none: "In dieser Kategorie sind keine Einträge verfügbar.",
     },
     en: {
+      lost: "The selected rule is no longer available.",
       overview: "Compendium",
       spell: "Spells",
       class: "Classes",
@@ -40,15 +47,33 @@ const { t } = useI18n({
     },
   },
 });
+const list = ref<HTMLElement>();
+const lost = ref(false);
 const heading = ref<HTMLElement>();
 const choices = ref<HTMLButtonElement[]>([]);
 onMounted(() => heading.value?.focus({ preventScroll: true }));
 watch(
   [data, isLoading],
   () => {
-    const restore = props.restore;
-    if (!restore || isLoading.value || data.value?.kind !== "categories")
+    if (isLoading.value || error.value) return;
+    if (props.choice && data.value?.kind === "entries") {
+      const selected = list.value?.querySelector<HTMLButtonElement>(
+        "button[aria-pressed=true]",
+      );
+      if (!selected) {
+        lost.value = true;
+        list.value?.focus({ preventScroll: true });
+        return;
+      }
+      scrollTo(0, props.choice.top);
+      selected.focus({ preventScroll: true });
+      const bounds = selected.getBoundingClientRect();
+      if (bounds.bottom <= 0 || bounds.top >= innerHeight)
+        selected.scrollIntoView({ block: "center" });
       return;
+    }
+    const restore = props.restore;
+    if (!restore || data.value?.kind !== "categories") return;
     const target = choices.value.find(
       (button) => button.value === restore.category,
     );
@@ -95,10 +120,22 @@ watch(
         </li>
       </ul>
     </template>
-    <template v-else-if="data?.kind === 'entries'">
-      <CatalogueList v-if="data.entries.length" :entries="data.entries" />
+    <div
+      v-else-if="data?.kind === 'entries'"
+      ref="list"
+      role="region"
+      :aria-label="t(category ?? 'overview')"
+      tabindex="-1"
+    >
+      <p v-if="lost" role="alert">{{ t("lost") }}</p>
+      <CatalogueList
+        v-if="data.entries.length"
+        :entries="data.entries"
+        :restore-id="choice?.id"
+        @open="emit('read', $event)"
+      />
       <p v-else role="status">{{ t("none") }}</p>
-    </template>
+    </div>
   </main>
 </template>
 <style scoped lang="scss">

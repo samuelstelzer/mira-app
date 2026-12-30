@@ -6,7 +6,7 @@ Create `.env` in the repository root from [.env.example](../../.env.example) if 
 
 Both tasks use the root `.env` for missing or empty database settings. Nonempty shell variables take precedence. Keep the same credentials for each volume. Editing `.env` cannot change existing PostgreSQL logins. See [database setup](database.md) for older volumes and individual tasks.
 
-Run `mise run setup` from the root. This installs dependencies, builds synthetic Core C and Lantern H, waits for PostgreSQL, migrates, imports both packages and prepares the default character. The project name in `.tmp/local-compose` keeps the checkout separate from existing volumes. Preserve that file. On conflict, check the project, port and package selection. Never reset an unknown database.
+Run `mise run setup` from the root. This installs dependencies, builds synthetic Core C and Lantern I, waits for PostgreSQL, migrates, imports both packages and prepares the default character. The project name in `.tmp/local-compose` keeps the checkout separate from existing volumes. Preserve that file. On conflict, check the project, port and package selection. Never reset an unknown database.
 
 Run `mise run dev`. It loads only the database port and reader password. Only the BFF receives that password. Open [Vue](http://127.0.0.1:5173) once both servers are running and choose the [catalogue](database.md#independent-catalogue), [name search](database.md#name-search) or the sheet. Reload to check the selected view. Vite proxies the API to loopback port 3000. Stop both servers with Ctrl+C. Use the stop command printed by setup to stop PostgreSQL while keeping its volume. Repeat setup to restart.
 
