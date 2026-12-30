@@ -8,6 +8,8 @@ export const observationFile = "editorial/material-observations.yaml";
 export const materialReviewFile = "editorial/material-review.yaml";
 export const durationClaimFile = "editorial/duration-claim.yaml";
 export const durationReviewFile = "editorial/duration-review.yaml";
+export const choiceReviewFile = "editorial/choice-review.yaml";
+export const spellMenuFile = "editorial/spell-menu.yaml";
 export const propertyFiles = {
   requirements: "editorial/requirements.yaml",
   weight: "editorial/weight.yaml",
@@ -31,6 +33,8 @@ export function readEditorialFile(path: string): {
         path === materialReviewFile ||
         path === durationClaimFile ||
         path === durationReviewFile ||
+        path === choiceReviewFile ||
+        path === spellMenuFile ||
         path === observationFile ||
         Object.values(propertyFiles).includes(path)) &&
       (error as NodeJS.ErrnoException).code === "ENOENT"

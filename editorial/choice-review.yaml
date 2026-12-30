@@ -1,0 +1,13 @@
+id: ward-offers
+question: Do the original and the renamed reprint offer the same choice twice?
+subject: spell-menu
+revision: spell-menu-1
+ref: Simulated review Q2, corrected FG-1-EN-A entry 2.1 against BM-1-EN-B entry 5.1
+original: o-ward-first
+reprint: o-ward-reprint
+alternative: o-ward-expedition
+namesake: o-harbour-signal
+unresolved: q-ward-third
+crossCheck: one-choice
+verdict: defect
+basis: 6e1637ba0ceb5a4723c51ea12a162fd053208ff1c56a855c7398b0e610f0907c

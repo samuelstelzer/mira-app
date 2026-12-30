@@ -7,11 +7,14 @@ import {
   materialReviewFile,
   durationClaimFile,
   durationReviewFile,
+  choiceReviewFile,
+  spellMenuFile,
   propertyFiles,
 } from "./source-file.ts";
 import { checkProperties } from "./properties.ts";
 import { checkMaterialReview } from "./material-review.ts";
 import { checkDurationReview } from "./duration-review.ts";
+import { checkChoiceReview } from "./choice-review.ts";
 import {
   materialObservations,
   type MaterialObservation,
@@ -47,6 +50,7 @@ function check([use, scope, ...requested]: string[]) {
     use === "variant" ||
     use === "duration" ||
     use === "duration-review" ||
+    use === "choice-review" ||
     use === "requirements" ||
     use === "material-review" ||
     use === "weight"
@@ -67,40 +71,52 @@ function check([use, scope, ...requested]: string[]) {
       process.exitCode = 1;
       return;
     }
-    if (!use || use === "duration-review") {
+    for (const [command, reviewPath, subjectPath] of [
+      ["duration-review", durationReviewFile, durationClaimFile],
+      ["choice-review", choiceReviewFile, spellMenuFile],
+    ] as const) {
+      if (use !== undefined && use !== command) continue;
       if (use && (!scope || requested.length))
-        return reject("expected duration-review <id>");
-      const review = readEditorialFile(durationReviewFile);
-      const claim = readEditorialFile(durationClaimFile);
+        return reject("expected " + command + " <id>");
+      const review = readEditorialFile(reviewPath);
+      const subject = readEditorialFile(subjectPath);
       for (const [path, record] of [
-        [durationReviewFile, review],
-        [durationClaimFile, claim],
+        [reviewPath, review],
+        [subjectPath, subject],
       ] as const)
         for (const issue of record.findings) {
           console.error(path + ": " + issue);
           process.exitCode = 1;
         }
       if (process.exitCode) return;
-      if (use || review.value !== undefined || claim.value !== undefined) {
-        const result = checkDurationReview(
-          review.value,
-          claim.value,
-          { variants, reports, drafts },
-          (variant) => ({
-            path: directory + "/" + variant + ".json",
-            ...loadDuration(variant),
-          }),
-          scope,
-        );
-        if (typeof result === "string") {
-          console.error(durationReviewFile + ": " + result);
-          process.exitCode = 1;
-          return;
-        }
-        if (use) {
-          console.log(JSON.stringify(result, null, 2));
-          return;
-        }
+      if (!use && review.value === undefined && subject.value === undefined)
+        continue;
+      const result =
+        command === "choice-review"
+          ? checkChoiceReview(
+              review.value,
+              subject.value,
+              { variants, questions, reports },
+              scope,
+            )
+          : checkDurationReview(
+              review.value,
+              subject.value,
+              { variants, reports, drafts },
+              (variant) => ({
+                path: directory + "/" + variant + ".json",
+                ...loadDuration(variant),
+              }),
+              scope,
+            );
+      if (typeof result === "string") {
+        console.error(reviewPath + ": " + result);
+        process.exitCode = 1;
+        return;
+      }
+      if (use) {
+        console.log(JSON.stringify(result, null, 2));
+        return;
       }
     }
     let observations: MaterialObservation[] = [];
@@ -335,7 +351,7 @@ function check([use, scope, ...requested]: string[]) {
   }
   if (use !== "excerpt")
     return reject(
-      "expected identity <scope> <item>, assignment <scope> <item>, variant <id>, question <id>, observation <id>, duration <variant>, duration-review <id>, requirements <variant> [en|de], material-review <id>, weight <variant>, draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
+      "expected identity <scope> <item>, assignment <scope> <item>, variant <id>, question <id>, observation <id>, duration <variant>, duration-review <id>, choice-review <id>, requirements <variant> [en|de], material-review <id>, weight <variant>, draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
     );
   if (!report) return reject("excerpt: missing or unknown scope");
   if (!requested.length)

@@ -1,0 +1,8 @@
+# Simulated offers. Each row links a choice to one printed occurrence.
+id: spell-menu
+revision: spell-menu-1
+offers:
+  - { choice: door-ward, occurrence: o-ward-first }
+  - { choice: beacon-guard, occurrence: o-ward-reprint }
+  - { choice: camp-ward, occurrence: o-ward-expedition }
+  - { choice: harbour-signal, occurrence: o-harbour-signal }
