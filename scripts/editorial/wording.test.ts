@@ -17,6 +17,7 @@ import { assess } from "./assessment.ts";
 import { originalCatalogue } from "./original-catalogue.fixture.ts";
 import { capture, draftRange, revise, type DraftFile } from "./drafts.ts";
 import { compareWording, resumeWording, wordingRange } from "./wording.ts";
+import { checkTermReferences } from "./term-references.ts";
 
 const fixture = readFileSync(
   new URL("../../editorial/sources.yaml", import.meta.url),
@@ -159,8 +160,8 @@ const original = {
     },
   ],
 };
-function captured(r = report()) {
-  return original.examined.map(({ part, wording }) => {
+function captured(r = report(), observations = original.examined) {
+  return observations.map(({ part, wording }) => {
     const result = capture(
       r,
       "ward",
@@ -175,6 +176,49 @@ function captured(r = report()) {
     return { scope, part, value: result.draft! };
   });
 }
+
+test("uses a current transcription only for the mention that cites it", () => {
+  const sources = parse(fixture);
+  sources[0] = permittedSpell();
+  const { reports, findings } = assess(sources);
+  assert.deepEqual(findings, []);
+  const copy = structuredClone(original);
+  copy.examined[1].wording =
+    "If the glow reaches one beam, guard the door. Example: hang the lantern from a ceiling beam.";
+  const drafts = captured(reports[0], copy.examined);
+  const comparison = compareWording(reports[0], "ward", drafts, copy);
+  assert.ok(typeof comparison !== "string");
+  const refs = parse(
+    readFileSync(
+      new URL("../../editorial/term-references.yaml", import.meta.url),
+      "utf8",
+    ),
+  );
+  const unit = refs.mentions[0];
+  unit.review.wording = { scope, ref: original.ref };
+  unit.basis = "pending";
+  const read = () =>
+    checkTermReferences(
+      refs,
+      reports,
+      () => ({ drafts, reviews: new Map([[scope, comparison]]), findings: [] }),
+      "ward",
+    );
+  const pending = read();
+  unit.basis = pending.issues[0]?.match(/[a-f0-9]{64}$/)?.[0];
+  assert.ok(unit.basis, pending.issues.join("\n"));
+  const verified = read();
+  assert.deepEqual(verified.issues, []);
+  assert.equal(verified.results.length, 2);
+  assert.doesNotMatch(JSON.stringify(verified.results), /ceiling beam/);
+  unit.review.wording.ref = "previous review";
+  const stale = read();
+  assert.match(stale.issues[0], /current wording review/);
+  assert.deepEqual(
+    stale.results.map((r) => r.id),
+    ["ward-second"],
+  );
+});
 
 test("requires a comparison with the original even after every draft passes", () => {
   const r = report();
@@ -959,5 +1003,8 @@ test("keeps all assessed printings outside package A", (t) => {
   const review = w.check("material-review", "signal-kit");
   assert.equal(review.status, 0, review.stderr);
   assert.equal(JSON.parse(review.stdout).counts.settled, 2);
+  const mentions = w.check("term-references", "ward");
+  assert.equal(mentions.status, 0, mentions.stderr);
+  assert.equal(JSON.parse(mentions.stdout)[0].target.id, "sense-01");
   assert.deepEqual(build(), before);
 });

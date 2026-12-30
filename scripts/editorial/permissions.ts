@@ -1,6 +1,6 @@
 import { fields, identity, isIdentifier, type Fields } from "./record.ts";
 
-const uses = [
+const sourceUses = [
   "lookup",
   "inventory",
   "identity",
@@ -44,6 +44,7 @@ function list(value: unknown, path: string, findings: string[]): unknown[] {
 }
 
 function termsFor(
+  uses: readonly string[],
   source: Fields,
   path: string,
   ids: Map<string, string>,
@@ -118,8 +119,9 @@ export function permissionsFor(
   path: string,
   ids: Map<string, string>,
   findings: string[],
+  uses: readonly string[] = sourceUses,
 ) {
-  const terms = termsFor(source, path + ".terms", ids, findings);
+  const terms = termsFor(uses, source, path + ".terms", ids, findings);
   const reviewed = new Set<string>();
   const current: Record<string, Decision> = Object.fromEntries(
     uses.map((use) => [

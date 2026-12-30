@@ -1,0 +1,216 @@
+# Synthetic positions and judgments. All permissions are simulated.
+permissions:
+  - scope: guide-v1-en-lantern
+    item: ward
+    paragraph: 1
+    terms:
+      - id: notice-identify
+        use: identify
+        appliesTo: guide-v1-en-lantern
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated FG-1-EN-A reference notice §1, ward
+        effect: permits
+        material: Identify the position, first paragraph on p. 8
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+      - id: notice-compare
+        use: compare
+        appliesTo: guide-v1-en-lantern
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated FG-1-EN-A reference notice §2, ward
+        effect: permits
+        material: Compare meaning against the original, first paragraph on p. 8
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+      - id: notice-record
+        use: record
+        appliesTo: guide-v1-en-lantern
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated FG-1-EN-A reference notice §3, ward
+        effect: permits
+        material: Record a relation or negative finding, first paragraph on p. 8
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+    decisions:
+      - { id: allow-identify, use: identify, result: usable, termsRef: notice-identify, reason: Section 1 covers this item }
+      - { id: allow-compare, use: compare, result: usable, termsRef: notice-compare, reason: Section 2 covers this item }
+      - { id: allow-record, use: record, result: usable, termsRef: notice-record, reason: Section 3 covers this item }
+  - scope: guide-v1-en-chapter-two
+    item: beacon
+    terms:
+      - id: notice-identify
+        use: identify
+        appliesTo: guide-v1-en-chapter-two
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated FG-1-EN-A reference notice §1, beacon
+        effect: permits
+        material: Identify the position, second spell on p. 9
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+      - id: notice-compare
+        use: compare
+        appliesTo: guide-v1-en-chapter-two
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated FG-1-EN-A reference notice §2, beacon
+        effect: permits
+        material: Compare meaning against the original, second spell on p. 9
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+      - id: notice-record
+        use: record
+        appliesTo: guide-v1-en-chapter-two
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated FG-1-EN-A reference notice §3, beacon
+        effect: permits
+        material: Record a relation or negative finding, second spell on p. 9
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+    decisions:
+      - { id: allow-identify, use: identify, result: usable, termsRef: notice-identify, reason: Section 1 covers this item }
+      - { id: allow-compare, use: compare, result: usable, termsRef: notice-compare, reason: Section 2 covers this item }
+      - { id: allow-record, use: record, result: usable, termsRef: notice-record, reason: Section 3 covers this item }
+  - scope: guide-v1-en-units
+    item: unit-entry
+    terms:
+      - id: notice-identify
+        use: identify
+        appliesTo: guide-v1-en-units
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated FG-1-EN-A reference notice §1, unit-entry
+        effect: permits
+        material: Identify the position, third definition on p. 6
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+      - id: notice-compare
+        use: compare
+        appliesTo: guide-v1-en-units
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated FG-1-EN-A reference notice §2, unit-entry
+        effect: permits
+        material: Compare meaning against the original, third definition on p. 6
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+      - id: notice-record
+        use: record
+        appliesTo: guide-v1-en-units
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated FG-1-EN-A reference notice §3, unit-entry
+        effect: permits
+        material: Record a relation or negative finding, third definition on p. 6
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+    decisions:
+      - { id: allow-identify, use: identify, result: usable, termsRef: notice-identify, reason: Section 1 covers this item }
+      - { id: allow-compare, use: compare, result: usable, termsRef: notice-compare, reason: Section 2 covers this item }
+      - { id: allow-record, use: record, result: usable, termsRef: notice-record, reason: Section 3 covers this item }
+  - scope: guide-v1-en-chapter-three
+    item: example-c
+    terms:
+      - id: notice-identify
+        use: identify
+        appliesTo: guide-v1-en-chapter-three
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated FG-1-EN-A reference notice §1, example-c
+        effect: permits
+        material: Identify the position, example below chapter marker on p. 9
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+      - id: notice-compare
+        use: compare
+        appliesTo: guide-v1-en-chapter-three
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated FG-1-EN-A reference notice §2, example-c
+        effect: permits
+        material: Compare meaning against the original, example below chapter marker on p. 9
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+      - id: notice-record
+        use: record
+        appliesTo: guide-v1-en-chapter-three
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated FG-1-EN-A reference notice §3, example-c
+        effect: permits
+        material: Record a relation or negative finding, example below chapter marker on p. 9
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+    decisions:
+      - { id: allow-identify, use: identify, result: usable, termsRef: notice-identify, reason: Section 1 covers this item }
+      - { id: allow-compare, use: compare, result: usable, termsRef: notice-compare, reason: Section 2 covers this item }
+      - { id: allow-record, use: record, result: usable, termsRef: notice-record, reason: Section 3 covers this item }
+senses:
+  - id: sense-01
+    scope: guide-v1-en-units
+    item: unit-entry
+    meaning: A countable unit of light
+mentions:
+  - id: ward-first
+    scope: guide-v1-en-lantern
+    item: ward
+    paragraph: 1
+    occurrence: 1
+    review:
+      ref: FG-R1
+      context: Light threshold in the opening condition
+      reading: defined
+      sense: sense-01
+      support: { scope: guide-v1-en-chapter-three, item: example-c }
+      reason: The condition counts illumination in the unit defined on page 6. The worked example also counts light.
+    basis: 436d01b60a3e85ea3afa95707402330419b695ff7e3567d59b08f3e1cc3e46d0
+  - id: ward-second
+    scope: guide-v1-en-lantern
+    item: ward
+    paragraph: 1
+    occurrence: 2
+    review:
+      ref: FG-R2
+      context: Ceiling fixture in the following example
+      reading: ordinary
+      reason: The example attaches a lantern to a structural support. No quantity is measured.
+    basis: 261f8385e892ed36ae353bb2185765e44ecb6ab90deb4e44232b4cadcd3872cc
+  - id: beacon-first
+    scope: guide-v1-en-chapter-two
+    item: beacon
+    occurrence: 1
+    review:
+      ref: FG-R3
+      context: First condition below the second spell marker
+      reading: defined
+      sense: sense-01
+      reason: The condition counts light using the same quantity and unit marker as the definition.
+    basis: ff724d45a662981254587ee9e8bdcad4aadbb8ffc730b909147dc9d087b92b14
