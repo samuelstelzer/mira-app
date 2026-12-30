@@ -26,6 +26,8 @@ Read the [repo rules](../AGENTS.md), [quality matrix](../docs/development/qualit
 
 ## Test ownership
 
+- **BE-410** Recompute the proposed walking speed in `application/equipment.ts` through the public Character Mechanics package. Keep HTTP and database adapters independent of Mechanics. Share the session, receipt and transaction with inventory changes. Distinguish the equipment request schema, fingerprint and absolute desired state from a count or addition.
+
 - **BE-800** Inject the controlled clock only from the [isolated session test entry](app/__tests__/session-clock.ts). Keep production startup on the system clock. Do not expose clock or permission controls over HTTP.
 
 - **BE-8** Follow the [testing guide](../docs/development/testing.md). Keep focused tests next to their owner in `__tests__/`. Run `mise run backend:test`. Test domain decisions directly, use cases with fake ports and HTTP mapping in process.

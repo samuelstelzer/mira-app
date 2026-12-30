@@ -15,7 +15,11 @@ import {
   currentNonce,
   requireCurrent,
 } from "@/app/api/browserSignOut";
-import { countAdapter, clearCounts } from "@/app/api/countStorage";
+import {
+  countAdapter,
+  equipmentAdapter,
+  clearCounts,
+} from "@/app/api/countStorage";
 import portrait from "@mondwacht/mira.png";
 import illustration from "@mondwacht/reise.png";
 
@@ -107,10 +111,13 @@ function mapCharacter({
       attuned,
       quantity,
       basis,
+      equipmentBasis,
       localName,
     }) => {
       const definition = lookup(definitionId);
       if (definition?.type !== "item" || definition.origin !== origin)
+        throw new InvalidResponse();
+      if (equipmentBasis && !("speedBonusFeet" in definition.data.effects))
         throw new InvalidResponse();
       if (
         definition.data.stackable
@@ -127,6 +134,7 @@ function mapCharacter({
         quantity,
         definitionId,
         ...(basis ? { basis } : {}),
+        ...(equipmentBasis ? { equipmentBasis, attuned } : {}),
         ...(localName ? { localName } : {}),
         name: definition.data.name,
       };
@@ -213,16 +221,18 @@ export function personalCharacter({
   notify: (result: Access) => void;
 }): CharacterSource {
   let countKey: string | null = null;
+  const access = [
+    session,
+    () => target,
+    () => countKey,
+    (kind: "denied" | "expired") => {
+      if (kind === "denied") clearCounts(session, target);
+      notify({ kind });
+    },
+  ] as const;
   return {
-    counts: countAdapter(
-      session,
-      () => target,
-      () => countKey,
-      (kind) => {
-        if (kind === "denied") clearCounts(session, target);
-        notify({ kind });
-      },
-    ),
+    counts: countAdapter(...access),
+    equipment: equipmentAdapter(...access),
     scope: [session, target ?? "entry", crypto.randomUUID()],
     async read(signal) {
       try {

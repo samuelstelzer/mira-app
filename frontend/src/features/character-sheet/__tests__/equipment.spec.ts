@@ -1,0 +1,207 @@
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
+import { createPinia } from "pinia";
+import { PiniaColada } from "@pinia/colada";
+import { mount } from "@vue/test-utils";
+import { mira } from "@/features/character-sheet/__stories__/mira";
+import { characterSourceKey } from "@/features/character-sheet/characterSourceKey";
+import { createSheetI18n } from "@/features/character-sheet/i18n";
+import AsyncCharacterSheet from "@/features/character-sheet/AsyncCharacterSheet.vue";
+import type {
+  CharacterSource,
+  EquipmentDraft,
+} from "@/features/character-sheet/ports/characterSource";
+
+describe("equipment on the personal sheet", () => {
+  let draft: EquipmentDraft | undefined;
+  let source: CharacterSource;
+  const items = ["first", "second"].map((id) => ({
+    id,
+    definitionId: "moon-boots",
+    equipped: false,
+  }));
+  const sheet = {
+    ...mira,
+    inventory: items.map(({ id }) => ({
+      id,
+      quantity: 1,
+      equipmentBasis: id,
+      attuned: false,
+    })),
+    input: { ...mira.input, items },
+  };
+  const submit = vi.fn<NonNullable<CharacterSource["equipment"]>["submit"]>();
+  function open() {
+    return mount(AsyncCharacterSheet, {
+      global: {
+        plugins: [createPinia(), PiniaColada, createSheetI18n("de")],
+        provide: { [characterSourceKey]: source },
+      },
+    });
+  }
+  let wrapper: ReturnType<typeof open>;
+  beforeEach(() => {
+    submit.mockReset();
+    draft = undefined;
+    source = {
+      read: async () => sheet,
+      equipment: {
+        load: () => (draft ? [draft] : []),
+        store: (_, __, next) => {
+          draft = next;
+        },
+        observe: () => () => {},
+        submit,
+      },
+    };
+  });
+  afterEach(() => wrapper.unmount());
+  it("retains confirmed equipment when the subsequent refresh fails", async () => {
+    await prepare();
+    submit.mockResolvedValue("saved");
+    source.read = async () => {
+      throw new TypeError("offline");
+    };
+    await wrapper.get("form").trigger("submit");
+    await vi.waitFor(() =>
+      expect(wrapper.text()).toContain("Ausrüstung gespeichert"),
+    );
+    expect(wrapper.get("dl").text()).toContain("35 Fuß");
+    expect(wrapper.get("dl").text()).not.toContain("Vorläufig");
+  });
+  it("restores the draft when the pending operation could not be sealed", async () => {
+    await prepare();
+    if (!source.equipment) throw Error();
+    source.equipment.store = async () => {
+      throw new Error("quota");
+    };
+    await wrapper.get("form").trigger("submit");
+    await vi.waitFor(() => expect(wrapper.text()).toContain("nicht gesichert"));
+    expect(wrapper.get("form").text()).not.toContain("Antwort fehlt");
+    expect(wrapper.get("dl").text()).toContain("30 Fuß");
+    expect(submit).not.toHaveBeenCalled();
+  });
+  it("rolls back a failed seal even when a refresh waits on the same operation", async () => {
+    await prepare();
+    const port = source.equipment;
+    if (!port) throw Error();
+    let fail!: () => void;
+    const saving = new Promise<void>((_, reject) => {
+      fail = () => reject(Error("quota"));
+    });
+    port.store = () => saving;
+    const load = vi.fn(async () => {
+      await saving;
+      return [];
+    });
+    port.load = load;
+    await wrapper.get("form").trigger("submit");
+    await wrapper.get("button[aria-expanded]").trigger("click");
+    const refresh = wrapper
+      .findAll("button")
+      .find((b) => b.text().includes("Jetzt aktualisieren"));
+    if (!refresh) throw Error("Refresh missing");
+    await refresh.trigger("click");
+    await vi.waitFor(() => expect(load).toHaveBeenCalled());
+    fail();
+    await vi.waitFor(() => expect(wrapper.text()).toContain("nicht gesichert"));
+    expect(wrapper.get("form").text()).not.toContain("Antwort fehlt");
+    expect(wrapper.get("dl").text()).toContain("30 Fuß");
+    expect(submit).not.toHaveBeenCalled();
+  });
+  it("prepares a change during refresh but waits before confirming", async () => {
+    wrapper = open();
+    await vi.waitFor(() => expect(wrapper.findAll("li input")).toHaveLength(2));
+    await wrapper.get('input[value="second"]').setValue();
+    source.read = () => new Promise(() => {});
+    await wrapper.get("button[aria-expanded]").trigger("click");
+    const refresh = wrapper
+      .findAll("button")
+      .find((b) => b.text().includes("Jetzt aktualisieren"));
+    if (!refresh) throw Error("Refresh missing");
+    await refresh.trigger("click");
+    const prepareButton = wrapper.get(".inventory button");
+    expect(prepareButton.attributes("disabled")).toBeUndefined();
+    await prepareButton.trigger("click");
+    expect(
+      wrapper.get('form button[type="submit"]').attributes("disabled"),
+    ).toBeDefined();
+  });
+  it("ignores an earlier session's late success", async () => {
+    let succeed!: () => void;
+    submit.mockReturnValue(
+      new Promise((resolve) => {
+        succeed = () => resolve("saved");
+      }),
+    );
+    await prepare();
+    await wrapper.get("form").trigger("submit");
+    await vi.waitFor(() => expect(submit).toHaveBeenCalledOnce());
+    await wrapper.setProps({ covered: true });
+    succeed();
+    expect(wrapper.find("main").exists()).toBe(false);
+    expect(draft?.operation).toBeDefined();
+    expect(submit.mock.calls[0]?.[1].aborted).toBe(true);
+  });
+  it("keeps a removed pair unavailable without substituting the remaining pair", async () => {
+    draft = { item: "removed", before: 30, equipped: true, basis: "old" };
+    wrapper = open();
+    await vi.waitFor(() =>
+      expect(wrapper.get("form").text()).toContain("nicht mehr verfügbar"),
+    );
+    expect(wrapper.get("form").text()).toContain("removed");
+    expect(wrapper.find('form button[type="submit"]').exists()).toBe(false);
+    expect(submit).not.toHaveBeenCalled();
+  });
+  async function prepare() {
+    wrapper = open();
+    await vi.waitFor(() => expect(wrapper.findAll("li input")).toHaveLength(2));
+    await wrapper.get('input[value="second"]').setValue();
+    await wrapper.get("section button").trigger("click");
+  }
+  it("previews the selected pair and cancels without sending", async () => {
+    await prepare();
+    expect(wrapper.get("form").text()).toContain("30 Fuß → 35 Fuß");
+    expect(wrapper.get("dl").text()).toContain("30 Fuß");
+    await wrapper.get('form button[type="button"]').trigger("click");
+    expect(wrapper.find("form").exists()).toBe(false);
+    expect(draft).toBeUndefined();
+    expect(submit).not.toHaveBeenCalled();
+  });
+  it("marks the provisional effect, blocks dependent edits and restores the confirmed speed on rejection", async () => {
+    let rejectChange!: () => void;
+    submit.mockReturnValue(
+      new Promise((resolve) => {
+        rejectChange = () => resolve("invalid");
+      }),
+    );
+    await prepare();
+    await wrapper.get("form").trigger("submit");
+    expect(wrapper.get("dl").text()).toContain("35 Fuß");
+    expect(wrapper.get("dl").text()).toContain("Vorläufig");
+    expect(
+      wrapper.get("input:checked").element.closest("label")?.textContent,
+    ).toContain("Angelegt");
+    expect(submit).toHaveBeenCalledWith(
+      {
+        item: "second",
+        basis: "second",
+        equipped: true,
+        operation: expect.any(String),
+      },
+      expect.any(AbortSignal),
+    );
+    await wrapper.get('input[value="first"]').setValue();
+    expect(wrapper.find("section button:not(:disabled)").exists()).toBe(false);
+    rejectChange();
+    await vi.waitFor(() =>
+      expect(wrapper.get("form").text()).toContain("abgelehnt"),
+    );
+    expect(wrapper.get("dl").text()).toContain("30 Fuß");
+    expect(draft).toMatchObject({
+      item: "second",
+      equipped: true,
+      rejection: "invalid",
+    });
+    expect(submit).toHaveBeenCalledTimes(1);
+  });
+});

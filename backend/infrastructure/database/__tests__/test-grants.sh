@@ -105,6 +105,30 @@ copy_check=$(query mira_app -c "BEGIN;
 0
 t' ] || { echo "Unzulässige Einzelstücke: $copy_check" >&2; exit 1; }
 echo 'Einzelzugang, Eigentümer, Regelkontext, Typ und Ausführungsrechte geprüft'
+deny mira_importer 'SELECT app.set_equipped(NULL,NULL,NULL,true)'
+deny mira_app 'UPDATE app.items SET equipped=true'
+boots=00000000-0000-4000-8000-000000000408
+query mira_migrator -c 'SET ROLE mira_owner' -c "
+    INSERT INTO homebrew.entries(id,rule_context_id,type,data)
+        VALUES ('$boots','$copy_owner','item','{\"spells\":[],\"speedBonusFeet\":5}');
+    INSERT INTO app.items(id,character_id,homebrew_entry_id,quantity,equipped,attuned)
+        VALUES ('$boots','$copy_character','$boots',1,false,true),
+               ('$blade','$copy_character','$blade',1,false,false)"
+equipment=$(query mira_app -c "BEGIN;
+    SELECT app.set_equipped('$other_owner','$copy_character','$boots',true),
+           app.set_equipped('$copy_owner','$other_owner','$boots',true),
+           app.set_equipped('$copy_owner','$copy_character','$blade',true);
+    SELECT app.set_equipped('$copy_owner','$copy_character','$boots',true);
+    SELECT app.set_equipped('$copy_owner','$copy_character','$boots',true);
+    SELECT equipped,attuned,quantity,revision FROM app.items WHERE id='$boots';
+    ROLLBACK;
+    SELECT equipped,attuned,quantity,revision FROM app.items WHERE id='$boots'")
+[ "$equipment" = 'f|f|f
+t
+f
+t|t|1|2
+f|t|1|1' ] || { echo "Ausrüstungsrechte oder Rücknahme fehlerhaft: $equipment" >&2; exit 1; }
+echo 'Ausrüstungsrechte, Exemplar und Rücknahme geprüft'
 deny mira_importer 'SELECT app.create_stack(NULL,NULL,NULL,NULL,1)'
 query mira_app -c 'SELECT local_name FROM app.items' -c 'SELECT created_item FROM app.count_receipts' -c 'SELECT app.create_stack(NULL,NULL,NULL,NULL,1)' >/dev/null
 echo 'Charakter- und Inventarrechte geprüft'

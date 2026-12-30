@@ -1,4 +1,5 @@
 import { useCountCorrections } from "./useCountCorrections";
+import { useEquipment } from "./useEquipment";
 import { computed, inject, onUnmounted, ref, watch } from "vue";
 import { useQuery, useQueryCache } from "@pinia/colada";
 import { characterQuery } from "@/features/character-sheet/characterQuery";
@@ -87,15 +88,24 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
     onCleanup(() => clearTimeout(timer));
     delayMs = Math.min(delayMs * 2, 60_000);
   });
-  const editable = computed(
-    () =>
-      !!source.counts &&
-      !!character.value &&
-      !covered() &&
-      !problem.value &&
-      navigator.onLine,
+  const online = computed(
+    () => !!character.value && !covered() && !problem.value && navigator.onLine,
   );
+  const editable = computed(() => !!source.counts && online.value);
   const writable = computed(() => editable.value && !isLoading.value);
+  async function refresh() {
+    if (covered()) return;
+    cache.cancelQueries({ key: options.active.key, exact: true });
+    await refetch();
+  }
+  const equipment = useEquipment(
+    source.equipment,
+    () => data.value,
+    () => online.value,
+    () => online.value && !isLoading.value,
+    covered,
+    refresh,
+  );
   const counts = useCountCorrections(
     source.counts,
     () => character.value?.inventory,
@@ -103,14 +113,11 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
     () => editable.value,
     () => writable.value,
     covered,
-    async () => {
-      if (covered()) return;
-      cache.cancelQueries({ key: options.active.key, exact: true });
-      await refetch();
-    },
+    refresh,
   );
   const displayed = computed(() => {
-    const sheet = character.value;
+    const sheet =
+      equipment.provisional.value ?? equipment.applied.value ?? character.value;
     if (
       !sheet ||
       (!counts.confirmed.value.size && !counts.created.value.length)
@@ -138,5 +145,21 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
     retry,
     writable,
     ...counts,
+    equipmentEdit: equipment.edit,
+    equipmentEditable: equipment.editable,
+    equipmentWritable: equipment.writable,
+    equipmentSaved: equipment.saved,
+    equip: equipment.act,
+    provisional: computed(() => !!equipment.provisional.value),
+    pending: computed(
+      () => counts.pending.value + Number(equipment.pending.value),
+    ),
+    failed: computed(() => counts.failed.value || equipment.failed.value),
+    savedAt: computed(() => {
+      const last = equipment.savedAt.value;
+      return last && (!counts.savedAt.value || last > counts.savedAt.value)
+        ? last
+        : counts.savedAt.value;
+    }),
   };
 }

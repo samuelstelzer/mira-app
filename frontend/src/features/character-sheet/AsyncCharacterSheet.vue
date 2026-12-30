@@ -18,6 +18,12 @@ const {
   savedAt,
   failed,
   pending,
+  equipmentEdit,
+  equipmentEditable,
+  equipmentWritable,
+  equipmentSaved,
+  equip,
+  provisional,
 } = useCharacterSheet(() => props.covered);
 const { t, locale } = useI18n();
 </script>
@@ -76,6 +82,12 @@ const { t, locale } = useI18n();
       :editable="editable && !failed"
       :writable="writable && !failed"
       :saved="saved"
+      :equipment-edit="equipmentEdit"
+      :equipment-editable="equipmentEditable"
+      :equipment-writable="equipmentWritable"
+      :equipment-saved="equipmentSaved"
+      :provisional="provisional"
+      @equip="equip"
       @count="act"
     />
   </KeepAlive>

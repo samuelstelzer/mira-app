@@ -1,3 +1,16 @@
+export type EquipmentActionViewModel = {
+  kind: "prepare" | "confirm" | "discard" | "review";
+  item: string;
+};
+export interface EquipmentEditViewModel {
+  item: string;
+  equipped: boolean;
+  before: number;
+  current?: number;
+  after?: number;
+  state:
+    "draft" | "saving" | "unknown" | "invalid" | "conflict" | "unavailable";
+}
 export type CountActionViewModel =
   | { kind: "edit"; item: string; input: string; definitionId?: string }
   | { kind: "discard" | "review" | "confirm"; item: string };
@@ -13,6 +26,9 @@ export interface CorrectionViewModel {
     "draft" | "saving" | "unknown" | "conflict" | "invalid" | "unavailable";
 }
 export interface InventoryRowViewModel {
+  equipmentBasis?: string;
+  attuned?: boolean;
+  speed?: { active: boolean; value: number };
   definitionId?: string;
   localName?: string;
   id: string;

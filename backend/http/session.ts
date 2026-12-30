@@ -59,6 +59,7 @@ export function sessionApi(
       request.url !== activityPath &&
       request.url !== "/api/character" &&
       request.url !== "/api/character/count" &&
+      request.url !== "/api/character/equipment" &&
       request.url !== registrationPath &&
       request.url !== completionPath &&
       request.url !== previewPath

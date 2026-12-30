@@ -99,6 +99,13 @@
       "when": 1798630514406,
       "tag": "0013_receive_copy",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798635730233,
+      "tag": "0014_set_equipped",
+      "breakpoints": true
     }
   ]
 }

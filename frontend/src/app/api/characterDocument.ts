@@ -144,6 +144,7 @@ export function inventory(value: unknown) {
       "quantity",
       "localName",
       "basis",
+      "equipmentBasis",
       "equipped",
       "attuned",
     ]);
@@ -151,6 +152,8 @@ export function inventory(value: unknown) {
       (item.origin !== "homebrew" && item.origin !== "compendium") ||
       integer(item.quantity, 1) > 2147483647 ||
       ("basis" in item && !/^[a-f0-9]{64}$/.test(text(item.basis))) ||
+      ("equipmentBasis" in item &&
+        !/^[a-f0-9]{64}$/.test(text(item.equipmentBasis))) ||
       typeof item.attuned !== "boolean" ||
       typeof item.equipped !== "boolean"
     )
@@ -162,6 +165,8 @@ export function inventory(value: unknown) {
       quantity: integer(item.quantity, 1),
       localName: "localName" in item ? text(item.localName) : undefined,
       basis: "basis" in item ? text(item.basis) : undefined,
+      equipmentBasis:
+        "equipmentBasis" in item ? text(item.equipmentBasis) : undefined,
       attuned: item.attuned,
       equipped: item.equipped,
     };

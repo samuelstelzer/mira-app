@@ -73,6 +73,27 @@ export async function readSnapshot(
     },
   });
   if (result) {
+    const speedItems = result.items.filter((item) =>
+      result.definitions.some(
+        (d) =>
+          d.id === item.definitionId &&
+          d.type === "item" &&
+          d.data.speedBonusFeet !== undefined,
+      ),
+    );
+    const speedBasis = digest(
+      JSON.stringify([
+        result.definitions.find((d) => d.type === "species"),
+        speedItems.map((item) => [
+          bases.get(item.id),
+          item.equipped,
+          item.attuned,
+          result.definitions.find((d) => d.id === item.definitionId),
+        ]),
+      ]),
+    );
+    for (const item of speedItems)
+      item.equipmentBasis = digest("speed:" + item.id + ":" + speedBasis);
     const stacks = new Set(
       result.definitions
         .filter((d) => d.type === "item" && d.data.stackable === true)

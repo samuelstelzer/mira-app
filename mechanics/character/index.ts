@@ -10,6 +10,7 @@ export type {
   ArmorClassParameters,
 } from "@mira/creature-mechanics";
 export type { CharacterInput } from "./input.ts";
+export { calculateWalkingSpeed } from "./equipment.ts";
 export type { Calculation, Step, Source } from "./results.ts";
 export type CharacterResult = ReturnType<typeof calculateCharacter>;
 

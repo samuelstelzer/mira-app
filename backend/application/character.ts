@@ -46,6 +46,7 @@ interface Item {
   attuned: boolean;
   quantity: number;
   basis?: string;
+  equipmentBasis?: string;
 }
 export interface CharacterReader extends RuleContextReader {
   character(): Promise<Character | undefined>;

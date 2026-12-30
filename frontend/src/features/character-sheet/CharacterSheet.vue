@@ -5,6 +5,8 @@ import RefreshValue from "@/shared/RefreshValue.vue";
 import { refreshKey } from "@/shared/refreshKey";
 import type {
   InventoryRowViewModel,
+  EquipmentActionViewModel,
+  EquipmentEditViewModel,
   ItemOptionViewModel,
   CountActionViewModel,
   CorrectionViewModel,
@@ -18,8 +20,16 @@ import type { CharacterSheetViewModel } from "@/features/character-sheet/overvie
 import CombatStats from "./CombatStats.vue";
 import AbilityScores from "./AbilityScores.vue";
 
-defineEmits<{ count: [action: CountActionViewModel] }>();
+defineEmits<{
+  count: [action: CountActionViewModel];
+  equip: [action: EquipmentActionViewModel];
+}>();
 const props = defineProps<{
+  equipmentEdit?: EquipmentEditViewModel;
+  equipmentEditable?: boolean;
+  equipmentWritable?: boolean;
+  equipmentSaved?: string;
+  provisional?: boolean;
   edits?: CorrectionViewModel[];
   editable?: boolean;
   writable?: boolean;
@@ -63,6 +73,7 @@ watch(
         :armor-class="character.armorClass"
         :initiative-bonus="character.initiativeBonus"
         :speed-feet="character.speedFeet"
+        :provisional="provisional"
       />
       <AbilityScores class="abilities" :abilities="character.abilities" />
       <button
@@ -116,6 +127,11 @@ watch(
       :editable="editable"
       :writable="writable"
       :saved="saved"
+      :equipment-edit="equipmentEdit"
+      :equipment-editable="equipmentEditable"
+      :equipment-writable="equipmentWritable"
+      :equipment-saved="equipmentSaved"
+      @equip="$emit('equip', $event)"
       @count="$emit('count', $event)"
     />
     <nav v-if="showSpells">

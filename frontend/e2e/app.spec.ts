@@ -11,6 +11,14 @@ import { checkReceipt } from "./receive";
 import { checkCounts } from "./counts";
 import { checkInventory } from "./inventory";
 import { checkRefresh } from "./refresh";
+import {
+  checkBoots,
+  checkInterruption,
+  checkEquipmentAccess,
+  checkEquipmentReceipt,
+  checkEquipmentRevocation,
+  checkEquipmentConflict,
+} from "./boots";
 import { checkWarning, pauseClock } from "./recovery";
 
 const scenario = process.env.MIRA_TEST_CASE;
@@ -115,7 +123,39 @@ async function checkImages(page: Page, prefix: string) {
   }
 }
 
-if (scenario === "copies") {
+if (scenario === "boots") {
+  test.setTimeout(125000);
+  test("equips exactly one selected pair and corrects it across devices", async ({
+    page,
+    browser,
+  }) => {
+    const other = await browser.newPage({
+      locale: "de-DE",
+      reducedMotion: "reduce",
+    });
+    try {
+      await checkBoots(page, other);
+    } finally {
+      await other.close();
+    }
+  });
+  for (const received of [true, false])
+    test(
+      "reconciles an interrupted equipment change, received=" + received,
+      async ({ page }) => checkInterruption(page, received),
+    );
+  test("isolates equipment receipts and rolls back a failed write", async ({
+    page,
+  }) => checkEquipmentReceipt(page));
+  test("protects the previous account after a late success", async ({ page }) =>
+    checkEquipmentAccess(page));
+  test("stops a late receipt after character access is revoked", async ({
+    page,
+  }) => checkEquipmentRevocation(page));
+  test("rejects foreign copies, unsafe changes and competing commands", async ({
+    page,
+  }) => checkEquipmentConflict(page));
+} else if (scenario === "copies") {
   for (const received of [true, false]) {
     test(
       received

@@ -16,15 +16,11 @@ function totalSpeedFeet(steps: readonly Step[]) {
   return Number(total);
 }
 
-export function calculateEquipment(
-  {
-    items,
-    itemDefinitions,
-    species,
-    rules,
-  }: Pick<CharacterInput, "items" | "itemDefinitions" | "species" | "rules">,
-  modifiers: AbilityScores,
-) {
+export function calculateWalkingSpeed({
+  species,
+  items,
+  itemDefinitions,
+}: Pick<CharacterInput, "items" | "itemDefinitions" | "species">) {
   const speed: Step[] = [
     {
       operation: "base",
@@ -32,8 +28,29 @@ export function calculateEquipment(
       source: { definitionId: species.id },
     },
   ];
-  const armor: Step[] = [];
   const inactiveSpeed: Step[] = [];
+  for (const item of items) {
+    const definition = itemDefinitions.find((d) => d.id === item.definitionId);
+    if (!definition) throw new Error("Missing item definition");
+    if (definition.speedBonusFeet !== undefined)
+      (item.equipped ? speed : inactiveSpeed).push({
+        operation: "add",
+        value: definition.speedBonusFeet,
+        source: { definitionId: definition.id, itemId: item.id },
+      });
+  }
+  return result("speedFeet", totalSpeedFeet(speed), speed, inactiveSpeed);
+}
+
+export function calculateEquipment(
+  input: Pick<
+    CharacterInput,
+    "items" | "itemDefinitions" | "species" | "rules"
+  >,
+  modifiers: AbilityScores,
+) {
+  const { items, itemDefinitions, rules } = input;
+  const armor: Step[] = [];
   const inactiveArmor: Step[] = [];
   let formula = rules.armorClass.unarmored;
   let source: Step["source"] = { definitionId: rules.armorClass.id };
@@ -47,12 +64,6 @@ export function calculateEquipment(
       formula = definition.armorClass;
       source = itemSource;
     }
-    if (definition.speedBonusFeet !== undefined)
-      (item.equipped ? speed : inactiveSpeed).push({
-        operation: "add",
-        value: definition.speedBonusFeet,
-        source: itemSource,
-      });
     if (definition.armorClassBonus !== undefined)
       (item.equipped ? armor : inactiveArmor).push({
         operation: "add",
@@ -72,7 +83,7 @@ export function calculateEquipment(
       source: { ...source, resultId: c.ability + "Modifier" },
     });
   return {
-    speedFeet: result("speedFeet", totalSpeedFeet(speed), speed, inactiveSpeed),
+    speedFeet: calculateWalkingSpeed(input),
     armorClass: result(
       "armorClass",
       armor.reduce((sum, s) => sum + s.value, value),

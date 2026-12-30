@@ -3,15 +3,25 @@ import { computed, ref, useId } from "vue";
 import { useI18n } from "vue-i18n";
 import RefreshValue from "@/shared/RefreshValue.vue";
 import CountEditor from "./CountEditor.vue";
+import EquipmentEditor from "./EquipmentEditor.vue";
 import type {
   InventoryRowViewModel,
+  EquipmentActionViewModel,
+  EquipmentEditViewModel,
   ItemOptionViewModel,
   CorrectionViewModel,
   CountActionViewModel,
 } from "./inventoryRowViewModel";
 
-const emit = defineEmits<{ count: [action: CountActionViewModel] }>();
+const emit = defineEmits<{
+  count: [action: CountActionViewModel];
+  equip: [action: EquipmentActionViewModel];
+}>();
 const props = defineProps<{
+  equipmentEdit?: EquipmentEditViewModel;
+  equipmentEditable?: boolean;
+  equipmentWritable?: boolean;
+  equipmentSaved?: string;
   edits?: CorrectionViewModel[];
   editable?: boolean;
   writable?: boolean;
@@ -140,6 +150,25 @@ function createItem(option: ItemOptionViewModel, event: MouseEvent) {
           <span>
             <RefreshValue :value="title(item)" />
             <small>{{ t("copy", { code: item.code }) }}</small>
+            <small v-if="item.speed">{{
+              t(item.speed.active ? "activeSpeed" : "inactiveSpeed", {
+                bonus: new Intl.NumberFormat(locale, {
+                  signDisplay: "always",
+                }).format(item.speed.value),
+              })
+            }}</small>
+            <small v-if="item.equipmentBasis">
+              {{ t(item.attuned ? "attuned" : "unattuned") }}
+              <strong
+                v-if="
+                  equipmentEdit?.item === item.id &&
+                  (equipmentEdit.state === 'saving' ||
+                    equipmentEdit.state === 'unknown')
+                "
+              >
+                · {{ t("provisional") }}</strong
+              >
+            </small>
           </span>
           <span class="quantity"
             ><RefreshValue :value="t('quantity', { count: item.quantity })"
@@ -148,6 +177,27 @@ function createItem(option: ItemOptionViewModel, event: MouseEvent) {
       </li>
     </ul>
     <p v-else>{{ t("emptyInventory") }}</p>
+    <button
+      v-if="chosen?.equipmentBasis && chosen.speed && !equipmentEdit"
+      type="button"
+      :disabled="!equipmentEditable"
+      @click="emit('equip', { kind: 'prepare', item: chosen.id })"
+    >
+      {{ t(chosen.speed.active ? "unequip" : "equip") }}
+    </button>
+    <EquipmentEditor
+      v-if="equipmentEdit"
+      :title="identity(equipmentEdit.item)"
+      :edit="equipmentEdit"
+      :writable="equipmentWritable"
+      :active="
+        items.find((row) => row.id === equipmentEdit?.item)?.speed?.active
+      "
+      @equip="emit('equip', $event)"
+    />
+    <p v-if="equipmentSaved" class="saved" role="status">
+      {{ identity(equipmentSaved) }} · {{ t("equipmentSaved") }}
+    </p>
     <template
       v-if="chosen?.basis && !edits?.some((d) => d.item === chosen?.id)"
     >

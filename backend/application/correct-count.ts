@@ -1,3 +1,4 @@
+import type { EquipmentChange } from "./equipment.ts";
 export interface Correction {
   item: string;
   basis: string;
@@ -35,7 +36,7 @@ export function receiveItem(
   return { total };
 }
 export type CorrectCount = (
-  request: (Correction | Addition) & {
+  request: (Correction | Addition | EquipmentChange) & {
     browser: string;
     token: string;
     session: string;

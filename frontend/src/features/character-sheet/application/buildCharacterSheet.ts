@@ -11,13 +11,25 @@ import { mapSpellList } from "@/features/spells";
 // in a stable field order, but a refresh gives them new object identities.
 export function createSheetBuilder() {
   let last: { key: string; result: CharacterResult } | undefined;
-  return function buildCharacterSheet(data: CharacterData) {
-    const key = JSON.stringify(data.input);
-    if (last?.key !== key)
-      last = { key, result: calculateCharacter(data.input) };
+  return function buildCharacterSheet(
+    data: CharacterData,
+    change?: { item: string; equipped: boolean },
+  ) {
+    const input = change
+      ? {
+          ...data.input,
+          items: data.input.items.map((item) =>
+            item.id === change.item
+              ? { ...item, equipped: change.equipped }
+              : item,
+          ),
+        }
+      : data.input;
+    const key = JSON.stringify(input);
+    if (last?.key !== key) last = { key, result: calculateCharacter(input) };
     return {
       ...mapCharacterSheet(last.result, data),
-      inventory: mapInventory(data.inventory),
+      inventory: mapInventory(data.inventory, last.result.speedFeet),
       itemOptions: data.itemOptions,
       spells: mapSpellList(data.spells ?? []),
     };

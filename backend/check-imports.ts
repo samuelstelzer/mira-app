@@ -139,6 +139,7 @@ const seed = "infrastructure/database/seed.ts";
 const owner = "infrastructure/database/owner.ts";
 const installation = "application/install-package.ts";
 const character = "application/character.ts";
+const equipment = "application/equipment.ts";
 const route = "http/character.ts";
 const server = "app/server.ts";
 const characterReader = "infrastructure/database/character.ts";
@@ -147,6 +148,19 @@ const contract = "infrastructure/character-contract.ts";
 const itemOptions = "infrastructure/database/item-options.ts";
 for (const [file, source] of [
   [server, 'import "../http/correct-count.ts"'],
+  [
+    equipment,
+    'import {calculateWalkingSpeed} from "@mira/character-mechanics"',
+  ],
+  [
+    "application/correct-count.ts",
+    'import type {EquipmentChange} from "./equipment.ts"',
+  ],
+  [
+    "infrastructure/database/correct-count.ts",
+    'import {equipmentDecision} from "../../application/equipment.ts"',
+  ],
+  ["application/__tests__/equipment.spec.ts", 'import "../equipment.ts"'],
   [server, 'import "../infrastructure/database/correct-count.ts"'],
   ["http/openapi.ts", 'import "./correct-count.ts"'],
   ["http/correct-count.ts", 'import "../application/correct-count.ts"'],
@@ -262,6 +276,13 @@ for (const [file, source] of [
   [command, 'import {isEntry} from "@mira/compendium-schema"'],
   ["application/correct-count.ts", 'import "../http/correct-count.ts"'],
   ["application/correct-count.ts", 'import "drizzle-orm"'],
+  [equipment, 'import "../../mechanics/character/equipment.ts"'],
+  [equipment, 'import "../../mechanics/character/index.ts"'],
+  [equipment, 'import "drizzle-orm"'],
+  [
+    "infrastructure/database/correct-count.ts",
+    'import "@mira/character-mechanics"',
+  ],
   [
     "http/correct-count.ts",
     'import "../infrastructure/database/correct-count.ts"',

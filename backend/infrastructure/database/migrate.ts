@@ -192,6 +192,14 @@ async function assertMigrationTarget(client: Client) {
       "Zieldatenbank ist nicht leer und der Einzelzugang passt nicht zum Journal",
     );
 
+  const equipment = await client.query(`
+    SELECT proowner=current_user::regrole AND prosecdef AS owned
+    FROM pg_proc WHERE oid=to_regprocedure('app.set_equipped(uuid,uuid,uuid,boolean)')`);
+  if (applied.length >= 15 ? !equipment.rows[0]?.owned : equipment.rows.length)
+    throw new Error(
+      "Zieldatenbank ist nicht leer und die Ausrüstungsfunktion passt nicht zum Journal",
+    );
+
   // Migration 0001 introduces the importer's only write operation.
   const installer = await client.query(`
     SELECT proowner = current_user::regrole AND prosecdef AS owned

@@ -28,6 +28,14 @@ Keep the same confirmation, protected storage and transaction boundary for addit
 
 Use the same operation, basis and receipt for [individuals](../../specs/features/possessions.md#record-an-individual). [Migration 0013](../../backend/infrastructure/database/migrations/0013_receive_copy.sql) grants execution of a separate owner function that accepts no quantity. It locks the owned character, rule context and selected source, then inserts one unequipped, unattuned copy. Its definition remains shared. Keep the original kind of entry and the selected individual’s names, origin and edition in the protected draft. Compare them with the current option before explicit reapplication. If stackability changes, discard and select again.
 
+## Extension for equipping a pair
+
+Use the [equipment request](../../specs/features/equipment.md#save-and-recover) with an absolute desired state. Keep a distinct operation fingerprint including the equipment action, original character reference, item, basis and desired state. Reuse the account-scoped receipt table. A count request and an equipment request cannot claim one another's outcome or creation ID.
+
+The opaque equipment basis binds each pair to the resolved species and speed contributors, including their copy IDs, revisions, equipment states, context and resolved definitions. [Migration 0014](../../backend/infrastructure/database/migrations/0014_set_equipped.sql) locks the inventory in copy order and checks ownership, context, quantity and definition before setting the flag. Only the changed row advances. Grant the runtime execution of the owner function alone.
+
+Keep the equipment intent in a separate sealed slot in the same protected inventory storage area. Restore only after a fresh permitted read. A pending operation blocks another dependent equipment change. It leaves independent stack changes available.
+
 ## Consequences
 
 Retain receipts for delayed reconciliation. Each stores the operation identity, owner, fingerprint and outcome without the submitted count or character content. There is no expiry policy for receipts yet.

@@ -15,6 +15,14 @@ interface CountDraft {
   operation?: string;
   rejection?: "invalid" | "unavailable" | "conflict";
 }
+interface EquipmentDraft {
+  item: string;
+  basis: string;
+  before: number;
+  equipped: boolean;
+  operation?: string;
+  rejection?: "invalid" | "unavailable" | "conflict";
+}
 const prefix = (session: string) => "mira:personal:" + session + ":counts:";
 export function previousCountSession() {
   const session = localStorage.getItem(accessKey);
@@ -51,7 +59,7 @@ async function keyFor(secret: string | null) {
     "decrypt",
   ]);
 }
-async function seal(secret: string | null, draft: CountDraft) {
+async function seal(secret: string | null, draft: CountDraft | EquipmentDraft) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const bytes = new TextEncoder().encode(JSON.stringify(draft));
   const encrypted = await crypto.subtle.encrypt(
@@ -69,17 +77,49 @@ async function seal(secret: string | null, draft: CountDraft) {
     )
   );
 }
-async function unseal(secret: string | null, value: string) {
+async function unseal<T extends CountDraft | EquipmentDraft>(
+  secret: string | null,
+  value: string,
+) {
   const bytes = Uint8Array.from(atob(value.slice(7)), (c) => c.charCodeAt(0));
   const decrypted = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: bytes.slice(0, 12) },
     await keyFor(secret),
     bytes.slice(12),
   );
-  const draft: CountDraft = JSON.parse(new TextDecoder().decode(decrypted));
+  const draft: T = JSON.parse(new TextDecoder().decode(decrypted));
   return draft;
 }
-export function countAdapter(
+type Access = [
+  session: string,
+  target: () => string | undefined,
+  secret: () => string | null,
+  protect: (reason: "expired" | "denied") => void,
+];
+export function countAdapter(...access: Access) {
+  return protectedInventory<CountDraft>(false, ...access);
+}
+export function equipmentAdapter(...access: Access) {
+  const adapter = protectedInventory<EquipmentDraft>(true, ...access);
+  return {
+    ...adapter,
+    async submit(
+      command: {
+        item: string;
+        operation: string;
+        basis: string;
+        equipped: boolean;
+      },
+      signal: AbortSignal,
+    ) {
+      const outcome = await adapter.submit(command, signal);
+      if (typeof outcome === "object") throw Error("Unexpected creation");
+      return outcome;
+    },
+  };
+}
+function protectedInventory<T extends CountDraft | EquipmentDraft>(
+  equipment: boolean,
   session: string,
   target: () => string | undefined,
   secret: () => string | null,
@@ -99,13 +139,21 @@ export function countAdapter(
     async load() {
       const start = scope();
       await Promise.all(writes.values());
-      const drafts: CountDraft[] = [];
+      const drafts: T[] = [];
       for (const key of Object.keys(localStorage)) {
-        if (!key.startsWith(start)) continue;
+        if (
+          !key.startsWith(start) ||
+          (key === start + "equipment") !== equipment
+        )
+          continue;
         const value = localStorage.getItem(key);
         if (!value?.startsWith("sealed:")) continue;
-        const draft = await unseal(secret(), value);
-        if (key !== start + draft.item) throw Error("Wrong count target");
+        const draft = await unseal<T>(secret(), value);
+        if (
+          "equipped" in draft !== equipment ||
+          (!equipment && key !== start + draft.item)
+        )
+          throw Error("Wrong inventory target");
         if (localStorage.getItem(key) !== value || writes.has(key)) continue;
         versions.set(key, value);
         drafts.push(draft);
@@ -113,11 +161,7 @@ export function countAdapter(
       scope();
       return drafts;
     },
-    store(
-      item: string,
-      previous: CountDraft | undefined,
-      next: CountDraft | undefined,
-    ) {
+    store(item: string, previous: T | undefined, next: T | undefined) {
       const key = scope() + item;
       const original = localStorage.getItem(key);
       if (
@@ -153,8 +197,10 @@ export function countAdapter(
     },
     observe(change: () => void) {
       function listener(event: StorageEvent) {
+        const start = prefix(session) + target() + ":";
         if (
-          event.key?.startsWith(prefix(session) + target() + ":") &&
+          event.key?.startsWith(start) &&
+          (event.key === start + "equipment") === equipment &&
           !event.newValue?.startsWith("editing:")
         )
           change();
@@ -171,7 +217,10 @@ export function countAdapter(
     ) {
       const nonce = currentNonce();
       const id = target();
-      const key = scope() + (draftKey ?? command.item);
+      if ("equipped" in command !== equipment)
+        throw Error("Wrong inventory action");
+      const key =
+        scope() + (equipment ? "equipment" : (draftKey ?? command.item));
       signal.throwIfAborted();
       if (
         !id ||

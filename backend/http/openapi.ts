@@ -1,4 +1,4 @@
-import { correction } from "./correct-count.ts";
+import { correction, equipment } from "./correct-count.ts";
 import { responses } from "../infrastructure/character-contract.ts";
 function response<T>(description: string, schema: T) {
   return { description, content: { "application/json": { schema } } };
@@ -35,6 +35,52 @@ export const openapi = {
   openapi: "3.1.0",
   info: { title: "Mira", version: "1.0.0" },
   paths: {
+    "/api/character/equipment": {
+      post: {
+        operationId: "setEquipment",
+        description:
+          "Set one owned pair's equipped state using its equipmentBasis. Both session cookies are required. Reuse the same operation and inputs only for reconciliation.",
+        parameters: [
+          {
+            name: "Origin",
+            in: "header",
+            required: true,
+            schema: { type: "string" },
+          },
+          {
+            name: "X-Mira-Request",
+            in: "header",
+            required: true,
+            schema: { const: "set-equipment" },
+          },
+          ...["X-Mira-Session", "X-Mira-Character"].map((name) => ({
+            name,
+            in: "header",
+            required: true,
+            schema: signOutId,
+          })),
+        ],
+        requestBody: {
+          required: true,
+          content: { "application/json": { schema: equipment } },
+        },
+        responses: {
+          200: response(
+            "Recorded equipment decision",
+            object({
+              outcome: {
+                enum: ["saved", "invalid", "conflict", "unavailable"],
+              },
+            }),
+          ),
+          400: error("invalid_request"),
+          401: error("session_changed"),
+          403: forbidden,
+          404: error("character_missing"),
+          503: unavailable,
+        },
+      },
+    },
     "/api/character/count": {
       post: {
         operationId: "correctCount",

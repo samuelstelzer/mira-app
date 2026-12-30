@@ -24,6 +24,7 @@ const artifact = backend("infrastructure/compendium/artifact.ts");
 const countRoute = backend("http/correct-count.ts");
 const countStore = backend("infrastructure/database/correct-count.ts");
 const correction = backend("application/correct-count.ts");
+const equipment = backend("application/equipment.ts");
 const character = backend("application/character.ts");
 const contract = backend("infrastructure/character-contract.ts");
 const characterReader = backend("infrastructure/database/character.ts");
@@ -68,6 +69,18 @@ export default [
         },
       },
       { from: character, allow: { to: [homebrew, rules] } },
+      { from: correction, allow: { to: equipment } },
+      {
+        from: equipment,
+        allow: {
+          to: { element: { type: "character", fileInternalPath: "index.ts" } },
+          dependency: { source: "@mira/character-mechanics" },
+        },
+      },
+      {
+        from: backend("application/__tests__/equipment.spec.ts"),
+        allow: { to: [equipment, external("vitest")] },
+      },
       {
         from: backend("application/__tests__/character.spec.ts"),
         allow: { to: [character, external("vitest")] },
@@ -135,6 +148,7 @@ export default [
             signIn,
             sessionSecrets,
             correction,
+            equipment,
           ],
         },
       },

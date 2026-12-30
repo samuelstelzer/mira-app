@@ -1,5 +1,9 @@
 import { describe, it, expect, afterEach, beforeEach } from "vitest";
-import { countAdapter, resumeCounts } from "@/app/api/countStorage";
+import {
+  countAdapter,
+  equipmentAdapter,
+  resumeCounts,
+} from "@/app/api/countStorage";
 import { accessKey, browserSignOut } from "@/app/api/browserSignOut";
 
 describe("protected stack work", () => {
@@ -21,6 +25,29 @@ describe("protected stack work", () => {
   }
   beforeEach(() => localStorage.setItem(accessKey, id));
   afterEach(() => localStorage.clear());
+  it("isolates pending equipment from count drafts across reauthentication", async () => {
+    const equipment = (session: string) =>
+      equipmentAdapter(
+        session,
+        () => "sheet",
+        () => "c".repeat(64),
+        () => {},
+      );
+    const change = {
+      item: "second",
+      basis: "boots",
+      before: 30,
+      equipped: true,
+      operation: "operation",
+    };
+    await open().store(draft.item, undefined, draft);
+    await equipment(id).store("equipment", undefined, change);
+    expect(JSON.stringify(localStorage)).not.toContain("second");
+    resumeCounts(id, next);
+    localStorage.setItem(accessKey, next);
+    await expect(open(next).load()).resolves.toEqual([draft]);
+    await expect(equipment(next).load()).resolves.toEqual([change]);
+  });
   it("warns before encryption and restores only with the original key", async () => {
     const save = open().store(draft.item, undefined, draft);
     expect(browserSignOut.hasWork(id)).toBe(true);

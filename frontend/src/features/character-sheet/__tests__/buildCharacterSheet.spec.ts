@@ -4,6 +4,28 @@ import { createSheetBuilder } from "@/features/character-sheet/application/build
 import { mira } from "@/features/character-sheet/__stories__/mira";
 
 describe("buildCharacterSheet", () => {
+  it("attributes the preview to the selected pair without changing the saved sheet", () => {
+    const build = createSheetBuilder();
+    const pairs = ["first", "second"].map((id) => ({
+      id,
+      definitionId: "moon-boots",
+      equipped: false,
+    }));
+    const data = {
+      ...mira,
+      inventory: pairs.map(({ id }) => ({ id, quantity: 1 })),
+      input: { ...mira.input, items: pairs },
+    };
+    const confirmed = build(data);
+    const preview = build(data, { item: "second", equipped: true });
+    expect(confirmed.speedFeet).toBe(30);
+    expect(preview.speedFeet).toBe(35);
+    expect(preview.inventory).toMatchObject([
+      { id: "first", speed: { active: false, value: 5 } },
+      { id: "second", speed: { active: true, value: 5 } },
+    ]);
+    expect(build(data).speedFeet).toBe(30);
+  });
   describe("given independent inputs and media", () => {
     let result: ReturnType<typeof mapCharacterSheet>;
     beforeEach(() => {
@@ -14,7 +36,12 @@ describe("buildCharacterSheet", () => {
         name: "Mira Thalwind",
         inventory: [
           { id: "armor", quantity: 1, code: "armor" },
-          { id: "boots", quantity: 1, code: "boots" },
+          {
+            id: "boots",
+            quantity: 1,
+            code: "boots",
+            speed: { active: true, value: 5 },
+          },
         ],
         spells: [],
         portraitUrl: mira.portraitUrl,

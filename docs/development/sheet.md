@@ -16,6 +16,8 @@ The [item option reader](../../backend/infrastructure/database/item-options.ts) 
 
 ## Verification
 
+- **Equipment** Reserve ports 13222 and 14222 for the equipment cases. Run `mise run test:e2e boots` against two synthetic Homebrew pairs. Compare 30 and 35 feet, the contributing copy, the saved revision on both devices, interruptions before and after the write, conflicts and account changes. Use **Spielansicht → Abruf → Stiefel** for the keyboard and touch preview with long translations.
+
 - **Individuals** Run `mise run test:e2e copies` for the [two swords](../../frontend/e2e/copies.ts). Check the selected edition, both copy IDs on both devices, one receipt after either interruption, and isolation on account change. Try **Spielansicht → Abruf → Einzelstuecke** with long translations.
 - **Additions** Run `mise run test:e2e receive` for the [receipt scenario](../../frontend/e2e/receive.ts). Compare an empty inventory, a new ration stack, an increment to ordinary potions and two named arrow stacks. Check the original operation after a lost request or response, a changed definition, separate copies, receipt rollback and another device. Use **Spielansicht → Abruf → Trankstapel** to exercise both actions with long translations.
 

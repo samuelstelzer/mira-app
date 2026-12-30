@@ -9,6 +9,36 @@ import { createSheetBuilder } from "@/features/character-sheet/application/build
 
 describe("CharacterSheet", () => {
   it.each([
+    ["de", "Angelegt · Bewegung +5 Fuß", "Abgelegt · Bewegung +5 Fuß inaktiv"],
+    ["en", "Equipped · Speed +5 ft", "Unequipped · Speed +5 ft inactive"],
+  ])(
+    "labels the active and inactive pairs in %s",
+    (language, active, inactive) => {
+      const items = ["first", "second"].map((id) => ({
+        id,
+        definitionId: "moon-boots",
+        equipped: id === "second",
+      }));
+      const sheet = mount(CharacterSheet, {
+        props: {
+          character: createSheetBuilder()({
+            ...mira,
+            inventory: items.map(({ id }) => ({ id, quantity: 1 })),
+            input: { ...mira.input, items },
+          }),
+        },
+        global: { plugins: [createSheetI18n(language)] },
+      });
+      try {
+        const rows = sheet.findAll("li label");
+        expect(rows[0]?.text()).toContain(inactive);
+        expect(rows[1]?.text()).toContain(active);
+      } finally {
+        sheet.unmount();
+      }
+    },
+  );
+  it.each([
     ["de", "Pfeile", "Eigene Regel"],
     ["en", "Arrows", "Homebrew"],
   ])(

@@ -8,6 +8,7 @@ import {
   CharacterReadError,
   type CharacterSource,
   type CountDraft,
+  type EquipmentDraft,
 } from "@/features/character-sheet/ports/characterSource";
 import { characterSourceKey } from "@/features/character-sheet/characterSourceKey";
 
@@ -32,6 +33,50 @@ function scene(source: () => CharacterSource): StoryObj<typeof meta> {
     }),
   };
 }
+
+export const Stiefel = scene(() => {
+  const name = {
+    de: "Siebenmeilenstiefel der Wintersturmlichtungswächterin",
+    en: "Seven-league boots of the Winterstorm Glade Warden",
+  };
+  const items = ["pair-000105", "pair-000106"].map((id) => ({
+    id,
+    definitionId: "moon-boots",
+    equipped: false,
+  }));
+  let version = 1;
+  let draft: EquipmentDraft | undefined;
+  return {
+    async read() {
+      return {
+        ...mira,
+        inventory: items.map(({ id }) => ({
+          id,
+          name,
+          quantity: 1,
+          attuned: false,
+          equipmentBasis: String(version),
+        })),
+        input: { ...mira.input, items: items.map((item) => ({ ...item })) },
+      };
+    },
+    equipment: {
+      load: () => (draft ? [draft] : []),
+      store(_, __, next) {
+        draft = next;
+      },
+      observe: () => () => {},
+      async submit(command) {
+        const pair = items.find((i) => i.id === command.item);
+        if (!pair) return "unavailable";
+        if (command.basis !== String(version)) return "conflict";
+        pair.equipped = command.equipped;
+        version++;
+        return "saved";
+      },
+    },
+  };
+});
 
 export const Einzelstuecke = scene(() => {
   const name = {

@@ -98,6 +98,7 @@ const item = closed({
   origin: Type.Union([Type.Literal("compendium"), Type.Literal("homebrew")]),
   quantity: Type.Integer({ minimum: 1, maximum: 2147483647 }),
   basis: Type.Optional(Type.String({ pattern: "^[a-f0-9]{64}$" })),
+  equipmentBasis: Type.Optional(Type.String({ pattern: "^[a-f0-9]{64}$" })),
   equipped: Type.Boolean(),
   attuned: Type.Boolean(),
 });

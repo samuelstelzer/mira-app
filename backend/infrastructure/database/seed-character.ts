@@ -155,7 +155,10 @@ export async function seedCharacter(mode: string) {
       const actual = await readSnapshot(tx, characterId, owner);
       if (
         !isDeepStrictEqual(actual?.character, { name, ...data }) ||
-        !isDeepStrictEqual(actual?.items, items) ||
+        !isDeepStrictEqual(
+          actual?.items.map(({ equipmentBasis: _basis, ...item }) => item),
+          items,
+        ) ||
         !isDeepStrictEqual(
           actual?.definitions.find((d) => d.id === bootsId)?.data,
           boots,

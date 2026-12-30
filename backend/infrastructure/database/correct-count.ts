@@ -1,4 +1,5 @@
 import { drizzle } from "drizzle-orm/node-postgres";
+import { equipmentDecision } from "../../application/equipment.ts";
 import { sql } from "drizzle-orm";
 import {
   countDecision,
@@ -23,9 +24,11 @@ export function countStore(
     const { browser, token, session, target, item, basis, operation } = request;
     const fingerprint = digest(
       JSON.stringify(
-        "amount" in request
-          ? [target, item, basis, request.amount, request.definitionId]
-          : [target, item, basis, request.total],
+        "equipped" in request
+          ? ["equipment", target, item, basis, request.equipped]
+          : "amount" in request
+            ? [target, item, basis, request.amount, request.definitionId]
+            : [target, item, basis, request.total],
       ),
     );
     // A concurrent session update, item change or duplicate receipt needs a new snapshot.
@@ -73,15 +76,27 @@ export function countStore(
               ...snapshot.copyOptions.map((o) => ({ ...o, stackable: false })),
             ];
             const decision =
-              "amount" in request
-                ? receiveItem(snapshot.items, options, request)
-                : countDecision(
-                    snapshot.items.find((i) => i.id === item),
+              "equipped" in request
+                ? equipmentDecision(
+                    snapshot.items,
                     request,
-                  );
+                    snapshot.definitions,
+                  )
+                : "amount" in request
+                  ? receiveItem(snapshot.items, options, request)
+                  : countDecision(
+                      snapshot.items.find((i) => i.id === item),
+                      request,
+                    );
             let created: string | null = null;
             let outcome: Outcome;
-            if (
+            if (typeof decision === "object" && "equipped" in decision) {
+              const result = await tx.execute<{ saved: boolean }>(
+                sql`SELECT app.set_equipped(${owner},${id},${item},${decision.equipped}) AS saved`,
+              );
+              if (!result.rows[0]?.saved) throw Error("Equipment changed");
+              outcome = "saved";
+            } else if (
               typeof decision === "object" &&
               item === "new" &&
               "amount" in request

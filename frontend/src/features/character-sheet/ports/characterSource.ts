@@ -11,6 +11,8 @@ export interface CharacterData {
   }[];
   name: string;
   inventory: {
+    equipmentBasis?: string;
+    attuned?: boolean;
     id: string;
     quantity: number;
     basis?: string;
@@ -47,7 +49,33 @@ export interface CountDraft {
   operation?: string;
   rejection?: "invalid" | "unavailable" | "conflict";
 }
+export interface EquipmentDraft {
+  item: string;
+  basis: string;
+  equipped: boolean;
+  before: number;
+  operation?: string;
+  rejection?: "invalid" | "unavailable" | "conflict";
+}
 export interface CharacterSource {
+  equipment?: {
+    load(): EquipmentDraft[] | Promise<EquipmentDraft[]>;
+    store(
+      item: string,
+      previous: EquipmentDraft | undefined,
+      next: EquipmentDraft | undefined,
+    ): void | Promise<void>;
+    observe(change: () => void): () => void;
+    submit(
+      command: {
+        item: string;
+        basis: string;
+        equipped: boolean;
+        operation: string;
+      },
+      signal: AbortSignal,
+    ): Promise<"saved" | "invalid" | "unavailable" | "conflict">;
+  };
   counts?: {
     load(): CountDraft[] | Promise<CountDraft[]>;
     store(
