@@ -250,6 +250,7 @@ function scene(
     | "retry"
     | "single"
     | "withdrawn"
+    | "lostOnReturn"
     | "switch"
     | "invalidSwitch"
     | "broken"
@@ -290,6 +291,7 @@ function scene(
               )
                 throw new CatalogueReadError("unavailable");
               if (active.value.at(-1)?.id !== target.id) {
+                if (mode === "lostOnReturn") withdrawn = choice.value?.id;
                 if (mode === "invalidSwitch")
                   throw new CatalogueReadError("integrity");
                 if (mode === "switch" && !failed) {
@@ -365,6 +367,7 @@ function scene(
 }
 export const Variantenwechsel = scene("switch");
 export const Variantenfehler = scene("invalidSwitch");
+export const AuswahlEntfallen = scene("lostOnReturn");
 export const Entzogen = scene("withdrawn");
 export const Verweisfehler = scene("broken");
 export const Lesefehler = scene("detail");

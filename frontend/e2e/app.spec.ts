@@ -3,6 +3,7 @@ import {
   checkRelatedNames,
   checkBrokenSwitch,
 } from "./catalogueVariant";
+import { catalogueReturnTests } from "./catalogueReturn";
 import { checkCatalogueReading } from "./catalogueReading";
 import {
   checkCatalogueChoices,
@@ -308,6 +309,28 @@ if (scenario === "Catalogue" || scenario === "Spells") {
       await expect(page.getByRole("article")).toHaveCount(0);
     });
     searchTests();
+    catalogueReturnTests("app");
+    test("catalogue return after losing the original choice", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 600 });
+      await page.goto("/#/catalogue");
+      const spells = page.getByRole("button", { name: "Zauber 21" });
+      await spells.tap();
+      await page.getByRole("button", { name: /Segnen.*2014/ }).tap();
+      await page.getByRole("navigation").getByRole("button").tap();
+      await expect(page.getByRole("article")).toContainText("Meersalz");
+      await page.route("**/api/catalogue/spell", async (route) => {
+        const response = await route.fetch();
+        const json = (await response.json()).filter(
+          (row: { id: string }) => row.id !== "lantern:spell:bless:2014",
+        );
+        await route.fulfill({ response, json });
+      });
+      await checkLostChoice(page, true);
+      await page.getByRole("button", { name: "Alle Kategorien" }).tap();
+      await expect(spells).toBeFocused();
+    });
     test("opens a catalogue link without list history or search grants", async ({
       page,
     }) => {

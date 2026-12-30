@@ -3,6 +3,7 @@ import {
   checkRelatedNames,
   checkBrokenSwitch,
 } from "./catalogueVariant";
+import { catalogueReturnTests } from "./catalogueReturn";
 import { checkCatalogueReading } from "./catalogueReading";
 import {
   checkCatalogueChoices,
@@ -184,6 +185,24 @@ for (const [id, message] of [
   });
 }
 test.describe("catalogue choices", () => {
+  catalogueReturnTests("story");
+  test("catalogue return after losing the original choice", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 600 });
+    await page.goto(
+      "/iframe.html?id=katalog--auswahl-entfallen&viewMode=story",
+    );
+    const spells = page.getByRole("button", { name: "Zauber 9" });
+    await spells.tap();
+    await page.getByRole("button", { name: /Segnen.*2014/ }).tap();
+    await page.getByRole("navigation").getByRole("button").tap();
+    await expect(page.getByRole("article")).toContainText("Meersalz");
+
+    await checkLostChoice(page, true);
+    await page.getByRole("button", { name: "Alle Kategorien" }).tap();
+    await expect(spells).toBeFocused();
+  });
   for (const [story, check] of [
     ["variantenwechsel", (page: Page) => checkInterruptedSwitch(page, false)],
     ["variantenfehler", checkBrokenSwitch],
