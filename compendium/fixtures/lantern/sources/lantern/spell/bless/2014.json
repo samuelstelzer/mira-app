@@ -1,0 +1,15 @@
+{
+  "conceptId": "lantern:concept:bless",
+  "rank": 1,
+  "sources": [
+    {
+      "publicationId": "lantern:publication:sea",
+      "translations": { "de": { "page": 12 }, "en": { "page": 14 } }
+    },
+    { "publicationId": "lantern:publication:hill" }
+  ],
+  "translations": {
+    "de": { "name": "Segnen" },
+    "en": { "name": "Bless" }
+  }
+}

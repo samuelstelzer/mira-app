@@ -6,14 +6,15 @@ import CatalogueLabel from "./CatalogueLabel.vue";
 import { groupEntries } from "./groupEntries";
 const props = defineProps<{
   entries: Entry[];
+  openOnSelect?: boolean;
   restoreId?: string;
 }>();
 const { locale } = useI18n();
 const groups = computed(() => groupEntries(props.entries, locale.value));
 const emit = defineEmits<{ open: [id: string] }>();
 const selected = ref(props.restoreId);
-function choose(id: string, search: boolean) {
-  if (search) {
+function choose(id: string) {
+  if (props.openOnSelect) {
     selected.value = id;
     emit("open", id);
   } else selected.value = selected.value === id ? undefined : id;
@@ -33,6 +34,7 @@ function choose(id: string, search: boolean) {
         <button
           v-for="(row, option) in group.choices"
           :key="row.id"
+          :value="row.id"
           :id="group.shared ? 'choice-' + index + '-' + option : undefined"
           :aria-labelledby="
             group.shared
@@ -41,7 +43,7 @@ function choose(id: string, search: boolean) {
           "
           type="button"
           :aria-pressed="selected === row.id"
-          @click="choose(row.id, !!row.category)"
+          @click="choose(row.id)"
         >
           <span class="entry">
             <CatalogueLabel

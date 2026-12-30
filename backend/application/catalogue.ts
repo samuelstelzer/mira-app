@@ -7,10 +7,10 @@ interface Selection {
   publications: readonly string[];
 }
 // Synthetic public reading grants. Installation never adds a grant.
-const grants: Selection[] = [
+const commonGrants: Selection[] = [
   {
     namespace: "lantern",
-    version: "G",
+    version: "H",
     type: "spell",
     publications: ["lantern:publication:sea", "lantern:publication:hill"],
     ids: [
@@ -31,6 +31,7 @@ const grants: Selection[] = [
       "lantern:spell:sky:2024",
       "lantern:spell:wind:2024",
       "lantern:spell:mist:2024",
+      "lantern:spell:mist-veil:2014",
       "lantern:spell:oath:2024",
     ],
   },
@@ -43,19 +44,20 @@ const grants: Selection[] = [
   },
 ];
 
-// Additional synthetic examples released for name search only.
-const searchGrants = grants.map((grant) =>
-  grant.namespace === "lantern"
-    ? {
-        ...grant,
-        ids: [
-          ...grant.ids,
-          "lantern:spell:moon-ward:2024",
-          "lantern:spell:mist-veil:2014",
-          "lantern:spell:coastal-echo:2024",
-        ],
-      }
-    : grant,
+function withLanternSpells(...ids: string[]) {
+  return commonGrants.map((grant) =>
+    grant.namespace === "lantern"
+      ? { ...grant, ids: [...grant.ids, ...ids] }
+      : grant,
+  );
+}
+const catalogueGrants = withLanternSpells(
+  "lantern:spell:bless:2014",
+  "lantern:spell:hill-bless:2024",
+);
+const searchGrants = withLanternSpells(
+  "lantern:spell:moon-ward:2024",
+  "lantern:spell:coastal-echo:2024",
 );
 
 interface RecordedName {
@@ -171,13 +173,19 @@ export async function readCatalogue(
 ) {
   const entries = await permittedEntries(
     read,
-    grants.filter((g) => category === undefined || g.type === category),
+    catalogueGrants.filter(
+      (g) => category === undefined || g.type === category,
+    ),
   );
-  if (category) return entries.map(({ id, de, en }) => ({ id, de, en }));
+  if (category)
+    return entries.map(({ id, de, en, edition, conceptId, source }) => {
+      if (!edition?.trim()) throw new Error("Missing catalogue edition");
+      return { id, de, en, category, edition, conceptId, source };
+    });
   const counts = new Map<Category, number>();
   for (const entry of entries)
     counts.set(entry.category, (counts.get(entry.category) ?? 0) + 1);
-  return grants.flatMap(({ type: id }) =>
+  return catalogueGrants.flatMap(({ type: id }) =>
     counts.has(id) ? [{ id, count: counts.get(id) }] : [],
   );
 }

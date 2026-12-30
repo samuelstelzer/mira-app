@@ -7,7 +7,7 @@ const spell = {
   edition: "2024",
   conceptId: null,
   source: "Salt Atlas",
-  version: "G",
+  version: "H",
   id: "lantern:spell:bless:2024",
   type: "spell",
   de: "Segnen",
@@ -40,10 +40,38 @@ describe("readCatalogue", () => {
       { id: "class", count: 1 },
     ]);
   });
-  it("limits the projection to names and stable identity in the requested category", async () => {
+  it("projects only public choice metadata in the requested category", async () => {
     expect(await readCatalogue(read, "spell")).toEqual([
-      { id: spell.id, de: "Segnen", en: "Bless" },
+      {
+        id: spell.id,
+        de: "Segnen",
+        en: "Bless",
+        category: "spell",
+        edition: "2024",
+        conceptId: null,
+        source: "Salt Atlas",
+      },
     ]);
+  });
+  it("keeps a single choice without leaking a restricted source or sibling", async () => {
+    const row = { ...spell, conceptId: "ward", publicationId: "private" };
+    const hidden = { ...row, id: "lantern:spell:sealed:2024" };
+    expect(await readCatalogue(async () => [row, hidden], "spell")).toEqual([
+      {
+        id: spell.id,
+        de: "Segnen",
+        en: "Bless",
+        category: "spell",
+        edition: "2024",
+        conceptId: "ward",
+        source: null,
+      },
+    ]);
+  });
+  it("rejects a choice without a rules edition", async () => {
+    await expect(
+      readCatalogue(async () => [{ ...spell, edition: null }], "spell"),
+    ).rejects.toThrow();
   });
   it("omits a category without an active package", async () => {
     expect(await readCatalogue(async () => [other])).toEqual([
@@ -193,7 +221,15 @@ describe("searchNames", () => {
   });
   it("does not expose recorded names in category rows", async () => {
     expect(await readCatalogue(async () => [ward], "spell")).toEqual([
-      { id: ward.id, de: ward.de, en: ward.en },
+      {
+        id: ward.id,
+        de: ward.de,
+        en: ward.en,
+        category: "spell",
+        edition: "2014",
+        conceptId: "ward",
+        source: "Salt Atlas",
+      },
     ]);
   });
   it.each([

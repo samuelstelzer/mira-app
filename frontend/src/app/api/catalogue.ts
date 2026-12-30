@@ -13,48 +13,43 @@ function label(value: unknown) {
   if (!name.trim()) throw new InvalidResponse();
   return name;
 }
-function entry(value: unknown) {
-  const row = object(value, ["id", "de", "en"]);
-  return names(row);
-}
-function names(row: Record<string, unknown>) {
+const choiceFields = [
+  "id",
+  "de",
+  "en",
+  "category",
+  "edition",
+  "conceptId",
+  "source",
+];
+function choice(row: Record<string, unknown>) {
   const de = label(row.de),
     en = label(row.en);
   if (!de && !en) throw new InvalidResponse();
   const id = label(row.id);
-  if (!id) throw new InvalidResponse();
-  return { id, de, en };
-}
-function match(value: unknown) {
-  const row = object(value, [
-    "id",
-    "de",
-    "en",
-    "category",
-    "matched",
-    "exact",
-    "edition",
-    "conceptId",
-    "source",
-  ]);
-  const { category, matched, exact } = row;
   const edition = label(row.edition);
-  if (!edition) throw new InvalidResponse();
-  const entry = {
-    ...names(row),
+  const { category } = row;
+  if (!id || !edition || (category !== "class" && category !== "spell"))
+    throw new InvalidResponse();
+  return {
+    id,
+    de,
+    en,
+    category,
     edition,
     conceptId: label(row.conceptId),
     source: label(row.source),
-  };
-  if (
-    (category !== "class" && category !== "spell") ||
-    typeof exact !== "boolean"
-  )
-    throw new InvalidResponse();
+  } as const;
+}
+function match(value: unknown) {
+  const row = object(value, [...choiceFields, "matched", "exact"]);
+  const { matched, exact } = row;
+  const entry = choice(row);
+  if (typeof exact !== "boolean") throw new InvalidResponse();
   if (matched === "de" || matched === "en" || matched === "both") {
     if ((matched !== "de" && !entry.en) || (matched !== "en" && !entry.de))
       throw new InvalidResponse();
-    return { ...entry, category, matched, exact } as const;
+    return { ...entry, matched, exact } as const;
   }
   const record = object(matched, ["name", "language", "kind"]);
   const { language, kind } = record;
@@ -67,7 +62,6 @@ function match(value: unknown) {
     throw new InvalidResponse();
   return {
     ...entry,
-    category,
     matched: { name, language, kind },
     exact,
   } as const;
@@ -97,7 +91,11 @@ export async function fetchCatalogue(
     return { matches };
   }
   if (target) {
-    const entries = rows.map(entry);
+    const entries = rows.map((value) => {
+      const entry = choice(object(value, choiceFields));
+      if (entry.category !== target) throw new InvalidResponse();
+      return entry;
+    });
     unique(entries);
     return { entries };
   }

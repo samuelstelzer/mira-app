@@ -3,11 +3,43 @@ import Fastify from "fastify";
 import { registerCatalogue } from "../catalogue.ts";
 
 describe("catalogue routes", () => {
+  it("returns a single catalogue choice across citations without exposing search reasons", async () => {
+    const api = Fastify();
+    const choice = {
+      id: "lantern:spell:bless:2014",
+      conceptId: "bless",
+      edition: "2014",
+      source: "Salt Atlas",
+      de: "Segnen",
+      en: "Bless",
+    };
+    registerCatalogue(api, async () => [
+      {
+        ...choice,
+        namespace: "lantern",
+        version: "H",
+        type: "spell",
+        publicationId: "lantern:publication:sea",
+        citations: ["sea", "hill"].map((name) => ({
+          publicationId: "lantern:publication:" + name,
+          publication: {},
+          locations: {},
+        })),
+      },
+    ]);
+    try {
+      const response = await api.inject({ url: "/api/catalogue/spell" });
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual([{ ...choice, category: "spell" }]);
+    } finally {
+      await api.close();
+    }
+  });
   it("returns the selected wording and only the permitted related identity", async () => {
     const api = Fastify();
     const current = {
       namespace: "lantern",
-      version: "G",
+      version: "H",
       type: "spell",
       id: "lantern:spell:moon-ward:2024",
       de: "Mondschutz",
@@ -74,7 +106,7 @@ describe("catalogue routes", () => {
         {
           id,
           namespace: "lantern",
-          version: "G",
+          version: "H",
           type: "spell",
           de: "Private",
           en: null,
@@ -148,7 +180,7 @@ describe("catalogue routes", () => {
       {
         namespace: "lantern",
         publicationId: "lantern:publication:sea",
-        version: "G",
+        version: "H",
         id,
         edition: "2014",
         conceptId: "ward",
@@ -185,7 +217,7 @@ describe("catalogue routes", () => {
     const row = {
       namespace: "lantern",
       publicationId: "lantern:publication:sea",
-      version: "G",
+      version: "H",
       id: "lantern:spell:bless:2024",
       edition: "2024",
       conceptId: null,

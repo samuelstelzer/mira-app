@@ -1,3 +1,4 @@
+import { checkCatalogueChoices } from "./catalogueChoices";
 import { test, expect, type Page } from "@playwright/test";
 import { searchTests } from "./nameSearch";
 import { checkPresentation } from "./presentation";
@@ -143,7 +144,7 @@ if (scenario === "Catalogue" || scenario === "Spells") {
       fullPage: true,
     });
     await page.getByRole("link", { name: /Nachschlagewerk/ }).press("Enter");
-    const spells = page.getByRole("button", { name: "Zauber 18" });
+    const spells = page.getByRole("button", { name: "Zauber 21" });
     await expect(spells).toBeVisible();
     await expect(page.getByRole("listitem")).toHaveCount(
       scenario === "Catalogue" ? 2 : 1,
@@ -161,27 +162,27 @@ if (scenario === "Catalogue" || scenario === "Spells") {
     const response = page.waitForResponse("**/api/catalogue/spell");
     await page.keyboard.press("Enter");
     const payload = await (await response).json();
-    expect(payload).toHaveLength(18);
+    expect(payload).toHaveLength(21);
     expect(JSON.stringify(payload)).not.toMatch(
-      /Verhüllter Mond|Lunar Guard|Silver Shelter|recordedNames|sealed|Alte Fassung|Pfadfinderin|Old text|Gesperrt/,
+      /Verhüllter Mond|Lunar Guard|Silver Shelter|recordedNames|moon-ward:2024|coastal-echo|sealed|Alte Fassung|Pfadfinderin|Old text|Gesperrt/,
     );
     const items = page.getByRole("listitem");
-    await expect(items).toHaveCount(18);
-    await expect(items.first()).toHaveText(/Beacon\s*EN/);
-    await expect(items.last()).toHaveText("Zephyr");
+    await expect(items).toHaveCount(19);
+    await expect(items.nth(1)).toHaveText(/Beacon\s*EN/);
+    await expect(items.last()).toHaveText(/Zephyr.*2024/);
     await expect(page.getByRole("searchbox")).toHaveCount(0);
-    for (let i = 0; i < 18; i++) await page.keyboard.press("Tab");
+    for (let i = 0; i < 21; i++) await page.keyboard.press("Tab");
     const last = page.getByRole("button", { name: "Zephyr" });
     await expect(last).toBeFocused();
     await expect(last).toBeInViewport();
     await expect(last).not.toHaveCSS("outline-style", "none");
     await page.keyboard.press("Space");
     await expect(last).toHaveAttribute("aria-pressed", "true");
-    await page.getByRole("button", { name: "Segnen" }).tap();
+    await page.getByRole("button", { name: /Segnen.*2014/ }).tap();
     await expect(last).toHaveAttribute("aria-pressed", "false");
     await page.getByRole("button", { name: "English" }).tap();
     await expect(
-      page.getByRole("button", { name: "Bless", exact: true }),
+      page.getByRole("button", { name: /Bless.*2014/ }),
     ).toHaveAttribute("aria-pressed", "true");
     await expect(items.nth(2)).toHaveText(/Bless/);
     await page.getByRole("button", { name: "Deutsch" }).tap();
@@ -190,7 +191,7 @@ if (scenario === "Catalogue" || scenario === "Spells") {
     expect(await page.evaluate(() => scrollY)).toBe(top);
     if (scenario === "Catalogue") {
       await page.getByRole("button", { name: "Klassen 1" }).tap();
-      await expect(items).toHaveText(["Pfadfinderin"]);
+      await expect(items).toHaveText([/Klasse.*Pfadfinderin.*2024/]);
       await expect(page.getByRole("button", { pressed: true })).toHaveCount(0);
       await page.goBack();
       await expect(
@@ -202,6 +203,16 @@ if (scenario === "Catalogue" || scenario === "Spells") {
 
   if (scenario === "Catalogue") {
     searchTests();
+    test("selects only the released variant after reordering", async ({
+      page,
+    }) => {
+      await page.goto("/#/catalogue");
+      await page.getByRole("button", { name: "Zauber 21" }).tap();
+      const ward = page.getByRole("listitem").filter({ hasText: "Mondschutz" });
+      await expect(ward.getByRole("button")).toHaveCount(1);
+      await expect(ward).toHaveText(/Mondschutz.*2014.*Salt Atlas/);
+      await checkCatalogueChoices(page);
+    });
     test("retries the same category after a failed request", async ({
       page,
     }) => {
@@ -209,7 +220,7 @@ if (scenario === "Catalogue" || scenario === "Spells") {
         times: 1,
       });
       await page.goto("/#/catalogue");
-      await page.getByRole("button", { name: "Zauber 18" }).tap();
+      await page.getByRole("button", { name: "Zauber 21" }).tap();
       await expect(page.getByRole("alert")).toBeVisible();
       await expect(
         page.getByRole("button", { name: "Alle Kategorien" }),
@@ -217,7 +228,9 @@ if (scenario === "Catalogue" || scenario === "Spells") {
       await page
         .getByRole("button", { name: "Erneut versuchen" })
         .press("Enter");
-      await expect(page.getByRole("button", { name: "Segnen" })).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: /Segnen.*2014/ }),
+      ).toBeVisible();
     });
     test("keeps the selection visible in both themes and languages", async ({
       page,
@@ -229,12 +242,11 @@ if (scenario === "Catalogue" || scenario === "Spells") {
           for (const language of ["de", "en"]) {
             const en = language === "en";
             const category = page.getByRole("button", {
-              name: en ? "Spells 18" : "Zauber 18",
+              name: en ? "Spells 21" : "Zauber 21",
             });
             await category.press("Enter");
             const chosen = page.getByRole("button", {
-              name: en ? "Bless" : "Segnen",
-              exact: true,
+              name: en ? /Bless.*2014/ : /Segnen.*2014/,
             });
             await expect(chosen).toHaveAttribute("aria-pressed", "false");
             await chosen.press("Space");
@@ -302,12 +314,12 @@ if (scenario === "Catalogue" || scenario === "Spells") {
     await page.getByRole("link", { name: /Mira/ }).tap();
     await page.getByRole("link", { name: /Nachschlagewerk/ }).tap();
     const response = page.waitForResponse("**/api/catalogue/spell");
-    await page.getByRole("button", { name: "Zauber 18" }).tap();
+    await page.getByRole("button", { name: "Zauber 21" }).tap();
     const body = await (await response).text();
     expect(body).not.toMatch(
       /Nera|trail|Sternenlicht|Sternenpfad|prepared|grantKey|Sealed/,
     );
-    await expect(page.getByRole("listitem")).toHaveCount(18);
+    await expect(page.getByRole("listitem")).toHaveCount(19);
   });
   test("keeps sheet-only spells out of name search", async ({ page }) => {
     await page.goto("/#/sheet");
