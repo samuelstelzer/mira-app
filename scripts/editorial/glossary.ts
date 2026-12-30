@@ -10,6 +10,34 @@ export type GlossaryContext = {
   drafts: () => WordingRecords;
 };
 
+export function termQuery(input: unknown) {
+  const issues: string[] = [];
+  const { spelling, rulesEdition, purpose } = fields(
+    typeof input === "string" ? { spelling: input } : input,
+    "term",
+    ["spelling"],
+    ["rulesEdition", "purpose"],
+    issues,
+  );
+  if (issues.length) return issues.join("\n");
+  if (
+    rulesEdition !== undefined &&
+    (typeof rulesEdition !== "string" || !rulesEdition.trim())
+  )
+    return "term.rulesEdition: expected a non-empty edition";
+  if (purpose !== undefined && !isIdentifier(purpose))
+    return "term.purpose: expected a lowercase identifier";
+
+  return (name: {
+    spelling: unknown;
+    rulesEdition: unknown;
+    review?: Fields;
+  }) =>
+    name.spelling === spelling &&
+    (rulesEdition === undefined || name.rulesEdition === rulesEdition) &&
+    (purpose === undefined || name.review?.purpose === purpose);
+}
+
 export function reviewName(context: GlossaryContext, input: unknown) {
   const checked = inspectName(context, input);
   if (typeof checked === "string") return checked;
@@ -41,11 +69,13 @@ function inspectName(context: GlossaryContext, input: unknown, saved?: Fields) {
     name.review,
     "name.review",
     ["ref", "copyRef", "decision", "approval", "targetReason", "usageReason"],
-    ["corrections", "wordingRef"],
+    ["corrections", "wordingRef", "purpose"],
     issues,
   );
   if (issues.length) return issues.join("\n");
   if (!isIdentifier(name.id)) return "name.id: expected a lowercase identifier";
+  if ("purpose" in review && !isIdentifier(review.purpose))
+    return "name.review.purpose: expected a lowercase identifier";
   const selection = context.variants.find((v) => v.variant.id === name.variant);
   if (!selection) return "name.variant: expected a confirmed variant";
   if (selection.variant.concept !== name.concept)

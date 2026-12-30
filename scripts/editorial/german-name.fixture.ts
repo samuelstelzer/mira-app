@@ -58,7 +58,7 @@ export function permitHeading(
     material:
       "First spell heading on page " + printing.inventory.entries[1].page,
     restrictions: "Private editorial use only",
-    credit: "Cite Lantern Press, deposit copy and page",
+    credit: "Cite " + printing.issuer + ", deposit copy and page",
     changes: "Mark changes separately",
   });
   printing.decisions.push({

@@ -21,6 +21,12 @@ import {
   replacement,
 } from "./reprint-name.fixture.ts";
 import { bilingualExample, germanName } from "./german-name.fixture.ts";
+import {
+  doorName,
+  harbourName,
+  legacyName,
+  namesakeExample,
+} from "./namesakes.fixture.ts";
 import { originalCatalogue } from "./original-catalogue.fixture.ts";
 import { permittedSpell } from "./permitted-spell.fixture.ts";
 import { reviewName } from "./glossary.ts";
@@ -77,6 +83,20 @@ test("refuses an approved paragraph as evidence for a copied heading", () => {
   });
   assert.match(String(result), /expected the spell heading/);
   assert.doesNotMatch(JSON.stringify(result), /PRIVATE SENTINEL/);
+});
+
+test("records an independently reviewed purpose with the heading", () => {
+  const review = { ...englishName.review, purpose: "door-protection" };
+  const checked = compare({ ...englishName, review });
+  if (typeof checked === "string") assert.fail(checked);
+  assert.equal(checked.result.review.purpose, "door-protection");
+});
+
+test("rejects a free-text purpose as a context identifier", () => {
+  const review = { ...englishName.review, purpose: "PRIVATE SENTINEL" };
+  const issue = String(compare({ ...englishName, review }));
+  assert.match(issue, /name.review.purpose/);
+  assert.doesNotMatch(issue, /PRIVATE SENTINEL/);
 });
 
 for (const [field, value] of [
@@ -138,7 +158,8 @@ function workspace(
     record: (input: unknown = englishName, ...args: string[]) =>
       run("review-name", args, input),
     check: (...args: string[]) => run("check", args),
-    find: (term = englishName.spelling) => run("check", ["term"], term),
+    find: (term: unknown = englishName.spelling) =>
+      run("check", ["term"], term),
     read: () => JSON.parse(readFileSync(path, "utf8")),
     write: (records: unknown) => writeFileSync(path, JSON.stringify(records)),
   };
@@ -153,6 +174,184 @@ function bilingualWorkspace(t: TestContext) {
   }
   return { ...w, german };
 }
+
+function namesakeWorkspace(t: TestContext) {
+  const { sources, catalogue, harbour } = namesakeExample();
+  const w = workspace(t, sources, catalogue);
+  for (const name of [doorName, germanName, legacyName, harbourName]) {
+    const saved = w.record(name);
+    assert.equal(saved.status, 0, saved.stderr);
+  }
+  return { ...w, harbour };
+}
+
+function meanings(result: CommandResult) {
+  assert.equal(result.status, 0, result.stderr);
+  return JSON.parse(result.stdout)
+    .map(
+      (n: {
+        variant: string;
+        concept: string;
+        kind: string;
+        rulesEdition: string;
+        copy: { publication: string };
+        entry: { page: string };
+        review: { purpose: string };
+      }) => [
+        n.variant,
+        n.concept,
+        n.kind,
+        n.rulesEdition,
+        n.copy.publication,
+        n.entry.page,
+        n.review.purpose,
+      ],
+    )
+    .sort();
+}
+
+const door = [
+  "v-lantern-ward",
+  "c-lantern-ward",
+  "spell",
+  "2024",
+  "Field Guide",
+  "8",
+  "door-protection",
+];
+const legacyDoor = [
+  "v-ward-legacy",
+  "c-lantern-ward",
+  "spell",
+  "2014",
+  "Threshold Handbook",
+  "16",
+  "door-protection",
+];
+const signal = [
+  "v-harbour-signal",
+  "c-harbour-signal",
+  "spell",
+  "2024",
+  "Harbour Signals",
+  "32",
+  "navigation",
+];
+
+test("reopens all three namesakes despite an unresolved mention and a second index", (t) => {
+  const w = namesakeWorkspace(t);
+  const expected = [signal, door, legacyDoor];
+  assert.deepEqual(meanings(w.find()), expected);
+  w.write(w.read().reverse());
+  assert.deepEqual(meanings(w.find()), expected);
+  w.harbour.captures.push({
+    ...w.harbour.captures[0],
+    id: "digital-index",
+    method: "Publisher's digital entry index",
+  });
+  w.save();
+  const audit = w.check();
+  assert.equal(audit.status, 0, audit.stderr);
+  assert.deepEqual(meanings(w.find()), expected);
+  for (const name of [doorName, legacyName, harbourName]) {
+    const match = singleName(w.check("names", name.variant, "en"));
+    assert.deepEqual(match.review, name.review);
+    assert.equal(match.approval.id, name.review.approval);
+    assert.equal(match.occurrence, name.occurrence);
+  }
+  blocked(w.find("Lantern Wards"), /no verified name/);
+});
+
+test("limits namesakes to both meanings in the requested rules edition", (t) => {
+  const w = namesakeWorkspace(t);
+  const spelling = "Lantern Ward";
+  assert.deepEqual(meanings(w.find({ spelling, rulesEdition: "2024" })), [
+    signal,
+    door,
+  ]);
+  assert.deepEqual(meanings(w.find({ spelling, rulesEdition: "2014" })), [
+    legacyDoor,
+  ]);
+});
+
+test("limits navigation to the harbour spell with no German counterpart", (t) => {
+  const w = namesakeWorkspace(t);
+  const query = { spelling: "Lantern Ward", purpose: "navigation" };
+  const result = w.find(query);
+  assert.deepEqual(meanings(result), [signal]);
+  const match = singleName(result);
+  assert.match(match.credit, /Tide Press, Harbour Signals/);
+  assert.doesNotMatch(result.stdout, /Laternenwacht|c-lantern-ward/);
+  blocked(w.check("names", match.variant, "de"), /no verified de/);
+  assert.deepEqual(meanings(w.find({ ...query, rulesEdition: "2024" })), [
+    signal,
+  ]);
+  blocked(w.find({ ...query, rulesEdition: "2014" }), /no verified name/);
+  assert.equal(singleName(w.find("Laternenwacht")).variant, doorName.variant);
+});
+
+test("rejects a harbour heading linked to the door concept without redirecting either variant", (t) => {
+  const w = namesakeWorkspace(t);
+  const catalogue = join(w.directory, "variants.yaml");
+  const before = readFileSync(catalogue, "utf8");
+  const records = w.read();
+  records[3].name.concept = doorName.concept;
+  w.write(records);
+  blocked(
+    w.check(),
+    /records\[3\].name.concept: expected the confirmed concept/,
+  );
+  assert.deepEqual(meanings(w.find()), [door, legacyDoor]);
+  blocked(w.check("names", harbourName.variant), /name.concept/);
+  for (const name of [doorName, harbourName]) {
+    const selection = w.check("variant", name.variant);
+    assert.equal(selection.status, 0, selection.stderr);
+    assert.equal(JSON.parse(selection.stdout).concept.id, name.concept);
+  }
+  assert.equal(readFileSync(catalogue, "utf8"), before);
+});
+
+test("withholds only the harbour heading until its own approval is checked again", (t) => {
+  const w = namesakeWorkspace(t);
+  w.harbour.excerptApproval.ref =
+    "Simulated revised HS-1-EN-A heading approval";
+  w.save();
+  const query = { spelling: "Lantern Ward", purpose: "navigation" };
+  blocked(w.find(query), /records\[3\].basis: evidence changed/);
+  assert.deepEqual(meanings(w.find()), [door, legacyDoor]);
+  blocked(w.record(harbourName, "--recheck"), /fresh comparison/);
+  const review = {
+    ...harbourName.review,
+    ref: "Simulated comparison N7 after approval review",
+  };
+  const renewed = w.record({ ...harbourName, review }, "--recheck");
+  assert.equal(renewed.status, 0, renewed.stderr);
+  assert.deepEqual(singleName(w.find(query)).review, review);
+  assert.deepEqual(meanings(w.find()), [signal, door, legacyDoor]);
+});
+
+test("withholds a purpose edited after the heading review", (t) => {
+  const w = workspace(t);
+  const saved = w.record(doorName);
+  assert.equal(saved.status, 0, saved.stderr);
+  const records = w.read();
+  records[0].name.review.purpose = "navigation";
+  w.write(records);
+  blocked(
+    w.find({ spelling: "Lantern Ward", purpose: "navigation" }),
+    /repeat name comparison/,
+  );
+});
+
+test("rejects malformed term query filters without echoing the spelling", (t) => {
+  const w = workspace(t);
+  for (const filter of [
+    { rulesEdition: 2024 },
+    { purpose: " " },
+    { year: "2024" },
+  ])
+    blocked(w.find({ spelling: "PRIVATE SENTINEL", ...filter }), /term[.:]/);
+});
 
 function reprintWorkspace(t: TestContext) {
   const { sources, reprint, catalogue } = reprintExample();

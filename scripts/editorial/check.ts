@@ -11,6 +11,7 @@ import {
 } from "./source-file.ts";
 import { readFileSync } from "node:fs";
 import { readGlossary, glossaryFile } from "./glossary-file.ts";
+import { termQuery } from "./glossary.ts";
 import { checkEditorialTerms } from "./editorial-terms.ts";
 import { checkNameUsages } from "./name-usages.ts";
 import { checkProperties } from "./properties.ts";
@@ -32,18 +33,19 @@ function reject(reason: string) {
   process.exitCode = 1;
 }
 
-function check([use, scope, ...requested]: string[]) {
-  let term: unknown;
-  if (use === "term") {
-    if (scope !== undefined) return reject("expected term via standard input");
-    try {
-      term = JSON.parse(readFileSync(0, "utf8"));
-    } catch {
-      return reject("expected a JSON string on standard input");
-    }
-    if (typeof term !== "string" || !term.trim())
-      return reject("expected a spelling");
+function readTerm() {
+  try {
+    return termQuery(JSON.parse(readFileSync(0, "utf8")));
+  } catch {
+    return "expected a JSON string or term query on standard input";
   }
+}
+
+function check([use, scope, ...requested]: string[]) {
+  if (use === "term" && scope !== undefined)
+    return reject("expected term via standard input");
+  const matchesTerm = use === "term" ? readTerm() : undefined;
+  if (typeof matchesTerm === "string") return reject(matchesTerm);
   const [nameLanguage, rulesEdition, revision] = requested;
   if (
     use === "names" &&
@@ -131,8 +133,8 @@ function check([use, scope, ...requested]: string[]) {
           (revision === undefined || printing === revision);
         const matches: unknown[] = [...names, ...decisions.usages].filter(
           (n) =>
-            use === "term"
-              ? n.spelling === term
+            matchesTerm
+              ? matchesTerm(n)
               : n.variant === scope &&
                 inContext(
                   n.language,
@@ -141,8 +143,8 @@ function check([use, scope, ...requested]: string[]) {
                 ),
         );
         const alternatives = editorial.terms.filter((n) =>
-          use === "term"
-            ? n.spelling === term
+          matchesTerm
+            ? matchesTerm(n)
             : (n.target === scope || n.candidates.includes(scope)) &&
               inContext(
                 n.language,
@@ -164,8 +166,8 @@ function check([use, scope, ...requested]: string[]) {
         matches.push(...alternatives);
         for (const q of pending) {
           if (
-            use === "term"
-              ? q.spelling === term
+            matchesTerm
+              ? matchesTerm(q)
               : q.result.candidates.includes(scope) &&
                 inContext(q.language, q.rulesEdition, q.revision)
           )

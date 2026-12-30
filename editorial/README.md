@@ -169,6 +169,21 @@ Use a separate list in `editorial/editorial-terms.yaml` for independently coined
 - **N19 · Check** Start with `basis: pending`. Run `mise run editorial:check`. After comparing the spelling, decision and scope, record the reported digest in `basis` and repeat the check. A changed decision suspends that entry. Repeat the comparison with a fresh review reference before renewing its digest. Preserve permitted history in version control.
 - **N20 · Reopen** Use N4 for exact spelling. Compare `mise run editorial:check names v-lantern-ward en 2024` with `mise run editorial:check names c-lantern-ward en`. Publisher results precede editorial alternatives. Neither term supplies a name for `v-ward-expedition` or evidence for a specific printing. A language query with only editorial results reports the missing publisher name on standard error.
 
+## Distinguish namesakes
+
+- **N21 · Compare each original** In a temporary copy, start with the door ward and its German heading (N1–N7). Follow the [independent assignments](#distinguish-alternatives) and repeat N1–N3 separately for the _Threshold Handbook_ on page 16 and _Harbour Signals_ on page 32. The [simulated comparisons](../scripts/editorial/namesakes.fixture.ts) use each publisher's own copy, storage decision, credit and heading approval. Keep the third printing question open.
+- **N22 · Record the purpose** When the evidence distinguishes the use, add an optional lowercase identifier in `review.purpose` and explain it in `targetReason`. The two door spells support `door-protection`. The vessel in fog and the Tide Press register support `navigation`. Recheck changes under N5. A second index of the same original adds no heading.
+- **N23 · Narrow the question** Send the exact spelling as in N4 or a JSON object with `spelling` and optional `rulesEdition` and `purpose` on standard input. Each supplied filter requires matching evidence. The edition is the rules year. Only a verified heading review can supply a purpose. Omit the filters to see all associations, including terms without a recorded purpose.
+
+```powershell
+'"Lantern Ward"' | mise run editorial:check term
+'{"spelling":"Lantern Ward","rulesEdition":"2024"}' | mise run editorial:check term
+'{"spelling":"Lantern Ward","purpose":"navigation"}' | mise run editorial:check term
+mise run editorial:check names v-harbour-signal de
+```
+
+- **N24 · Compare results** The three spells span two concepts. The 2014 predecessor and 2024 door ward share one. The 2024 question retains both the _Field Guide_ ward and the unrelated harbour signal. Navigation leaves only the signal. Its German query exits with status 1. _Laternenwacht_ belongs to the door ward. These findings leave the intended meaning of any one mention open.
+
 ## Compare printings
 
 These queries reopen one choice from the German translation and the renamed English reprint. The last query follows the variant to the [separately permitted duration](#verify-a-qualified-duration).
