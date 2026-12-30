@@ -194,6 +194,10 @@ test("uses a current transcription only for the mention that cites it", () => {
       "utf8",
     ),
   );
+  // This transcription contains only the two uses of beam.
+  refs.mentions = refs.mentions.filter(
+    (m: { id: string }) => m.id === "ward-first" || m.id === "ward-second",
+  );
   const unit = refs.mentions[0];
   unit.review.wording = { scope, ref: original.ref };
   unit.basis = "pending";

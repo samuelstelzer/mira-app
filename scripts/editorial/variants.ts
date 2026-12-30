@@ -1,7 +1,7 @@
 import type { Report } from "./drafts.ts";
 import { digest } from "./evidence-digest.ts";
 import { identityEvidence, type WordingRecords } from "./identity-evidence.ts";
-import { fields, identity, type Fields } from "./record.ts";
+import { fields, identity, isIdentifier, type Fields } from "./record.ts";
 import { compareOptions } from "./option-comparisons.ts";
 import { assignmentQuestions } from "./assignment-questions.ts";
 
@@ -248,9 +248,16 @@ export function checkVariants(
       record.observations,
       at + ".observations",
       ["publisherRef", "requirements", "effects", "conditions", "exceptions"],
-      [],
+      ["rulesRevision"],
       findings,
     );
+    if (
+      "rulesRevision" in observations &&
+      !isIdentifier(observations.rulesRevision)
+    )
+      findings.push(
+        at + ".observations.rulesRevision: expected a revision identifier",
+      );
     let printing: Fields | undefined;
     if (report.originalScope) {
       const fidelity = (record.printing as Fields | null)?.fidelity;

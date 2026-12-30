@@ -260,6 +260,92 @@ permissions:
       - { id: allow-identify, use: identify, result: usable, termsRef: notice-identify, reason: Section 1 covers this item }
       - { id: allow-compare, use: compare, result: usable, termsRef: notice-compare, reason: Section 2 covers this item }
       - { id: allow-record, use: record, result: usable, termsRef: notice-record, reason: Section 3 covers this item }
+  - scope: guide-v1-en-light
+    item: lantern-care
+    terms:
+      - id: notice-identify
+        use: identify
+        appliesTo: guide-v1-en-light
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated FG-1-EN-A reference notice §1, lantern-care
+        effect: permits
+        material: Identify the position, first rule in right column on p. 7
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+      - id: notice-compare
+        use: compare
+        appliesTo: guide-v1-en-light
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated FG-1-EN-A reference notice §2, lantern-care
+        effect: permits
+        material: Compare meaning against the original, first rule in right column on p. 7
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+      - id: notice-record
+        use: record
+        appliesTo: guide-v1-en-light
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated FG-1-EN-A reference notice §3, lantern-care
+        effect: permits
+        material: Record the relationship, first rule in right column on p. 7
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+    decisions:
+      - { id: allow-identify, use: identify, result: usable, termsRef: notice-identify, reason: Section 1 covers this item }
+      - { id: allow-compare, use: compare, result: usable, termsRef: notice-compare, reason: Section 2 covers this item }
+      - { id: allow-record, use: record, result: usable, termsRef: notice-record, reason: Section 3 covers this item }
+  - scope: watch-v1-en-light
+    item: watch-care
+    terms:
+      - id: notice-identify
+        use: identify
+        appliesTo: watch-v1-en-light
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated WM-1-EN-A reference notice §1, watch-care
+        effect: permits
+        material: Identify the position, first rule below duty table on p. 21
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+      - id: notice-compare
+        use: compare
+        appliesTo: watch-v1-en-light
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated WM-1-EN-A reference notice §2, watch-care
+        effect: permits
+        material: Compare meaning against the original, first rule below duty table on p. 21
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+      - id: notice-record
+        use: record
+        appliesTo: watch-v1-en-light
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated WM-1-EN-A reference notice §3, watch-care
+        effect: permits
+        material: Record the relationship, first rule below duty table on p. 21
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+    decisions:
+      - { id: allow-identify, use: identify, result: usable, termsRef: notice-identify, reason: Section 1 covers this item }
+      - { id: allow-compare, use: compare, result: usable, termsRef: notice-compare, reason: Section 2 covers this item }
+      - { id: allow-record, use: record, result: usable, termsRef: notice-record, reason: Section 3 covers this item }
 senses:
   - id: sense-01
     scope: guide-v1-en-units
@@ -307,10 +393,45 @@ mentions:
     paragraph: 1
     occurrence: 1
     review:
-      ref: TH-R1
+      ref: TH-R1a
       context: Oil lamp condition in the first paragraph of the predecessor
       reading: rule
       concept: c-maintaining-light
       definition: { scope: threshold-v1-en-light, item: lamp-care }
       reason: The lamp condition invokes the maintenance procedure by its register heading. The 2014 definition covers the oil lamp, but the spell specifies neither an edition nor a particular passage.
-    basis: bad96fea46dcbef0f6a869e3b2368f085692f561718bb52790619f7790c7ab4f
+    basis: a06d68919246c6a699d81b68fba42c24cf373bdbc82340c9325b06634dbdb51d
+  - id: ward-options
+    scope: guide-v1-en-lantern
+    item: ward
+    paragraph: 1
+    occurrence: 3
+    context: Paired maintenance instructions after the ceiling example
+    assertions:
+      - id: ward-lamp
+        part: 1
+        ref: FG-R4
+        concept: c-maintaining-light
+        edition: "2014"
+        variant: v-light-2014
+        revision: wick-a
+        definition: { scope: threshold-v1-en-light, item: lamp-care }
+        reason: The first instruction names the 2014 oil lamp procedure and its wick schedule A. Both markers match the procedure register on page 4.
+        assignment: ae391084b85092b23a4c716b79966c8a4fc8de1a39565e7ece86601774778796
+        basis: bebb0f8d8021e62703a003bbf44b9d9a09458bee7029bed900a65c926f3c4523
+      - id: ward-duty
+        part: 2
+        ref: FG-R5
+        concept: c-maintaining-light
+        edition: "2024"
+        reason: The second instruction identifies maintenance by the 2024 edition alone.
+        question:
+          reason: The lamp in the duty example fits both procedures. The time of inspection is unstated.
+          needed: Ask the editor for a register entry distinguishing the procedure intended here.
+          candidates:
+            - variant: v-light-2024
+              definition: { scope: guide-v1-en-light, item: lantern-care }
+              basis: e566b66fe208d45f2a24bac631bb9ddd843a8ccb4b40e6057715b7d285057913
+            - variant: v-light-watch
+              definition: { scope: watch-v1-en-light, item: watch-care }
+              basis: d5fabfdb16e1890c103e912aaa8901c07961349fc98e0889d35e018f4a296395
+        basis: 88ad7aa304b5dd0d827a08d525680ef2aa3e4d68db7c3bcd4b3109c371dd64b6

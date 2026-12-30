@@ -1557,6 +1557,83 @@
         - { kind: chapter, id: ch-a, order: 1, locator: Chapter 1 }
         - { kind: rule, id: lantern-care, parent: ch-a, order: 5, page: "7", locator: First rule in right column, endBefore: Second rule on page 7 }
 
+- id: watch-v1-en-light
+  publication: Watch Manual
+  issuer: Lantern Press
+  version: "1"
+  language: en
+  location: Chapter 1, light maintenance on page 21
+  rulesEdition: "2024"
+  published: "2025-03-14"
+  revision: First printing
+  copyRef: Lantern Press archive, WM-1-EN-A, deposit copy
+  termsRef: WM-1-EN-A, simulated lighting insert
+  captures:
+    - id: markers
+      from: watch-v1-en-light
+      method: Direct inspection of the deposit copy
+      changes: Editorial location labels
+      limits: One rule only
+      currency: First printing
+      reliability: Checked against both entry markers
+      saves: Finding the same procedure again
+      result: useful
+      reason: Bounded by adjacent rules
+  evidence: []
+  terms:
+    - id: inventory-notice
+      use: inventory
+      effect: permits
+      appliesTo: watch-v1-en-light
+      version: "1"
+      language: en
+      revision: First printing
+      ref: WM-1-EN-A, lighting insert §1
+      material: Boundary and location on page 21
+      restrictions: Private editorial summaries only
+      credit: Cite Lantern Press and page
+      changes: Mark editorial observations
+    - id: identity-notice
+      use: identity
+      effect: permits
+      appliesTo: watch-v1-en-light
+      version: "1"
+      language: en
+      revision: First printing
+      ref: WM-1-EN-A, lighting insert §2
+      material: Rule identity and option comparison on page 21
+      restrictions: Private editorial summaries only
+      credit: Cite Lantern Press and page
+      changes: Mark editorial observations
+  decisions:
+    - { id: record-inventory, use: inventory, result: usable, termsRef: inventory-notice, reason: Section 1 covers structural facts }
+    - { id: record-identity, use: identity, result: usable, termsRef: identity-notice, reason: Section 2 covers comparison of the light rule }
+  inventoryScope: { chapter: ch-a, item: watch-care, page: "21" }
+  inventory:
+    appliesTo: watch-v1-en-light
+    decision: record-inventory
+    publication: Watch Manual
+    version: "1"
+    language: en
+    revision: First printing
+    entries:
+      - { kind: chapter, id: ch-a, order: 1, locator: Chapter 1 }
+      - { kind: rule, id: watch-care, parent: ch-a, order: 4, page: "21", locator: First rule below duty table, endBefore: Second rule on page 21 }
+    comparison:
+      ref: Simulated log WM-1-EN-A L1, checked both rule markers on page 21
+      appliesTo: watch-v1-en-light
+      item: watch-care
+      copyRef: Lantern Press archive, WM-1-EN-A, deposit copy
+      publication: Watch Manual
+      version: "1"
+      language: en
+      revision: First printing
+      result: complete
+      gaps: []
+      examined:
+        - { kind: chapter, id: ch-a, order: 1, locator: Chapter 1 }
+        - { kind: rule, id: watch-care, parent: ch-a, order: 4, page: "21", locator: First rule below duty table, endBefore: Second rule on page 21 }
+
 - id: guide-v1-en-units
   publication: Field Guide
   issuer: Lantern Press

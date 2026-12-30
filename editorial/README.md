@@ -112,7 +112,7 @@ mise run editorial:check
 
 ## Trace a general rule
 
-The [synthetic predecessor](term-references.yaml) invokes _Maintaining Light_ in the oil lamp condition on page 16 of the _Threshold Handbook_. Reopen the mention and trace the [two options](variants.yaml) to their own originals.
+The [synthetic predecessor](term-references.yaml) invokes _Maintaining Light_ in the oil lamp condition on page 16 of the _Threshold Handbook_. Reopen the mention and trace the [compared options](variants.yaml) to their own originals.
 
 ```sh
 mise run editorial:check term-references old-ward
@@ -125,6 +125,22 @@ mise run editorial:check variant v-light-2024
 - **T6 · Identify each definition** Check both boundaries and complete the [inventory comparison](#compare-a-range-with-the-original) separately for each rule. Follow [V1–V4](#identify-an-original-spell) with kind `rule` on both concept and variant. Use `mise run editorial:check identity threshold-v1-en-light lamp-care` for the 2014 original and `mise run editorial:check identity guide-v1-en-light lantern-care` for 2024. [Compare the options](#distinguish-alternatives) before relying on their common concept. The newer rule includes covered lanterns and changes the time of the wick check.
 - **T7 · Verify the reading** Apply T2 to the citing paragraph and the definition. Under `review`, set `reading: rule`, give the general `concept` ID and identify the checked `definition` by scope and item. Follow T3 for the log and digest. The 2014 definition on page 4 explains the reference. The 2024 option on page 7 of the _Field Guide_ can be in play without changing that evidence. Only the concept appears in `target`. This check makes no selection for play.
 - **T8 · Recheck** If the definition loses its confirmed membership, check the original and the affected option comparison first. Revisit the mention against the new evidence before renewing its review. Apply T4–T5 to a withdrawn permission, keeping independently permitted assignments. Run `mise run editorial:check` to audit all records.
+
+## Check a fixed option
+
+The third mention on page 8 of the [synthetic spell](term-references.yaml) contains two instructions. Reopen them together and compare them with the [general reference](#trace-a-general-rule).
+
+```sh
+mise run editorial:check term-references ward
+mise run editorial:check assignment watch-v1-en-light watch-care
+mise run editorial:check term-references old-ward
+mise run editorial:check
+```
+
+- **T9 · Separate the instructions** Keep one mention and context. Give each assertion its own stable ID, numbered part within the citation, comparison reference and reason. Competing confirmations for the same part invalidate each other. Check the permissions in T2 for the citation and each definition.
+- **T10 · Check the prescribed choice** The first part identifies the 2014 oil lamp option and wick schedule A. Compare the register markers with the [original](variants.yaml) on page 4. Record the variant ID and only the explicit constraints. Check `revision` against the original's `observations.rulesRevision`. The printing and page locate the evidence. Neither belongs in the target.
+- **T11 · Preserve the open choice** The second part specifies 2024. The _Field Guide_ on page 7 and _Watch Manual_ on page 21 differ on inspection time. Record the edition, a question with the reason and evidence needed, and each candidate with its definition. The editor needs the register entry before choosing. Even one visible candidate leaves that question open.
+- **T12 · Recheck separately** Start with `basis: pending` on each assertion and candidate and `assignment: pending` on the fixed choice. Follow T3 after checking [option membership](#distinguish-alternatives). Record each digest at its reported path. A changed assignment requires a fresh comparison of the affected instruction. Where permissions still allow it, `previous` shows the prior reasoning without confirming a target. Check the predecessor again if the shared definition or membership changed. Never follow a replacement automatically.
 
 ## Identify an original spell
 

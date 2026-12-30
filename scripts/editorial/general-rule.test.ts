@@ -97,7 +97,7 @@ for (const [edition, scope, item, page] of [
     assert.equal(selection.comparisons[0].result, "alternative");
     assert.deepEqual(
       selection.alternatives.map((a: { id: string }) => a.id),
-      [edition === "2014" ? "v-light-2024" : "v-light-2014"],
+      [edition === "2014" ? "v-light-2024" : "v-light-2014", "v-light-watch"],
     );
   });
 }
@@ -158,7 +158,10 @@ test("withholds the dependent reading until the revised membership and mention a
   assert.equal(unsupported.status, 1);
   assert.match(unsupported.stderr, /mentions\[3\].*assignment/);
   assert.equal(unsupported.stdout, "");
-  assert.equal(w.read("ward").status, 0);
+  const ward = w.read("ward");
+  assert.equal(ward.status, 1);
+  assert.match(ward.stderr, /assertions\[0\].*assignment/);
+  assert.match(ward.stdout, /ward-duty/);
   assert.equal(w.check("variant", "v-signal-rods").status, 0);
   const audit = w.check();
   relationship.basis = audit.stderr.match(
@@ -177,7 +180,8 @@ test("withholds the dependent reading until the revised membership and mention a
   link.basis = w.read().stderr.match(/[a-f0-9]{64}/)?.[0];
   assert.ok(link.basis);
   w.save(refs);
-  assert.equal(w.check().status, 0);
+  assert.equal(w.read().status, 0);
+  assert.match(w.check().stderr, /assertions\[0\].*assignment/);
   assert.equal(JSON.parse(w.read().stdout)[0].review.ref, "TH-R2");
 });
 
@@ -186,15 +190,6 @@ test("cannot substitute the checked 2024 definition even with separate permissio
   const refs = w.load();
   const definition = { scope: "guide-v1-en-light", item: "lantern-care" };
   refs.mentions[3].review.definition = definition;
-  const assessment = refs.permissions.find(
-    (p: { item: string }) => p.item === "lamp-care",
-  );
-  Object.assign(assessment, definition);
-  for (const term of assessment.terms) {
-    term.appliesTo = definition.scope;
-    term.ref = "Simulated substitute notice for the 2024 definition";
-    term.material = "2024 rule on page 7";
-  }
   w.save(refs);
   const result = w.read();
   assert.equal(result.status, 1);

@@ -56,6 +56,11 @@ variants:
     kind: rule
     rulesEdition: "2024"
     label: Maintaining Light
+  - id: v-light-watch
+    concept: c-maintaining-light
+    kind: rule
+    rulesEdition: "2024"
+    label: Maintaining Light on Watch
 relationships:
   - id: r-ward-legacy
     reference: v-lantern-ward
@@ -92,7 +97,16 @@ relationships:
     differences: The newer procedure counts covered lanterns as well as oil lamps and changes when to inspect the wick.
     reason: Lantern Press indexes both procedures under the same maintenance rule and retains separate edition options.
     counterevidence: The matching title and wick check suggest a reprint, but the equipment and timing differ.
-    basis: 70de4686b708a21bb42b5b2867925d911d0e47958cc5cb3c5ba92a3ce3b564d4
+    basis: 458e6bae5025d0b773f4204badd2755d134ee93cfcfebdde032d0942de7dc50a
+  - id: r-light-watch
+    reference: v-light-2024
+    subject: v-light-watch
+    result: alternative
+    ref: Simulated log A5, FG-1-EN-A 1.5 against WM-1-EN-A 1.4
+    differences: The watch procedure checks the wick at each handover instead of dusk.
+    reason: Lantern Press lists the duty schedule as a separate 2024 choice for the same maintenance rule.
+    counterevidence: Both cover the same vessels and wet wick exception. Their inspection times can coincide on the evening shift.
+    basis: 96cec85f07bdde67b905a65c7da3d8a592e31631146ccc9e90fb5c71dc415da6
 questions:
   - id: q-ward-third
     scope: beacon-v1-en-ward
@@ -294,7 +308,8 @@ occurrences:
     item: lamp-care
     variant: v-light-2014
     observations:
-      publisherRef: Lantern Press, TH-1-EN-A procedures 1.2
+      publisherRef: Lantern Press, TH-1-EN-A procedures 1.2, wick schedule A
+      rulesRevision: wick-a
       requirements: Inspect an oil lamp wick before use.
       effects: Maintain a steady flame.
       conditions: The lamp contains oil.
@@ -330,3 +345,24 @@ occurrences:
       meaning: The dusk check covers both kinds of fueled light.
       differences: The neighboring entry covers refueling.
       reason: Both vessels share one designation and the same wet wick exception.
+  - id: o-light-watch
+    name: Maintaining Light on Watch
+    scope: watch-v1-en-light
+    item: watch-care
+    variant: v-light-watch
+    observations:
+      publisherRef: Lantern Press, WM-1-EN-A procedures 1.4, duty option
+      requirements: Inspect an oil lamp or covered lantern wick at each handover.
+      effects: Maintain a steady flame.
+      conditions: The vessel contains oil.
+      exceptions: A wet wick fails the check.
+    comparison:
+      ref: Simulated log I12, Watch Manual p. 21 below the duty table
+      decision: record-identity
+      copyRef: Lantern Press archive, WM-1-EN-A, deposit copy
+      corrections: []
+      basis: 9bba03e87672bb31c392a371ade53c8848fb6ce3479218d12c9e0d33193bede6
+      role: Original duty option for 2024.
+      meaning: Each change of watch calls for a fresh wick check on either fueled light.
+      differences: The next entry describes changing guards.
+      reason: The register gives the inspection its own procedure number and identifies the duty schedule as an alternative.
