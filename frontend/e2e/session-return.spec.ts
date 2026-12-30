@@ -1,7 +1,8 @@
 import { visibility } from "./visibility";
 import { test, expect, type Page } from "@playwright/test";
 import { writeFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
+import { once } from "node:events";
 
 const sam = "Sam.a+Table@example.test",
   jo = "Jo@example.test",
@@ -19,30 +20,59 @@ if (
   !/^mira-app-test-[a-f0-9]{32}$/.test(project)
 )
   throw Error("Missing isolated session fixture");
+const psql = [
+  "compose",
+  "--env-file",
+  ".env.example",
+  "-f",
+  "compose.yaml",
+  "-p",
+  String(project),
+  "exec",
+  "-T",
+  "db",
+  "sh",
+  "/migrator-psql.sh",
+  "-qAt",
+  "-c",
+  "SET ROLE mira_owner",
+];
 function sql(statement: string) {
-  return execFileSync(
-    "docker",
-    [
-      "compose",
-      "--env-file",
-      ".env.example",
-      "-f",
-      "compose.yaml",
-      "-p",
-      String(project),
-      "exec",
-      "-T",
-      "db",
-      "sh",
-      "/migrator-psql.sh",
-      "-qAt",
-      "-c",
-      "SET ROLE mira_owner",
-      "-c",
-      statement,
-    ],
-    { cwd: "..", encoding: "utf8" },
-  ).trim();
+  return execFileSync("docker", [...psql, "-c", statement], {
+    cwd: "..",
+    encoding: "utf8",
+  }).trim();
+}
+
+async function openWithBlockedInventory(
+  peer: Page,
+  whileBlocked: () => Promise<void>,
+) {
+  // Keep the transaction open on stdin until the application is waiting inside its snapshot.
+  const lock = spawn("docker", [...psql, "-f", "-"], { cwd: ".." });
+  const closed = once(lock, "close");
+  const read = peer.waitForResponse("**/api/character");
+  const waiting = (condition: string) =>
+    expect
+      .poll(() =>
+        sql(
+          `SELECT EXISTS (SELECT FROM pg_locks WHERE relation='app.items'::regclass AND ${condition})`,
+        ),
+      )
+      .toBe("t");
+  try {
+    lock.stdin.write(
+      "BEGIN; SET LOCAL idle_in_transaction_session_timeout='20s'; LOCK app.items IN ACCESS EXCLUSIVE MODE;\n",
+    );
+    await waiting("mode='AccessExclusiveLock' AND granted");
+    await peer.goto("/");
+    await waiting("mode='AccessShareLock' AND NOT granted");
+    await whileBlocked();
+  } finally {
+    lock.stdin.end("ROLLBACK;\n");
+    expect((await closed)[0]).toBe(0);
+  }
+  return read;
 }
 function at(hours: number) {
   writeFileSync(String(clock), String(start + hours * hour));
@@ -284,6 +314,95 @@ test("records keyboard scrolling on the sheet without treating Space on retry as
   await expect(page.getByRole("alert")).toHaveCount(0);
   expect(count).toBe(3);
 });
+
+test("keeps both tabs signed in when navigation extends a blocked sheet read", async ({
+  page,
+  context,
+}) => {
+  await page.clock.install({ time: new Date(start) });
+  await open(page);
+  at(3.5);
+  await page.clock.fastForward(3.5 * hour);
+  const peer = await context.newPage();
+  const response = await openWithBlockedInventory(peer, async () => {
+    at(3.75);
+    await page.clock.fastForward(hour / 4);
+    expect(await navigate(page)).toBe(204);
+    at(4);
+    await page.clock.fastForward(hour / 4);
+  });
+  expect(response.status()).toBe(200);
+  expect(Number(response.headers()["x-mira-remaining-ms"])).toBe(4 * hour);
+  await expect(heading(peer, "Nera")).toBeVisible();
+  await expect(heading(page, "Nera")).toBeVisible();
+  expect((await status(page)).remainingMs).toBe(3.75 * hour);
+});
+
+for (const { change, invalidRoll } of [
+  { change: "expiry" },
+  { change: "sign-out" },
+  { change: "owner change" },
+  { change: "sign-out", invalidRoll: true },
+  { change: "owner change", invalidRoll: true },
+]) {
+  test(
+    "withholds the blocked sheet after " +
+      change +
+      (invalidRoll ? " even with an invalid hit point roll" : ""),
+    async ({ page, context, baseURL }) => {
+      await open(page);
+      const id = (await status(page)).signOutId;
+      const peer = await context.newPage();
+      const move = (account: string) =>
+        sql(
+          `UPDATE app.characters SET owner_id=(SELECT id FROM app.accounts WHERE email='${account}') WHERE name='Nera'`,
+        );
+      const roll = invalidRoll
+        ? sql(
+            "SELECT data #>> '{levels,2,hitPointRoll}' FROM app.characters WHERE name='Nera'",
+          )
+        : undefined;
+      const setRoll = (value: string) =>
+        sql(
+          `UPDATE app.characters SET data=jsonb_set(data,'{levels,2,hitPointRoll}','${value}',false)
+           WHERE name='Nera' RETURNING data #>> '{levels,2,hitPointRoll}'`,
+        );
+      if (invalidRoll) expect(roll).toMatch(/^(?:[1-9]|10)$/);
+      try {
+        if (invalidRoll) expect(setRoll("11")).toBe("11");
+        const response = await openWithBlockedInventory(peer, async () => {
+          if (change === "expiry") at(4);
+          if (change === "sign-out") {
+            const result = await page.request.delete("/api/session", {
+              headers: {
+                origin: String(baseURL),
+                "X-Mira-Request": "sign-out",
+                "X-Mira-Sign-Out": id,
+              },
+            });
+            expect(result.status()).toBe(204);
+          }
+          if (change === "owner change") {
+            at(3);
+            expect(await navigate(page)).toBe(204);
+            move(jo);
+            at(4);
+          }
+        });
+        const denied = change === "owner change";
+        expect(response.status()).toBe(denied ? 404 : 401);
+        await expect(
+          heading(peer, denied ? "Figur nicht verfügbar" : "Sitzung beendet"),
+        ).toBeVisible();
+        await expect(peer.locator("body")).not.toContainText("Nera");
+        expect((await status(page)).authenticated).toBe(denied);
+      } finally {
+        if (change === "owner change") move(sam);
+        if (roll !== undefined) expect(setRoll(roll)).toBe(roll);
+      }
+    },
+  );
+}
 
 test("discards a delayed snapshot without cancelling a later confirmed deadline", async ({
   page,

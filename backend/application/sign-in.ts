@@ -1,5 +1,6 @@
 const windowMs = 15 * 60_000;
 const hour = 60 * 60_000;
+const idleLimitMs = 4 * hour;
 export function mailbox(input: string) {
   const value = input.trim();
   const domain = value.lastIndexOf("@") + 1;
@@ -13,11 +14,30 @@ export interface Session {
 export function sessionDeadline(session: Session) {
   return Math.min(
     session.signedInAt + 24 * hour,
-    session.lastActiveAt + 4 * hour,
+    session.lastActiveAt + idleLimitMs,
   );
+}
+export function sessionRemainingMs(session: Session, started: number) {
+  // The browser counts from request start, even if another tab interacted later.
+  return Math.min(sessionDeadline(session) - started, idleLimitMs);
 }
 export function sessionActive(session: Session, now: number) {
   return !session.suspended && now < sessionDeadline(session);
+}
+export async function readActiveSession<T extends Session>(
+  read: () => Promise<T | undefined>,
+  clock: () => number,
+) {
+  let started = clock();
+  for (;;) {
+    const current = await read();
+    if (!current || !sessionActive(current, started)) return;
+    const finished = clock();
+    if (sessionActive(current, finished)) return current;
+    // Only a read started at or after the observed deadline can confirm expiry.
+    // Another retry requires a later deadline for this same session.
+    started = finished;
+  }
 }
 export function retryAfter(
   failures: readonly number[],

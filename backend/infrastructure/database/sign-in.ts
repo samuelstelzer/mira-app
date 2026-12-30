@@ -9,8 +9,14 @@ type Query = Pick<ReturnType<typeof drizzle>, "execute">;
 export async function readSession(
   db: Query,
   condition: SQL,
+  targetAccess: SQL = sql`true`,
 ): Promise<
-  (StoredSession & { accountId: string; browserDigest: string }) | undefined
+  | (StoredSession & {
+      accountId: string;
+      browserDigest: string;
+      targetAccess: boolean;
+    })
+  | undefined
 > {
   const row = (
     await db.execute<{
@@ -21,9 +27,11 @@ export async function readSession(
       signed_in_at: number;
       last_active_at: number;
       suspended: boolean;
+      target_access: boolean;
     }>(sql`
  SELECT s.account_id,s.browser_digest,s.session_digest,s.return_from, floor(extract(epoch from s.signed_in_at)*1000)::float8 AS signed_in_at,
-        floor(extract(epoch from s.last_active_at)*1000)::float8 AS last_active_at,a.suspended
+        floor(extract(epoch from s.last_active_at)*1000)::float8 AS last_active_at,a.suspended,
+        ${targetAccess} AS target_access
  FROM app.sign_in_sessions s JOIN app.accounts a ON a.id=s.account_id
  WHERE s.last_active_at <> '-infinity' AND ${condition}`)
   ).rows[0];
@@ -36,6 +44,7 @@ export async function readSession(
     sessionDigest: row.session_digest,
     returnFrom: row.return_from ?? undefined,
     suspended: row.suspended,
+    targetAccess: row.target_access,
   };
 }
 async function recordFailures(db: Query, bucket: string, times: number[]) {

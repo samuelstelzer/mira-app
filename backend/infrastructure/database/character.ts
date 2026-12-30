@@ -1,6 +1,10 @@
 import { readSession } from "./sign-in.ts";
 import { digest } from "../session-secrets.ts";
-import { sessionActive, sessionDeadline } from "../../application/sign-in.ts";
+import {
+  readActiveSession,
+  sessionActive,
+  sessionRemainingMs,
+} from "../../application/sign-in.ts";
 import type { runtimePool } from "./runtime-pool.ts";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { sql, DrizzleQueryError } from "drizzle-orm";
@@ -71,20 +75,21 @@ export function characterStore(
   const db = drizzle(pool);
   return async ({ browser, token, session, target, item }) => {
     try {
-      return await db.transaction(
+      const binding = sql`s.browser_digest=${digest(browser)} AND s.session_digest=${digest(token)}`;
+      const parent =
+        item === undefined
+          ? sql``
+          : sql`AND EXISTS (SELECT FROM app.items i WHERE i.character_id=c.id AND i.id::text=${item})`;
+      const started = clock();
+      const result = await db.transaction(
         async (tx) => {
-          const current = await readSession(
-            tx,
-            sql`s.browser_digest=${digest(browser)} AND s.session_digest=${digest(token)}`,
-          );
-          const now = clock();
+          const current = await readSession(tx, binding);
           if (
             !current ||
-            !sessionActive(current, now) ||
+            !sessionActive(current, started) ||
             digest("sign-out:" + current.sessionDigest) !== session
           )
             return { kind: "unauthorized" } as const;
-          const remainingMs = sessionDeadline(current) - now;
           const owner = current.accountId;
           // Limit the ordinary entry to the two rows needed to detect ambiguity.
           const reference = sql`encode(sha256(convert_to('character:'||c.id::text,'UTF8')),'hex')`;
@@ -95,36 +100,66 @@ export function characterStore(
           SELECT c.id,${reference} AS reference FROM app.characters c
           WHERE c.owner_id=${owner}
           ${target === undefined ? sql`` : sql`AND ${reference}=${target}`}
-          ${item === undefined ? sql`` : sql`AND EXISTS (SELECT FROM app.items i WHERE i.character_id=c.id AND i.id::text=${item})`}
+          ${parent}
           LIMIT 2`);
           const entry = resolveEntry(
             rows.map((row) => row.reference),
             target,
           );
           if (entry === "empty" || entry === "multiple" || entry === "denied")
-            return { kind: entry, remainingMs } as const;
+            return { kind: entry, owner } as const;
           const id = rows.find((row) => row.reference === entry)?.id;
           if (!id) throw new InvalidSnapshot();
           try {
             const snapshot = await readSnapshot(tx, id, owner);
             if (!snapshot) throw new InvalidSnapshot();
-            if (!sessionActive(current, clock()))
-              return { kind: "unauthorized" } as const;
             return {
               kind: "sheet",
               reference: entry,
-              remainingMs,
+              owner,
+              id,
               snapshot,
             } as const;
           } catch (error) {
             if (error instanceof DrizzleQueryError) throw error;
-            throw new InvalidSnapshot("Inkonsistenter Charakterstand", {
-              cause: error,
-            });
+            // A data error must not keep a previously visible sheet open after revocation.
+            return {
+              kind: "invalid",
+              owner,
+              id,
+              error: new InvalidSnapshot("Inkonsistenter Charakterstand", {
+                cause: error,
+              }),
+            } as const;
           }
         },
         { isolationLevel: "repeatable read", accessMode: "read only" },
       );
+      if (result.kind === "unauthorized") return result;
+
+      // The snapshot cannot see activity or revocation committed during the read.
+      // Recheck access after releasing its connection, without mixing sheet revisions.
+      const targetAccess =
+        result.kind === "sheet" || result.kind === "invalid"
+          ? sql`EXISTS (SELECT FROM app.characters c
+            WHERE c.id=${result.id} AND c.owner_id=s.account_id ${parent})`
+          : undefined;
+      const latest = await readActiveSession(
+        () => readSession(db, binding, targetAccess),
+        clock,
+      );
+      if (!latest || latest.accountId !== result.owner)
+        return { kind: "unauthorized" };
+      const remainingMs = sessionRemainingMs(latest, started);
+      if (!latest.targetAccess) return { kind: "denied", remainingMs };
+      if (result.kind === "invalid") throw result.error;
+      if (result.kind !== "sheet") return { kind: result.kind, remainingMs };
+      return {
+        kind: "sheet",
+        reference: result.reference,
+        snapshot: result.snapshot,
+        remainingMs,
+      };
     } catch (error) {
       if (error instanceof InvalidSnapshot) throw error;
       throw new SourceUnavailable();

@@ -2,7 +2,9 @@ import { describe, it, expect } from "vitest";
 import {
   mailbox,
   retryAfter,
+  readActiveSession,
   sessionActive,
+  sessionRemainingMs,
   decideSignIn,
   type Attempt,
 } from "../sign-in.ts";
@@ -128,6 +130,47 @@ describe("retryAfter", () => {
   );
   it("expires old failures before the threshold", () =>
     expect(retryAfter([0, 1, 2, 3, 15 * minute], 5, 15 * minute)).toBe(0));
+});
+describe("readActiveSession", () => {
+  const initial = { signedInAt: 0, lastActiveAt: 0, suspended: false };
+  const renewed = { ...initial, lastActiveAt: 239 * minute };
+
+  it.each([
+    ["renewal", renewed, renewed],
+    ["expiry", initial, undefined],
+    ["revocation", undefined, undefined],
+  ] as const)(
+    "checks %s when the deadline passes during the final read",
+    async (_, next, expected) => {
+      let now = 239 * minute;
+      let stored: typeof initial | undefined = initial;
+      const pending = readActiveSession(
+        () => Promise.resolve(stored),
+        () => now,
+      );
+      // The first read captured the old deadline but its result is still in flight.
+      stored = next;
+      now = 240 * minute;
+      expect(await pending).toEqual(expected);
+    },
+  );
+});
+describe("sessionRemainingMs", () => {
+  it.each([
+    [180, 120, 180],
+    [180, 225, 240],
+    [1380, 1410, 60],
+  ])(
+    "reports the bounded lifetime from request minute %i with activity at %i",
+    (start, last, expected) => {
+      expect(
+        sessionRemainingMs(
+          { signedInAt: 0, lastActiveAt: last * minute, suspended: false },
+          start * minute,
+        ),
+      ).toBe(expected * minute);
+    },
+  );
 });
 describe("sessionActive", () => {
   it.each([
