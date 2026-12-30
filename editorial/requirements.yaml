@@ -46,7 +46,7 @@
           ref: R9, lens threshold in gold pieces
           order: 1
           value: { comparison: at-least, amount: 7, currency: GP }
-          basis: fb2f07637686ddb3b03c053b3a5ee7d57fb98806d41879dcb70c8b6a10e565cb
+          basis: 940f37f848f6a5f47b61d9d1bf16e4445e0dace166307064d6a6b807357aa356
           comparison:
             ref: R19, S1a checked against insert S1 row 2.1 and copy 17 page 8
             decision: record-schedule
@@ -57,13 +57,13 @@
               from: { comparison: at-least, amount: 9, currency: GP }
               to: { comparison: at-least, amount: 7, currency: GP }
             reason: S1a replaces the first printing insert threshold only. The corrected row agrees with the spell.
-            basis: 1d15be29ba3d8f008123d7e38026a5ba3f3d699b8923a1fc898f63f66e346b38
+            basis: 39d8cfc5fb6df34a88d349195ab9461076c0a819444f73c0e83846670b658f2e
             translation:
               occurrence: o-ward-german
               observation: german-lens
               ref: G2, FG-1-DE-A p. 12 against FG-1-EN-A p. 8 and insert S1 row 2.1
               reason: The German printing follows S1 before notice S1a. Only the English insert was corrected.
-              basis: 1e77ebb50d96594c5aaa9a7b04d0a4ae42583ddbd3e3a94b563d77759e88566c
+              basis: ae9bfbc949936cb745050f643da4ff59441f05d471722aa333092ee02034ca79
         consumption:
           ref: R10, complete spell checked for lens expenditure
           order: 1
@@ -218,7 +218,7 @@
           ref: Printed brass-hook threshold
           order: 1
           value: { comparison: at-least, amount: 3, currency: GP }
-          basis: 4923a8e5ac47d70d8acdcdab67ddfd8fc046702ab432404cb28433a6781a745f
+          basis: 4c7eeaf40e1bf96e1e8d08d4e32dd38b5986a28a8807ed804688edd679777685
           comparison:
             ref: EA-1-EN-A p. 24 against insert H, row 5.1
             decision: record-schedule
@@ -226,7 +226,7 @@
             value: { comparison: at-least, amount: 5, currency: GP }
             reason: The paragraph and insert have equal authority under the same conditions and disagree on the minimum.
             needed: Publisher ruling on the hook threshold for this first printing.
-            basis: b9e40faaf4091ca16f4f814a91281132971b91ecb2d063fe4a2a668171c6e89b
+            basis: 650def60e885248952953ac02fcb5a26d8e6bd636854cd395812d7d3b7977d7e
         consumption:
           ref: Explicit exclusion of brass-hook expenditure
           order: 1

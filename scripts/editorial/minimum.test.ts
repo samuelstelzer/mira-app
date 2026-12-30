@@ -315,5 +315,79 @@ test("preserves a reviewed gap without requiring a comparison to an unpermitted 
   assert.equal(materials["star-sand"].minimum.status, "unknown");
   assert.match(materials["star-sand"].minimum.needed, /copy 17/);
   assert.equal(materials.lens.minimum.status, "confirmed");
-  assert.equal(w.check().status, 0);
+  const audit = w.check();
+  assert.equal(audit.status, 0, audit.stderr);
+  assert.doesNotMatch(
+    audit.stdout,
+    /sand-schedule|supplementary star sand row/,
+  );
+  const [report] = JSON.parse(audit.stdout);
+  assert.equal(report.schedules[0].id, "lens-schedule");
+  assert.equal(report.scheduleCorrections[0].id, "lens-fix");
+});
+
+test("withholds both schedule and correction from the audit after schedule permission is withdrawn", (t) => {
+  const w = propertyWorkspace(t, "requirements", ward);
+  const sources = w.load("sources");
+  sources[0].decisions.push({
+    id: "withdraw",
+    use: "material-schedule",
+    supersedes: "record-schedule",
+    result: "excluded",
+    reason: "Use no longer allowed",
+  });
+  w.save(sources, "sources");
+  w.save(w.load().slice(1));
+  const result = w.check();
+  assert.equal(result.status, 0, result.stderr);
+  const [report] = JSON.parse(result.stdout);
+  assert.deepEqual(report.schedules, []);
+  assert.deepEqual(report.scheduleCorrections, []);
+  assert.doesNotMatch(result.stdout, /lens-schedule|lens-fix|S1a/);
+});
+
+test("keeps an unlisted competing schedule in the internal conflict check", (t) => {
+  const w = workspace(t);
+  const row = w.source.evidence.find(
+    (e: { id: string }) => e.id === "lens-schedule",
+  );
+  w.source.evidence.push({
+    ...row,
+    id: "second-insert",
+    ref: "PRIVATE SENTINEL",
+  });
+  w.save();
+  const result = w.read();
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /lens.minimum.comparison.evidence/);
+  assert.deepEqual(
+    JSON.parse(result.stdout).components.materials.lens.minimum,
+    { status: "unverified" },
+  );
+  assert.doesNotMatch(
+    result.stderr + result.stdout,
+    /second-insert|PRIVATE SENTINEL/,
+  );
+});
+
+test("hides an unlisted correction including references from a permitted schedule", (t) => {
+  const w = propertyWorkspace(t, "requirements", ward);
+  const sources = w.load("sources");
+  const [original] = sources;
+  original.terms.find(
+    (term: { use: string }) => term.use === "material-schedule",
+  ).supplements = ["lens-schedule"];
+  const row = original.evidence.find(
+    (e: { id: string }) => e.id === "lens-schedule",
+  );
+  row.conflictsWith = "lens-fix";
+  row.question = "Which printing is applicable?";
+  w.save(sources, "sources");
+  w.save(w.load().slice(1));
+  const result = w.check();
+  assert.equal(result.status, 0, result.stderr);
+  const [report] = JSON.parse(result.stdout);
+  assert.deepEqual(report.scheduleCorrections, []);
+  assert.equal(report.schedules[0].id, "lens-schedule");
+  assert.doesNotMatch(result.stdout, /lens-fix/);
 });

@@ -115,6 +115,12 @@ export function reviewRequirements(
     if (issues.length !== start) return { status: "unverified" };
     // Only applicable observations participate in a consumption comparison.
     if (status === "confirmed") consumptionReview?.outcomes.add(claim.value);
+    // Losing the insert and its comparison must not turn a dispute into a
+    // confirmed paragraph reading. Unknown readings remain independent.
+    const schedules =
+      part === "minimum" && status !== "unknown"
+        ? source.schedules.filter((entry) => entry.schedule?.minimumOf === item)
+        : [];
     const expected = digest({
       original: originalBasis,
       evidence,
@@ -122,6 +128,8 @@ export function reviewRequirements(
       item,
       claim,
       supplement,
+      needsSchedule:
+        schedules.length || comparison !== undefined ? true : undefined,
     });
     if (basis !== expected) {
       (consumptionReview?.renewals ?? issues).push(
@@ -146,6 +154,7 @@ export function reviewRequirements(
           comparison,
           item,
           context,
+          schedules,
           expected,
           where + ".comparison",
           issues,

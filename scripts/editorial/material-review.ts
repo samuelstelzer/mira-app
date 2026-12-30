@@ -1,5 +1,9 @@
 import { fields, isIdentifier, type Fields } from "./record.ts";
-import { checkProperties, type Context } from "./properties.ts";
+import {
+  checkIndexedProperties,
+  indexProperties,
+  type Context,
+} from "./properties.ts";
 import type { reviewRequirements } from "./requirements.ts";
 
 type Answer = NonNullable<ReturnType<typeof reviewRequirements>>;
@@ -65,6 +69,9 @@ export function checkMaterialReview(
     return {
       issues: [...issues, "review.entries: expected a nonempty selection"],
     };
+  const requirementsIndex = indexProperties("requirements", requirements);
+  if (typeof requirementsIndex === "string")
+    return { issues: [...issues, requirementsIndex] };
   const seen = new Set<string>();
   const answers = [];
   for (const [index, raw] of entries.entries()) {
@@ -81,23 +88,30 @@ export function checkMaterialReview(
       continue;
     }
     seen.add(variant);
-    if ("deferred" in entry) {
-      const { reason, needed } = fields(
-        entry.deferred,
-        at + ".deferred",
-        ["reason", "needed"],
-        [],
-        issues,
-      );
-      answers.push({ variant, status: "deferred", reason, needed });
-      continue;
-    }
     const original = selection.occurrences.find(
       (o) => o.id === selection.original,
     );
     const origin = original?.evidence.origin;
     const permission = context.reports.find((r) => r.origin === origin)
       ?.permissions.requirements;
+    if ("deferred" in entry) {
+      const notes = fields(
+        entry.deferred,
+        at + ".deferred",
+        ["reason", "needed"],
+        [],
+        issues,
+      );
+      const { reason, needed } =
+        permission?.result === "usable"
+          ? notes
+          : {
+              reason: "Examination deferred. Material notes withheld.",
+              needed: "Check permission before resuming the material review.",
+            };
+      answers.push({ variant, status: "deferred", reason, needed });
+      continue;
+    }
     if (permission?.id && permission.result !== "usable") {
       answers.push({
         variant,
@@ -115,9 +129,8 @@ export function checkMaterialReview(
       });
       continue;
     }
-    const { result, issues: errors } = checkProperties(
-      "requirements",
-      requirements,
+    const { result, issues: errors } = checkIndexedProperties(
+      requirementsIndex,
       { ...context, materialOnly: true },
       variant,
     );

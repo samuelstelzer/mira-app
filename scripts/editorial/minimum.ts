@@ -14,16 +14,13 @@ export function compareMinimum(
   raw: unknown,
   item: string,
   context: PropertyContext,
+  schedules: PropertyContext["source"]["schedules"],
   paragraphBasis: string,
   at: string,
   issues: string[],
 ) {
+  if (raw === undefined && !schedules.length) return original;
   const { source, original: occurrence } = context;
-  const schedules = source.schedules.filter(
-    (e) => e.schedule?.minimumOf === item,
-  );
-  if (raw === undefined && (!schedules.length || original.status === "unknown"))
-    return original;
   const unverified = { status: "unverified" };
   const start = issues.length;
   const { basis, translation, ...review } = fields(
@@ -119,17 +116,27 @@ export function compareMinimum(
   if (!disputed && "needed" in review)
     issues.push(at + ".needed: only disputed thresholds need clarification");
   if (issues.length !== start) return unverified;
-  const expected = digest({
+  const inputs = {
     paragraphBasis,
     original,
     entry,
     permission,
     review,
     correction,
-  });
-  if (basis !== expected) {
+  };
+  // Only an explicitly reviewed link creates an obligation. Its loss does
+  // not invalidate the independently checked original and correction.
+  const linked = digest({ ...inputs, translation: true });
+  const standalone = digest(inputs);
+  if (basis !== linked && basis !== standalone) {
+    const expected = translation === undefined ? standalone : linked;
     issues.push(at + ".basis: repeat comparison with schedule " + expected);
     return unverified;
+  }
+  if (translation === undefined && basis === linked) {
+    issues.push(
+      at + ".translation: restore the reviewed translation comparison",
+    );
   }
   const { status, ...paragraph } = original;
   const observations = [
@@ -149,12 +156,14 @@ export function compareMinimum(
         at +
           ".translation: expected a settled correction without location limits",
       );
+    else if (basis !== linked)
+      issues.push(at + ".basis: review the new translation link " + linked);
     else
       discrepancy = compareTranslation(
         translation,
         context,
         item,
-        expected,
+        linked,
         amount,
         at + ".translation",
         issues,

@@ -20,6 +20,7 @@ import { readDrafts } from "./draft-files.ts";
 import { checkDrafts } from "./drafts.ts";
 import { resumeWording, wordingRange } from "./wording.ts";
 import { identityEvidence } from "./identity-evidence.ts";
+import { assessmentForDisplay } from "./assessment.ts";
 
 function reject(reason: string) {
   console.error(file + ": " + reason);
@@ -248,7 +249,7 @@ function check([use, scope, ...requested]: string[]) {
       return;
     }
     if (use === undefined) {
-      console.log(JSON.stringify(reports, null, 2));
+      console.log(JSON.stringify(reports.map(assessmentForDisplay), null, 2));
       return;
     }
     if (!report || requested.length !== 1)
