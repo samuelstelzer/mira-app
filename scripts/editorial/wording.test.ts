@@ -14,6 +14,8 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { parse, stringify } from "yaml";
 import { assess } from "./assessment.ts";
+import { checkCoverage } from "./coverage.ts";
+import { coverageFile, readEditorialFile } from "./source-file.ts";
 import { originalCatalogue } from "./original-catalogue.fixture.ts";
 import { capture, draftRange, revise, type DraftFile } from "./drafts.ts";
 import { compareWording, resumeWording, wordingRange } from "./wording.ts";
@@ -731,6 +733,33 @@ test("keeps a note attached to the preceding page's value", () => {
   assert.equal(range.entries[9].qualifies, range.entries[8].cell);
 });
 
+test("counts only a current wording comparison without disclosing the transcription", () => {
+  const { reports, findings } = assess([permittedSpell(), parse(fixture)[1]]);
+  assert.deepEqual(findings, []);
+  const drafts = captured(reports[0]);
+  const review = compareWording(reports[0], "ward", drafts, original);
+  assert.ok(typeof review !== "string");
+  const selection = readEditorialFile(coverageFile).value;
+  const read = () =>
+    checkCoverage(selection, reports, {
+      drafts,
+      reviews: new Map([[scope, review]]),
+      findings: [],
+    });
+  const verified = read();
+  assert.deepEqual(verified.issues, []);
+  assert.deepEqual(verified.result?.combined.officialWording.met, ["ward"]);
+  assert.doesNotMatch(JSON.stringify(verified), /Indoors only/);
+  drafts[7].value.wording = "PRIVATE SENTINEL";
+  const changed = read();
+  assert.deepEqual(changed.result?.combined.officialWording.met, []);
+  assert.deepEqual(
+    changed.result?.combined.inventory,
+    verified.result?.combined.inventory,
+  );
+  assert.doesNotMatch(JSON.stringify(changed), /PRIVATE SENTINEL|Indoors only/);
+});
+
 test("invalidates the saved comparison after edits to the wording or evidence", () => {
   const source = permittedSpell();
   const r = report(source);
@@ -959,5 +988,8 @@ test("keeps all assessed printings outside package A", (t) => {
   const review = w.check("material-review", "signal-kit");
   assert.equal(review.status, 0, review.stderr);
   assert.equal(JSON.parse(review.stdout).counts.settled, 2);
+  const coverage = w.check("coverage", "open-chapter");
+  assert.equal(coverage.status, 0, coverage.stderr);
+  assert.equal(JSON.parse(coverage.stdout).combined.inventory.counts.met, 1);
   assert.deepEqual(build(), before);
 });

@@ -3,6 +3,7 @@ import { LineCounter, parseDocument, visit } from "yaml";
 import { assess } from "./assessment.ts";
 
 export const file = "editorial/sources.yaml";
+export const coverageFile = "editorial/coverage.yaml";
 export const variantFile = "editorial/variants.yaml";
 export const observationFile = "editorial/material-observations.yaml";
 export const materialReviewFile = "editorial/material-review.yaml";
@@ -25,7 +26,8 @@ export function readEditorialFile(path: string): {
     input = readFileSync(path, "utf8");
   } catch (error) {
     if (
-      (path === variantFile ||
+      (path === coverageFile ||
+        path === variantFile ||
         path === materialReviewFile ||
         path === observationFile ||
         Object.values(propertyFiles).includes(path)) &&

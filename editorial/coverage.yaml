@@ -1,0 +1,11 @@
+# Synthetic selection only. Counts and findings come from the current comparisons.
+id: open-chapter
+publication: Field Guide
+version: "1"
+revision: First printing
+language: en
+copyRef: Lantern Press archive, FG-1-EN-A, print copy 17
+kind: spell
+outcomes: [inventory, officialWording]
+spell: { scope: guide-v1-en-lantern, item: ward, page: "8", pageTo: "9" }
+chapter: { scope: guide-v1-en-chapter-two, item: ch-b, page: "8", pageTo: "9" }

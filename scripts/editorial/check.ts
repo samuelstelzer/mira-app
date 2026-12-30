@@ -1,5 +1,6 @@
 import {
   file,
+  coverageFile,
   readSources,
   readEditorialFile,
   variantFile,
@@ -20,6 +21,7 @@ import { readDrafts } from "./draft-files.ts";
 import { checkDrafts } from "./drafts.ts";
 import { resumeWording, wordingRange } from "./wording.ts";
 import { identityEvidence } from "./identity-evidence.ts";
+import { checkCoverage } from "./coverage.ts";
 
 function reject(reason: string) {
   console.error(file + ": " + reason);
@@ -36,6 +38,26 @@ function check([use, scope, ...requested]: string[]) {
   const report = reports.find((item) => item.origin === scope);
   let savedDrafts: ReturnType<typeof readDrafts> | undefined;
   const drafts = () => (savedDrafts ??= readDrafts(reports));
+  if (use === undefined || use === "coverage") {
+    if (use && (!scope || requested.length))
+      return reject("expected coverage <id>");
+    const saved = readEditorialFile(coverageFile);
+    if (use || saved.value !== undefined || saved.findings.length) {
+      const { issues, result } = checkCoverage(
+        saved.value,
+        reports,
+        drafts(),
+        scope,
+      );
+      for (const issue of [...saved.findings, ...issues]) {
+        console.error(coverageFile + ":" + issue);
+        process.exitCode = 1;
+      }
+      if (use && result && !process.exitCode)
+        console.log(JSON.stringify(result, null, 2));
+      if (use || process.exitCode) return;
+    }
+  }
   if (
     use === undefined ||
     use === "assignment" ||
@@ -295,7 +317,7 @@ function check([use, scope, ...requested]: string[]) {
   }
   if (use !== "excerpt")
     return reject(
-      "expected identity <scope> <item>, assignment <scope> <item>, variant <id>, question <id>, observation <id>, duration <variant>, requirements <variant> [en|de], material-review <id>, weight <variant>, draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
+      "expected coverage <id>, identity <scope> <item>, assignment <scope> <item>, variant <id>, question <id>, observation <id>, duration <variant>, requirements <variant> [en|de], material-review <id>, weight <variant>, draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
     );
   if (!report) return reject("excerpt: missing or unknown scope");
   if (!requested.length)

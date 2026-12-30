@@ -94,6 +94,18 @@ mise run editorial:check range guide-v1-en-lantern ward
 - **J3 · Conflict** If a new location disagrees, record it as a proposed entry in the chapter with the same identity and structure. Inspect `extension.conflicts` for the previous position in the ordered chapter, the proposed file path and changed fields. The report keeps the earlier facts and comparison. The affected item's `recheck.conflicts` locates each dispute in that item's own order, even when a second, incomplete item prevents assembling the chapter. Both ranges remain open and the affected spell cannot supply a draft. Recheck structural changes in the bounded inventory first.
 - **J4 · Recheck** Compare the disputed part with the original. If the earlier finding holds, correct the proposal and record the confirmed observation in the chapter's `comparison.examined` with a new reference. If the earlier finding was wrong, correct the bounded inventory and its comparison against the original before reconciling the chapter. Preserve the earlier evidence in version control. Recheck both scopes. The chapter report lists only observations confirmed by the new reference in `comparison.examined`. Both new and retained checks count towards completeness. Keep gaps for the remaining unchecked parts and leave the publication open.
 
+## Count spells in an open chapter
+
+Use the [saved selection](coverage.yaml) for [coverage assessment (MIR-128)](../specs/features/coverage-assessment.md). It asks two questions about the English first printing of the synthetic _Field Guide_. Which spells have a complete inventory? Which have verified official wording?
+
+```sh
+mise run editorial:check coverage open-chapter
+```
+
+- **COV1 · Select** Match the publication, version, revision, language and copy reference in [sources.yaml](sources.yaml). Set the source scope, item and inclusive page bounds for a spell and its containing chapter. The chapter must include that bounded spell. Keep the two outcomes and omit totals and completion claims. The full audit also checks the saved selection.
+- **COV2 · Count** Read the spell alone in `ranges[0]`, the chapter in `ranges[1]` and the union in `combined`. Follow each item ID to `members` and its inventory decision and comparison via the source scope. The chapter retains the same checked spell, so it contributes once. The second marker on page 9 identifies an unchecked spell. The chapter and union have an unknown expected total (`null`). The unchecked positions and remaining comparison appear under `unexamined` and `continuation`. The publication stays open.
+- **COV3 · Verify** Inspect the ordered `parts` through the note and the exclusive end in the spell inventory. For official wording, follow the separate storage decision, excerpt approval and per-part checks in `members[].wording`. The example has no transcription. A structural check cannot settle the wording. Recheck after a change. A documented gap is valid, while an unsupported completion claim fails at the relevant record and withholds the counts.
+
 ## Identify an original spell
 
 The [synthetic assignment](variants.yaml) identifies the first English printing of _Lantern Ward_ in [the inventory](sources.yaml). The 2025 publication describes a 2024 option. The correction to its duration applies to that option. The scaling paragraph, reference to another rule and neighboring spell supply no further occurrences.

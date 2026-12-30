@@ -28,6 +28,8 @@ A [publication inventory](../specs/features/publication-inventory.md) identifies
 
 A **publication** is a source with its own version and language editions. A **rule concept** groups related **variants**, such as the 2014 and 2024 versions of `Bless`. Each variant is a distinct rule option. An [assignment](../specs/features/concepts-and-variants.md) identifies which variant a particular occurrence describes. Translations and corrections of that option preserve its identity.
 
+A [coverage assessment](../editorial/README.md#count-spells-in-an-open-chapter) counts distinct expected items for each requested outcome. An unchecked boundary can leave the total unknown even when a smaller range is complete.
+
 An [assignment question](../editorial/README.md#resume-an-uncertain-assignment) records a disputed passage, candidate variants and the evidence needed to decide. A **revision** changes an existing option within a documented scope and preserves the variant ID.
 
 A [rule property](../specs/features/rule-properties.md) describes a fact about a particular variant, such as a minimum material value or an item's weight. Its units, conditions and exceptions qualify the fact. Recording it does not apply an effect.
