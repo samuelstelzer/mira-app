@@ -215,12 +215,11 @@ input {
   min-width: 0;
   margin-top: var(--space-xs);
   min-height: var(--control-height);
-  padding: var(--space-sm) var(--space-md);
-  font: 1rem/1.5 var(--font-ui);
+  padding: var(--field-padding);
+  font: var(--font-field);
   color: inherit;
   background: var(--color-shade);
-  border: 1px solid
-    color-mix(in srgb, var(--color-border) 70%, var(--color-text));
+  border: var(--field-border);
   border-radius: var(--radius-control);
 }
 form p {

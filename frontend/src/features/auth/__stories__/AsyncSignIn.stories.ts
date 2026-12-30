@@ -179,3 +179,76 @@ export const LinkAusfall = scene(signedOut, undefined, false, async () => {
 export const Registrierung = scene(signedOut);
 export const AnfrageUnklar = scene(signedOut, async () => "uncertain");
 export const AnfrageAusfall = scene(signedOut, async () => "unavailable");
+
+type Story = StoryObj<typeof meta>;
+
+export const EmailFokus = {
+  ...Registrierung,
+  name: "Registrierung · E-Mail im Fokus",
+  async play({ canvas, userEvent }) {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: /^(Registrieren|Register)$/ }),
+    );
+  },
+} satisfies Story;
+
+export const EmailFehler = {
+  ...scene(signedOut, async () => "invalid"),
+  name: "Registrierung · Ungültige E-Mail",
+  async play(context) {
+    await EmailFokus.play(context);
+    await context.userEvent.type(
+      context.canvas.getByRole("textbox"),
+      "Sam.with.a.long.name+weekly-table@example{Enter}",
+    );
+  },
+} satisfies Story;
+
+export const EmailVersand = {
+  ...scene(signedOut, () => new Promise(() => {})),
+  name: "Registrierung · Link wird angefordert",
+  async play(context) {
+    await EmailFokus.play(context);
+    await context.userEvent.type(
+      context.canvas.getByRole("textbox"),
+      "Sam@example.test{Enter}",
+    );
+  },
+} satisfies Story;
+
+export const KontoFokus = {
+  ...Link,
+  name: "Registrierung · Anzeigename und Passwort",
+} satisfies Story;
+
+export const KontoFehler = {
+  ...Link,
+  name: "Registrierung · Fehler in beiden Feldern",
+  async play({ canvas, userEvent }) {
+    await userEvent.type(
+      await canvas.findByLabelText(/^(Passwort|Password)$/),
+      "Password1!{Enter}",
+    );
+  },
+} satisfies Story;
+
+export const KontoSpeichern = {
+  ...scene(
+    signedOut,
+    undefined,
+    false,
+    previewLink,
+    () => new Promise(() => {}),
+  ),
+  name: "Registrierung · Konto wird erstellt",
+  async play({ canvas, userEvent }) {
+    await userEvent.type(
+      await canvas.findByLabelText(/^(Anzeigename|Display name)$/),
+      "Éloïse Weiß",
+    );
+    await userEvent.type(
+      canvas.getByLabelText(/^(Passwort|Password)$/),
+      "Moon light{Enter}",
+    );
+  },
+} satisfies Story;

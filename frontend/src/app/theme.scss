@@ -5,6 +5,7 @@
   --font-value: 400 clamp(1.5rem, 3vw, 2.5rem) / 1.2 var(--font-body);
   --font-label: 600 0.8rem / 1.4 var(--font-ui);
   --font-control: 600 0.875rem / 1.4 var(--font-ui);
+  --font-field: 1rem / 1.5 var(--font-ui);
   --font-small: 400 0.8125rem / 1.45 var(--font-ui);
   --font-message: 400 1.25rem / 1.4 var(--font-body);
   --tracking-label: 0.12em;
@@ -20,6 +21,7 @@
   --radius-control: 0.5rem;
   --radius-panel: 1.1rem;
   --control-height: 44px;
+  --field-padding: var(--space-sm) var(--space-md);
   --opacity-disabled: 0.65;
 }
 
@@ -69,6 +71,8 @@
     var(--color-glow)
   );
   --panel-border: 1px solid var(--color-border);
+  --field-border: 1px solid
+    color-mix(in srgb, var(--color-border) 70%, var(--color-text));
   --focus-ring: 3px solid var(--color-accent);
   --color-hover: var(--color-surface);
 }
