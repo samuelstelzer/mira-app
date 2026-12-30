@@ -1,0 +1,11 @@
+# Synthetic editorial deductions. Only the cited spell observations are premises.
+id: ward-lens
+revision: ward-notes-v1
+question: Do the cited observations establish whether casting consumes the lens?
+variant: v-lantern-ward
+occurrence: o-ward-first
+price: R9
+silence: R10
+control: R15
+generatedAnswers: 2
+basis: 3eb62536530104a2b44221a706f008a3f29aa22b7aaa198bdf53655a4a37fb12

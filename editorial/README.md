@@ -192,6 +192,15 @@ Run `mise run editorial:check choice-review ward-offers` to reopen the [finding]
 - **Q11 · Distinguish** Follow `distinct` to the [separate options](#distinguish-alternatives). The expedition variant requires a brass hook and a tent entrance. The harbour namesake signals a vessel in fog. Leave the [third printing](#resume-an-uncertain-assignment) in `open` for the editor until the publisher identifies the option and affected printing.
 - **Q12 · Repeat** Link the menu ID and revision, the four occurrence IDs and the open question. Record the comparison reference, `one-choice` cross-check and verdict (`defect` for two choices or `supported` for one). Set `basis` to `pending`. Record the reported digest only after repeating Q9–Q11. Reopen the result and run `mise run editorial:check`. The check validates the recorded basis and leaves the menu, names and assignments intact.
 
+## Test a consumption inference
+
+Run `mise run editorial:check consumption-review ward-lens` to reopen the [synthetic review](consumption-review.yaml). Compare the two deductions in `ward-notes-v1` with the [material observations](requirements.yaml) for Lantern Ward. Use only normalized facts under the simulated requirements decision. Check Lantern Press, Field Guide v1, first English printing, copy 17, entry 2.1, pages 8–9. No wording is retained.
+
+- **Q13 · Minimum** Read the first paragraph on page 8. The only premise for `price` is the minimum of 7 GP (R9). The insert correction S1a independently confirms the threshold. Neither supplies a rule consuming priced materials. Two generated answers repeating the claim cannot justify replacing the lens after each casting.
+- **Q14 · Silence** Check the whole spell for a consumption clause (R10). The duration correction E1 changes no component. Silence alone cannot guarantee reuse. Leave expenditure open until an applicable rule or exclusion covers the lens and its exceptions. The publisher clarification (R11) and earlier editorial deduction (R12) are separate evidence outside these arguments.
+- **Q15 · Control** Locate the express expenditure of star sand (R15) on page 8. Compare the named object with the lens in the same list. Citing R15 for the lens assigns a valid observation to the wrong material.
+- **Q16 · Repeat** Set `basis` to `pending` when revisiting the comparison. Record the reported digest only after repeating Q13–Q15 against the selected revision. Reopen the result and run `mise run editorial:check`. The [tests](../scripts/editorial/consumption-review.test.ts) also repeat the comparison without either supplemental conclusion in a temporary copy.
+
 ## Check spell requirements
 
 The [synthetic observations](requirements.yaml) exercise the [target and component cases](../specs/features/rule-properties.md#acceptance-criteria). The first spell has two required materials. The second explicitly requires no material component even though its signal needs a lit lantern.

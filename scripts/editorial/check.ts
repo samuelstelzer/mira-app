@@ -4,6 +4,7 @@ import {
   readEditorialFile,
   variantFile,
   observationFile,
+  consumptionReviewFile,
   materialReviewFile,
   durationClaimFile,
   durationReviewFile,
@@ -12,6 +13,7 @@ import {
   propertyFiles,
 } from "./source-file.ts";
 import { checkProperties } from "./properties.ts";
+import { checkConsumptionReview } from "./consumption-review.ts";
 import { checkMaterialReview } from "./material-review.ts";
 import { checkDurationReview } from "./duration-review.ts";
 import { checkChoiceReview } from "./choice-review.ts";
@@ -52,6 +54,7 @@ function check([use, scope, ...requested]: string[]) {
     use === "duration-review" ||
     use === "choice-review" ||
     use === "requirements" ||
+    use === "consumption-review" ||
     use === "material-review" ||
     use === "weight"
   ) {
@@ -124,6 +127,7 @@ function check([use, scope, ...requested]: string[]) {
       !use ||
       use === "observation" ||
       use === "requirements" ||
+      use === "consumption-review" ||
       use === "material-review"
     ) {
       const saved = readEditorialFile(observationFile);
@@ -150,13 +154,20 @@ function check([use, scope, ...requested]: string[]) {
       }
     }
     const requirements =
-      !use || use === "material-review" || use === "requirements"
+      !use ||
+      use === "consumption-review" ||
+      use === "material-review" ||
+      use === "requirements"
         ? readEditorialFile(propertyFiles.requirements)
         : undefined;
-    if (requirements && (!use || use === "material-review")) {
+    for (const [command, path, check] of [
+      ["consumption-review", consumptionReviewFile, checkConsumptionReview],
+      ["material-review", materialReviewFile, checkMaterialReview],
+    ] as const) {
+      if (!requirements || (use && use !== command)) continue;
       if (use && (!scope || requested.length))
-        return reject("expected material-review <id>");
-      const review = readEditorialFile(materialReviewFile);
+        return reject("expected " + command + " <id>");
+      const review = readEditorialFile(path);
       if (use || review.value !== undefined || review.findings.length) {
         if (requirements.findings.length) {
           for (const issue of requirements.findings)
@@ -164,14 +175,14 @@ function check([use, scope, ...requested]: string[]) {
           process.exitCode = 1;
           return;
         }
-        const { issues, result } = checkMaterialReview(
+        const { issues, result } = check(
           review.value,
           requirements.value,
           { variants, reports, drafts, observations },
           scope,
         );
         for (const issue of [...review.findings, ...issues]) {
-          console.error(materialReviewFile + ":" + issue);
+          console.error(path + ":" + issue);
           process.exitCode = 1;
         }
         if (use && result) console.log(JSON.stringify(result, null, 2));
@@ -351,7 +362,7 @@ function check([use, scope, ...requested]: string[]) {
   }
   if (use !== "excerpt")
     return reject(
-      "expected identity <scope> <item>, assignment <scope> <item>, variant <id>, question <id>, observation <id>, duration <variant>, duration-review <id>, choice-review <id>, requirements <variant> [en|de], material-review <id>, weight <variant>, draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
+      "expected identity <scope> <item>, assignment <scope> <item>, variant <id>, question <id>, observation <id>, duration <variant>, duration-review <id>, choice-review <id>, consumption-review <id>, requirements <variant> [en|de], material-review <id>, weight <variant>, draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
     );
   if (!report) return reject("excerpt: missing or unknown scope");
   if (!requested.length)
