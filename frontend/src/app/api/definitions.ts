@@ -13,6 +13,7 @@ import {
   classCasting,
   featGrant,
   spellStatistic,
+  rankDice,
 } from "./casting";
 import { spellComponents } from "./spellComponents";
 import { spellProperties } from "./spellProperties";
@@ -250,6 +251,7 @@ function definition(value: unknown) {
       const data = object(entry.data, [
         "rank",
         "statistic",
+        "rankDice",
         "translations",
         "school",
         "sources",
@@ -266,6 +268,7 @@ function definition(value: unknown) {
         data: {
           rank,
           name: names(data.translations),
+          rankDice: "rankDice" in data ? rankDice(data.rankDice) : undefined,
           statistic:
             "statistic" in data ? spellStatistic(data.statistic) : undefined,
           school: "school" in data ? school(data.school) : undefined,

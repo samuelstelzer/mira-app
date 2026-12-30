@@ -17,6 +17,7 @@
     "ability": "charisma",
     "levelFrom": 4,
     "rankMaximum": 4,
-    "usesPerLongRest": 1
+    "usesPerLongRest": 1,
+    "slotAlternative": true
   }
 }

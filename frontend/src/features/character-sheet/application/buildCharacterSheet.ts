@@ -1,5 +1,6 @@
 import {
   calculateCharacter,
+  previewSpell,
   type CharacterResult,
 } from "@mira/character-mechanics";
 import type { CharacterData } from "@/features/character-sheet/ports/characterSource";
@@ -16,7 +17,22 @@ export function createSheetBuilder() {
       last = { key, result: calculateCharacter(data.input) };
     return {
       ...mapCharacterSheet(last.result, data),
-      spells: mapSpellList(data.spells ?? [], last.result.spellGrants),
+      spells: mapSpellList(
+        data.spells ?? [],
+        last.result.spellGrants.map((grant) => ({
+          ...grant,
+          preview:
+            grant.rank && grant.rankDice
+              ? {
+                  minimum: grant.rank,
+                  allowsSlot: grant.allowsSlot,
+                  allowsFree: grant.usesPerLongRest !== undefined,
+                  calculate: (rank: number, cost: "slot" | "free") =>
+                    previewSpell(grant, rank, cost),
+                }
+              : undefined,
+        })),
+      ),
     };
   };
 }

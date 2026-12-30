@@ -47,7 +47,7 @@ function mapSpells(
     prepared: boolean,
     casting?: Pick<
       Casting["grants"][number],
-      "ability" | "levelFrom" | "rankMaximum"
+      "ability" | "levelFrom" | "rankMaximum" | "slotAlternative"
     >,
   ) {
     const spell = index.get(spellId);
@@ -56,7 +56,15 @@ function mapSpells(
     if (favorite) favorites.delete(key(source));
     const { rank, statistic } = spell.data;
     if (casting)
-      grants.push({ ...casting, spellId, prepared, source, rank, statistic });
+      grants.push({
+        ...casting,
+        spellId,
+        prepared,
+        source,
+        rank,
+        statistic,
+        rankDice: spell.data.rankDice,
+      });
 
     return {
       ...(source.type === "feat"
@@ -135,6 +143,7 @@ function mapSpells(
             ability: gift.ability,
             levelFrom: gift.levelFrom,
             rankMaximum: gift.rankMaximum,
+            slotAlternative: gift.slotAlternative,
           },
         ),
       );

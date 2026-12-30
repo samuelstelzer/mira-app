@@ -55,6 +55,8 @@ export function mapSpellList(
         casting: value
           ? {
               ability: value.ability,
+              allowsSlot: value.allowsSlot,
+              preview: value.preview,
               statistic: value.statistic,
               score: value.score?.value,
               available: value.available,

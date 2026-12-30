@@ -46,7 +46,7 @@ foreach ($scenario in $cases) {
         Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:migrate')
         Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/core-C.json')
         if ($scenario -in 'Nera','invalidSpell') {
-            Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/trail-F.json')
+            Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/trail-G.json')
             Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character','Nera')
             $seeded = @(Get-SeedSnapshot)
             Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character','Nera')
@@ -54,7 +54,7 @@ foreach ($scenario in $cases) {
             if ($scenario -eq 'invalidSpell') {
                 $changed = docker @compose exec -T db sh /migrator-psql.sh -qAt -c 'SET ROLE mira_owner' -c @'
 UPDATE app.characters SET data = jsonb_set(data,'{levels,1,selections,spells,0,spellId}',to_jsonb('trail:spell:star-path:2014'::text))
-WHERE name='Nera' AND EXISTS (SELECT FROM compendium.package_entries WHERE namespace='trail' AND version='F' AND entry_id='trail:spell:star-path:2024')
+WHERE name='Nera' AND EXISTS (SELECT FROM compendium.package_entries WHERE namespace='trail' AND version='G' AND entry_id='trail:spell:star-path:2024')
 RETURNING name
 '@
                 if ($LASTEXITCODE -or $changed -cne 'Nera') { throw 'Ungültige Zauberauswahl fehlt' }

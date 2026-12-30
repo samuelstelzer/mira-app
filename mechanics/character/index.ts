@@ -11,6 +11,7 @@ export type {
   ArmorClassParameters,
 } from "@mira/creature-mechanics";
 export type { CharacterInput, Casting, SpellSource } from "./input.ts";
+export { previewSpell } from "./preview-spell.ts";
 export type { Calculation, Step, Source } from "./results.ts";
 export type CharacterResult = ReturnType<typeof calculateCharacter>;
 

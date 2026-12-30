@@ -256,6 +256,7 @@ const featGrant = closed({
   levelFrom: positive,
   rankMaximum: Type.Integer({ minimum: 1, maximum: 9 }),
   usesPerLongRest: Type.Literal(1),
+  slotAlternative: Type.Optional(Type.Literal(true)),
 });
 const definition = Type.Union([
   closed({
@@ -316,6 +317,20 @@ const definition = Type.Union([
     ...variant,
     type: Type.Literal("spell"),
     data: closed({
+      rankDice: Type.Optional(
+        closed({
+          base: Type.Integer({
+            minimum: 1,
+            maximum: Math.floor(Number.MAX_SAFE_INTEGER / 9),
+          }),
+          perRank: Type.Integer({
+            minimum: 1,
+            maximum: Math.floor(Number.MAX_SAFE_INTEGER / 9),
+          }),
+          sides: integer(2),
+          bonus: number,
+        }),
+      ),
       statistic: Type.Optional(
         Type.Union([Type.Literal("attack"), Type.Literal("save")]),
       ),

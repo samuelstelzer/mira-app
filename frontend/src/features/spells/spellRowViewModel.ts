@@ -39,6 +39,29 @@ interface SpellProperties {
   };
 }
 
+export interface PreviewChoice {
+  rank: number;
+  cost: "free" | "slot";
+}
+export interface SpellPreviewModel {
+  minimum: number;
+  allowsSlot: boolean;
+  allowsFree: boolean;
+  calculate: (
+    rank: number,
+    cost: PreviewChoice["cost"],
+  ) => PreviewChoice & {
+    dice: number;
+    sides: number;
+    bonus: number;
+    reason?:
+      | "noCapacity"
+      | "rankForbidden"
+      | "levelRequired"
+      | "notPrepared"
+      | "unknownCost";
+  };
+}
 export interface SpellRowViewModel {
   key: string;
   spellId: string;
@@ -47,6 +70,8 @@ export interface SpellRowViewModel {
   favorite?: boolean;
   casting?: {
     ability: string;
+    allowsSlot: boolean;
+    preview?: SpellPreviewModel;
     statistic?: "attack" | "save";
     score?: number;
     available?: boolean;

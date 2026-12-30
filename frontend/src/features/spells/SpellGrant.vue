@@ -67,7 +67,9 @@ function change(event: Event) {
       <span>{{ t("grantCost") }}</span>{{
         t(
           personal.usesPerLongRest
-            ? "freeUse"
+            ? personal.allowsSlot
+              ? "freeOrSlot"
+              : "freeUse"
             : spell.rank
               ? "slotCost"
               : "unknown",

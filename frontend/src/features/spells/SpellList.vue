@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, ref, watch, reactive } from "vue";
 import { useI18n } from "vue-i18n";
-import type { SpellRowViewModel } from "./spellRowViewModel";
+import SpellPreview from "./SpellPreview.vue";
+import type { SpellRowViewModel, PreviewChoice } from "./spellRowViewModel";
 import { distinguishSources, visibleSpells } from "./visibleSpells";
 import SpellDetail from "./SpellDetail.vue";
 
@@ -15,6 +16,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ open: [target: Target]; close: [] }>();
 const { t, locale } = useI18n();
+const choices = reactive<Record<string, PreviewChoice>>({});
 const search = ref("");
 const searchLanguage = ref(locale.value);
 const preparedOnly = ref(false);
@@ -214,6 +216,13 @@ function reset() {
               <template v-if="row.favorite"> · {{ t("favorite") }}</template>
             </span>
           </button>
+          <SpellPreview
+            v-if="row.casting?.preview"
+            v-model="choices[row.key]"
+            :preview="row.casting.preview"
+            :source="row.sourceName"
+            :name="row.name"
+          />
         </li>
       </ul>
       <p v-else role="status">{{ t("noSpells") }}</p>
@@ -224,6 +233,8 @@ function reset() {
       :key="active?.spellId"
       :spell="active"
       :alternatives="alternatives"
+      :choice="active ? choices[active.key] : undefined"
+      @choose="active && (choices[active.key] = $event)"
       @switch="open"
       @close="emit('close')"
     />

@@ -1,5 +1,6 @@
 {
   "rank": 1,
+  "rankDice": { "base": 2, "perRank": 2, "sides": 8, "bonus": 2 },
   "statistic": "attack",
   "translations": {
     "de": {

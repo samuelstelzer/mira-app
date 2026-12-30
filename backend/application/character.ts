@@ -125,12 +125,14 @@ export async function readCharacter(reader: CharacterReader) {
         components,
         properties,
         statistic,
+        rankDice,
       } = spell.data;
       add({
         ...spell,
         data: {
           translations: spellNames(translations),
           ...(statistic === undefined ? {} : { statistic }),
+          ...(rankDice === undefined ? {} : { rankDice }),
           ...(rank === undefined ? {} : { rank }),
           ...(school === undefined ? {} : { school }),
           ...(sources === undefined ? {} : { sources }),

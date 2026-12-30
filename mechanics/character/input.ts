@@ -46,6 +46,14 @@ export interface Casting {
     readonly statistic?: "attack" | "save";
     readonly levelFrom: number;
     readonly rankMaximum: number;
+    readonly slotAlternative?: boolean;
+    /** Validated integer parameters. Counts are positive and scale safely through rank nine. */
+    readonly rankDice?: {
+      readonly base: number;
+      readonly perRank: number;
+      readonly sides: number;
+      readonly bonus: number;
+    };
   }[];
 }
 export interface CharacterInput {

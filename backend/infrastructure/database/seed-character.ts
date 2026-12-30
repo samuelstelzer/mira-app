@@ -133,7 +133,7 @@ function example(mode: string) {
     data,
     items,
     name: nera ? "Nera" : "Mira Thalwind",
-    supplement: nera ? { namespace: "trail", version: "F" } : undefined,
+    supplement: nera ? { namespace: "trail", version: "G" } : undefined,
   };
 }
 

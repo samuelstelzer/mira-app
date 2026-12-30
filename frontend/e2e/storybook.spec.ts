@@ -1,23 +1,29 @@
 import { test, expect } from "@playwright/test";
+import { checkPreview } from "./spellPreview";
 import { checkSources } from "./spellGrants";
 import { checkPresentation } from "./presentation";
 import { checkMaterialOrigins } from "./materialOrigins";
 for (const width of [320, 1280]) {
-  test(
-    "switches between personal sources at " + width + "px",
-    async ({ page }) => {
-      await page.setViewportSize({ width, height: 620 });
-      await page.goto(
-        "/iframe.html?id=spielansicht--quellenwechsel&viewMode=story",
-      );
-      await page.getByRole("button", { name: /Zauber/ }).click();
-      if (width === 1280) {
-        await page.getByRole("button", { name: "English" }).click();
-        await page.getByRole("switch").click();
+  for (const language of ["de", "en"]) {
+    for (const theme of ["dark", "light"]) {
+      for (const [journey, check] of [
+        ["source", checkSources],
+        ["preview", checkPreview],
+      ] as const) {
+        test([journey, language, theme, width].join("-"), async ({ page }) => {
+          await page.setViewportSize({ width, height: 620 });
+          await page.goto(
+            "/iframe.html?id=spielansicht--quellenwechsel&viewMode=story",
+          );
+          await page.getByRole("button", { name: /Zauber/ }).click();
+          if (language === "en")
+            await page.getByRole("button", { name: "English" }).click();
+          if (theme === "light") await page.getByRole("switch").click();
+          await check(page, width, language === "en", false);
+        });
       }
-      await checkSources(page, width, width === 1280, false);
-    },
-  );
+    }
+  }
 }
 test("Mira Story", async ({ page }) => {
   await page.goto("/iframe.html?id=spielansicht--mira&viewMode=story");

@@ -203,7 +203,14 @@ describe("readCharacter with class spells", () => {
           });
         const def = await base.find(ctx, id);
         if (def && id === "light")
-          return { ...def, data: { ...def.data, statistic: "attack" } };
+          return {
+            ...def,
+            data: {
+              ...def.data,
+              statistic: "attack",
+              rankDice: { base: 2, perRank: 2, sides: 8, bonus: 2 },
+            },
+          };
         return def;
       },
     });
@@ -211,7 +218,15 @@ describe("readCharacter with class spells", () => {
   it("resolves one rule for shared selections, including a fixed feat spell", async () => {
     const result = await readCharacter(withFeat());
     expect(result?.definitions.filter((d) => d.type === "spell")).toMatchObject(
-      [{ id: "light", data: { statistic: "attack" } }],
+      [
+        {
+          id: "light",
+          data: {
+            statistic: "attack",
+            rankDice: { base: 2, perRank: 2, sides: 8, bonus: 2 },
+          },
+        },
+      ],
     );
     expect(result?.definitions).toContainEqual(
       expect.objectContaining({ id: "prof" }),

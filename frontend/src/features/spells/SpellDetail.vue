@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import type { SpellRowViewModel } from "./spellRowViewModel";
+import SpellPreview from "./SpellPreview.vue";
+import type { SpellRowViewModel, PreviewChoice } from "./spellRowViewModel";
 import SpellGrant from "./SpellGrant.vue";
 import SpellCitation from "./SpellCitation.vue";
 import SpellComponents from "./SpellComponents.vue";
@@ -11,6 +12,7 @@ import SpellMaterialEvidence from "./SpellMaterialEvidence.vue";
 const props = defineProps<{
   spell?: SpellRowViewModel;
   alternatives: SpellRowViewModel[];
+  choice?: PreviewChoice;
 }>();
 const citations = computed(
   () => props.spell?.sources.filter((source) => !source.material) ?? [],
@@ -18,7 +20,11 @@ const citations = computed(
 const evidence = computed(
   () => props.spell?.sources.filter((source) => source.material) ?? [],
 );
-defineEmits<{ close: []; switch: [row: SpellRowViewModel] }>();
+defineEmits<{
+  close: [];
+  switch: [row: SpellRowViewModel];
+  choose: [choice: PreviewChoice];
+}>();
 const { t, locale } = useI18n();
 const language = computed(() => (locale.value === "en" ? "en" : "de"));
 const back = ref<HTMLButtonElement>();
@@ -63,7 +69,16 @@ defineExpose({ focus: () => back.value?.focus({ preventScroll: true }) });
           @switch="$emit('switch', $event)"
         />
       </section>
+      <SpellPreview
+        v-if="spell.casting?.preview"
+        :model-value="choice"
+        @update:model-value="$emit('choose', $event)"
+        :preview="spell.casting.preview"
+        :source="spell.sourceName[language] ?? spell.sourceName.de"
+        :name="spell.name[language] ?? spell.name.de"
+      />
       <SpellProperties
+        :base-formula="!!spell.casting?.preview"
         v-if="spell.properties"
         :properties="spell.properties"
         :language="language"

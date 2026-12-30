@@ -16,6 +16,8 @@ When sources have the same localized name, disambiguate them before filtering, u
 
 Returning restores the filters from the moment the player opened the grant, including after edits in the adjacent desktop list. A query keeps matching names in the language in which it was entered until the player edits it. Displayed names follow the interface language. Unranked spells follow known ranks.
 
+The spell list stores preview rank and cost by the full grant key. Render the same preview controls in the list and detail. The application binds the pure preview operation to a calculated grant with a positive rank and structured dice. Changing a preview neither reruns the character calculation nor spends resources. Missing slots and a source rank cap leave the preview visible. A new snapshot can remove an option, so validate the selection against the current grant before computing.
+
 The detail shares the row's data. Prefer the location in the interface language. If only the other edition has a location, label its language and use the matching title when available. The [read contract](../../specs/features/read.md) supplies the publication once even if two spells cite it. Storybook uses the same component with local page state. Verify URLs and browser history in the built app.
 
 Material evidence stays with the quoted language edition. The English correction in Night Notes has a section and no page. Its retired link does not hide the clarification or the editorial conclusion. The confirmed consumption remains visible even where the published German translation differs.

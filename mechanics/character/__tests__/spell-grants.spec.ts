@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateCharacter } from "../index.ts";
+import { calculateCharacter, previewSpell } from "../index.ts";
 import { reference } from "./reference.ts";
 
 const progression = [1, 5, 9, 13, 17].map((levelFrom, index) => ({
@@ -38,6 +38,88 @@ const casting = {
   grants: [learned, gift],
 };
 const input = { ...reference(), casting };
+describe("previewSpell", () => {
+  const grants = [
+    {
+      ...gift,
+      slotAlternative: true,
+      rankDice: { base: 2, perRank: 2, sides: 8, bonus: 2 },
+    },
+    { ...learned, rankDice: { base: 2, perRank: 2, sides: 8, bonus: 2 } },
+  ];
+  const [talent, school] = calculateCharacter({
+    ...input,
+    casting: { ...casting, grants },
+  }).spellGrants;
+  if (!talent || !school) throw Error();
+  it.each([
+    [1, 2],
+    [2, 4],
+    [3, 6],
+    [4, 8],
+  ])("scales rank %i without changing the grant", (rank, dice) => {
+    const frozen = structuredClone(talent);
+    expect(previewSpell(talent, rank, "free")).toEqual({
+      rank,
+      cost: "free",
+      dice,
+      sides: 8,
+      bonus: 2,
+    });
+    expect(talent).toEqual(frozen);
+  });
+  it("distinguishes a missing slot, a legal alternative and a source restriction", () => {
+    expect(previewSpell(talent, 2, "slot")).toMatchObject({
+      rank: 2,
+      cost: "slot",
+      dice: 4,
+    });
+    expect(previewSpell(talent, 3, "slot")).toMatchObject({
+      rank: 3,
+      reason: "noCapacity",
+      dice: 6,
+    });
+    expect(previewSpell(talent, 5, "slot")).toMatchObject({
+      rank: 5,
+      reason: "rankForbidden",
+      dice: 10,
+    });
+    expect(previewSpell(talent, 5, "free")).toMatchObject({
+      reason: "rankForbidden",
+    });
+    expect(previewSpell(school, 5, "slot")).toMatchObject({
+      reason: "noCapacity",
+    });
+    expect(() => previewSpell(school, 2, "free")).toThrow();
+    expect(talent.available).toBe(true);
+  });
+  it.each([0, 1.5, 10])("rejects illegal rank %s", (rank) =>
+    expect(() => previewSpell(talent, rank, "free")).toThrow(),
+  );
+  it("keeps the minimum rank, selected cost and source conditions separate", () => {
+    const [restricted] = calculateCharacter({
+      ...input,
+      casting: {
+        ...casting,
+        grants: [
+          {
+            ...gift,
+            levelFrom: 8,
+            rank: 2,
+            rankDice: { base: 2, perRank: 2, sides: 8, bonus: 2 },
+          },
+        ],
+      },
+    }).spellGrants;
+    if (!restricted) throw Error();
+    expect(() => previewSpell(restricted, 1, "free")).toThrow();
+    expect(() => previewSpell(restricted, 2, "slot")).toThrow();
+    expect(previewSpell(restricted, 3, "free")).toMatchObject({
+      dice: 4,
+      reason: "levelRequired",
+    });
+  });
+});
 describe("spell grants", () => {
   it.each(["attack", "save"] as const)(
     "checks the ability total before using the %s modifier",

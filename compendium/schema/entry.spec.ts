@@ -47,6 +47,39 @@ const spell = {
   type: "spell",
   data: { translations: { de: { name: "Silberlicht" } } },
 };
+describe("ranked dice", () => {
+  it("requires an exact base rank", () =>
+    expect(
+      isEntry({ ...spell, data: { ...spell.data, rank: 1 + Number.EPSILON } }),
+    ).toBe(false));
+  it.each([
+    [{}, true],
+    [{ base: 0 }, false],
+    [{ base: 1 + Number.EPSILON }, false],
+    [{ perRank: 2.0000000000000004 }, false],
+    [{ sides: 2.0000000000000004 }, false],
+    [{ bonus: -1.0000000000000002 }, false],
+    [{ perRank: -1 }, false],
+    [{ sides: 1 }, false],
+    [{ bonus: 1.2 }, false],
+    [{ execute: true }, false],
+    [{ perRank: Number.MAX_SAFE_INTEGER }, false],
+  ] as const)("checks the display formula %j", (change, valid) => {
+    expect(
+      isEntry({
+        ...spell,
+        data: {
+          ...spell.data,
+          rank: 1,
+          rankDice: {
+            ...{ base: 2, perRank: 2, sides: 8, bonus: 2 },
+            ...change,
+          },
+        },
+      }),
+    ).toBe(valid);
+  });
+});
 describe("casting inputs", () => {
   const grant = {
     key: "dawn",
@@ -55,6 +88,7 @@ describe("casting inputs", () => {
     levelFrom: 4,
     rankMaximum: 4,
     usesPerLongRest: 1,
+    slotAlternative: true,
   };
   const talent = {
     ...spell,
@@ -102,7 +136,10 @@ describe("casting inputs", () => {
     { ability: "other" },
     { levelFrom: 0 },
     { rankMaximum: 10 },
+    { rankMaximum: 1 + Number.EPSILON },
+    { levelFrom: 1 + Number.EPSILON },
     { usesPerLongRest: 0 },
+    { slotAlternative: "true" },
     { attackBonus: 5 },
   ])("rejects malformed grant %j", (change) => {
     expect(
@@ -153,6 +190,7 @@ describe("casting inputs", () => {
     [{ 1: 2, 2: 0 }, true],
     [{ 0: 2 }, false],
     [{ 1: -1 }, false],
+    [{ 1: 1 + Number.EPSILON }, false],
     [{ 10: 1 }, false],
   ])("validates the single class slot table %j", (value, expected) => {
     expect(

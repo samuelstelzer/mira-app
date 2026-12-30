@@ -131,6 +131,7 @@ describe("grant contract", () => {
         levelFrom: 4,
         ability: "charisma",
         usesPerLongRest: 1,
+        slotAlternative: true,
         rankMaximum: 4,
       },
     },
@@ -188,6 +189,7 @@ describe("grant contract", () => {
     { attackBonus: 4 },
     { rankMaximum: 10 },
     { usesPerLongRest: 0 },
+    { slotAlternative: 0 },
     { levelFrom: 0 },
   ])("rejects invalid or calculated grant inputs %j", (change) => {
     expect(() =>
@@ -207,6 +209,41 @@ describe("grant contract", () => {
   });
 });
 describe("casting integrity", () => {
+  it.each([
+    [{}, true],
+    [{ base: 0 }, false],
+    [{ base: 1 + Number.EPSILON }, false],
+    [{ perRank: 2.0000000000000004 }, false],
+    [{ sides: 2.0000000000000004 }, false],
+    [{ bonus: -1.0000000000000002 }, false],
+    [{ bonus: 0 }, true],
+    [{ perRank: 0 }, false],
+    [{ sides: 1 }, false],
+    [{ costPaid: true }, false],
+  ] as const)("checks the spell preview fields %j", (change, valid) => {
+    const sample = {
+      character: data,
+      items: [],
+      definitions: [
+        {
+          type: "spell",
+          origin: "compendium",
+          id: "light",
+          edition: "2024",
+          data: {
+            rank: 1,
+            translations: { de: { name: "Licht" } },
+            rankDice: {
+              ...{ base: 2, perRank: 2, sides: 8, bonus: 2 },
+              ...change,
+            },
+          },
+        },
+      ],
+    };
+    if (valid) expect(() => validateOverview(sample)).not.toThrow();
+    else expect(() => validateOverview(sample)).toThrow();
+  });
   const base = { id: "source", origin: "compendium", edition: "2024" };
   it.each([
     {

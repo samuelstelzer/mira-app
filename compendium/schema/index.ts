@@ -45,19 +45,15 @@ const armorClass = closedObject({
     closedObject({ ability, maximum: Type.Optional(integer) }),
   ),
 });
-const threshold = Type.Number({
-  minimum: 1,
-  maximum: Number.MAX_SAFE_INTEGER,
-  multipleOf: 1,
-});
+// multipleOf uses a tolerance. Keep casting inputs exact across package and HTTP boundaries.
+function safeCount(minimum: number, maximum = Number.MAX_SAFE_INTEGER) {
+  return Type.Refine(Type.Number({ minimum, maximum }), Number.isSafeInteger);
+}
+const threshold = safeCount(1);
 function increasing(rows: { levelFrom: number }[]) {
   return rows.every((row, i) => row.levelFrom > (rows[i - 1]?.levelFrom ?? 0));
 }
-const maximumSlots = Type.Number({
-  minimum: 0,
-  maximum: Number.MAX_SAFE_INTEGER,
-  multipleOf: 1,
-});
+const maximumSlots = safeCount(0);
 const slotCapacity = closedObject({
   "1": Type.Optional(maximumSlots),
   "2": Type.Optional(maximumSlots),
@@ -83,8 +79,9 @@ const featGrant = closedObject({
   spellId: reference({ expectedType: "spell", relationship: "grantSpell" }),
   ability: ability,
   levelFrom: threshold,
-  rankMaximum: Type.Number({ minimum: 1, maximum: 9, multipleOf: 1 }),
+  rankMaximum: safeCount(1, 9),
   usesPerLongRest: Type.Literal(1),
+  slotAlternative: Type.Optional(Type.Literal(true)),
 });
 const RuleEntrySchema = closedObject({
   ...EntryMetadataSchema.properties,
@@ -288,10 +285,18 @@ const SpellEntrySchema = closedObject({
   ...EntryMetadataSchema.properties,
   type: Type.Literal("spell"),
   data: closedObject({
+    rankDice: Type.Optional(
+      closedObject({
+        base: safeCount(1, Math.floor(Number.MAX_SAFE_INTEGER / 9)),
+        perRank: safeCount(1, Math.floor(Number.MAX_SAFE_INTEGER / 9)),
+        sides: safeCount(2),
+        bonus: safeCount(Number.MIN_SAFE_INTEGER),
+      }),
+    ),
     statistic: Type.Optional(
       Type.Union([Type.Literal("attack"), Type.Literal("save")]),
     ),
-    rank: Type.Optional(Type.Number({ minimum: 0, maximum: 9, multipleOf: 1 })),
+    rank: Type.Optional(safeCount(0, 9)),
     school: Type.Optional(
       closedObject({ de: nonEmptyString, en: Type.Optional(nonEmptyString) }),
     ),

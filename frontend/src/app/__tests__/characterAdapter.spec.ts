@@ -51,6 +51,37 @@ describe("characterAdapter", () => {
         ],
       };
     }
+    it.each([
+      [{}, true],
+      [{ base: 0 }, false],
+      [{ base: 1 + Number.EPSILON }, false],
+      [{ perRank: 2.0000000000000004 }, false],
+      [{ sides: 2.0000000000000004 }, false],
+      [{ bonus: -1.0000000000000002 }, false],
+      [{ perRank: 0 }, false],
+      [{ sides: 1 }, false],
+      [{ base: Number.MAX_SAFE_INTEGER }, false],
+      [{ roll: true }, false],
+    ] as const)("validates structured dice %j", async (change, valid) => {
+      const dto = withTalent({ slotAlternative: true });
+      const rankDice = {
+        ...{ base: 2, perRank: 2, sides: 8, bonus: 2 },
+        ...change,
+      };
+      const promise = read({
+        ...dto,
+        definitions: dto.definitions.map((d) =>
+          d.type === "spell" ? { ...d, data: { ...d.data, rankDice } } : d,
+        ),
+      });
+      if (!valid)
+        await expect(promise).rejects.toMatchObject({ reason: "contract" });
+      else
+        expect((await promise).input.casting?.grants).toMatchObject([
+          { rankDice },
+          { rankDice, slotAlternative: true },
+        ]);
+    });
     const acquisitionId = "00000000-0000-4000-8000-000000000106";
     function withTalent(
       change: Record<string, unknown> = {},
@@ -149,6 +180,7 @@ describe("characterAdapter", () => {
       { ability: "luck" },
       { spellId: "unknown" },
       { usesPerLongRest: 0 },
+      { slotAlternative: 0 },
       { rankMaximum: 10 },
       { levelFrom: 0 },
       { cost: 0 },

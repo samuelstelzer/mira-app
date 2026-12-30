@@ -59,6 +59,8 @@ export function calculateSpellGrants(
       levelFrom,
       rank,
       rankMaximum,
+      slotAlternative,
+      rankDice,
     }) => {
       const feat = source.type === "feat";
       if (!feat && source.classId !== slots?.classId)
@@ -92,7 +94,8 @@ export function calculateSpellGrants(
         source.grantKey,
         statistic,
       ]);
-      const availableSlots: Slots = feat ? {} : (capacity ?? {});
+      const allowsSlot = !feat || slotAlternative === true;
+      const availableSlots: Slots = allowsSlot ? (capacity ?? {}) : {};
       const affordable =
         feat ||
         Object.entries(availableSlots).some(
@@ -122,6 +125,9 @@ export function calculateSpellGrants(
         statistic,
         score: statistic ? result(id, score, steps) : undefined,
         slots: availableSlots,
+        allowsSlot,
+        rank,
+        rankDice,
         usesPerLongRest: feat ? 1 : undefined,
         rankMaximum,
         levelFrom,

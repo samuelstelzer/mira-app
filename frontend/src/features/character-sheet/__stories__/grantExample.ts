@@ -34,6 +34,7 @@ const spell = {
 } as const;
 const [first, ...rest] = mira.input.levels;
 const shared = {
+  rankDice: { base: 2, perRank: 2, sides: 8, bonus: 2 },
   spellId: "arrow",
   prepared: true,
   rank: 1,
@@ -111,6 +112,7 @@ export const grantExample: CharacterData = {
           ...gift,
           source: { type: "feat", acquisitionId: "choice", grantKey: "dusk" },
           levelFrom: 4,
+          slotAlternative: true,
         },
         {
           ...gift,

@@ -3,7 +3,11 @@ import { useI18n } from "vue-i18n";
 import type { SpellRowViewModel } from "./spellRowViewModel";
 
 type Properties = NonNullable<SpellRowViewModel["properties"]>;
-const props = defineProps<{ properties: Properties; language: "de" | "en" }>();
+const props = defineProps<{
+  properties: Properties;
+  language: "de" | "en";
+  baseFormula?: boolean;
+}>();
 const { t } = useI18n();
 const groups = [
   {
@@ -49,7 +53,7 @@ function display(value: Properties[Exclude<keyof Properties, "table">]) {
     <h3>{{ t(group.title) }}</h3>
     <dl :class="group.title">
       <div v-for="key in group.fields" :key="key" :class="key">
-        <dt>{{ t(key) }}</dt>
+        <dt>{{ t(key === "formula" && baseFormula ? "baseFormula" : key) }}</dt>
         <dd
           :class="{
             gap:

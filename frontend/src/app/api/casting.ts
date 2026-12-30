@@ -37,12 +37,14 @@ export function featGrant(value: unknown) {
     "levelFrom",
     "rankMaximum",
     "usesPerLongRest",
+    "slotAlternative",
   ]);
   const key = text(data.key);
   const rankMaximum = integer(data.rankMaximum, 1);
   if (
     !/^[a-z][a-zA-Z0-9]*$/.test(key) ||
     data.usesPerLongRest !== 1 ||
+    ("slotAlternative" in data && data.slotAlternative !== true) ||
     rankMaximum > 9
   )
     throw new InvalidResponse();
@@ -52,6 +54,20 @@ export function featGrant(value: unknown) {
     ability: ability(data.ability),
     levelFrom: integer(data.levelFrom, 1),
     rankMaximum,
+    slotAlternative: data.slotAlternative === true,
+  };
+}
+export function rankDice(value: unknown) {
+  const data = object(value, ["base", "perRank", "sides", "bonus"]);
+  const base = integer(data.base, 1),
+    perRank = integer(data.perRank, 1);
+  if (Math.max(base, perRank) > Math.floor(Number.MAX_SAFE_INTEGER / 9))
+    throw new InvalidResponse();
+  return {
+    base,
+    perRank,
+    sides: integer(data.sides, 2),
+    bonus: integer(data.bonus),
   };
 }
 export function spellStatistic(value: unknown) {

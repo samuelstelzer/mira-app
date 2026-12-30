@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { checkPreview } from "./spellPreview";
 import { checkSources } from "./spellGrants";
 import { checkPresentation } from "./presentation";
 import { checkMaterialOrigins } from "./materialOrigins";
@@ -128,6 +129,22 @@ if (scenario === "invalidSpell") {
         if (width === 1280)
           await page.getByRole("button", { name: "English" }).click();
         await checkSources(page, width, width === 1280, true);
+        expect(requests).toEqual(["GET"]);
+      },
+    );
+    test(
+      "keeps rank and cost with the grant at " + width + "px",
+      async ({ page }) => {
+        const requests: string[] = [];
+        page.on("request", (r) => {
+          if (new URL(r.url()).pathname.startsWith("/api/"))
+            requests.push(r.method());
+        });
+        await page.setViewportSize({ width, height: 720 });
+        await page.goto("/#/spells");
+        if (width === 1280)
+          await page.getByRole("button", { name: "English" }).click();
+        await checkPreview(page, width, width === 1280, true);
         expect(requests).toEqual(["GET"]);
       },
     );
