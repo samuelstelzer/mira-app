@@ -94,6 +94,22 @@ mise run editorial:check range guide-v1-en-lantern ward
 - **J3 · Conflict** If a new location disagrees, record it as a proposed entry in the chapter with the same identity and structure. Inspect `extension.conflicts` for the previous position in the ordered chapter, the proposed file path and changed fields. The report keeps the earlier facts and comparison. The affected item's `recheck.conflicts` locates each dispute in that item's own order, even when a second, incomplete item prevents assembling the chapter. Both ranges remain open and the affected spell cannot supply a draft. Recheck structural changes in the bounded inventory first.
 - **J4 · Recheck** Compare the disputed part with the original. If the earlier finding holds, correct the proposal and record the confirmed observation in the chapter's `comparison.examined` with a new reference. If the earlier finding was wrong, correct the bounded inventory and its comparison against the original before reconciling the chapter. Preserve the earlier evidence in version control. Recheck both scopes. The chapter report lists only observations confirmed by the new reference in `comparison.examined`. Both new and retained checks count towards completeness. Keep gaps for the remaining unchecked parts and leave the publication open.
 
+## Trace a defined term
+
+The [synthetic term comparisons](term-references.yaml) exercise the [defined-term case](../specs/features/rule-references.md#acceptance-criteria). Run from the repository root.
+
+```sh
+mise run editorial:check term-references ward
+mise run editorial:check term-references beacon
+mise run editorial:check
+```
+
+- **T1 · Locate** On page 8 of the English first printing, the first occurrence of _beam_ in the opening condition counts light. The next one in the same paragraph names a support in an example. Check the context of each against print copy 17. Keep the mention ID stable and count occurrences within the recorded paragraph or bounded single-page entry. Use the inventory order for `paragraph`. Labels and file order have no bearing on the decision.
+- **T2 · Assess** In `permissions`, match each scope, item and paragraph independently to [its inventory](sources.yaml). Apply the [decision history](#decide-or-reassess-a-use) separately for `identify`, `compare` and `record` at each position. The example on page 9 below the chapter 3 marker is supporting evidence for the first reading only. It needs all three decisions too. A direct comparison requires no transcription. To use a [verified spell](#compare-a-complete-spell) instead, include `wording: { scope: <source ID>, ref: <current comparison> }` under that mention's review. Never copy a passage into this file.
+- **T3 · Compare** Check the definition on page 6 in the citing edition. The second spell on page 9 uses the same sense. Reuse its ID in each `defined` review. This identifies a meaning and leaves the applicable variant open. Record `ordinary` without a target for the support. A word match or index pointer alone cannot settle either reading. Give each review a fresh log reference, context and reason in your own words. Start with `basis: pending`. Record the digest reported for that position only after comparing the evidence. Reopen the spell and check the whole file.
+- **T4 · Withdraw** Before revoking the definition permission, append each affected result's `logId` to that mention's `retired` list. Remove its `review` and `basis`, set `withdrawn: definition` and remove the restricted entry from `senses`. Retain the permitted inventory positions and the decision history. Record the new decision in the same edit. The read-only audit rejects retained claims. Targeted checks still show independent findings. Keep earlier records only where permitted.
+- **T5 · Recheck** Renewing permission leaves each withdrawal visible. After a new comparison, restore the verified sense, replace `withdrawn` with a fresh review and follow T3. Keep the retired digests. Repeat the affected comparisons when evidence, terms or readings change. A digest detects a change to the recorded basis. Only editorial comparison can establish the intended meaning.
+
 ## Identify an original spell
 
 The [synthetic assignment](variants.yaml) identifies the first English printing of _Lantern Ward_ in [the inventory](sources.yaml). The 2025 publication describes a 2024 option. The correction to its duration applies to that option. The scaling paragraph, reference to another rule and neighboring spell supply no further occurrences.

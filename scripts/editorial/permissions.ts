@@ -1,6 +1,6 @@
 import { fields, identity, isIdentifier, type Fields } from "./record.ts";
 
-const uses = [
+export const sourceUses = [
   "lookup",
   "inventory",
   "identity",
@@ -12,9 +12,10 @@ const uses = [
   "translation",
   "redistribution",
 ] as const;
-type Use = (typeof uses)[number];
-type Terms = Fields & {
-  use: Use;
+export const referenceUses = ["identify", "compare", "record"] as const;
+type Use = (typeof sourceUses)[number] | (typeof referenceUses)[number];
+type Terms<U extends Use = Use> = Fields & {
+  use: U;
   effect: "permits" | "prohibits" | "disputed";
 };
 
@@ -49,13 +50,14 @@ function list(value: unknown, path: string, findings: string[]): unknown[] {
   return [];
 }
 
-function termsFor(
+function termsFor<U extends Use>(
+  uses: readonly U[],
   source: Fields,
   path: string,
   ids: Map<string, string>,
   findings: string[],
 ) {
-  const terms = new Map<string, Terms>();
+  const terms = new Map<string, Terms<U>>();
   for (const [index, item] of list(source.terms, path, findings).entries()) {
     const at = path + "[" + index + "]";
     const record = fields(
@@ -116,13 +118,14 @@ function termsFor(
   return terms;
 }
 
-export function permissionsFor(
+export function permissionsFor<U extends Use>(
   source: Fields,
   path: string,
   ids: Map<string, string>,
   findings: string[],
+  uses: readonly U[],
 ) {
-  const terms = termsFor(source, path + ".terms", ids, findings);
+  const terms = termsFor(uses, source, path + ".terms", ids, findings);
   const reviewed = new Set<string>();
   const current = Object.fromEntries(
     uses.map((use) => [
@@ -133,7 +136,7 @@ export function permissionsFor(
         next: "Check the terms for this use and scope",
       },
     ]),
-  ) as Record<Use, Decision>;
+  ) as Record<U, Decision>;
   const decisions = list(source.decisions, path + ".decisions", findings);
   for (const [index, item] of decisions.entries()) {
     const at = path + ".decisions[" + index + "]";

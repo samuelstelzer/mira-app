@@ -1,5 +1,5 @@
 import { fields, identity, isIdentifier, type Fields } from "./record.ts";
-import { permissionsFor } from "./permissions.ts";
+import { permissionsFor, sourceUses } from "./permissions.ts";
 import { excerptsFor } from "./excerpts.ts";
 import { inventoriesFor } from "./inventory.ts";
 
@@ -285,7 +285,7 @@ export function assess(records: unknown) {
       .map((e) => e.id);
     const approval = source.excerptApproval as
       { id: string; ref: string } | undefined;
-    const permissions = permissionsFor(source, path, ids, findings);
+    const permissions = permissionsFor(source, path, ids, findings, sourceUses);
     const supplements = permissions.requirements.terms?.supplements;
     const report = {
       purpose: "locate-and-assess",

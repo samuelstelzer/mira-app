@@ -8,7 +8,7 @@ Run from the root with [project tools](tools.md) and `mise run dependencies`. Be
 
 | Task                                                    | Coverage                                                                                                                                                    |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `editorial:check` and `editorial:test`                  | [Editorial checks](../../editorial/README.md), permissions, inventory, drafts, wording, variants, durations, requirements, weight, isolation and formatting |
+| `editorial:check` and `editorial:test`                  | [Editorial checks](../../editorial/README.md), permissions, inventory, drafts, wording, variants, term references, properties, isolation and formatting     |
 | `frontend:check`                                        | Vue type checks, ESLint, import boundaries, probes, Prettier, promises and non-null assertions                                                              |
 | `frontend:build` and `storybook:build`                  | Production Vue and isolated components and stories with shared assets                                                                                       |
 | `test:unit`                                             | Vitest and Vue Test Utils, controlled ports, mapper contracts and adapter errors                                                                            |
