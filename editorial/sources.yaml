@@ -2136,3 +2136,245 @@
         - { kind: spell, id: wacht-revised, parent: kap-b, order: 1, page: "12", locator: First spell below chapter marker, endBefore: Next spell on page 12 }
         - { kind: paragraph, parent: wacht-revised, order: 1, page: "12", locator: Protection and scaling }
         - { kind: paragraph, parent: wacht-revised, order: 2, page: "12", locator: Duration and indoor restriction }
+- id: guide-rain-en
+  publication: Field Guide
+  issuer: Lantern Press
+  version: "1R"
+  language: en
+  location: Chapter 2, first spell, p. 9
+  revision: Rain exception printing
+  rulesEdition: "2024"
+  published: "2025-05-01"
+  copyRef: Lantern Press archive FG-R-EN
+  termsRef: FG-R-EN simulated insert
+  captures:
+    - id: index
+      from: guide-rain-en
+      method: Publisher index
+      changes: Entry locations only
+      limits: Cannot establish meaning
+      currency: Rain exception printing
+      reliability: Checked against the archive copy
+      saves: Finding the entry
+      result: useful
+      reason: Locates the first spell
+  evidence: []
+  terms:
+    - id: inventory-notice
+      use: inventory
+      effect: permits
+      appliesTo: guide-rain-en
+      version: "1R"
+      language: en
+      revision: Rain exception printing
+      ref: FG-R-EN simulated insert S1
+      material: Order and positions in the bounded entry
+      restrictions: Private editorial comparison only, no wording or redistribution
+      credit: Cite Lantern Press archive FG-R-EN, p. 9
+      changes: Identify editorial observations separately
+    - id: alignment-facts-notice
+      use: alignment-facts
+      effect: permits
+      appliesTo: guide-rain-en
+      version: "1R"
+      language: en
+      revision: Rain exception printing
+      ref: FG-R-EN simulated insert S2
+      material: Spell name, rain exception and scope of protection
+      restrictions: Private editorial comparison only, no wording or redistribution
+      credit: Cite Lantern Press archive FG-R-EN, p. 9
+      changes: Identify editorial observations separately
+    - id: alignment-locators-notice
+      use: alignment-locators
+      effect: permits
+      appliesTo: guide-rain-en
+      version: "1R"
+      language: en
+      revision: Rain exception printing
+      ref: FG-R-EN simulated insert S3
+      material: Spell boundaries and passage locations
+      restrictions: Private editorial comparison only, no wording or redistribution
+      credit: Cite Lantern Press archive FG-R-EN, p. 9
+      changes: Identify editorial observations separately
+    - id: alignment-evidence-notice
+      use: alignment-evidence
+      effect: permits
+      appliesTo: guide-rain-en
+      version: "1R"
+      language: en
+      revision: Rain exception printing
+      ref: FG-R-EN simulated insert S4
+      material: Concordance and direct comparison notes
+      restrictions: Private editorial comparison only, no wording or redistribution
+      credit: Cite Lantern Press archive FG-R-EN, p. 9
+      changes: Identify editorial observations separately
+  decisions:
+    - id: record-inventory
+      use: inventory
+      result: usable
+      termsRef: inventory-notice
+      reason: Insert S1 permits private records for this entry
+    - id: record-alignment-facts
+      use: alignment-facts
+      result: usable
+      termsRef: alignment-facts-notice
+      reason: Insert S2 permits private records for this entry
+    - id: record-alignment-locators
+      use: alignment-locators
+      result: usable
+      termsRef: alignment-locators-notice
+      reason: Insert S3 permits private records for this entry
+    - id: record-alignment-evidence
+      use: alignment-evidence
+      result: usable
+      termsRef: alignment-evidence-notice
+      reason: Insert S4 permits private records for this entry
+  inventoryScope: { chapter: chapter-two, item: ward, page: "9" }
+  inventory:
+    appliesTo: guide-rain-en
+    decision: record-inventory
+    publication: Field Guide
+    version: "1R"
+    language: en
+    revision: Rain exception printing
+    entries:
+      - { kind: chapter, id: chapter-two, order: 2, locator: Chapter 2 }
+      - { kind: spell, id: ward, parent: chapter-two, order: 1, page: "9", locator: First spell in chapter, endBefore: Next spell on page 9 }
+      - { kind: paragraph, parent: ward, order: 1, page: "9", locator: Rain exception following the increase }
+    comparison:
+      ref: Simulated review of Lantern Press archive FG-R-EN through the next spell
+      appliesTo: guide-rain-en
+      item: ward
+      copyRef: Lantern Press archive FG-R-EN
+      publication: Field Guide
+      version: "1R"
+      language: en
+      revision: Rain exception printing
+      result: complete
+      gaps: []
+      examined:
+        - { kind: chapter, id: chapter-two, order: 2, locator: Chapter 2 }
+        - { kind: spell, id: ward, parent: chapter-two, order: 1, page: "9", locator: First spell in chapter, endBefore: Next spell on page 9 }
+        - { kind: paragraph, parent: ward, order: 1, page: "9", locator: Rain exception following the increase }
+
+- id: guide-rain-de
+  originalScope: guide-rain-en
+  publication: Field Guide
+  issuer: Lantern Press
+  version: "1R"
+  language: de
+  location: Chapter 2, first spell, p. 12
+  revision: Rain exception printing
+  rulesEdition: "2024"
+  published: "2025-05-01"
+  copyRef: Lantern Press archive FG-R-DE
+  termsRef: FG-R-DE simulated insert
+  captures:
+    - id: index
+      from: guide-rain-de
+      method: Publisher index
+      changes: Entry locations only
+      limits: Cannot establish meaning
+      currency: Rain exception printing
+      reliability: Checked against the archive copy
+      saves: Finding the entry
+      result: useful
+      reason: Locates the first spell
+  evidence: []
+  terms:
+    - id: inventory-notice
+      use: inventory
+      effect: permits
+      appliesTo: guide-rain-de
+      version: "1R"
+      language: de
+      revision: Rain exception printing
+      ref: FG-R-DE simulated insert S1
+      material: Order and positions in the bounded entry
+      restrictions: Private editorial comparison only, no wording or redistribution
+      credit: Cite Lantern Press archive FG-R-DE, p. 12
+      changes: Identify editorial observations separately
+    - id: alignment-facts-notice
+      use: alignment-facts
+      effect: permits
+      appliesTo: guide-rain-de
+      version: "1R"
+      language: de
+      revision: Rain exception printing
+      ref: FG-R-DE simulated insert S2
+      material: Spell name, rain exception and scope of protection
+      restrictions: Private editorial comparison only, no wording or redistribution
+      credit: Cite Lantern Press archive FG-R-DE, p. 12
+      changes: Identify editorial observations separately
+    - id: alignment-locators-notice
+      use: alignment-locators
+      effect: permits
+      appliesTo: guide-rain-de
+      version: "1R"
+      language: de
+      revision: Rain exception printing
+      ref: FG-R-DE simulated insert S3
+      material: Spell boundaries and passage locations
+      restrictions: Private editorial comparison only, no wording or redistribution
+      credit: Cite Lantern Press archive FG-R-DE, p. 12
+      changes: Identify editorial observations separately
+    - id: alignment-evidence-notice
+      use: alignment-evidence
+      effect: permits
+      appliesTo: guide-rain-de
+      version: "1R"
+      language: de
+      revision: Rain exception printing
+      ref: FG-R-DE simulated insert S4
+      material: Concordance and direct comparison notes
+      restrictions: Private editorial comparison only, no wording or redistribution
+      credit: Cite Lantern Press archive FG-R-DE, p. 12
+      changes: Identify editorial observations separately
+  decisions:
+    - id: record-inventory
+      use: inventory
+      result: usable
+      termsRef: inventory-notice
+      reason: Insert S1 permits private records for this entry
+    - id: record-alignment-facts
+      use: alignment-facts
+      result: usable
+      termsRef: alignment-facts-notice
+      reason: Insert S2 permits private records for this entry
+    - id: record-alignment-locators
+      use: alignment-locators
+      result: usable
+      termsRef: alignment-locators-notice
+      reason: Insert S3 permits private records for this entry
+    - id: record-alignment-evidence
+      use: alignment-evidence
+      result: usable
+      termsRef: alignment-evidence-notice
+      reason: Insert S4 permits private records for this entry
+  inventoryScope: { chapter: chapter-two, item: wacht, page: "12" }
+  inventory:
+    appliesTo: guide-rain-de
+    decision: record-inventory
+    publication: Field Guide
+    version: "1R"
+    language: de
+    revision: Rain exception printing
+    entries:
+      - { kind: chapter, id: chapter-two, order: 2, locator: Chapter 2 }
+      - { kind: spell, id: wacht, parent: chapter-two, order: 1, page: "12", locator: First spell in chapter, endBefore: Next spell on page 12 }
+      - { kind: paragraph, parent: wacht, order: 1, page: "12", locator: Rain exception following the increase }
+    comparison:
+      ref: Simulated review of Lantern Press archive FG-R-DE through the next spell
+      appliesTo: guide-rain-de
+      item: wacht
+      copyRef: Lantern Press archive FG-R-DE
+      publication: Field Guide
+      version: "1R"
+      language: de
+      revision: Rain exception printing
+      result: complete
+      gaps: []
+      examined:
+        - { kind: chapter, id: chapter-two, order: 2, locator: Chapter 2 }
+        - { kind: spell, id: wacht, parent: chapter-two, order: 1, page: "12", locator: First spell in chapter, endBefore: Next spell on page 12 }
+        - { kind: paragraph, parent: wacht, order: 1, page: "12", locator: Rain exception following the increase }

@@ -28,6 +28,39 @@ concordances:
     originalItem: ward
     translation: Lantern Press archive, FG-1-DE-B, deposit copy
     translationItem: wacht-revised
+  - id: guide-rain
+    issuer: Lantern Press
+    ref: FG-R-DE official concordance R1, chapter 2 rain exception to FG-R-EN
+    original: Lantern Press archive FG-R-EN
+    originalItem: ward
+    translation: Lantern Press archive FG-R-DE
+    translationItem: wacht
+disputes:
+  - id: scaling-original
+    concordance: guide-revised
+    translation: 1
+    locator: FG-1-DE-B page 12, increase in the opening
+    reason: Both records name Lantern Ward but cite different originals for the increase.
+    question: Which English continuation supplied the German increase?
+    needed: A corrected concordance identifying the English printing and the exact passage
+    candidates:
+      - scope: guide-v1-en-lantern
+        item: ward
+        order: 2
+        copyRef: Lantern Press archive, FG-1-EN-A, print copy 17
+        ref: Lantern Press translation ledger D1
+      - scope: guide-split-en
+        item: ward
+        order: 2
+        copyRef: Lantern Press archive FG-S-EN
+        ref: Lantern Press production sheet D2
+    resolution:
+      pair: ward-revised-scaling
+      kind: corrected-concordance
+      scope: guide-v1-en-lantern
+      order: 2
+      ref: Lantern Press corrected concordance D3, FG-1-DE-B page 12 opening to FG-1-EN-A page 9 continuation
+      reason: D3 identifies copy 17 as the source of the increase. D2 listed the example printing for layout only.
 durationCorrections:
   - scope: guide-v1-en-lantern
     correction: e1
@@ -63,7 +96,7 @@ pairs:
       checked: Base effect, required light source, number and choice of doors only
       fidelity: agrees
       reason: Both require one lit lantern and protect one chosen door. The continuation and timing fall outside this finding.
-    basis: f9637a375f39bea507dc5c5c8314a80b56dae16a2227cf6d7cdbdafab6e1b5b0
+    basis: 4ef3dfa859236dbdbfd6c446e75941c3dde0fd39c542a6a0e2f22bf645184105
   - id: ward-scaling
     concordance: guide-split
     original:
@@ -211,7 +244,7 @@ pairs:
       units: { original: rounds, translation: rounds }
       fidelity: differs
       reason: The translation preserves the original two rounds faithfully. E1 changes only the English count to three.
-    basis: e698d4899e7aff19879c3e38cfa1c4976ce6d91be963f77a075592ad8f36c53c
+    basis: acb0520bdb659888ab72ad579c479be19e0b8540bc975c93d19dc5b07796367f
   - id: ward-duration-revised
     concordance: guide-revised
     original:
@@ -247,7 +280,7 @@ pairs:
       units: { original: rounds, translation: rounds }
       fidelity: agrees
       reason: The revised translation incorporates the corrected count under the same restriction.
-    basis: a38b8d3ca9f333ae2f15850657947f24d8d27ac011acba9eb905971005eca1bd
+    basis: f2aa4f380fa57b6b192c084be9e94038cc5a3953d14ee0d9200ebb3eac74df65
   - id: ward-revised-scaling
     concordance: guide-revised
     original:
@@ -265,13 +298,49 @@ pairs:
       parts:
         - { order: 1, role: Increase in the opening, observation: One extra door receives protection at a higher casting level. }
     comparison:
-      ref: Simulated review P5, FG-1-EN-A page 9 continuation against FG-1-DE-B page 12 opening
+      ref: Simulated review D4 after D3, FG-1-EN-A page 9 continuation against FG-1-DE-B page 12 opening
       correspondence: Both spell entries increase the number of guarded doors when cast at a higher level.
       checked: Scaling condition and additional door count only
       units: { original: doors, translation: doors }
       fidelity: agrees
       reason: The German opening includes the same increase of one door under the same condition.
-    basis: 57634ee97ca28a0254c325ec0a21b03b24c062f614500efd3f3fb223c4b5273c
+    basis: 94afb0849a92774ccdc50660a9c6f5ab3164b3b839c3b945e7f31f17bd3056da
+  - id: rain-exception
+    concordance: guide-rain
+    original:
+      scope: guide-rain-en
+      item: ward
+      order: 1
+      name: Lantern Ward
+      decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      role: Exception following the increase
+      observation: Rain defeats the base protection and the increase.
+    translation:
+      scope: guide-rain-de
+      item: wacht
+      order: 1
+      name: Laternenwacht
+      decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      role: Exception immediately after the extra door
+      observation: Rain interrupts protection. The affected doors are unclear.
+    comparison:
+      ref: Simulated review R2, FG-R-EN page 9 and FG-R-DE page 12
+      correspondence: The publisher pairs the only rain condition in each entry after the increase.
+      checked: Scope of the rain exception for the base door and the extra door
+      fidelity: uncertain
+      reason: The German exception follows the increase but also refers back to protection.
+      interpretation:
+        original:
+          meaning: Rain ends protection for every door.
+          evidence: FG-R-EN page 9, the exception explicitly includes both base and additional protection.
+        readings:
+          - meaning: Rain ends protection for every door.
+            evidence: FG-R-DE page 12, the reference to protection can include the whole effect.
+          - meaning: Rain ends protection only for the extra door.
+            evidence: FG-R-DE page 12, the closest antecedent is the increase.
+        question: Does the German exception apply to every door or only to the extra door from scaling?
+        needed: A publisher clarification of the antecedent in FG-R-DE chapter 2
+    basis: e169e15638a0bd9be8a430ba2b342fac866b5272ffd10875826ce33456959460
 absences:
   - id: indoor-restriction
     concordance: guide-timing
@@ -340,5 +409,8 @@ reviews:
           pair: ward-calculation
           ref: Second view S6 of FG-S-DE page 12 revealed the calculation before the increase.
   - concordance: guide-timing
+    result: complete
+    questions: []
+  - concordance: guide-rain
     result: complete
     questions: []

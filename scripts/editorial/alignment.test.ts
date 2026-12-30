@@ -10,6 +10,400 @@ const timingEn = "guide-timing-en";
 const timingDe = "guide-timing-de";
 const revisedDe = "guide-v1-de-revised";
 
+test("reopens conflicting publisher records without choosing the common title or index", (t) => {
+  const w = workspace(t);
+  const saved = w.load();
+  saved.pairs = saved.pairs.filter(
+    (p: Saved) => p.id !== "ward-revised-scaling",
+  );
+  delete saved.disputes[0].resolution;
+  w.save(saved);
+  const report = w.check("alignment-range", revisedDe, "wacht-revised");
+  assert.equal(report.status, 0, report.stderr);
+  const { open, pairs } = JSON.parse(report.stdout);
+  assert.equal(open.length, 1);
+  assert.deepEqual(
+    open[0].candidates.map((c: Saved) => [c.scope, c.order, c.ref]),
+    [
+      [en, 2, "Lantern Press translation ledger D1"],
+      [splitEn, 2, "Lantern Press production sheet D2"],
+    ],
+  );
+  assert.match(open[0].needed, /corrected concordance/);
+  assert.deepEqual(
+    pairs.map((p: Saved) => p.id),
+    ["ward-duration-revised"],
+  );
+  for (const scope of [en, splitEn])
+    assert.equal(
+      w.check("alignment-range", scope, "ward", "guide-revised").stdout,
+      report.stdout,
+    );
+  assert.equal(w.check("alignment", revisedDe, "wacht-revised", "1").status, 1);
+  assert.equal(w.check().status, 0);
+});
+
+test("keeps a single disputed candidate open even after indexing its record again", (t) => {
+  const w = workspace(t);
+  const saved = w.load();
+  const dispute = saved.disputes[0];
+  dispute.candidates.pop();
+  delete dispute.resolution;
+  const index = w.load("sources");
+  const source = index.find((s: Saved) => s.id === en);
+  source.captures.push({
+    ...source.captures[1],
+    id: "second-ledger-index",
+    method: "Second index to D1",
+  });
+  w.save(index, "sources");
+  w.save(saved);
+  const rejected = w.check("alignment", en, "ward", "2");
+  assert.equal(rejected.status, 1);
+  assert.match(rejected.stderr, /ward-revised-scaling.*disputed original/);
+  saved.pairs = saved.pairs.filter(
+    (p: Saved) => p.id !== "ward-revised-scaling",
+  );
+  w.save(saved);
+  const range = w.check("alignment-range", revisedDe, "wacht-revised");
+  assert.deepEqual(JSON.parse(range.stdout).open, [dispute]);
+  assert.equal(w.check().status, 0);
+});
+
+test("reopens the corrected concordance and separate review from either passage", (t) => {
+  const w = workspace(t);
+  const result = w.check("alignment", en, "ward", "2");
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(
+    w.check("alignment", revisedDe, "wacht-revised", "1").stdout,
+    result.stdout,
+  );
+  const { disputes, comparison, variant } = JSON.parse(result.stdout);
+  assert.equal(variant, undefined);
+  assert.match(comparison.ref, /D4 after D3/);
+  assert.match(disputes[0].resolution.ref, /corrected concordance D3/);
+  assert.match(disputes[0].resolution.reason, /layout only/);
+  const range = JSON.parse(
+    w.check("alignment-range", splitEn, "ward", "guide-revised").stdout,
+  );
+  assert.deepEqual(range.open, []);
+  assert.deepEqual(range.resolved, disputes);
+});
+
+test("reopens only the disputed position when the corrected concordance changes", (t) => {
+  const w = workspace(t);
+  const saved = w.load();
+  const dispute = saved.disputes[0];
+  dispute.resolution.ref = "New printing of the correction";
+  w.save(saved);
+  const range = w.check("alignment-range", revisedDe, "wacht-revised");
+  assert.equal(range.status, 0, range.stderr);
+  const { open, resolved, translation } = JSON.parse(range.stdout);
+  assert.equal(open[0].resolution, undefined);
+  assert.deepEqual(resolved, []);
+  assert.deepEqual(translation.unchecked, [1]);
+  const pair = saved.pairs.find((p: Saved) => p.id === "ward-revised-scaling");
+  pair.comparison.ref =
+    "Rechecked the increase against the updated concordance";
+  w.save(saved);
+  const pending = w.check("alignment", en, "ward", "2");
+  assert.equal(pending.status, 1);
+  pair.basis = pending.stderr.match(
+    /ward-revised-scaling.* ([a-f0-9]{64})$/m,
+  )?.[1];
+  w.save(saved);
+  const renewed = w.check("alignment", en, "ward", "2");
+  assert.equal(renewed.status, 0, renewed.stderr);
+  assert.deepEqual(JSON.parse(renewed.stdout).disputes, [dispute]);
+});
+
+for (const [label, change, error] of [
+  [
+    "the same record twice",
+    (d) => (d.candidates[1].ref = d.candidates[0].ref),
+    /repeated publisher/,
+  ],
+  [
+    "a second index as a correction",
+    (d) => (d.resolution.kind = "index"),
+    /corrected concordance/,
+  ],
+  [
+    "the initial ledger as a correction",
+    (d) => (d.resolution.ref = d.candidates[0].ref),
+    /corrected concordance/,
+  ],
+  [
+    "a different printing in the correction",
+    (d) => (d.resolution.scope = splitEn),
+    /disputed original/,
+  ],
+  [
+    "an unrelated pair in the correction",
+    (d) => (d.resolution.pair = "ward-duration-revised"),
+    /disputed original/,
+  ],
+  ["no differentiating evidence", (d) => delete d.needed, /needed: expected/],
+] as [string, (d: Saved) => unknown, RegExp][])
+  test("rejects a dispute with " + label, (t) => {
+    const w = workspace(t);
+    const saved = w.load();
+    change(saved.disputes[0]);
+    w.save(saved);
+    const result = w.check();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, error);
+    assert.match(result.stderr, /scaling-original/);
+  });
+
+for (const source of [
+  "candidate",
+  "entry concordance",
+  "correction",
+  "repeated concordance",
+]) {
+  test("requires a separate review when reusing the " + source, (t) => {
+    const w = workspace(t);
+    const saved = w.load();
+    const dispute = saved.disputes[0];
+    const pair = saved.pairs.find(
+      (p: Saved) => p.id === dispute.resolution.pair,
+    );
+    const entry = saved.concordances.find(
+      (c: Saved) => c.id === dispute.concordance,
+    );
+    if (source === "repeated concordance")
+      dispute.resolution.ref = entry.ref + " ";
+    else if (source === "candidate")
+      pair.comparison.ref = dispute.candidates[0].ref;
+    else if (source === "entry concordance") pair.comparison.ref = entry.ref;
+    else pair.comparison.ref = " " + dispute.resolution.ref;
+    w.save(saved);
+    const result = w.check("alignment", revisedDe, "wacht-revised", "1");
+    assert.equal(result.status, 1);
+    assert.match(
+      result.stderr,
+      /expected a new corrected concordance|requires a corrected concordance and separate review/,
+    );
+    assert.doesNotMatch(
+      result.stderr,
+      /ward-revised-scaling.*repeat comparison/,
+    );
+  });
+}
+
+for (const scope of ["threshold-v1-en-ward", "expedition-v1-en-ward"]) {
+  test(
+    "rejects substitution of the assigned alternative " +
+      scope +
+      " despite a new publisher reference",
+    (t) => {
+      const w = workspace(t);
+      const saved = w.load();
+      const sources = w.load("sources");
+      const other = sources.find((s: Saved) => s.id === scope);
+      const original = sources.find((s: Saved) => s.id === en);
+      for (const term of original.terms.filter((t: Saved) =>
+        t.use.startsWith("alignment-"),
+      ))
+        other.terms.push({
+          ...term,
+          appliesTo: scope,
+          ref: "Simulated permission for " + scope + " " + term.use,
+          material: "Both spell paragraphs",
+        });
+      other.decisions.push(
+        ...original.decisions.filter((d: Saved) =>
+          d.use.startsWith("alignment-"),
+        ),
+      );
+      w.save(sources, "sources");
+      const pair = saved.pairs.find(
+        (p: Saved) => p.id === "ward-revised-scaling",
+      );
+      const dispute = saved.disputes[0];
+      const c = saved.concordances.find(
+        (c: Saved) => c.id === dispute.concordance,
+      );
+      c.original = other.copyRef;
+      c.originalItem = other.inventoryScope.item;
+      saved.pairs = [pair];
+      saved.absences = [];
+      saved.reviews = [];
+      pair.original.scope = scope;
+      pair.original.item = c.originalItem;
+      Object.assign(dispute.candidates[0], {
+        scope,
+        copyRef: other.copyRef,
+        item: c.originalItem,
+      });
+      dispute.resolution.scope = scope;
+      dispute.resolution.ref = "New claim citing " + other.copyRef;
+      w.save(saved);
+      const result = w.check("alignment", revisedDe, "wacht-revised", "1");
+      assert.equal(result.status, 1);
+      assert.equal(result.stdout, "");
+      assert.match(
+        result.stderr,
+        /ward-revised-scaling.*expected this original and rules edition/,
+      );
+    },
+  );
+}
+
+test("rechecks the corrected link when the other candidate moves", (t) => {
+  const w = workspace(t);
+  const sources = w.load("sources");
+  const { inventory } = sources.find((s: Saved) => s.id === splitEn);
+  for (const entries of [inventory.entries, inventory.comparison.examined])
+    entries[3].locator = "Updated location below the heading";
+  w.save(sources, "sources");
+  const range = w.check("alignment-range", revisedDe, "wacht-revised");
+  assert.equal(range.status, 0, range.stderr);
+  assert.match(range.stderr, /ward-revised-scaling.*repeat comparison/);
+  assert.deepEqual(JSON.parse(range.stdout).translation.unchecked, [1]);
+});
+
+test("reopens the corrected link after a change of original assignment", (t) => {
+  const w = workspace(t);
+  const variants = w.load("variants");
+  const changes = JSON.stringify(variants)
+    .replaceAll('"v-lantern-ward"', '"pending-swap"')
+    .replaceAll('"v-ward-expedition"', '"v-lantern-ward"')
+    .replaceAll('"pending-swap"', '"v-ward-expedition"');
+  w.save(JSON.parse(changes), "variants");
+  const range = w.check("alignment-range", revisedDe, "wacht-revised");
+  assert.equal(range.status, 0, range.stderr);
+  assert.match(range.stderr, /ward-revised-scaling.*repeat comparison/);
+  const { open, pairs, resolved } = JSON.parse(range.stdout);
+  assert.deepEqual(pairs, []);
+  assert.equal(open[0].id, "scaling-original");
+  assert.deepEqual(resolved, []);
+  assert.equal(w.check("alignment", "guide-rain-de", "wacht").status, 0);
+});
+
+test("withholds comparisons on removal of the German assignment until rechecked", (t) => {
+  const w = workspace(t);
+  const variants = w.load("variants");
+  variants.occurrences = variants.occurrences.filter(
+    (o: Saved) => o.scope !== de,
+  );
+  w.save(variants, "variants");
+  const result = w.pair();
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /ward-protection.*repeat comparison/);
+  assert.equal(w.check("alignment", revisedDe, "wacht-revised", "1").status, 0);
+  const saved = w.load();
+  saved.pairs[0].comparison.ref =
+    "Checked the opening before assigning the German printing again";
+  w.save(saved);
+  saved.pairs[0].basis = w
+    .pair()
+    .stderr.match(/ward-protection.* ([a-f0-9]{64})$/m)?.[1];
+  w.save(saved);
+  const renewed = w.pair();
+  assert.equal(renewed.status, 0, renewed.stderr);
+  assert.equal(JSON.parse(renewed.stdout).variant, undefined);
+  assert.equal(w.check("alignment", de, "wacht", "2").status, 1);
+});
+
+test("a second German index leaves the rain exception uncertain", (t) => {
+  const w = workspace(t);
+  const sources = w.load("sources");
+  const german = sources.find((s: Saved) => s.id === "guide-rain-de");
+  const read = () => w.check("alignment", "guide-rain-de", "wacht");
+  const first = read();
+  assert.equal(first.status, 0, first.stderr);
+  german.captures.push({
+    ...german.captures[0],
+    id: "another-index",
+    from: "index",
+  });
+  w.save(sources, "sources");
+  assert.equal(read().stdout, first.stdout);
+});
+
+for (const [label, change, error] of [
+  [
+    "agreement despite competing readings",
+    (c) => (c.fidelity = "agrees"),
+    /require uncertain/,
+  ],
+  [
+    "missing English evidence",
+    (c) => delete c.interpretation.original.evidence,
+    /original.evidence/,
+  ],
+  [
+    "only one reading",
+    (c) => c.interpretation.readings.pop(),
+    /competing readings/,
+  ],
+  [
+    "a repeated reading",
+    (c) =>
+      (c.interpretation.readings[1].meaning =
+        c.interpretation.readings[0].meaning),
+    /repeated reading/,
+  ],
+  [
+    "missing German evidence",
+    (c) => delete c.interpretation.readings[1].evidence,
+    /readings\[1\].evidence/,
+  ],
+  [
+    "no editorial question",
+    (c) => delete c.interpretation.question,
+    /question: expected/,
+  ],
+] as [string, (c: Saved) => unknown, RegExp][])
+  test("rejects a rain comparison with " + label, (t) => {
+    const w = workspace(t);
+    const saved = w.load();
+    change(
+      saved.pairs.find((p: Saved) => p.id === "rain-exception").comparison,
+    );
+    w.save(saved);
+    const result = w.check();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /rain-exception.*interpretation/);
+    assert.match(result.stderr, error);
+    assert.doesNotMatch(result.stderr, /Rain ends protection/);
+  });
+
+test("keeps the rain exception linked in both directions despite uncertain scope", (t) => {
+  const { check } = workspace(t);
+  const rain = check("alignment", "guide-rain-de", "wacht", "1");
+  assert.equal(rain.status, 0, rain.stderr);
+  assert.equal(
+    check("alignment", "guide-rain-en", "ward", "1").stdout,
+    rain.stdout,
+  );
+  const { comparison, variant } = JSON.parse(rain.stdout);
+  assert.equal(variant, undefined);
+  assert.equal(comparison.fidelity, "uncertain");
+  const { original, readings, question, needed } = comparison.interpretation;
+  assert.equal(original.meaning, "Rain ends protection for every door.");
+  assert.match(original.evidence, /page 9/);
+  assert.deepEqual(
+    readings.map((r: { meaning: string }) => r.meaning),
+    [
+      "Rain ends protection for every door.",
+      "Rain ends protection only for the extra door.",
+    ],
+  );
+  assert.match(readings[0].evidence, /page 12.*whole/i);
+  assert.match(readings[1].evidence, /page 12.*increase/i);
+  assert.match(question, /every door.*extra door/);
+  assert.match(needed, /publisher/);
+  const range = JSON.parse(
+    check("alignment-range", "guide-rain-en", "ward").stdout,
+  );
+  assert.equal(range.status, "complete");
+  assert.deepEqual(range.open, []);
+  assert.deepEqual(range.pairs, [JSON.parse(rain.stdout)]);
+});
+
 test("traces the earlier German reading to the printed English cell before E1", (t) => {
   const { check } = workspace(t);
   const earlier = check("alignment", de, "wacht", "2");
@@ -435,12 +829,21 @@ test("reopens the same two official entries from either language in fresh proces
   }
 });
 
-test("preserves the publisher evidence and direct review without assigning a variant", (t) => {
-  const w = workspace(t);
+function beforeAssignment(w: ReturnType<typeof workspace>) {
   w.save(
     { concepts: [], variants: [], relationships: [], occurrences: [] },
     "variants",
   );
+  // The original opening review recorded before assigning either side.
+  const saved = w.load();
+  saved.pairs[0].basis =
+    "f9637a375f39bea507dc5c5c8314a80b56dae16a2227cf6d7cdbdafab6e1b5b0";
+  w.save(saved);
+}
+
+test("preserves the publisher evidence and direct review without assigning a variant", (t) => {
+  const w = workspace(t);
+  beforeAssignment(w);
   const result = w.pair();
   assert.equal(result.status, 0, result.stderr);
   const pair = JSON.parse(result.stdout);
@@ -507,9 +910,17 @@ for (const part of ["opening", "scaling"]) {
     const sources = w
       .load("sources")
       .filter((s: { id: string }) =>
-        [en, de, revisedDe, splitEn, splitDe, timingEn, timingDe].includes(
-          s.id,
-        ),
+        [
+          en,
+          de,
+          revisedDe,
+          splitEn,
+          splitDe,
+          timingEn,
+          timingDe,
+          "guide-rain-en",
+          "guide-rain-de",
+        ].includes(s.id),
       );
     const { inventory } = sources.find((s: { id: string }) => s.id === en);
     inventory.comparison.result = "open";
@@ -522,10 +933,7 @@ for (const part of ["opening", "scaling"]) {
       },
     ];
     w.save(sources, "sources");
-    w.save(
-      { concepts: [], variants: [], relationships: [], occurrences: [] },
-      "variants",
-    );
+    beforeAssignment(w);
     const result = w.pair();
     if (part === "opening") {
       assert.equal(result.status, 1, result.stderr);
@@ -948,6 +1356,53 @@ function movedCondition(t: TestContext) {
   w.save(saved);
   return w;
 }
+
+test("keeps the independent omission after resolving the original of the German timing prose", (t) => {
+  const w = timingWorkspace(t);
+  const { saved, duration } = w;
+  saved.disputes.push({
+    id: "timing-original",
+    concordance: "guide-timing",
+    translation: 1,
+    locator: "FG-T-DE page 12, timing prose",
+    reason: "The production sheet no longer identifies the source row.",
+    question: "Which row supplied the count?",
+    needed: "Corrected row reference",
+    candidates: [
+      {
+        scope: timingEn,
+        item: "ward",
+        copyRef: "Lantern Press archive FG-T-EN",
+        order: "timing/4",
+        ref: "Lantern Press timing sheet T8",
+      },
+    ],
+    resolution: {
+      pair: duration.id,
+      kind: "corrected-concordance",
+      scope: timingEn,
+      order: "timing/4",
+      ref: "Lantern Press correction T9",
+      reason: "T9 identifies the steady light row.",
+    },
+  });
+  duration.comparison.ref = "Review T10 of the count and trigger after T9";
+  w.save(saved);
+  duration.basis = w
+    .read()
+    .stderr.match(/timing-value.* ([a-f0-9]{64})$/m)?.[1];
+  w.save(saved);
+  const result = w.read();
+  assert.equal(result.status, 0, result.stderr);
+  const range = JSON.parse(result.stdout);
+  assert.equal(range.resolved[0].id, "timing-original");
+  assert.deepEqual(
+    range.absences.map((a: Saved) => a.id),
+    ["indoor-restriction", "watchkeeper-example"],
+    result.stderr,
+  );
+  assert.equal(range.status, "complete");
+});
 
 test("matches the moved indoor condition to the duration prose without reporting an omission", (t) => {
   const w = movedCondition(t);

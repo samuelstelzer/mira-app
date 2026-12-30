@@ -143,8 +143,17 @@ export function checkVariants(
   const findings: string[] = [];
   const withheld: string[] = [];
   const selections: PrintingSelection[] = [];
+  // A stale whole-printing review can hide an occurrence without changing
+  // its recorded assignment. Passage reviews track the latter separately.
+  const recordedAssignments = new Map<string, string>();
   if (value === undefined)
-    return { findings, withheld, variants: [], questions: [] };
+    return {
+      findings,
+      withheld,
+      variants: [],
+      questions: [],
+      recordedAssignments,
+    };
 
   const ids = new Map<string, string>();
   const groups = fields(
@@ -296,6 +305,12 @@ export function checkVariants(
       findings,
     );
     if (typeof record.item !== "string") continue;
+    if (
+      selection &&
+      typeof record.variant === "string" &&
+      report.inventory?.item === record.item
+    )
+      recordedAssignments.set(report.origin, record.variant);
     const withhold = (issue: string) => {
       if (selection && !report.originalScope) unavailable.add(selection);
       withheld.push(at + issue);
@@ -408,6 +423,7 @@ export function checkVariants(
   return {
     findings,
     withheld,
+    recordedAssignments,
     questions: findings.length ? [] : questions,
     variants: findings.length ? [] : variants,
   };

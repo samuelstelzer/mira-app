@@ -138,8 +138,8 @@ mise run editorial:check alignment guide-v1-en-lantern ward
 
 - **L1 · Assess** In [sources.yaml](sources.yaml), follow [the decision procedure](#decide-or-reassess-a-use) for `alignment-facts`, `alignment-locators` and `alignment-evidence` on each printing. Cite the three current decisions under each side. Check the credits, restrictions and change notices in `rights`. Store only permitted editorial observations. This direct comparison uses no transcription.
 - **L2 · Locate** Record the issuing publisher, concordance reference, exact copy references and entry IDs in `concordances`. Cite the concordance by ID in each supported passage pair. Use the inventory scope, item and paragraph order to locate each opening. Check its role within the entry. A shared variant does not extend the concordance to another printing.
-- **L3 · Compare** Inspect both passages. Record an observation for each and explain the correspondence. Separately record the review reference, what was checked, whether the meaning `agrees` or `differs` and why. Here only the base protection agrees. The English duration correction on page 9 has no effect on that finding. The adjacent spell, scaling and timing remain outside the comparison.
-- **L4 · Reopen** Start `basis` at `pending`. After reviewing the evidence, record the digest reported by the command. Repeat both queries and run the general check. The digest detects changes to the recorded evidence. Only editorial review can establish meaning. Recheck affected observations before renewing the digest. Preserve earlier reasoning in version control where permitted. The optional `variant` comes from two currently supported assignments. Removing the assignments leaves the comparison intact.
+- **L3 · Compare** Inspect both passages. Record an observation for each and explain the correspondence. Separately record the review reference, what was checked, whether the meaning `agrees`, `differs` or remains `uncertain` and why. Here only the base protection agrees. The English duration correction on page 9 has no effect on that finding. The adjacent spell, scaling and timing remain outside the comparison.
+- **L4 · Reopen** Start `basis` at `pending`. After reviewing the evidence, record the digest reported by the command. Repeat both queries and run the general check. The digest detects changes to the recorded evidence. Only editorial review can establish meaning. Recheck affected observations before renewing the digest. Preserve earlier reasoning in version control where permitted. The optional `variant` comes from two currently supported assignments. A comparison can precede assignment. Adding, changing or removing an assignment requires a fresh comparison of affected passages. A pending review of unrelated material in the same printing can hide the variant while leaving the passage available.
 
 ### Follow a split or moved passage
 
@@ -203,6 +203,23 @@ mise run editorial:check alignment guide-v1-en-lantern ward 2
 - **L16 · Original** In [the comparison record](alignment.yaml), cite the English erratum and its exact table and cell in `durationCorrections`. Compare the printed count, caption, column unit, row condition and footnote against the notice. In this example E1 changes two rounds to three for steady light indoors on page 9. The corrected English count governs. The [rule property](#verify-a-qualified-duration) has its own review.
 - **L17 · Translation** Cite the English scope and correction under `duration` on each pair. Record the German copy reference, printed count and a publisher reference establishing which reading the translator used. The translator's key supports `earlier` for the two rounds on page 12. The revision register supports `incorporated` for the three rounds in the second German printing. Dates alone cannot establish either cause. Neither German copy has a local erratum. The first pair retains its existing variant. The new comparison assigns no variant.
 - **L18 · Recheck** After a change to the footnote or correction, review each affected pair again following L4. A range shows the unchecked positions until that pair has a fresh basis. The last query still returns the separate scaling comparison above the table. Preserve permitted earlier reasons in version control.
+
+### Distinguish a disputed original from uncertain meaning
+
+The second German printing has two publisher records for the increase. Select its concordance explicitly when starting at the other candidate in the worked example printing. The last three commands reopen the separate rain exception in the synthetic 1R printing.
+
+```sh
+mise run editorial:check alignment-range guide-v1-de-revised wacht-revised
+mise run editorial:check alignment-range guide-split-en ward guide-revised
+mise run editorial:check alignment guide-v1-en-lantern ward 2
+mise run editorial:check alignment guide-rain-en ward 1
+mise run editorial:check alignment guide-rain-de wacht 1
+mise run editorial:check alignment-range guide-rain-de wacht
+```
+
+- **L19 · Dispute** In [the comparison record](alignment.yaml), use `disputes` for conflicting evidence about one German position. Record the entry concordance, German order in `translation`, locator, reason, editorial question and evidence needed. For each candidate give the English scope, copy reference, item, order and distinct publisher record in `ref`. Check the three uses in L1 for all copies. Keep the question open without a resolution or pair even with just one candidate. A shared title, the entry's original scope and another index of the same record cannot establish a passage match.
+- **L20 · Resolve** Keep the candidates. Cite the publisher's new `corrected-concordance` in `resolution` with its reference, selected scope and order, reason and pair ID. Check both passages again and record a separate comparison following L3–L4. Here D3 identifies copy 17. Review D4 checks the increase against the German opening. A stale comparison returns the question to `open` and withholds that link. Inspect `resolved` after rechecking. The comparison never changes variant assignments.
+- **L21 · Interpret** Keep a proven match in `pairs` when its meaning remains uncertain. Set `comparison.fidelity` to `uncertain`. In `interpretation`, give the English meaning and evidence in `original`, each German meaning and evidence in `readings`, the editor's `question` and the clarification `needed`. Rain defeats protection for every door in English. Does the German exception cover every door or only the additional door from scaling? The examined range is complete. The question stays with the comparison until independent evidence resolves it. Reindexing the passage adds no evidence.
 
 ## Distinguish alternatives
 

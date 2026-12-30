@@ -52,11 +52,8 @@ function check([use, scope, ...requested]: string[]) {
     use === "weight"
   ) {
     const records = readEditorialFile(variantFile);
-    const { findings, withheld, variants, questions } = checkVariants(
-      records.value,
-      reports,
-      drafts,
-    );
+    const { findings, withheld, variants, questions, recordedAssignments } =
+      checkVariants(records.value, reports, drafts);
     findings.push(...records.findings);
     // Withheld evidence fails the audit, but cannot veto an independent lookup.
     if (use === undefined) findings.push(...withheld);
@@ -80,6 +77,7 @@ function check([use, scope, ...requested]: string[]) {
         saved.value,
         reports,
         variants,
+        recordedAssignments,
       );
       if (use) {
         for (const issue of withheld)
@@ -92,10 +90,20 @@ function check([use, scope, ...requested]: string[]) {
       if (process.exitCode) return;
       if (use) {
         if (use === "alignment-range") {
-          const matches = ranges.filter((r) =>
-            [r.original, r.translation].some(
-              (s) => s.scope === scope && s.item === requested[0],
-            ),
+          const matches = ranges.filter(
+            (r) =>
+              [r.original, r.translation].some(
+                (s) => s.scope === scope && s.item === requested[0],
+              ) ||
+              (requested.length === 2 &&
+                [...r.open, ...r.resolved].some(
+                  (q) =>
+                    Array.isArray(q.candidates) &&
+                    q.candidates.some(
+                      (c: Fields) =>
+                        c.scope === scope && c.item === requested[0],
+                    ),
+                )),
           );
           const selected = matches.filter(
             (r) => requested.length === 1 || r.concordance === requested[1],

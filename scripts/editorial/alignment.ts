@@ -6,6 +6,7 @@ import {
 } from "./duration-alignment.ts";
 import { fields, identity, type Fields } from "./record.ts";
 import type { Selection } from "./variants.ts";
+import { originalDisputes } from "./original-disputes.ts";
 
 function position({ label, ...part }: Fields) {
   return part;
@@ -272,10 +273,53 @@ function partOrder(part: Fields, item: unknown) {
   return part.parent === item ? part.order : part.parent + "/" + part.order;
 }
 
+type Fidelity = "agrees" | "differs" | "uncertain";
+
+function isFidelity(value: unknown): value is Fidelity {
+  return value === "agrees" || value === "differs" || value === "uncertain";
+}
+
+function checkInterpretation(comparison: Fields, at: string, issues: string[]) {
+  const { fidelity, interpretation } = comparison;
+  if (!isFidelity(fidelity)) {
+    issues.push(at + ".fidelity: expected agrees, differs or uncertain");
+    return;
+  }
+  const path = at + ".interpretation";
+  if (fidelity !== "uncertain") {
+    if ("interpretation" in comparison)
+      issues.push(path + ": competing readings require uncertain fidelity");
+    return;
+  }
+  const { original, readings } = fields(
+    interpretation,
+    path,
+    ["question", "needed"],
+    ["original", "readings"],
+    issues,
+  );
+  const required = ["meaning", "evidence"];
+  fields(original, path + ".original", required, [], issues);
+  if (!Array.isArray(readings) || readings.length < 2) {
+    issues.push(path + ".readings: expected competing readings");
+    return;
+  }
+  const meanings = new Set<string>();
+  for (const [i, raw] of readings.entries()) {
+    const location = path + ".readings[" + i + "]";
+    const { meaning } = fields(raw, location, required, [], issues);
+    if (typeof meaning !== "string") continue;
+    if (meanings.has(meaning.trim()))
+      issues.push(location + ".meaning: repeated reading");
+    meanings.add(meaning.trim());
+  }
+}
+
 export function checkAlignment(
   value: unknown,
   reports: Report[],
   variants: Selection[],
+  recordedAssignments: ReadonlyMap<string, string>,
 ) {
   const issues: string[] = [];
   const withheld: string[] = [];
@@ -284,7 +328,14 @@ export function checkAlignment(
     value,
     "alignment",
     [],
-    ["concordances", "pairs", "absences", "reviews", "durationCorrections"],
+    [
+      "concordances",
+      "pairs",
+      "absences",
+      "reviews",
+      "durationCorrections",
+      "disputes",
+    ],
     issues,
   );
   const ids = new Map<string, string>();
@@ -317,6 +368,15 @@ export function checkAlignment(
     );
     concordances.set(identity(record.id, path, ids, issues), record);
   }
+  const disputes = originalDisputes(
+    saved.disputes,
+    concordances,
+    reports,
+    recordedAssignments,
+    ids,
+    issues,
+    withheld,
+  );
   const confirmed: Pair[] = [];
   const seen = new Map<string, { id: string; absent: boolean }>();
   const conflicts = new Set<string>();
@@ -385,7 +445,7 @@ export function checkAlignment(
       absent
         ? ["ref", "checked", "relocations", "reason"]
         : ["ref", "correspondence", "checked", "fidelity", "reason"],
-      absent ? [] : ["units"],
+      absent ? [] : ["units", "interpretation"],
       issues,
     );
     if ("units" in comparison) {
@@ -405,12 +465,7 @@ export function checkAlignment(
         continue;
       }
     }
-    if (
-      !absent &&
-      comparison.fidelity !== "agrees" &&
-      comparison.fidelity !== "differs"
-    )
-      issues.push(at + ".comparison.fidelity: expected agrees or differs");
+    if (!absent) checkInterpretation(comparison, at + ".comparison", issues);
     if (!original || !translation || issues.length !== start) continue;
 
     const before = withheld.length;
@@ -488,16 +543,62 @@ export function checkAlignment(
         else seen.set(key, { id, absent });
       }
     }
+    const disputed = disputes.filter(
+      (d) =>
+        // A searched German range is no claim about the original of each part.
+        missingFrom !== "translation" &&
+        d.translation.origin === translation.origin &&
+        orders(translation).includes(d.question.translation),
+    );
+    if (
+      disputed.some(
+        ({ concordance: cited, permitted, resolution, publisherRefs }) =>
+          absent ||
+          !permitted ||
+          cited !== concordance ||
+          !resolution ||
+          resolution.pair !== id ||
+          resolution.scope !== original.origin ||
+          !orders(original).includes(resolution.order) ||
+          publisherRefs.has(String(comparison.ref).trim()),
+      )
+    ) {
+      withheld.push(
+        at +
+          ": disputed original requires a corrected concordance and separate review",
+      );
+      continue;
+    }
     const evidence = {
       id,
       concordance,
+      disputes: disputed.length
+        ? disputed.map((d) => ({ ...d.question, resolution: d.resolution }))
+        : undefined,
       original,
       translation,
       comparison,
       missingFrom,
       duration,
     };
-    const basis = digest(evidence);
+    const originalVariant = recordedAssignments.get(original.origin);
+    const translationVariant = recordedAssignments.get(translation.origin);
+    if (
+      originalVariant &&
+      translationVariant &&
+      originalVariant !== translationVariant
+    ) {
+      withheld.push(at + ": incompatible assigned variants");
+      continue;
+    }
+    const basis = digest({
+      ...evidence,
+      originalVariant,
+      translationVariant,
+      candidateEvidence: disputed.length
+        ? disputed.map((d) => d.candidateEvidence)
+        : undefined,
+    });
     if (claim.basis !== basis) {
       withheld.push(
         at +
@@ -521,8 +622,6 @@ export function checkAlignment(
       ),
     );
     const [en, de] = assigned;
-    if (en && de && en !== de)
-      issues.push(at + ": incompatible assigned variants");
     if (issues.length === start)
       confirmed.push({
         ...evidence,
@@ -573,6 +672,30 @@ export function checkAlignment(
     const open: Fields[] = [],
       resolved: Fields[] = [];
     let searchOpen = false;
+    for (const dispute of disputes) {
+      if (dispute.concordance !== c) continue;
+      const { question, resolution, permitted } = dispute;
+      if (
+        permitted &&
+        resolution &&
+        linked.some(
+          (p) =>
+            p.id === resolution.pair &&
+            orders(p.translation).includes(question.translation),
+        )
+      ) {
+        resolved.push({ ...question, resolution });
+        continue;
+      }
+      if (resolution)
+        withheld.push(
+          "disputes (" +
+            question.id +
+            ").resolution: expected a rechecked pair at both positions",
+        );
+      searchOpen = true;
+      if (permitted) open.push(question);
+    }
     const unresolved = new Set<Pair>();
     const seen = new Set<string>();
     const permitted = mayReadQuestions(
@@ -703,6 +826,7 @@ export function checkAlignment(
     const complete =
       permitted &&
       review?.result === "complete" &&
+      !searchOpen &&
       !open.length &&
       en.status === "complete" &&
       de.status === "complete";
