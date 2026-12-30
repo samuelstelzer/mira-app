@@ -8,12 +8,18 @@ import { parse } from "yaml";
 import { readFileSync } from "node:fs";
 
 function fixture(name = "term-references") {
-  return parse(
+  const data = parse(
     readFileSync(
       new URL("../../editorial/" + name + ".yaml", import.meta.url),
       "utf8",
     ),
   );
+  // These isolated term checks supply no variant catalogue.
+  if (name === "term-references")
+    data.mentions = data.mentions.filter(
+      (m: { assertions?: unknown }) => !m.assertions,
+    );
+  return data;
 }
 
 test("traces only the unit in the opening to a shared sense without copying wording", (t) => {
@@ -61,7 +67,7 @@ test("preserves unique positions and the shared target through renaming and reor
   const found = JSON.parse(ward.stdout);
   assert.deepEqual(
     found.map((r: { id: string }) => r.id),
-    ["ward-first", "ward-second"],
+    ["ward-first", "ward-second", "ward-options"],
   );
   const second = JSON.parse(beacon.stdout);
   assert.equal(second.length, 1);

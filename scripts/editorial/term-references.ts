@@ -3,6 +3,7 @@ import type { WordingRecords } from "./identity-evidence.ts";
 import { digest } from "./evidence-digest.ts";
 import { fields, identity, type Fields } from "./record.ts";
 import { termEvidence } from "./term-evidence.ts";
+import { checkOptions } from "./rule-options.ts";
 import type { Selection } from "./variants.ts";
 
 function ruleAssignment(
@@ -97,10 +98,31 @@ export function checkTermReferences(
       value,
       path,
       ["id", "scope", "item"],
-      ["paragraph", "occurrence", "review", "basis", "withdrawn", "retired"],
+      [
+        "paragraph",
+        "occurrence",
+        "review",
+        "basis",
+        "withdrawn",
+        "retired",
+        "context",
+        "assertions",
+      ],
       issues,
     );
     const { retired, withdrawn } = mention;
+    if ("assertions" in mention || "context" in mention) {
+      if (
+        !Array.isArray(mention.assertions) ||
+        !mention.assertions.length ||
+        typeof mention.context !== "string" ||
+        !mention.context.trim() ||
+        ["review", "basis", "withdrawn", "retired"].some((k) => k in mention)
+      )
+        issues.push(
+          path + ": expected only a context and separate option assertions",
+        );
+    }
     if (retired !== undefined || withdrawn !== undefined) {
       if (
         !Array.isArray(retired) ||
@@ -137,6 +159,16 @@ export function checkTermReferences(
     return { path, id, mention };
   });
   if (issues.length) return { issues, results };
+  // Detect collisions across all spells, but report them only on affected assertions.
+  const taken = new Set<unknown>(ids.keys());
+  const duplicates = new Set<unknown>();
+  for (const { mention } of records) {
+    if (!Array.isArray(mention.assertions)) continue;
+    for (const claim of mention.assertions) {
+      if (taken.has(claim?.id)) duplicates.add(claim?.id);
+      taken.add(claim?.id);
+    }
+  }
   // An invalid assessment blocks only the mentions that rely on it.
   const locate = termEvidence(permissions, reports, drafts, issues);
   const selected = records.filter((r) => !spell || r.mention.item === spell);
@@ -147,6 +179,27 @@ export function checkTermReferences(
   );
   if (!selected.length) issues.push("expected a recorded spell");
   for (const { path, id, mention } of selected) {
+    if (Array.isArray(mention.assertions)) {
+      const citation = locate(mention, "spell");
+      if (typeof citation === "string") {
+        issues.push(path + ".citation: " + citation);
+        continue;
+      }
+      const position = { ...citation.position, occurrence: mention.occurrence };
+      const context = mention.context;
+      const assertions = checkOptions(
+        mention.assertions,
+        { id, position, context, citation },
+        path,
+        locate,
+        variants,
+        duplicates,
+        issues,
+      );
+      if (assertions.length)
+        results.push({ id, position, context, assertions });
+      continue;
+    }
     if (mention.withdrawn) {
       const citation = locate(mention, "spell");
       if (typeof citation === "string")
