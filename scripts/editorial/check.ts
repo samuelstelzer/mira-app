@@ -109,8 +109,13 @@ function check([use, scope, ...requested]: string[]) {
       for (const issue of termIssues)
         console.error(editorialTermFile + ":" + issue);
       const saved = readEditorialFile(nameUsageFile);
-      const decisions = checkNameUsages(saved.value, names);
-      for (const issue of [...saved.findings, ...decisions.issues])
+      const decisions = checkNameUsages(
+        saved.findings.length ? null : saved.value,
+        names,
+      );
+      for (const issue of saved.findings.length
+        ? saved.findings
+        : decisions.issues)
         console.error(nameUsageFile + ":" + issue);
       if (
         !use &&
@@ -131,10 +136,13 @@ function check([use, scope, ...requested]: string[]) {
           (nameLanguage === undefined || language === nameLanguage) &&
           (rulesEdition === undefined || edition === rulesEdition) &&
           (revision === undefined || printing === revision);
-        const matches: unknown[] = [...names, ...decisions.usages].filter(
+        const matches = [...decisions.headings, ...decisions.usages].filter(
           (n) =>
             matchesTerm
-              ? matchesTerm(n)
+              ? matchesTerm(n) ||
+                (n.usage === "unresolved" &&
+                  n.decision &&
+                  matchesTerm(n.decision.earlier))
               : n.variant === scope &&
                 inContext(
                   n.language,
@@ -157,13 +165,13 @@ function check([use, scope, ...requested]: string[]) {
         if (
           use === "names" &&
           nameLanguage &&
-          !matches.length &&
-          alternatives.length
+          !matches.some((n) => n.usage === "current") &&
+          (matches.length || alternatives.length)
         )
           console.error(
             "no verified current publisher name for this selection",
           );
-        matches.push(...alternatives);
+        const results: unknown[] = [...matches, ...alternatives];
         for (const q of pending) {
           if (
             matchesTerm
@@ -171,15 +179,15 @@ function check([use, scope, ...requested]: string[]) {
               : q.result.candidates.includes(scope) &&
                 inContext(q.language, q.rulesEdition, q.revision)
           )
-            matches.push(q.result);
+            results.push(q.result);
         }
-        if (!matches.length)
+        if (!results.length)
           return reject(
             nameLanguage
               ? `no verified ${nameLanguage} name for this selection`
               : "no verified name for this selection",
           );
-        console.log(JSON.stringify(matches, null, 2));
+        console.log(JSON.stringify(results, null, 2));
         return;
       }
     }

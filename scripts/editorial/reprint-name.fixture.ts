@@ -14,6 +14,39 @@ export const replacement = {
   basis: "pending",
 };
 
+export const disputedUsage = {
+  id: replacement.id,
+  name: replacement.name,
+  heading: replacement.heading,
+  scope: replacement.scope,
+  revision: replacement.revision,
+  usage: "unresolved",
+  question: {
+    status: "disputed",
+    workPackage: "closed",
+    replacementRef: replacement.noticeRef,
+    retentionRef: "Simulated Lantern Press bulletin L1, entry 2.1",
+    ref: "Simulated editorial question U2",
+    reason:
+      "B2 replaces the original name. L1 retains it and may also cover the reprint.",
+    needed: "Editor to obtain the publisher's printing list for L1.",
+  },
+  basis: "pending",
+};
+
+export const settledUsage = {
+  ...replacement,
+  question: disputedUsage.question,
+  limitation: {
+    scope: "guide-v1-en-lantern",
+    revision: "First printing",
+    ref: "Simulated publisher register L1a, FG-1-EN-A only",
+  },
+  ref: "Simulated second printing recheck U3",
+  reason:
+    "L1a limits L1 to copy 17. B2 therefore replaces the earlier name in BM-1-EN-B.",
+};
+
 export const reprintName = {
   id: "n-ward-reprint",
   occurrence: "o-ward-reprint",
@@ -34,7 +67,7 @@ export const reprintName = {
     targetReason:
       "The first spell on p. 40 guards the chosen door. Both paragraphs agree with the corrected option in register 2.1.",
     usageReason:
-      "The heading above that spell is current in this printing. Neither index establishes succession.",
+      "The deposit copy heads this spell with the cited name. Neither index establishes succession.",
   },
 };
 

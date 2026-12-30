@@ -16,9 +16,11 @@ import { parse, stringify } from "yaml";
 import { assess } from "./assessment.ts";
 import { englishName } from "./english-name.fixture.ts";
 import {
+  disputedUsage,
   reprintExample,
   reprintName,
   replacement,
+  settledUsage,
 } from "./reprint-name.fixture.ts";
 import { bilingualExample, germanName } from "./german-name.fixture.ts";
 import {
@@ -360,9 +362,9 @@ function reprintWorkspace(t: TestContext) {
     const saved = w.record(name);
     assert.equal(saved.status, 0, saved.stderr);
   }
-  const decisions = (...records: (typeof replacement)[]) =>
+  const decisions = (...records: unknown[]) =>
     writeFileSync(join(w.directory, "name-usages.yaml"), stringify(records));
-  const reviewed = (decision = replacement) => {
+  const reviewed = <T extends { basis: string }>(decision: T) => {
     decisions(decision);
     const audit = w.check();
     blocked(audit, /repeat usage review/);
@@ -388,12 +390,102 @@ test("keeps both English headings current without a publisher notice", (t) => {
   assert.deepEqual(singleName(w.find("Beacon Guard")), reprint);
 });
 
+test("reopens one disputed replacement from either spelling and the second printing", (t) => {
+  const w = reprintWorkspace(t);
+  const original = singleName(w.find());
+  const digital = w.reprint.captures.pop();
+  w.save();
+  w.decisions(w.reviewed(disputedUsage));
+  const audit = w.check();
+  assert.equal(audit.status, 0, audit.stderr);
+  const disputed = singleName(w.second());
+  assert.equal(disputed.usage, "unresolved");
+  assert.equal(disputed.spelling, "Beacon Guard");
+  assert.equal(disputed.entry.page, "40");
+  assert.deepEqual(disputed.decision.question, disputedUsage.question);
+  assert.equal(disputed.decision.earlier.spelling, "Lantern Ward");
+  assert.equal(disputed.decision.earlier.entry.page, "8");
+  assert.equal(disputed.decision.earlier.usage, undefined);
+  w.reprint.captures.push(digital);
+  w.save();
+  w.write(w.read().reverse());
+  assert.deepEqual(singleName(w.second()), disputed);
+  assert.deepEqual(singleName(w.find("Beacon Guard")), disputed);
+  assert.deepEqual(JSON.parse(w.find().stdout), [disputed, original]);
+});
+
+for (const [label, content, issue] of [
+  ["invalid YAML", "broken: [", /invalid YAML/],
+  ["a single object", stringify(disputedUsage), /expected a list/],
+  ["an unreadable list item", "- broken", /expected a record/],
+] as const) {
+  test("withholds the role when name-usages.yaml contains " + label, (t) => {
+    const w = reprintWorkspace(t);
+    writeFileSync(join(w.directory, "name-usages.yaml"), content);
+    blocked(w.check(), issue);
+    const result = w.second();
+    assert.match(result.stderr, issue);
+    const observed = singleName(result);
+    assert.equal(observed.spelling, "Beacon Guard");
+    assert.equal(observed.usage, "unresolved");
+    assert.equal(observed.decision, undefined);
+  });
+}
+
+test("withholds the disputed replacement evidence when the earlier approval lapses", (t) => {
+  const w = reprintWorkspace(t);
+  w.decisions(w.reviewed(disputedUsage));
+  delete w.source.excerptApproval;
+  w.save();
+  const result = w.second();
+  const observed = singleName(result);
+  assert.equal(observed.usage, "unresolved");
+  assert.equal(observed.decision, undefined);
+  assert.doesNotMatch(
+    result.stdout + result.stderr,
+    /Lantern Ward|bulletin L1/,
+  );
+});
+
+test("settles a disputed replacement only after checking the first printing limitation", (t) => {
+  const w = reprintWorkspace(t);
+  const original = singleName(w.find());
+  const open = w.reviewed(disputedUsage);
+  w.decisions({ ...settledUsage, basis: open.basis });
+  blocked(w.check(), /repeat usage review/);
+  assert.equal(singleName(w.second()).usage, "unresolved");
+  const settled = w.reviewed(settledUsage);
+  w.decisions(settled);
+  const audit = w.check();
+  assert.equal(audit.status, 0, audit.stderr);
+  const result = w.second();
+  const [current, historical] = JSON.parse(result.stdout);
+  assert.equal(current.usage, "current");
+  assert.equal(current.spelling, "Beacon Guard");
+  assert.deepEqual(singleName(w.find("Beacon Guard")), current);
+  assert.equal(current.decision.id, settled.id);
+  assert.deepEqual(current.decision.limitation, settled.limitation);
+  assert.equal(current.decision.ref, settled.ref);
+  assert.equal(historical.usage, "historical");
+  assert.equal(historical.successor, current.id);
+  assert.deepEqual(historical.decision, settled);
+  assert.deepEqual(JSON.parse(w.find().stdout), [original, historical]);
+  assert.deepEqual(JSON.parse(w.second().stdout), [current, historical]);
+  w.decisions({
+    ...settled,
+    limitation: { ...settled.limitation, ref: "Revised list" },
+  });
+  blocked(w.check(), /repeat usage review/);
+  assert.equal(singleName(w.second()).usage, "unresolved");
+  assert.deepEqual(singleName(w.find()), original);
+});
+
 test("traces the former English name only in the revision covered by the notice", (t) => {
   const w = reprintWorkspace(t);
   const original = singleName(w.find());
   const german = singleName(w.find("Laternenwacht"));
   const reprint = singleName(w.second());
-  const decision = w.reviewed();
+  const decision = w.reviewed(replacement);
   w.decisions(decision);
   w.write(w.read().reverse());
   const audit = w.check();
@@ -436,7 +528,10 @@ function singleName(result: CommandResult) {
 test("withholds only the changed usage until its notice has been rechecked", (t) => {
   const w = reprintWorkspace(t);
   const names = w.check("names", englishName.variant).stdout;
-  const changed = { ...w.reviewed(), noticeRef: "Simulated revised B2" };
+  const changed = {
+    ...w.reviewed(replacement),
+    noticeRef: "Simulated revised B2",
+  };
   w.decisions(changed);
   blocked(w.check(), /decisions\[0\].basis: repeat usage review/);
   assert.equal(w.check("names", englishName.variant).stdout, names);
@@ -456,7 +551,7 @@ test("withholds only the changed usage until its notice has been rechecked", (t)
 
 test("rejects incompatible confirmed roles in either order and keeps the printing observations", (t) => {
   const w = reprintWorkspace(t);
-  const historical = w.reviewed();
+  const historical = w.reviewed(replacement);
   const current = w.reviewed({
     ...replacement,
     id: "u-retained",
@@ -561,16 +656,169 @@ test("reopens the second printing separately and requires a fresh name compariso
   assert.equal(w.check().status, 0);
 });
 
-test("checks notice evidence against the exact names and revision", () => {
+function reviewedHeadings() {
   const { sources, catalogue } = reprintExample();
   const { reports } = assess(sources);
   const drafts = (): never => assert.fail();
   const { variants } = checkVariants(catalogue, reports, drafts);
-  const names = [englishName, germanName, reprintName].map((input) => {
+  return [englishName, germanName, reprintName].map((input) => {
     const match = reviewName({ variants, reports, drafts }, input);
     if (typeof match === "string") assert.fail(match);
     return match.result;
   });
+}
+
+test("accepts a disputed replacement as a question without confirming either role", () => {
+  const names = reviewedHeadings();
+  const pending = checkNameUsages([disputedUsage], names);
+  assert.match(pending.issues.join(" "), /repeat usage review/);
+  const basis = pending.issues[0].split(" ").at(-1);
+  const checked = checkNameUsages([{ ...disputedUsage, basis }], names);
+  assert.deepEqual(checked.issues, []);
+  assert.deepEqual(checked.usages, []);
+  const reprint = checked.headings.find((n) => n.id === reprintName.id);
+  assert.equal(reprint?.usage, "unresolved");
+  assert.deepEqual(reprint.decision?.question, disputedUsage.question);
+});
+
+for (const status of ["missing", "restricted", "deferred"]) {
+  test(
+    "keeps a closed usage pass unresolved for a " + status + " review",
+    () => {
+      const names = reviewedHeadings();
+      const question = {
+        status,
+        workPackage: "closed",
+        ref: "Simulated U2",
+        reason: "Comparison unavailable",
+        needed: "Editor to check the publisher archive",
+      };
+      const record = { ...disputedUsage, question };
+      const pending = checkNameUsages([record], names);
+      const basis = pending.issues[0].match(
+        /repeat usage review ([a-f0-9]{64})/,
+      )?.[1];
+      const checked = checkNameUsages([{ ...record, basis }], names);
+      assert.deepEqual(checked.issues, []);
+      const heading = checked.headings.find((n) => n.id === reprintName.id);
+      assert.equal(heading?.usage, "unresolved");
+      assert.deepEqual(heading.decision?.question, question);
+      assert.deepEqual(checked.usages, []);
+    },
+  );
+}
+
+for (const [field, value, reason] of [
+  ["status", "confirmed", /status/],
+  ["workPackage", "settled", /workPackage/],
+  ["needed", " ", /needed/],
+  ["retentionRef", "", /distinct/],
+  ["retentionRef", disputedUsage.question.replacementRef, /distinct/],
+  ["replacementRef", undefined, /distinct/],
+] as const) {
+  test(
+    "rejects a disputed replacement with invalid " + field + " (" + value + ")",
+    () => {
+      const question = { ...disputedUsage.question, [field]: value };
+      const checked = checkNameUsages(
+        [{ ...disputedUsage, question }],
+        reviewedHeadings(),
+      );
+      assert.match(checked.issues.join(" "), reason);
+      assert.deepEqual(checked.usages, []);
+      assert.equal(
+        checked.headings.find((n) => n.id === reprintName.id)?.usage,
+        "unresolved",
+      );
+    },
+  );
+}
+
+for (const [label, change, reason] of [
+  ["no limitation", { limitation: undefined }, /limitation/],
+  [
+    "wrong printing",
+    { limitation: { ...settledUsage.limitation, scope: reprintName.scope } },
+    /earlier printing/,
+  ],
+  [
+    "wrong revision",
+    { limitation: { ...settledUsage.limitation, revision: "Second printing" } },
+    /earlier printing/,
+  ],
+  [
+    "reused notice",
+    {
+      limitation: {
+        ...settledUsage.limitation,
+        ref: disputedUsage.question.retentionRef,
+      },
+    },
+    /independent evidence/,
+  ],
+  ["reused review", { ref: disputedUsage.question.ref }, /fresh review/],
+  ["different notice", { noticeRef: "Another notice" }, /replacement notice/],
+  ["retained use", { usage: "current" }, /historical usage/],
+] as const) {
+  test("withholds a disputed replacement with " + label, () => {
+    const checked = checkNameUsages(
+      [{ ...settledUsage, ...change }],
+      reviewedHeadings(),
+    );
+    assert.match(checked.issues.join(" "), reason);
+    assert.doesNotMatch(checked.issues.join(" "), /repeat usage review/);
+    assert.deepEqual(checked.usages, []);
+    assert.equal(
+      checked.headings.find((n) => n.id === reprintName.id)?.usage,
+      "unresolved",
+    );
+  });
+}
+
+for (const heading of [englishName.id, germanName.id, "missing", undefined]) {
+  test(
+    "suspends only the disputed printing despite an invalid heading " + heading,
+    () => {
+      const names = reviewedHeadings();
+      const checked = checkNameUsages([{ ...disputedUsage, heading }], names);
+      assert.match(checked.issues.join(" "), /heading|printing/);
+      assert.deepEqual(checked.usages, []);
+      assert.deepEqual(
+        checked.headings.map((n) => [n.id, n.usage]),
+        [
+          [englishName.id, "current"],
+          [germanName.id, "current"],
+          [reprintName.id, "unresolved"],
+        ],
+      );
+    },
+  );
+}
+
+test("keeps a disputed replacement open alongside a stale question in either order", () => {
+  const names = reviewedHeadings();
+  const pending = checkNameUsages([settledUsage], names);
+  const basis = pending.issues[0].match(
+    /repeat usage review ([a-f0-9]{64})/,
+  )?.[1];
+  const valid = { ...settledUsage, basis };
+  const stale = { ...disputedUsage, id: "q-reopened" };
+  for (const pair of [
+    [valid, stale],
+    [stale, valid],
+  ]) {
+    const checked = checkNameUsages(pair, names);
+    assert.match(checked.issues.join(" "), /duplicate/);
+    assert.deepEqual(checked.usages, []);
+    assert.equal(
+      checked.headings.find((n) => n.id === reprintName.id)?.usage,
+      "unresolved",
+    );
+  }
+});
+
+test("checks notice evidence against the exact names and revision", () => {
+  const names = reviewedHeadings();
   for (const [change, reason] of [
     [{ noticeRef: " " }, /noticeRef/],
     [{ ref: undefined }, /ref/],

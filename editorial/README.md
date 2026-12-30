@@ -184,6 +184,20 @@ mise run editorial:check names v-harbour-signal de
 
 - **N24 · Compare results** The three spells span two concepts. The 2014 predecessor and 2024 door ward share one. The 2024 question retains both the _Field Guide_ ward and the unrelated harbour signal. Navigation leaves only the signal. Its German query exits with status 1. _Laternenwacht_ belongs to the door ward. These findings leave the intended meaning of any one mention open.
 
+## Resolve disputed usage
+
+- **N25 · Compare the notices** Start with N11 in a temporary copy. Use the [simulated dispute](../scripts/editorial/reprint-name.fixture.ts) in `editorial/name-usages.yaml`. Keep the same ID and printing links as in N12. Set `usage` to `unresolved`. Under `question`, give a review `ref`, the possible readings in `reason` and the evidence the editor should obtain in `needed`. For `status: disputed`, cite both `replacementRef` (B2) and `retentionRef` (L1). The indexes locate the same page. Neither settles which printings L1 covers.
+- **N26 · Finish a bounded pass** Use `missing` for absent evidence, `restricted` for a limitation on use or `deferred` for a postponed comparison. Omit the conflicting pair for those cases. Keep only permitted material. Set `question.workPackage` to `open` or `closed` independently of the role. Follow N13 to review the question itself. Closing this pass leaves the second printing unresolved.
+
+```powershell
+'"Lantern Ward"' | mise run editorial:check term
+'"Beacon Guard"' | mise run editorial:check term
+mise run editorial:check names v-lantern-ward en 2024 "Second printing"
+```
+
+- **N27 · Reopen** Either spelling leads to one question for the second printing. Read the local observation on page 40 and `decision.earlier` on pages 8–9 with their own credits and reviews. Read both notices and the request to the editor in `decision.question`. The original remains current in its own printing. A changed basis withholds the affected judgment until rechecked. A broken heading link leaves the cited printing unresolved. If the file cannot be read as a list, only the verified observations remain available until the file is repaired.
+- **N28 · Apply the limitation** In that same record, preserve the question and follow the [settled example](../scripts/editorial/reprint-name.fixture.ts). Cite the independent printing list L1a in `limitation.ref`. Set `limitation.scope` and `limitation.revision` to the earlier source and revision covered by L1 alone. Compare B2 with both headings again. Record `historical` for the old name with B2 as `noticeRef`, a fresh review `ref` and its `reason`. Repeat N13 and the three queries. The second printing now has one current heading and a historical use linked to it. The saved question explains the earlier dispute.
+
 ## Compare printings
 
 These queries reopen one choice from the German translation and the renamed English reprint. The last query follows the variant to the [separately permitted duration](#verify-a-qualified-duration).

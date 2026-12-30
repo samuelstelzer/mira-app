@@ -211,7 +211,7 @@ function inspectName(context: GlossaryContext, input: unknown, saved?: Fields) {
       kind: selection.variant.kind,
       rulesEdition: selection.variant.rulesEdition,
       origin: "publisher",
-      usage: "current",
+      usage: "current" as const,
       appliesTo: undefined,
       copy: draft.copy,
       chapter: evidence.chapter.locator,
