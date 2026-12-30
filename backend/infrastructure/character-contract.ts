@@ -70,7 +70,16 @@ const subsequent = closed({
   hitPointRollAdjustment: nonnegative,
 });
 
+const grantKey = Type.String({ pattern: "^[a-z][a-zA-Z0-9]*$" });
+const favorite = closed({
+  spellId: text,
+  source: Type.Union([
+    closed({ type: Type.Literal("class"), classId: text, grantKey }),
+    closed({ type: Type.Literal("feat"), acquisitionId: uuid, grantKey }),
+  ]),
+});
 const character = closed({
+  favoriteSpells: Type.Optional(Type.Array(favorite)),
   name: text,
   portraitId: Type.Optional(uuid),
   illustrationId: Type.Optional(uuid),
@@ -217,6 +226,37 @@ const spellProperties = closed({
   ),
 });
 
+const slotCapacity = closed({
+  "1": Type.Optional(nonnegative),
+  "2": Type.Optional(nonnegative),
+  "3": Type.Optional(nonnegative),
+  "4": Type.Optional(nonnegative),
+  "5": Type.Optional(nonnegative),
+  "6": Type.Optional(nonnegative),
+  "7": Type.Optional(nonnegative),
+  "8": Type.Optional(nonnegative),
+  "9": Type.Optional(nonnegative),
+});
+function increasing(rows: { levelFrom: number }[]) {
+  return rows.every((row, i) => row.levelFrom > (rows[i - 1]?.levelFrom ?? 0));
+}
+const classCasting = closed({
+  ability: ability,
+  spellSlots: Type.Refine(
+    Type.Array(closed({ levelFrom: positive, value: slotCapacity }), {
+      minItems: 1,
+    }),
+    increasing,
+  ),
+});
+const featGrant = closed({
+  key: Type.String({ pattern: "^[a-z][a-zA-Z0-9]*$" }),
+  spellId: text,
+  ability: ability,
+  levelFrom: positive,
+  rankMaximum: Type.Integer({ minimum: 1, maximum: 9 }),
+  usesPerLongRest: Type.Literal(1),
+});
 const definition = Type.Union([
   closed({
     ...variant,
@@ -227,6 +267,7 @@ const definition = Type.Union([
         hitPoints: text,
         armorClass: text,
         initiative: text,
+        proficiency: Type.Optional(text),
       }),
     }),
   }),
@@ -246,6 +287,15 @@ const definition = Type.Union([
       }),
       closed({ mechanic: Type.Literal("armorClass"), unarmored: armorClass }),
       closed({ mechanic: Type.Literal("initiative"), ability }),
+      closed({
+        mechanic: Type.Literal("proficiency"),
+        progression: Type.Refine(
+          Type.Array(closed({ levelFrom: positive, value: positive }), {
+            minItems: 1,
+          }),
+          (rows) => rows[0]?.levelFrom === 1 && increasing(rows),
+        ),
+      }),
     ]),
   }),
   closed({
@@ -256,12 +306,19 @@ const definition = Type.Union([
   closed({
     ...variant,
     type: Type.Literal("class"),
-    data: closed({ hitDie: positive, translations: Type.Optional(names) }),
+    data: closed({
+      hitDie: positive,
+      translations: Type.Optional(names),
+      spellcasting: Type.Optional(classCasting),
+    }),
   }),
   closed({
     ...variant,
     type: Type.Literal("spell"),
     data: closed({
+      statistic: Type.Optional(
+        Type.Union([Type.Literal("attack"), Type.Literal("save")]),
+      ),
       rank: Type.Optional(Type.Integer({ minimum: 0, maximum: 9 })),
       school: Type.Optional(closed({ de: text, en: Type.Optional(text) })),
       sources: Type.Optional(Type.Array(citation)),
@@ -283,7 +340,20 @@ const definition = Type.Union([
     }),
   }),
   closed({ ...variant, type: Type.Literal("background"), data: increase }),
-  closed({ ...variant, type: Type.Literal("feat"), data: increase }),
+  closed({
+    ...variant,
+    type: Type.Literal("feat"),
+    data: closed({
+      ...increase.properties,
+      translations: Type.Optional(
+        closed({
+          de: closed({ name: claimText }),
+          en: Type.Optional(closed({ name: claimText })),
+        }),
+      ),
+      spellGrant: Type.Optional(featGrant),
+    }),
+  }),
   closed({
     ...variant,
     type: Type.Literal("item"),

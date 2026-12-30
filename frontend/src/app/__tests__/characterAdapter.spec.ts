@@ -51,6 +51,155 @@ describe("characterAdapter", () => {
         ],
       };
     }
+    const acquisitionId = "00000000-0000-4000-8000-000000000106";
+    function withTalent(
+      change: Record<string, unknown> = {},
+      source: Record<string, unknown> = {},
+    ) {
+      const response = withSpell([grant]);
+      return {
+        ...response,
+        character: {
+          ...response.character,
+          favoriteSpells: [
+            {
+              spellId: grant.spellId,
+              source: {
+                type: "feat",
+                acquisitionId,
+                grantKey: grant.grantKey,
+                ...source,
+              },
+            },
+          ],
+        },
+        definitions: [
+          ...response.definitions.map((d) => {
+            if (d.type === "class")
+              return {
+                ...d,
+                data: {
+                  ...d.data,
+                  spellcasting: {
+                    ability: "wisdom",
+                    spellSlots: [{ levelFrom: 2, value: { 1: 2 } }],
+                  },
+                },
+              };
+            if (d.type === "feat")
+              return {
+                ...d,
+                data: {
+                  ...d.data,
+                  translations,
+                  spellGrant: {
+                    key: grant.grantKey,
+                    spellId: grant.spellId,
+                    levelFrom: 4,
+                    rankMaximum: 4,
+                    ability: "charisma",
+                    usesPerLongRest: 1,
+                    ...change,
+                  },
+                },
+              };
+            if (d.type === "rule-set")
+              return {
+                ...d,
+                data: {
+                  rules: {
+                    ...characterResponse().definitions.find(
+                      (r) => r.type === "rule-set",
+                    )?.data.rules,
+                    proficiency: "prof",
+                  },
+                },
+              };
+            if (d.type === "spell")
+              return { ...d, data: { ...d.data, statistic: "attack" } };
+            return d;
+          }),
+          {
+            id: "prof",
+            origin: "compendium",
+            type: "rule",
+            data: {
+              mechanic: "proficiency",
+              progression: [{ levelFrom: 1, value: 3 }],
+            },
+          },
+        ],
+      };
+    }
+    it("resolves a favorite on its acquisition only, even after reordering", async () => {
+      const dto = withTalent();
+      dto.definitions.reverse();
+      const snapshot = await read(dto);
+      expect(snapshot.spells).toMatchObject([
+        { classId: "ranger", favorite: false, prepared: false },
+        { acquisitionId, favorite: true, prepared: true },
+      ]);
+      expect(snapshot.input.casting?.grants).toMatchObject([
+        { ability: "wisdom", statistic: "attack" },
+        { ability: "charisma", statistic: "attack" },
+      ]);
+    });
+    it.each([
+      { key: "wrong" },
+      { ability: "luck" },
+      { spellId: "unknown" },
+      { usesPerLongRest: 0 },
+      { rankMaximum: 10 },
+      { levelFrom: 0 },
+      { cost: 0 },
+    ])("rejects malformed or mismatched grant %j", async (change) => {
+      await expect(read(withTalent(change))).rejects.toMatchObject({
+        reason: "contract",
+      });
+    });
+    it.each([
+      { classId: "ranger" },
+      { acquisitionId: "00000000-0000-4000-8000-000000000107" },
+      { grantKey: "dusk" },
+    ])("rejects ambiguous or unknown favorite %j", async (change) => {
+      await expect(read(withTalent({}, change))).rejects.toMatchObject({
+        reason: "contract",
+      });
+    });
+    it.each([0, undefined])(
+      "keeps the acquisition, favorite and rank %s",
+      async (rank) => {
+        const dto = withTalent();
+        const result = await read({
+          ...dto,
+          definitions: dto.definitions.map((d) =>
+            d.type === "spell" ? { ...d, data: { ...d.data, rank } } : d,
+          ),
+        });
+        expect(result.spells?.[1]).toMatchObject({
+          acquisitionId,
+          favorite: true,
+          rank,
+        });
+        expect(result.input.casting?.grants[1]?.rank).toBe(rank);
+      },
+    );
+    it("rejects blank feat names", async () => {
+      const dto = withTalent();
+      await expect(
+        read({
+          ...dto,
+          definitions: dto.definitions.map((d) =>
+            d.type === "feat"
+              ? {
+                  ...d,
+                  data: { ...d.data, translations: { de: { name: " " } } },
+                }
+              : d,
+          ),
+        }),
+      ).rejects.toMatchObject({ reason: "contract" });
+    });
     const table = {
       caption: { de: "Schaden", en: "Damage" },
       labelHeading: { de: "Rang", en: "Rank" },
@@ -337,7 +486,8 @@ describe("characterAdapter", () => {
         {
           ...grant,
           classId: "ranger",
-          className: { de: "Waldläuferin" },
+          sourceName: { de: "Waldläuferin" },
+          favorite: false,
           name: { de: "Sternenlicht", en: "Starlight" },
           edition: "2014",
           rank: 1,

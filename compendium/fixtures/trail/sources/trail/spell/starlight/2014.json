@@ -95,6 +95,7 @@
     }
   },
   "rank": 1,
+  "statistic": "attack",
   "components": {
     "verbal": "required",
     "somatic": "notRequired",

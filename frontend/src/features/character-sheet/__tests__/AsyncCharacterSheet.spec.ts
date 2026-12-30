@@ -1,3 +1,4 @@
+import { grantExample } from "@/features/character-sheet/__stories__/grantExample";
 import { mira } from "@/features/character-sheet/__stories__/mira";
 import { nera } from "@/features/character-sheet/__stories__/nera";
 import { PiniaColada, useQueryCache } from "@pinia/colada";
@@ -328,6 +329,29 @@ describe("AsyncCharacterSheet", () => {
         });
       });
     });
+  });
+
+  it("reports an overflowing spell attack as invalid character data", async () => {
+    const data = structuredClone(grantExample);
+    const casting = data.input.casting;
+    if (!casting) throw Error();
+    first.resolve({
+      ...data,
+      input: {
+        ...data.input,
+        casting: {
+          ...casting,
+          proficiency: {
+            ...casting.proficiency,
+            progression: [{ levelFrom: 1, value: Number.MAX_SAFE_INTEGER }],
+          },
+        },
+      },
+    });
+    await waitFor('[role="alert"]');
+    expect(sheet.get('[role="alert"]').text()).toBe(
+      "Der Charakterbogen enthält ungültige Daten.",
+    );
   });
 
   describe("when changing language after loading", () => {

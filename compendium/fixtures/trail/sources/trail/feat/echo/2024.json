@@ -1,0 +1,21 @@
+{
+  "abilityScoreIncrease": [
+    1
+  ],
+  "translations": {
+    "de": {
+      "name": "Nachhall"
+    },
+    "en": {
+      "name": "Echo"
+    }
+  },
+  "spellGrant": {
+    "key": "dusk",
+    "spellId": "trail:spell:dusk-arrow:2024",
+    "ability": "charisma",
+    "levelFrom": 7,
+    "rankMaximum": 4,
+    "usesPerLongRest": 1
+  }
+}

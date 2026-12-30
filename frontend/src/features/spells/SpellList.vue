@@ -2,44 +2,69 @@
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import type { SpellRowViewModel } from "./spellRowViewModel";
-import { visibleSpells } from "./visibleSpells";
+import { distinguishSources, visibleSpells } from "./visibleSpells";
 import SpellDetail from "./SpellDetail.vue";
 
-type Target = Pick<SpellRowViewModel, "spellId" | "classId" | "grantKey">;
-const props = defineProps<{ spells: SpellRowViewModel[]; detail?: Target }>();
+type Target = Pick<
+  SpellRowViewModel,
+  "spellId" | "classId" | "acquisitionId" | "grantKey"
+>;
+const props = defineProps<{
+  spells: SpellRowViewModel[];
+  detail?: Target & { sourceStep?: number };
+}>();
 const emit = defineEmits<{ open: [target: Target]; close: [] }>();
 const { t, locale } = useI18n();
 const search = ref("");
 const searchLanguage = ref(locale.value);
 const preparedOnly = ref(false);
 const selected = ref<string>();
+const spells = computed(() =>
+  distinguishSources(props.spells, locale.value, {
+    choice: t("grantChoice"),
+    acquisition: t("grantAcquisition"),
+    class: t("classGrant"),
+  }),
+);
 const active = computed(() => {
   const target = props.detail;
   return (
     target &&
-    props.spells.find(
+    spells.value.find(
       (row) =>
         row.spellId === target.spellId &&
         row.classId === target.classId &&
+        row.acquisitionId === target.acquisitionId &&
         row.grantKey === target.grantKey,
     )
   );
 });
+const alternatives = computed(() =>
+  spells.value.filter((row) => row.spellId === active.value?.spellId),
+);
+const panel = ref<InstanceType<typeof SpellDetail>>();
 const list = ref<HTMLElement>();
+// A source can recur in history. Restore the control that left this visit.
+const triggers = new Map<number, HTMLElement>();
 const field = ref<HTMLInputElement>();
 // The desktop list remains interactive while the detail is open.
 let triggerFilters:
-  { search: string; language: string; preparedOnly: boolean } | undefined;
+  | { key?: string; search: string; language: string; preparedOnly: boolean }
+  | undefined;
 watch(
   () => props.detail,
-  (detail) => {
+  (detail, previous) => {
+    if (detail && detail.spellId === previous?.spellId) return;
+    triggers.clear();
     if (detail) {
       triggerFilters = {
+        key: active.value?.key,
         search: search.value,
         language: searchLanguage.value,
         preparedOnly: preparedOnly.value,
       };
     } else if (triggerFilters) {
+      selected.value = triggerFilters.key;
       search.value = triggerFilters.search;
       searchLanguage.value = triggerFilters.language;
       preparedOnly.value = triggerFilters.preparedOnly;
@@ -57,8 +82,18 @@ watch(
 );
 watch(
   () => props.detail,
-  (detail) => {
-    if (detail) return;
+  (detail, previous) => {
+    if (detail) {
+      if (previous?.spellId !== detail.spellId) return;
+      const trigger =
+        detail.sourceStep === undefined
+          ? undefined
+          : triggers.get(detail.sourceStep);
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+      else if (list.value?.contains(document.activeElement))
+        panel.value?.focus();
+      return;
+    }
     const trigger = list.value?.querySelector<HTMLButtonElement>(
       'button[aria-pressed="true"]',
     );
@@ -66,12 +101,27 @@ watch(
   },
   { flush: "post" },
 );
-function open({ spellId, classId, grantKey }: Target) {
-  emit("open", { spellId, classId, grantKey });
+function open(
+  { spellId, classId, acquisitionId, grantKey, key }: Target & { key: string },
+  event?: Event,
+) {
+  if (active.value?.key === key) return;
+  const step = props.detail?.sourceStep;
+  if (step !== undefined) {
+    // Following another link replaces this visit's forward history.
+    for (const key of triggers.keys()) if (key >= step) triggers.delete(key);
+    const trigger = event?.currentTarget ?? document.activeElement;
+    if (trigger instanceof HTMLElement) triggers.set(step, trigger);
+  }
+  emit("open", {
+    spellId,
+    ...(acquisitionId ? { acquisitionId } : { classId }),
+    grantKey,
+  });
 }
 const rows = computed(() =>
   visibleSpells(
-    props.spells,
+    spells.value,
     locale.value,
     search.value,
     preparedOnly.value,
@@ -128,7 +178,7 @@ function reset() {
           <button
             type="button"
             :aria-pressed="selected === row.key"
-            @click="open(row)"
+            @click="open(row, $event)"
           >
             <span class="rank">{{
               row.rank === undefined
@@ -137,7 +187,7 @@ function reset() {
             }}</span>
             <span class="spell"
               >{{ row.name
-              }}<small>{{ row.className }} · {{ row.edition }}</small></span
+              }}<small>{{ row.sourceName }} · {{ row.edition }}</small></span
             >
             <span class="state" :class="{ ready: row.prepared }">
               <svg
@@ -152,7 +202,16 @@ function reset() {
                 <circle cx="10" cy="10" r="8" />
                 <path v-if="row.prepared" d="m6 10 3 3 5-6" />
               </svg>
-              {{ t(row.prepared ? "prepared" : "notPrepared") }}
+              {{
+                t(
+                  row.acquisitionId
+                    ? "alwaysPrepared"
+                    : row.prepared
+                      ? "prepared"
+                      : "notPrepared",
+                )
+              }}
+              <template v-if="row.favorite"> · {{ t("favorite") }}</template>
             </span>
           </button>
         </li>
@@ -160,9 +219,12 @@ function reset() {
       <p v-else role="status">{{ t("noSpells") }}</p>
     </section>
     <SpellDetail
+      ref="panel"
       v-if="detail"
-      :key="active?.key"
+      :key="active?.spellId"
       :spell="active"
+      :alternatives="alternatives"
+      @switch="open"
       @close="emit('close')"
     />
   </div>
@@ -302,6 +364,9 @@ small {
   font: var(--font-control);
   margin-top: var(--space-xs);
   color: var(--color-primary);
+}
+.state {
+  flex-wrap: wrap;
 }
 .ready {
   color: var(--color-accent);

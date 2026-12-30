@@ -5,7 +5,11 @@ type ReferenceField =
   | {
       expectedType: "rule";
       relationship:
-        "abilityScoreMaximum" | "hitPoints" | "armorClass" | "initiative";
+        | "abilityScoreMaximum"
+        | "hitPoints"
+        | "armorClass"
+        | "initiative"
+        | "proficiency";
     }
   | { expectedType: "spell"; relationship: "grantSpell" }
   | { expectedType: "publication"; relationship: "citation" };

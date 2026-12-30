@@ -133,6 +133,128 @@ describe("readCharacter with class spells", () => {
       },
     });
   }
+  function withFeat(
+    favoriteKey = "dawn",
+    spellId = "light",
+    acquisitionId = "acquired",
+  ) {
+    const base = withSpells();
+    return reader({
+      async character(id) {
+        const row = await base.character(id);
+        if (!row) throw Error();
+        return {
+          ...row,
+          favoriteSpells: [
+            {
+              spellId,
+              source: {
+                type: "feat" as const,
+                acquisitionId,
+                grantKey: favoriteKey,
+              },
+            },
+          ],
+          levels: row.levels.map((l, i) =>
+            i === 1
+              ? {
+                  ...l,
+                  selections: {
+                    feat: {
+                      id: "acquired",
+                      featId: "feat",
+                      selections: { abilityScoreIncrease: { wisdom: 1 } },
+                    },
+                  },
+                }
+              : l,
+          ),
+        };
+      },
+      async find(ctx, id) {
+        function definition(type: string, data: Record<string, unknown>) {
+          return {
+            identity: { id, type, edition: null },
+            data,
+            version: { namespace: "test", version: "F" },
+          };
+        }
+        if (id === "feat")
+          return definition("feat", {
+            translations: { de: { name: "Morgen" } },
+            abilityScoreIncrease: [1],
+            spellGrant: {
+              key: "dawn",
+              ability: "charisma",
+              spellId: "light",
+              levelFrom: 4,
+              rankMaximum: 4,
+              usesPerLongRest: 1,
+            },
+          });
+        if (id === "set")
+          return definition("rule-set", {
+            rules: { ...rules, proficiency: "prof" },
+          });
+        if (id === "prof")
+          return definition("rule", {
+            mechanic: "proficiency",
+            progression: [{ levelFrom: 1, value: 2 }],
+          });
+        const def = await base.find(ctx, id);
+        if (def && id === "light")
+          return { ...def, data: { ...def.data, statistic: "attack" } };
+        return def;
+      },
+    });
+  }
+  it("resolves one rule for shared selections, including a fixed feat spell", async () => {
+    const result = await readCharacter(withFeat());
+    expect(result?.definitions.filter((d) => d.type === "spell")).toMatchObject(
+      [{ id: "light", data: { statistic: "attack" } }],
+    );
+    expect(result?.definitions).toContainEqual(
+      expect.objectContaining({ id: "prof" }),
+    );
+    const source = withFeat();
+    const row = await source.character("id");
+    if (!row) throw Error();
+    delete row.levels[0]?.selections;
+    const featOnly = await readCharacter({
+      ...source,
+      character: async () => row,
+    });
+    expect(featOnly?.definitions).toContainEqual(
+      expect.objectContaining({ id: "light" }),
+    );
+  });
+  it.each([
+    ["dusk", "light", "acquired"],
+    ["dawn", "other", "acquired"],
+    ["dawn", "light", "another"],
+  ])("rejects orphan favorite %s %s %s", async (key, id, owner) => {
+    await expect(readCharacter(withFeat(key, id, owner))).rejects.toThrow(
+      "Favorit",
+    );
+  });
+  it.each([undefined, 0])(
+    "keeps a feat grant with partial rank %s readable",
+    async (rank) => {
+      const base = withFeat();
+      const result = await readCharacter({
+        ...base,
+        async find(ctx, id) {
+          const def = await base.find(ctx, id);
+          if (!def || id !== "light") return def;
+          return { ...def, data: { ...def.data, rank } };
+        },
+      });
+      expect(result?.character.favoriteSpells).toHaveLength(1);
+      expect(result?.definitions.find((d) => d.id === "light")?.data.rank).toBe(
+        rank,
+      );
+    },
+  );
   it("only sends display properties alongside the name", async () => {
     const source = withSpells();
     const properties = {

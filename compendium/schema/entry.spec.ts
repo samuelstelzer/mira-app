@@ -47,6 +47,130 @@ const spell = {
   type: "spell",
   data: { translations: { de: { name: "Silberlicht" } } },
 };
+describe("casting inputs", () => {
+  const grant = {
+    key: "dawn",
+    spellId: spell.id,
+    ability: "charisma",
+    levelFrom: 4,
+    rankMaximum: 4,
+    usesPerLongRest: 1,
+  };
+  const talent = {
+    ...spell,
+    id: "dawn",
+    type: "feat",
+    data: {
+      abilityScoreIncrease: [1],
+      translations: spell.data.translations,
+      spellGrant: grant,
+    },
+  };
+  it("extracts a fixed feat spell and the selected proficiency rule", () => {
+    if (!isEntry(talent)) throw Error("feat grant");
+    expect(extractReferences(talent)).toEqual([
+      { targetId: spell.id, expectedType: "spell", relationship: "grantSpell" },
+    ]);
+    const set = {
+      ...standard,
+      data: {
+        rules: {
+          ...standard.data.rules,
+          hitPoints: "hp",
+          initiative: "init",
+          armorClass: "ac",
+          proficiency: "prof",
+        },
+      },
+    };
+    if (!isEntry(set)) throw Error("rules");
+    expect(extractReferences(set)).toContainEqual({
+      targetId: "prof",
+      expectedType: "rule",
+      relationship: "proficiency",
+    });
+    expect(
+      isEntry({
+        ...spell,
+        data: { ...spell.data, statistic: "attack", rank: 1 },
+      }),
+    ).toBe(true);
+  });
+  it.each([
+    { key: "Bad" },
+    { spellId: "" },
+    { ability: "other" },
+    { levelFrom: 0 },
+    { rankMaximum: 10 },
+    { usesPerLongRest: 0 },
+    { attackBonus: 5 },
+  ])("rejects malformed grant %j", (change) => {
+    expect(
+      isEntry({
+        ...talent,
+        data: { ...talent.data, spellGrant: { ...grant, ...change } },
+      }),
+    ).toBe(false);
+  });
+  it.each([
+    [
+      [1, 2],
+      [5, 3],
+    ],
+    [
+      [1, 2],
+      [5, 2],
+    ],
+  ])("accepts a threshold table beginning at one %j", (first, next) => {
+    expect(
+      isEntry({
+        ...rule,
+        data: {
+          mechanic: "proficiency",
+          progression: [first, next].map(([levelFrom, value]) => ({
+            levelFrom,
+            value,
+          })),
+        },
+      }),
+    ).toBe(true);
+  });
+  it.each([[], [2], [1, 1], [1, 5, 4]].map((levels) => ({ levels })))(
+    "rejects invalid bonus thresholds %j",
+    ({ levels }) => {
+      expect(
+        isEntry({
+          ...rule,
+          data: {
+            mechanic: "proficiency",
+            progression: levels.map((levelFrom) => ({ levelFrom, value: 2 })),
+          },
+        }),
+      ).toBe(false);
+    },
+  );
+  it.each([
+    [{ 1: 2, 2: 0 }, true],
+    [{ 0: 2 }, false],
+    [{ 1: -1 }, false],
+    [{ 10: 1 }, false],
+  ])("validates the single class slot table %j", (value, expected) => {
+    expect(
+      isEntry({
+        ...talent,
+        type: "class",
+        data: {
+          hitDie: 10,
+          translations: spell.data.translations,
+          spellcasting: {
+            ability: "wisdom",
+            spellSlots: [{ levelFrom: 2, value }],
+          },
+        },
+      }),
+    ).toBe(expected);
+  });
+});
 const shield = {
   id: "core:item:moon-shield",
   type: "item",

@@ -1,0 +1,9 @@
+{
+  "rules": {
+    "abilityScoreMaximum": "trail:rule:ability-score-maximum",
+    "armorClass": "trail:rule:armor-class",
+    "hitPoints": "trail:rule:hit-points",
+    "initiative": "trail:rule:initiative",
+    "proficiency": "trail:rule:proficiency"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "mechanic": "proficiency",
+  "progression": [
+    {
+      "levelFrom": 1,
+      "value": 2
+    },
+    {
+      "levelFrom": 5,
+      "value": 3
+    },
+    {
+      "levelFrom": 9,
+      "value": 4
+    },
+    {
+      "levelFrom": 13,
+      "value": 5
+    },
+    {
+      "levelFrom": 17,
+      "value": 6
+    }
+  ]
+}

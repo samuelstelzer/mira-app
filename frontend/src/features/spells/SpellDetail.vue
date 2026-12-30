@@ -2,23 +2,28 @@
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import type { SpellRowViewModel } from "./spellRowViewModel";
+import SpellGrant from "./SpellGrant.vue";
 import SpellCitation from "./SpellCitation.vue";
 import SpellComponents from "./SpellComponents.vue";
 import SpellProperties from "./SpellProperties.vue";
 import SpellMaterialEvidence from "./SpellMaterialEvidence.vue";
 
-const props = defineProps<{ spell?: SpellRowViewModel }>();
+const props = defineProps<{
+  spell?: SpellRowViewModel;
+  alternatives: SpellRowViewModel[];
+}>();
 const citations = computed(
   () => props.spell?.sources.filter((source) => !source.material) ?? [],
 );
 const evidence = computed(
   () => props.spell?.sources.filter((source) => source.material) ?? [],
 );
-defineEmits<{ close: [] }>();
+defineEmits<{ close: []; switch: [row: SpellRowViewModel] }>();
 const { t, locale } = useI18n();
 const language = computed(() => (locale.value === "en" ? "en" : "de"));
 const back = ref<HTMLButtonElement>();
 onMounted(() => back.value?.focus());
+defineExpose({ focus: () => back.value?.focus({ preventScroll: true }) });
 </script>
 <template>
   <article aria-labelledby="spell-title">
@@ -51,11 +56,12 @@ onMounted(() => back.value?.focus());
         </p>
       </header>
       <section>
-        <small>{{ t("spellSource") }}</small>
-        <p>{{ spell.className[language] ?? spell.className.de }}</p>
-        <span :class="{ ready: spell.prepared }">{{
-          t(spell.prepared ? "prepared" : "notPrepared")
-        }}</span>
+        <SpellGrant
+          :spell="spell"
+          :alternatives="alternatives"
+          :language="language"
+          @switch="$emit('switch', $event)"
+        />
       </section>
       <SpellProperties
         v-if="spell.properties"
@@ -130,11 +136,5 @@ h2 {
 }
 p {
   margin: 0;
-}
-span {
-  font: var(--font-control);
-}
-.ready {
-  color: var(--color-accent);
 }
 </style>

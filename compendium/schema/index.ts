@@ -45,6 +45,47 @@ const armorClass = closedObject({
     closedObject({ ability, maximum: Type.Optional(integer) }),
   ),
 });
+const threshold = Type.Number({
+  minimum: 1,
+  maximum: Number.MAX_SAFE_INTEGER,
+  multipleOf: 1,
+});
+function increasing(rows: { levelFrom: number }[]) {
+  return rows.every((row, i) => row.levelFrom > (rows[i - 1]?.levelFrom ?? 0));
+}
+const maximumSlots = Type.Number({
+  minimum: 0,
+  maximum: Number.MAX_SAFE_INTEGER,
+  multipleOf: 1,
+});
+const slotCapacity = closedObject({
+  "1": Type.Optional(maximumSlots),
+  "2": Type.Optional(maximumSlots),
+  "3": Type.Optional(maximumSlots),
+  "4": Type.Optional(maximumSlots),
+  "5": Type.Optional(maximumSlots),
+  "6": Type.Optional(maximumSlots),
+  "7": Type.Optional(maximumSlots),
+  "8": Type.Optional(maximumSlots),
+  "9": Type.Optional(maximumSlots),
+});
+const classCasting = closedObject({
+  ability: ability,
+  spellSlots: Type.Refine(
+    Type.Array(closedObject({ levelFrom: threshold, value: slotCapacity }), {
+      minItems: 1,
+    }),
+    increasing,
+  ),
+});
+const featGrant = closedObject({
+  key: Type.String({ pattern: "^[a-z][a-zA-Z0-9]*$" }),
+  spellId: reference({ expectedType: "spell", relationship: "grantSpell" }),
+  ability: ability,
+  levelFrom: threshold,
+  rankMaximum: Type.Number({ minimum: 1, maximum: 9, multipleOf: 1 }),
+  usesPerLongRest: Type.Literal(1),
+});
 const RuleEntrySchema = closedObject({
   ...EntryMetadataSchema.properties,
   type: Type.Literal("rule"),
@@ -64,6 +105,15 @@ const RuleEntrySchema = closedObject({
       unarmored: armorClass,
     }),
     closedObject({ mechanic: Type.Literal("initiative"), ability }),
+    closedObject({
+      mechanic: Type.Literal("proficiency"),
+      progression: Type.Refine(
+        Type.Array(closedObject({ levelFrom: threshold, value: threshold }), {
+          minItems: 1,
+        }),
+        (rows) => rows[0]?.levelFrom === 1 && increasing(rows),
+      ),
+    }),
   ]),
 });
 
@@ -78,6 +128,9 @@ const RuleSetEntrySchema = closedObject({
           expectedType: "rule",
           relationship: "abilityScoreMaximum",
         }),
+        proficiency: Type.Optional(
+          reference({ expectedType: "rule", relationship: "proficiency" }),
+        ),
         hitPoints: Type.Optional(
           reference({ expectedType: "rule", relationship: "hitPoints" }),
         ),
@@ -88,12 +141,12 @@ const RuleSetEntrySchema = closedObject({
           reference({ expectedType: "rule", relationship: "initiative" }),
         ),
       }),
-      ({ hitPoints, armorClass, initiative }) => {
+      ({ hitPoints, armorClass, initiative, proficiency }) => {
         // Minimal packages contain only the ability maximum rule. The overview requires all three additional rules together.
         const count = [hitPoints, armorClass, initiative].filter(
           Boolean,
         ).length;
-        return count === 0 || count === 3;
+        return (!proficiency && count === 0) || count === 3;
       },
     ),
   }),
@@ -235,6 +288,9 @@ const SpellEntrySchema = closedObject({
   ...EntryMetadataSchema.properties,
   type: Type.Literal("spell"),
   data: closedObject({
+    statistic: Type.Optional(
+      Type.Union([Type.Literal("attack"), Type.Literal("save")]),
+    ),
     rank: Type.Optional(Type.Number({ minimum: 0, maximum: 9, multipleOf: 1 })),
     school: Type.Optional(
       closedObject({ de: nonEmptyString, en: Type.Optional(nonEmptyString) }),
@@ -298,6 +354,7 @@ const EntrySchema = Type.Union([
   }),
   characterEntry("class", {
     hitDie: positive,
+    spellcasting: Type.Optional(classCasting),
     translations: Type.Optional(
       closedObject({
         de: closedObject({ name: nonEmptyString }),
@@ -306,7 +363,16 @@ const EntrySchema = Type.Union([
     ),
   }),
   characterEntry("background", { abilityScoreIncrease }),
-  characterEntry("feat", { abilityScoreIncrease }),
+  characterEntry("feat", {
+    abilityScoreIncrease,
+    translations: Type.Optional(
+      closedObject({
+        de: closedObject({ name: claimText }),
+        en: Type.Optional(closedObject({ name: claimText })),
+      }),
+    ),
+    spellGrant: Type.Optional(featGrant),
+  }),
   RuleEntrySchema,
   RuleSetEntrySchema,
   PublicationEntrySchema,

@@ -116,6 +116,148 @@ const data = {
   },
   levels: [level, next],
 };
+describe("grant contract", () => {
+  const feat = {
+    type: "feat",
+    origin: "compendium",
+    edition: "2024",
+    id: "feat",
+    data: {
+      translations: { de: { name: "Morgen" } },
+      abilityScoreIncrease: [1],
+      spellGrant: {
+        key: "dawn",
+        spellId: "light",
+        levelFrom: 4,
+        ability: "charisma",
+        usesPerLongRest: 1,
+        rankMaximum: 4,
+      },
+    },
+  };
+  const favorite = {
+    spellId: "light",
+    source: { type: "feat", acquisitionId: next.id, grantKey: "dawn" },
+  };
+  const sample = {
+    character: { ...data, favoriteSpells: [favorite] },
+    items: [],
+    definitions: [
+      feat,
+      {
+        ...feat,
+        id: "class",
+        type: "class",
+        data: {
+          hitDie: 10,
+          spellcasting: {
+            ability: "wisdom",
+            spellSlots: [{ levelFrom: 1, value: { 1: 2 } }],
+          },
+        },
+      },
+      {
+        id: "p",
+        type: "rule",
+        origin: "compendium",
+        data: {
+          mechanic: "proficiency",
+          progression: [{ levelFrom: 1, value: 2 }],
+        },
+      },
+    ],
+  };
+  it("accepts casting inputs without computed stats", () =>
+    expect(() => validateOverview(sample)).not.toThrow());
+  it.each([
+    { classId: "class" },
+    { acquisitionId: "bad" },
+    { type: "class" },
+    { grantKey: "Dawn" },
+  ])("rejects mixed or broken source identity %j", (change) => {
+    expect(() =>
+      parseCharacter({
+        ...data,
+        favoriteSpells: [
+          { ...favorite, source: { ...favorite.source, ...change } },
+        ],
+      }),
+    ).toThrow();
+  });
+  it.each([
+    { attackBonus: 4 },
+    { rankMaximum: 10 },
+    { usesPerLongRest: 0 },
+    { levelFrom: 0 },
+  ])("rejects invalid or calculated grant inputs %j", (change) => {
+    expect(() =>
+      validateOverview({
+        ...sample,
+        definitions: [
+          {
+            ...feat,
+            data: {
+              ...feat.data,
+              spellGrant: { ...feat.data.spellGrant, ...change },
+            },
+          },
+        ],
+      }),
+    ).toThrow();
+  });
+});
+describe("casting integrity", () => {
+  const base = { id: "source", origin: "compendium", edition: "2024" };
+  it.each([
+    {
+      type: "rule",
+      data: {
+        mechanic: "proficiency",
+        progression: [{ levelFrom: 2, value: 2 }],
+      },
+    },
+    {
+      type: "rule",
+      data: {
+        mechanic: "proficiency",
+        progression: [
+          { levelFrom: 1, value: 2 },
+          { levelFrom: 1, value: 3 },
+        ],
+      },
+    },
+    {
+      type: "class",
+      edition: base.edition,
+      data: {
+        hitDie: 10,
+        spellcasting: {
+          ability: "wisdom",
+          spellSlots: [
+            { levelFrom: 2, value: { 1: 1 } },
+            { levelFrom: 2, value: { 1: 2 } },
+          ],
+        },
+      },
+    },
+    {
+      type: "feat",
+      edition: base.edition,
+      data: {
+        abilityScoreIncrease: [1],
+        translations: { de: { name: "   " } },
+      },
+    },
+  ])("rejects malformed casting data before serving %j", (row) => {
+    expect(() =>
+      validateOverview({
+        character: data,
+        items: [],
+        definitions: [{ id: base.id, origin: base.origin, ...row }],
+      }),
+    ).toThrow();
+  });
+});
 describe("parseCharacter", () => {
   const grant = { grantKey: "light", spellId: "opaque", prepared: false };
   it("preserves preparation at its granting level", () => {

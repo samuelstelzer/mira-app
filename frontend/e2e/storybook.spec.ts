@@ -1,6 +1,24 @@
 import { test, expect } from "@playwright/test";
+import { checkSources } from "./spellGrants";
 import { checkPresentation } from "./presentation";
 import { checkMaterialOrigins } from "./materialOrigins";
+for (const width of [320, 1280]) {
+  test(
+    "switches between personal sources at " + width + "px",
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 620 });
+      await page.goto(
+        "/iframe.html?id=spielansicht--quellenwechsel&viewMode=story",
+      );
+      await page.getByRole("button", { name: /Zauber/ }).click();
+      if (width === 1280) {
+        await page.getByRole("button", { name: "English" }).click();
+        await page.getByRole("switch").click();
+      }
+      await checkSources(page, width, width === 1280, false);
+    },
+  );
+}
 test("Mira Story", async ({ page }) => {
   await page.goto("/iframe.html?id=spielansicht--mira&viewMode=story");
   await expect(page.getByText("Mira Thalwind", { exact: true })).toBeVisible({

@@ -42,10 +42,28 @@ interface SpellProperties {
 export interface SpellRowViewModel {
   key: string;
   spellId: string;
-  classId: string;
+  classId?: string;
+  acquisitionId?: string;
+  favorite?: boolean;
+  casting?: {
+    ability: string;
+    statistic?: "attack" | "save";
+    score?: number;
+    available?: boolean;
+    reason?:
+      | "levelRequired"
+      | "notPrepared"
+      | "rankForbidden"
+      | "noCapacity"
+      | "unknownCost";
+    levelFrom: number;
+    rankMaximum: number;
+    usesPerLongRest?: number;
+    slots: Readonly<Partial<Record<number, number>>>;
+  };
   grantKey: string;
   name: { de: string; en?: string };
-  className: { de: string; en?: string };
+  sourceName: { de: string; en?: string };
   edition: string;
   rank?: number;
   components?: SpellComponents;

@@ -22,7 +22,34 @@ interface ItemDefinition {
   readonly speedBonusFeet?: number;
 }
 
+export type SpellSource = { readonly grantKey: string } & (
+  | { readonly type: "class"; readonly classId: string }
+  | { readonly type: "feat"; readonly acquisitionId: string }
+);
+type Table<T> = readonly { readonly levelFrom: number; readonly value: T }[];
+export type Slots = Readonly<Partial<Record<number, number>>>;
+export interface Casting {
+  readonly proficiency: {
+    readonly id: string;
+    readonly progression: Table<number>;
+  };
+  readonly slots?: {
+    readonly classId: string;
+    readonly spellSlots: Table<Slots>;
+  };
+  readonly grants: readonly {
+    readonly source: SpellSource;
+    readonly spellId: string;
+    readonly ability: Ability;
+    readonly prepared: boolean;
+    readonly rank?: number;
+    readonly statistic?: "attack" | "save";
+    readonly levelFrom: number;
+    readonly rankMaximum: number;
+  }[];
+}
 export interface CharacterInput {
+  readonly casting?: Casting;
   readonly baseAbilities: AbilityScores;
   readonly creationRules: "2014" | "2024";
   readonly species: {

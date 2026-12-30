@@ -100,12 +100,46 @@ function levels(value: unknown) {
   return entries;
 }
 
+function favorites(value: unknown) {
+  return array(value).map((entry) => {
+    const row = object(entry, ["spellId", "source"]);
+    const raw = object(row.source, [
+      "type",
+      "grantKey",
+      "classId",
+      "acquisitionId",
+    ]);
+    const grantKey = text(raw.grantKey);
+    if (!/^[a-z][a-zA-Z0-9]*$/.test(grantKey)) throw new InvalidResponse();
+    const spellId = text(row.spellId);
+    if (raw.type === "feat" && !("classId" in raw))
+      return {
+        spellId,
+        source: {
+          type: "feat" as const,
+          acquisitionId: uuid(raw.acquisitionId),
+          grantKey,
+        },
+      };
+    if (raw.type === "class" && !("acquisitionId" in raw))
+      return {
+        spellId,
+        source: {
+          type: "class" as const,
+          classId: text(raw.classId),
+          grantKey,
+        },
+      };
+    throw new InvalidResponse();
+  });
+}
 export function characterDocument(value: unknown) {
   const data = object(value, [
     "name",
     "portraitId",
     "illustrationId",
     "baseAbilities",
+    "favoriteSpells",
     "origin",
     "levels",
   ]);
@@ -132,6 +166,8 @@ export function characterDocument(value: unknown) {
       },
     },
     levels: levels(data.levels),
+    favoriteSpells:
+      "favoriteSpells" in data ? favorites(data.favoriteSpells) : [],
   };
 }
 

@@ -10,7 +10,7 @@ const publication = {
 };
 const source = {
   classId: "ranger",
-  className: { de: "Pfadfinderin", en: "Pathfinder" },
+  sourceName: { de: "Pfadfinderin", en: "Pathfinder" },
 };
 export const nera: CharacterData = {
   ...mira,

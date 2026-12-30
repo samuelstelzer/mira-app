@@ -43,12 +43,15 @@ interface SpellProperties {
 
 export interface CharacterData {
   name: string;
-  spells?: {
-    classId: string;
+  spells?: ((
+    | { classId: string; acquisitionId?: never }
+    | { classId?: never; acquisitionId: string }
+  ) & {
+    favorite?: boolean;
     grantKey: string;
     spellId: string;
     prepared: boolean;
-    className: { de: string; en?: string };
+    sourceName: { de: string; en?: string };
     name: { de: string; en?: string };
     rank?: number;
     components?: SpellComponents;
@@ -78,7 +81,7 @@ export interface CharacterData {
       >;
     }[];
     edition: string;
-  }[];
+  })[];
   input: CharacterInput;
   portraitUrl?: string;
   illustrationUrl?: string;

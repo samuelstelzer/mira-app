@@ -1,4 +1,10 @@
 export type SheetPageViewModel =
   | "overview"
   | "spells"
-  | { spellId: string; classId: string; grantKey: string };
+  | {
+      spellId: string;
+      classId?: string;
+      acquisitionId?: string;
+      grantKey: string;
+      sourceStep?: number;
+    };

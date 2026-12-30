@@ -16,7 +16,7 @@ export function createSheetBuilder() {
       last = { key, result: calculateCharacter(data.input) };
     return {
       ...mapCharacterSheet(last.result, data),
-      spells: mapSpellList(data.spells ?? []),
+      spells: mapSpellList(data.spells ?? [], last.result.spellGrants),
     };
   };
 }

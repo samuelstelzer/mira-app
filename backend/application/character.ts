@@ -11,7 +11,18 @@ export const characterId = "36c50894-f173-43ec-879a-5d4bed41b85f";
 interface Increase {
   abilityScoreIncrease: Record<string, number>;
 }
+type GrantSource = { grantKey: string } & (
+  { type: "class"; classId: string } | { type: "feat"; acquisitionId: string }
+);
+function sourceKey(source: GrantSource) {
+  return JSON.stringify([
+    source.type,
+    source.type === "class" ? source.classId : source.acquisitionId,
+    source.grantKey,
+  ]);
+}
 interface Character {
+  favoriteSpells?: { spellId: string; source: GrantSource }[];
   contextId: string;
   name: string;
   baseAbilities: Record<string, number>;
@@ -106,12 +117,20 @@ export async function readCharacter(reader: CharacterReader) {
     }
     if (type === "spell") {
       const { spell, publications } = await readSpell(reader, contextId, id);
-      const { rank, school, translations, sources, components, properties } =
-        spell.data;
+      const {
+        rank,
+        school,
+        translations,
+        sources,
+        components,
+        properties,
+        statistic,
+      } = spell.data;
       add({
         ...spell,
         data: {
           translations: spellNames(translations),
+          ...(statistic === undefined ? {} : { statistic }),
           ...(rank === undefined ? {} : { rank }),
           ...(school === undefined ? {} : { school }),
           ...(sources === undefined ? {} : { sources }),
@@ -132,7 +151,12 @@ export async function readCharacter(reader: CharacterReader) {
   add(ruleSet);
   add(abilityScoreMaximum);
   const rules = ruleSet.data.rules as Record<string, unknown>;
-  for (const mechanic of ["hitPoints", "armorClass", "initiative"]) {
+  for (const mechanic of [
+    "hitPoints",
+    "armorClass",
+    "initiative",
+    ...("proficiency" in rules ? ["proficiency"] : []),
+  ]) {
     const id = rules[mechanic];
     if (typeof id !== "string") throw new Error("Regelverweis fehlt");
     const rule = await requireDefinition(reader, contextId, id, "rule");
@@ -141,19 +165,57 @@ export async function readCharacter(reader: CharacterReader) {
   }
   await include(origin.species.speciesId, "species");
   await include(origin.background.backgroundId, "background");
-  const grants = new Set<string>();
+  const grants = new Map<string, string>();
+  async function grant(source: GrantSource, spellId: string) {
+    const key = sourceKey(source);
+    if (grants.has(key)) throw new Error("Doppelte Zauberquelle");
+    grants.set(key, spellId);
+    await include(spellId, "spell");
+  }
+  const casters = new Set<string>();
+  let featCasting = false;
   for (const level of levels) {
     await include(level.classId, "class");
-    if (level.selections?.feat)
-      await include(level.selections.feat.featId, "feat");
+    const caster = definitions.get(level.classId)?.data.spellcasting;
+    if (caster) casters.add(level.classId);
+    const feat = level.selections?.feat;
+    if (feat) {
+      await include(feat.featId, "feat");
+      const data = definitions.get(feat.featId)?.data;
+      const gift = data?.spellGrant;
+      if (gift !== undefined) {
+        featCasting = true;
+        if (
+          !data?.translations ||
+          !gift ||
+          typeof gift !== "object" ||
+          !("key" in gift) ||
+          typeof gift.key !== "string" ||
+          !("spellId" in gift) ||
+          typeof gift.spellId !== "string"
+        )
+          throw new Error("Ungültige Talentquelle");
+        await grant(
+          { type: "feat", acquisitionId: feat.id, grantKey: gift.key },
+          gift.spellId,
+        );
+      }
+    }
     for (const { grantKey, spellId } of level.selections?.spells ?? []) {
-      const key = JSON.stringify([level.classId, grantKey]);
-      if (grants.has(key)) throw new Error("Doppelte Zauberquelle");
-      grants.add(key);
-      await include(spellId, "spell");
+      await grant({ type: "class", classId: level.classId, grantKey }, spellId);
       if (!definitions.get(level.classId)?.data.translations)
         throw new Error("Klassenname fehlt");
     }
+  }
+  if (casters.size > 1) throw new Error("Gemeinsame Platztabelle fehlt");
+  if ((casters.size || featCasting) && !rules.proficiency)
+    throw new Error("Übungsbonus fehlt");
+  const favorites = new Set<string>();
+  for (const favorite of character.favoriteSpells ?? []) {
+    const key = sourceKey(favorite.source);
+    if (grants.get(key) !== favorite.spellId || favorites.has(key))
+      throw new Error("Ungültiger Favorit");
+    favorites.add(key);
   }
   for (const item of items) {
     if (item.quantity !== 1) throw new Error("Ungültige Menge am Exemplar");

@@ -1,0 +1,77 @@
+{
+  "rank": 1,
+  "statistic": "attack",
+  "translations": {
+    "de": {
+      "name": "Dämmerpfeil"
+    },
+    "en": {
+      "name": "Dusk Arrow"
+    }
+  },
+  "school": {
+    "de": "Hervorrufung",
+    "en": "Evocation"
+  },
+  "properties": {
+    "castingTime": {
+      "de": "1 Aktion",
+      "en": "1 action"
+    },
+    "range": {
+      "de": "12 m",
+      "en": "40 ft"
+    },
+    "area": {
+      "de": "Ein Ziel",
+      "en": "One target"
+    },
+    "duration": {
+      "de": "Sofort",
+      "en": "Instantaneous"
+    },
+    "concentration": false,
+    "ritual": false,
+    "restrictions": "none",
+    "description": {
+      "de": "Ein Pfeil aus Abendlicht fliegt auf dein Ziel zu. Bei einem Treffer zerfällt er in glühende Splitter.",
+      "en": "An arrow of evening light flies towards your target. On a hit it bursts into glowing shards."
+    },
+    "conditions": {
+      "de": "Bei einem Treffer",
+      "en": "On a hit"
+    },
+    "attackType": {
+      "de": "Zauberfernangriff",
+      "en": "Ranged spell attack"
+    },
+    "damageTypes": {
+      "de": "Feuer",
+      "en": "Fire"
+    },
+    "healing": "none",
+    "formula": {
+      "de": "2W8 + 2",
+      "en": "2d8 + 2"
+    },
+    "scaling": {
+      "de": "2W8 zusätzlich je Rang über 1",
+      "en": "Add 2d8 per rank above 1"
+    }
+  },
+  "sources": [
+    {
+      "publicationId": "trail:publication:night",
+      "translations": {
+        "de": {
+          "page": 9,
+          "section": "Abendrot"
+        },
+        "en": {
+          "page": 11,
+          "section": "Sunset"
+        }
+      }
+    }
+  ]
+}

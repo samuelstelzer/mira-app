@@ -1,5 +1,12 @@
 {
   "hitDie": 10,
+  "spellcasting": {
+    "ability": "wisdom",
+    "spellSlots": [
+      { "levelFrom": 2, "value": { "1": 2 } },
+      { "levelFrom": 5, "value": { "1": 4, "2": 2 } }
+    ]
+  },
   "translations": {
     "de": { "name": "Pfadfinderin" },
     "en": { "name": "Pathfinder" }

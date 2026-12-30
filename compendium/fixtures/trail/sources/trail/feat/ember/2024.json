@@ -1,0 +1,22 @@
+{
+  "abilityScoreIncrease": [
+    1,
+    1
+  ],
+  "translations": {
+    "de": {
+      "name": "Glutfunke"
+    },
+    "en": {
+      "name": "Ember"
+    }
+  },
+  "spellGrant": {
+    "key": "dusk",
+    "spellId": "trail:spell:dusk-arrow:2024",
+    "ability": "charisma",
+    "levelFrom": 4,
+    "rankMaximum": 4,
+    "usesPerLongRest": 1
+  }
+}

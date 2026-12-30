@@ -1,16 +1,25 @@
 import type { SpellRowViewModel } from "./spellRowViewModel";
-
-type ClassSpell = Omit<SpellRowViewModel, "key">;
+type GrantValues = Omit<NonNullable<SpellRowViewModel["casting"]>, "score"> & {
+  source: { grantKey: string } & (
+    { type: "class"; classId: string } | { type: "feat"; acquisitionId: string }
+  );
+  spellId: string;
+  score?: { value: number };
+};
+type Spell = Omit<SpellRowViewModel, "key" | "casting">;
 export function mapSpellList(
-  spells: readonly ClassSpell[],
+  spells: readonly Spell[],
+  values: readonly GrantValues[] = [],
 ): SpellRowViewModel[] {
   return spells.map(
     ({
       spellId,
       classId,
+      acquisitionId,
       grantKey,
+      favorite,
       name,
-      className,
+      sourceName,
       edition,
       rank,
       school,
@@ -18,20 +27,45 @@ export function mapSpellList(
       properties,
       sources,
       prepared,
-    }) => ({
-      key: JSON.stringify([spellId, classId, grantKey]),
-      spellId,
-      classId,
-      grantKey,
-      school,
-      components,
-      properties,
-      sources,
-      name,
-      className,
-      edition,
-      rank,
-      prepared,
-    }),
+    }) => {
+      const value = values.find(
+        (v) =>
+          v.spellId === spellId &&
+          v.source.grantKey === grantKey &&
+          (v.source.type === "class"
+            ? v.source.classId === classId
+            : v.source.acquisitionId === acquisitionId),
+      );
+      return {
+        key: JSON.stringify([spellId, classId, acquisitionId, grantKey]),
+        spellId,
+        classId,
+        acquisitionId,
+        grantKey,
+        favorite,
+        school,
+        components,
+        properties,
+        sources,
+        name,
+        sourceName,
+        edition,
+        rank,
+        prepared,
+        casting: value
+          ? {
+              ability: value.ability,
+              statistic: value.statistic,
+              score: value.score?.value,
+              available: value.available,
+              reason: value.reason,
+              levelFrom: value.levelFrom,
+              rankMaximum: value.rankMaximum,
+              usesPerLongRest: value.usesPerLongRest,
+              slots: value.slots,
+            }
+          : undefined,
+      };
+    },
   );
 }

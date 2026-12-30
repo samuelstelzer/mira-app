@@ -42,11 +42,23 @@ function example(mode: string) {
       prepared: false,
     },
   ];
+  const arrow = {
+    spellId: "trail:spell:dusk-arrow:2024",
+    grantKey: "dusk",
+    prepared: true,
+  };
+  const echo = {
+    id: "00000000-0000-4000-8000-000000000107",
+    featId: "trail:feat:echo:2024",
+    selections: { abilityScoreIncrease: { charisma: 1 } },
+  };
   const combined = mode === "T03";
   const fifth = mode === "E2" ? 5 : mode === "T04" ? 9 : 4;
   const feat = {
     id: "00000000-0000-4000-8000-000000000106",
-    featId: "core:feat:ability-score-improvement:2024",
+    featId: nera
+      ? "trail:feat:ember:2024"
+      : "core:feat:ability-score-improvement:2024",
     selections: { abilityScoreIncrease: { dexterity: 1, wisdom: 1 } },
   };
   const data = {
@@ -58,7 +70,7 @@ function example(mode: string) {
       constitution: 14,
       intelligence: 10,
       wisdom: 13,
-      charisma: 8,
+      charisma: nera ? 15 : 8,
     },
     origin: {
       creationRules: "2024",
@@ -72,6 +84,18 @@ function example(mode: string) {
         selections: { abilityScoreIncrease: { dexterity: 2, wisdom: 1 } },
       },
     },
+    ...(nera
+      ? {
+          favoriteSpells: [feat, echo].map(({ id }) => ({
+            spellId: arrow.spellId,
+            source: {
+              type: "feat",
+              acquisitionId: id,
+              grantKey: arrow.grantKey,
+            },
+          })),
+        }
+      : {}),
     levels: [undefined, 6, 5, 7, fifth].map((roll, index) => ({
       id: `00000000-0000-4000-8000-00000000011${index + 1}`,
       classId: nera ? "trail:class:pathfinder:2024" : "core:class:ranger:2024",
@@ -79,7 +103,10 @@ function example(mode: string) {
         ? {}
         : { hitPointRoll: roll, hitPointRollAdjustment: 0 }),
       ...(index === 3 ? { selections: { feat } } : {}),
-      ...(nera && index === 1 ? { selections: { spells } } : {}),
+      ...(nera && index === 1
+        ? { selections: { spells: [...spells, arrow] } }
+        : {}),
+      ...(nera && index === 4 ? { selections: { feat: echo } } : {}),
     })),
   };
   const items = [
@@ -106,7 +133,7 @@ function example(mode: string) {
     data,
     items,
     name: nera ? "Nera" : "Mira Thalwind",
-    supplement: nera ? { namespace: "trail", version: "E" } : undefined,
+    supplement: nera ? { namespace: "trail", version: "F" } : undefined,
   };
 }
 
@@ -138,7 +165,9 @@ export async function seedCharacter(mode: string) {
         tx,
         contextId,
         "C",
-        "core:rule-set:standard:2024",
+        supplement
+          ? "trail:rule-set:trail:2024"
+          : "core:rule-set:standard:2024",
         supplement,
       );
       if (created) {

@@ -7,13 +7,23 @@ const grant = {
   grantKey: "dawn",
   classId: "path",
   name: { de: "Licht", en: "Light" },
-  className: { de: "Pfadfinderin" },
+  sourceName: { de: "Pfadfinderin" },
   rank: 1,
   sources: [],
   edition: "2014",
   prepared: true,
 };
 describe("mapSpellList", () => {
+  it("keeps a feat acquisition separate from class and sibling even with the same grant key", () => {
+    const { classId, ...spell } = grant;
+    const a = { ...spell, acquisitionId: classId };
+    const b = { ...spell, acquisitionId: "another" };
+    const keys = mapSpellList([grant, a, b]).map((row) => row.key);
+    expect(new Set(keys).size).toBe(3);
+    expect(mapSpellList([b, a, grant]).map((row) => row.key)).toEqual(
+      [...keys].reverse(),
+    );
+  });
   it("uses only the variant and concrete grant for stable selection", () => {
     const extended = {
       ...grant,

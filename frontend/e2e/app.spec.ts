@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { checkSources } from "./spellGrants";
 import { checkPresentation } from "./presentation";
 import { checkMaterialOrigins } from "./materialOrigins";
 
@@ -114,6 +115,22 @@ if (scenario === "invalidSpell") {
   });
 } else if (scenario === "Nera") {
   for (const width of [320, 1280]) {
+    test(
+      "follows only the selected grant with one snapshot at " + width + "px",
+      async ({ page }) => {
+        const requests: string[] = [];
+        page.on("request", (r) => {
+          if (new URL(r.url()).pathname.startsWith("/api/"))
+            requests.push(r.method());
+        });
+        await page.setViewportSize({ width, height: 620 });
+        await page.goto("/#/spells");
+        if (width === 1280)
+          await page.getByRole("button", { name: "English" }).click();
+        await checkSources(page, width, width === 1280, true);
+        expect(requests).toEqual(["GET"]);
+      },
+    );
     test(`reads the attack, healing and missing description at ${width}px`, async ({
       page,
     }) => {
@@ -233,7 +250,7 @@ if (scenario === "invalidSpell") {
     const { definitions, character } = await (await response).json();
     expect(
       definitions.filter((d: { type: string }) => d.type === "spell"),
-    ).toHaveLength(6);
+    ).toHaveLength(7);
     expect(
       definitions
         .filter((d: { type: string }) => d.type === "publication")
@@ -263,7 +280,7 @@ if (scenario === "invalidSpell") {
     await page.keyboard.press("Tab");
     const search = page.getByRole("searchbox");
     await expect(search).toBeFocused();
-    await expect(page.getByRole("listitem")).toHaveCount(6);
+    await expect(page.getByRole("listitem")).toHaveCount(9);
     await expect(page.getByRole("listitem").last()).toContainText(
       "Nicht vorbereitet",
     );
@@ -342,7 +359,7 @@ if (scenario === "invalidSpell") {
     await page.getByRole("button", { name: "Zurücksetzen" }).tap();
     await expect(search).toHaveValue("");
     await expect(page.getByRole("checkbox")).not.toBeChecked();
-    await expect(page.getByRole("listitem")).toHaveCount(6);
+    await expect(page.getByRole("listitem")).toHaveCount(9);
     await page.getByRole("button", { name: /Sternenpfad/ }).tap();
     await page.getByRole("button", { name: "Zurück zu den Zaubern" }).tap();
     await expect(spell).toHaveAttribute("aria-pressed", "false");

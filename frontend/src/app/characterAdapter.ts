@@ -1,3 +1,4 @@
+import type { Casting, SpellSource } from "@mira/character-mechanics";
 import {
   CharacterReadError,
   type CharacterSource,
@@ -11,6 +12,147 @@ import {
 } from "@/app/api/character";
 import portrait from "@mondwacht/mira.png";
 import illustration from "@mondwacht/reise.png";
+
+type Definitions = Map<string, CharacterDto["definitions"][number]>;
+function mapSpells(
+  { levels, favoriteSpells }: CharacterDto["character"],
+  index: Definitions,
+  bonusId?: string,
+) {
+  const favorites = new Map<string, string>();
+  function key(source: SpellSource) {
+    return JSON.stringify([
+      source.type,
+      source.type === "class" ? source.classId : source.acquisitionId,
+      source.grantKey,
+    ]);
+  }
+  for (const favorite of favoriteSpells) {
+    const id = key(favorite.source);
+    if (favorites.has(id)) throw new InvalidResponse();
+    favorites.set(id, favorite.spellId);
+  }
+  const prof = bonusId && index.get(bonusId);
+  if (
+    bonusId &&
+    (!prof || prof.type !== "rule" || prof.data.mechanic !== "proficiency")
+  )
+    throw new InvalidResponse();
+  const grants: Casting["grants"][number][] = [];
+  let slots: Casting["slots"];
+  function resolve(
+    source: SpellSource,
+    sourceName: { de: string; en?: string } | undefined,
+    spellId: string,
+    prepared: boolean,
+    casting?: Pick<
+      Casting["grants"][number],
+      "ability" | "levelFrom" | "rankMaximum"
+    >,
+  ) {
+    const spell = index.get(spellId);
+    if (!sourceName || spell?.type !== "spell") throw new InvalidResponse();
+    const favorite = favorites.get(key(source)) === spellId;
+    if (favorite) favorites.delete(key(source));
+    const { rank, statistic } = spell.data;
+    if (casting)
+      grants.push({ ...casting, spellId, prepared, source, rank, statistic });
+
+    return {
+      ...(source.type === "feat"
+        ? { acquisitionId: source.acquisitionId }
+        : { classId: source.classId }),
+      grantKey: source.grantKey,
+      spellId,
+      sourceName,
+      prepared,
+      favorite,
+      name: spell.data.name,
+      rank: spell.data.rank,
+      school: spell.data.school,
+      components: spell.data.components,
+      properties: spell.data.properties,
+      sources: spell.data.sources.map(
+        ({ publicationId, locations, material }) => {
+          const book = index.get(publicationId);
+          if (book?.type !== "publication") throw new InvalidResponse();
+          if (
+            material &&
+            (!book.data.translations.en?.revision ||
+              (material.publishedTranslationDe &&
+                !book.data.translations.de?.revision))
+          )
+            throw new InvalidResponse();
+          return {
+            publication: book.data,
+            locations,
+            ...(material ? { material } : {}),
+          };
+        },
+      ),
+      edition: spell.edition,
+    };
+  }
+  const spells = levels.flatMap(({ classId, selections }) => {
+    const owner = index.get(classId);
+    if (owner?.type !== "class") throw new InvalidResponse();
+    const caster = owner.data.spellcasting;
+    const initial = caster?.spellSlots[0];
+    if (caster) {
+      if (!initial) throw new InvalidResponse();
+      if (slots && slots.classId !== classId) throw new InvalidResponse();
+      slots = { classId, spellSlots: caster.spellSlots };
+    }
+    const rows = (selections?.spells ?? []).map(
+      ({ grantKey, spellId, prepared }) =>
+        resolve(
+          { type: "class", classId, grantKey },
+          owner.data.name,
+          spellId,
+          prepared,
+          caster && initial
+            ? {
+                ability: caster.ability,
+                levelFrom: initial.levelFrom,
+                rankMaximum: 9,
+              }
+            : undefined,
+        ),
+    );
+    const feat = selections?.feat;
+    if (!feat) return rows;
+    const talent = index.get(feat.featId);
+    if (talent?.type !== "feat") throw new InvalidResponse();
+    const gift = talent.data.spellGrant;
+    if (gift)
+      rows.push(
+        resolve(
+          { type: "feat", acquisitionId: feat.id, grantKey: gift.key },
+          talent.data.name,
+          gift.spellId,
+          true,
+          {
+            ability: gift.ability,
+            levelFrom: gift.levelFrom,
+            rankMaximum: gift.rankMaximum,
+          },
+        ),
+      );
+    return rows;
+  });
+  if (favorites.size) throw new InvalidResponse();
+  if (!slots && !grants.length) return { spells, casting: undefined };
+  if (!prof || prof.type !== "rule" || prof.data.mechanic !== "proficiency")
+    throw new InvalidResponse();
+  return {
+    spells,
+    casting: {
+      proficiency: { id: prof.id, progression: prof.data.progression },
+      slots,
+      grants,
+    },
+  };
+}
 
 function mapCharacter({ character, items, definitions }: CharacterDto) {
   const { origin, levels, baseAbilities } = character;
@@ -57,6 +199,7 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
       },
     };
   }
+  const { spells, casting } = mapSpells(character, index, links.proficiency);
   const [first, ...rest] = levels;
   const history = [
     level(first),
@@ -68,47 +211,7 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
   ] as const;
   return {
     name: character.name,
-    spells: levels.flatMap(({ classId, selections }) =>
-      (selections?.spells ?? []).map((grant) => {
-        const source = index.get(classId);
-        const spell = index.get(grant.spellId);
-        if (
-          source?.type !== "class" ||
-          !source.data.name ||
-          spell?.type !== "spell"
-        )
-          throw new InvalidResponse();
-        return {
-          ...grant,
-          classId,
-          className: source.data.name,
-          name: spell.data.name,
-          rank: spell.data.rank,
-          school: spell.data.school,
-          components: spell.data.components,
-          properties: spell.data.properties,
-          sources: spell.data.sources.map(
-            ({ publicationId, locations, material }) => {
-              const book = index.get(publicationId);
-              if (book?.type !== "publication") throw new InvalidResponse();
-              if (
-                material &&
-                (!book.data.translations.en?.revision ||
-                  (material.publishedTranslationDe &&
-                    !book.data.translations.de?.revision))
-              )
-                throw new InvalidResponse();
-              return {
-                publication: book.data,
-                locations,
-                ...(material ? { material } : {}),
-              };
-            },
-          ),
-          edition: spell.edition,
-        };
-      }),
-    ),
+    spells,
     ...(character.portraitId === "00000000-0000-4000-8000-000000000101"
       ? { portraitUrl: portrait }
       : {}),
@@ -116,6 +219,7 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
       ? { illustrationUrl: illustration }
       : {}),
     input: {
+      casting,
       baseAbilities,
       creationRules: origin.creationRules,
       species: { id: species.id, speedFeet: species.data.speedFeet },

@@ -8,6 +8,12 @@ import {
   unique,
   uuid,
 } from "./validation";
+import {
+  progression,
+  classCasting,
+  featGrant,
+  spellStatistic,
+} from "./casting";
 import { spellComponents } from "./spellComponents";
 import { spellProperties } from "./spellProperties";
 
@@ -30,6 +36,7 @@ function rule(value: unknown) {
     "ability",
     "gainMinimum",
     "unarmored",
+    "progression",
   ]);
   const { mechanic } = data;
   switch (mechanic) {
@@ -48,6 +55,12 @@ function rule(value: unknown) {
     case "armorClass":
       object(data, ["mechanic", "unarmored"]);
       return { mechanic, unarmored: armorClass(data.unarmored) } as const;
+    case "proficiency": {
+      object(data, ["mechanic", "progression"]);
+      const rows = progression(data.progression, (n) => integer(n, 1));
+      if (rows[0]?.levelFrom !== 1) throw new InvalidResponse();
+      return { mechanic, progression: rows } as const;
+    }
     case "initiative":
       object(data, ["mechanic", "ability"]);
       return { mechanic, ability: ability(data.ability) } as const;
@@ -77,9 +90,9 @@ function itemData(value: unknown) {
   };
 }
 
-function names(value: unknown) {
+function names(value: unknown, parse = text) {
   const translations = object(value, ["de", "en"]);
-  const name = (row: unknown) => text(object(row, ["name"]).name);
+  const name = (row: unknown) => parse(object(row, ["name"]).name);
   return {
     de: name(translations.de),
     ...("en" in translations ? { en: name(translations.en) } : {}),
@@ -204,6 +217,7 @@ function definition(value: unknown) {
         "hitPoints",
         "armorClass",
         "initiative",
+        "proficiency",
       ]);
       return {
         id,
@@ -216,6 +230,8 @@ function definition(value: unknown) {
             hitPoints: text(refs.hitPoints),
             armorClass: text(refs.armorClass),
             initiative: text(refs.initiative),
+            proficiency:
+              "proficiency" in refs ? text(refs.proficiency) : undefined,
           },
         },
       } as const;
@@ -233,6 +249,7 @@ function definition(value: unknown) {
     case "spell": {
       const data = object(entry.data, [
         "rank",
+        "statistic",
         "translations",
         "school",
         "sources",
@@ -249,6 +266,8 @@ function definition(value: unknown) {
         data: {
           rank,
           name: names(data.translations),
+          statistic:
+            "statistic" in data ? spellStatistic(data.statistic) : undefined,
           school: "school" in data ? school(data.school) : undefined,
           sources: "sources" in data ? array(data.sources).map(citation) : [],
           components:
@@ -259,7 +278,11 @@ function definition(value: unknown) {
       } as const;
     }
     case "class": {
-      const data = object(entry.data, ["hitDie", "translations"]);
+      const data = object(entry.data, [
+        "hitDie",
+        "translations",
+        "spellcasting",
+      ]);
       return {
         id,
         origin,
@@ -267,13 +290,22 @@ function definition(value: unknown) {
         edition,
         data: {
           hitDie: integer(data.hitDie, 1),
+          spellcasting:
+            "spellcasting" in data
+              ? classCasting(data.spellcasting)
+              : undefined,
           name: "translations" in data ? names(data.translations) : undefined,
         },
       } as const;
     }
     case "background":
     case "feat": {
-      const data = object(entry.data, ["abilityScoreIncrease"]);
+      const data = object(
+        entry.data,
+        type === "feat"
+          ? ["abilityScoreIncrease", "translations", "spellGrant"]
+          : ["abilityScoreIncrease"],
+      );
       const abilityScoreIncrease = array(data.abilityScoreIncrease).map((n) =>
         integer(n, 1),
       );
@@ -283,7 +315,15 @@ function definition(value: unknown) {
         origin,
         type,
         edition,
-        data: { abilityScoreIncrease },
+        data: {
+          abilityScoreIncrease,
+          name:
+            "translations" in data
+              ? names(data.translations, claimText)
+              : undefined,
+          spellGrant:
+            "spellGrant" in data ? featGrant(data.spellGrant) : undefined,
+        },
       } as const;
     }
     case "item":
