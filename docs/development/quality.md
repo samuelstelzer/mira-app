@@ -2,12 +2,31 @@
 
 Run from the root with [project tools](tools.md) and `mise run dependencies`. Before installing, check project and global mise settings and installed versions. Review dependencies, pin the catalog and commit the shared lockfile. Recheck affected tasks after tool changes alone. Use identical mise tasks, paths, versions and options in hooks and CI. Keep fixes and formatting explicit. Never bypass checks. Keep persistent development servers out of hooks, checks and CI.
 
+## Integration gate
+
+The [Mira CI workflow](../../.github/workflows/ci.yml) runs on pushes to `chore/integration-*`, `chore/ci-pipeline` and `main`, and on pull requests targeting `main`. Keep ordinary development branches outside the push filter. A pull request tests GitHub's proposed merge. Use a candidate push for fast-forward evidence.
+
+- **Prepare** Coordinate one integration at a time. Fetch and record the current `origin/main` commit. Verify that it is an ancestor of the reviewed candidate with `git merge-base --is-ancestor origin/main HEAD`. Record the full candidate SHA with `git rev-parse HEAD`. Complete local checks, independent review and required personal acceptance. Review changes to the workflow and invoked scripts before relying on their results.
+- **Publish** With push approval, push that exact commit to a dedicated branch such as `git push origin HEAD:refs/heads/chore/integration-i8`. Verify its remote tip. Use a fresh name such as `chore/integration-i8-r2` for a replacement. Never force-push. Every changed commit needs fresh evidence.
+- **Verify** Open the latest GitHub Actions run for that branch, event `push`, workflow path `.github/workflows/ci.yml` and full head SHA. Inspect the latest attempt. Require a completed successful run, successful `Verify Mira` with every verification step executed successfully, and exactly one successful `Mira CI required` job. Record the run URL, attempt, branch and SHA. A matching name alone cannot establish provenance.
+- **Integrate** Recheck both remote tips against the recorded commits. Stop on drift and reassess and retest against the new target. In a clean authorized integration checkout with `main` at the recorded base, run `git merge --ff-only <verified-sha>`. Check that HEAD equals the verified SHA, then push `main` normally with approval. Verify the remote SHA and repeat the run checks for the separate `main` push. Record both runs with the [delivery evidence](../../planning/Roadmap.md#delivery-evidence).
+- **Stop** Missing, pending, skipped, cancelled, timed out or failed verification blocks integration. Investigate the failing step locally. For a transient failure rerun the entire workflow on the unchanged commit. After a failed main check, stop further integrations and releases, notify the coordinator and verify a correction through the same gate.
+
+This procedure requires the check even without branch protection. Server enforcement requires a separately authorized rule on `main` requiring `Mira CI required` from GitHub Actions, with bypasses restricted. Retain the run and SHA checks even with that rule.
+
+## Linux verification
+
+One disposable Ubuntu runner checks out the event SHA with read-only contents access and no persisted credentials. It verifies the mise archive, installs the [pinned tools](tools.md) and frozen dependencies, then runs the aggregate check, startup tests, roles, migration, import, stories and application tests in order. Chromium comes from the workspace Playwright version. The final job has no repository permissions and accepts only successful verification. Keep actions pinned to reviewed full commits and verify the release checksum when updating mise.
+
+Use only synthetic data. Leave personal planning views, populated environment files, repository secrets and deployments out of CI. The database and browser steps suppress raw output and upload no artifacts. Reproduce failures using the corresponding tasks below. The tracked documentation checks use synthetic local records. Run planning sync and the local view check separately when maintaining planning.
+
 ## Aggregate check
 
 `mise run check` covers these tasks. Follow the [testing guide](testing.md) and record actual results and missing evidence for each decision and integration risk.
 
 | Task                                                    | Coverage                                                                                                                                                    |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `test:ci`                                               | Required workflow tasks and gate exit status for successful, failed, cancelled, skipped and missing results with PowerShell 7.4 or newer                    |
 | `editorial:check` and `editorial:test`                  | [Editorial checks](../../editorial/README.md), permissions, inventory, drafts, wording, variants, durations, requirements, weight, isolation and formatting |
 | `frontend:check`                                        | Vue type checks, ESLint, import boundaries, probes, Prettier, promises and non-null assertions                                                              |
 | `frontend:build` and `storybook:build`                  | Production Vue and isolated components and stories with shared assets                                                                                       |

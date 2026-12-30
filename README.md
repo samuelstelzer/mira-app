@@ -39,6 +39,8 @@ For checks or Storybook alone, install workspace dependencies with `mise run dep
 
 To start the servers individually, keep `mise run backend:dev` and `mise run frontend:dev` in [separate shells](docs/development/database.md#separate-servers).
 
+Before a fast-forward to `main`, follow the [CI integration gate](docs/development/quality.md#integration-gate) for the exact candidate commit. Verify the main push separately.
+
 ## Project Structure
 
 | Directory                 | Responsibility                                           |
