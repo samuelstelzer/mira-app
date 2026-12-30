@@ -1,4 +1,51 @@
 {
+  "school": {
+    "de": "Bannmagie",
+    "en": "Abjuration"
+  },
+  "properties": {
+    "castingTime": {
+      "de": "1 Minute",
+      "en": "1 minute"
+    },
+    "range": {
+      "de": "Berührung",
+      "en": "Touch"
+    },
+    "area": {
+      "de": "Linie von 6 m",
+      "en": "20 ft line"
+    },
+    "duration": {
+      "de": "Bis zu 10 Minuten",
+      "en": "Up to 10 minutes"
+    },
+    "concentration": true,
+    "ritual": true,
+    "restrictions": "none",
+    "description": {
+      "de": "Ein schmaler Pfad glimmt zwischen zwei Wegsteinen auf. Wer den Pfad zum ersten Mal betritt, kann die Wärme aufnehmen und Trefferpunkte zurückerhalten. Ein versetzter Wegstein beendet das Leuchten.",
+      "en": "A narrow path glows between two waystones. Anyone stepping onto it for the first time can draw on its warmth to regain hit points. Moving either stone ends the glow."
+    },
+    "conditions": {
+      "de": "Beim ersten Betreten",
+      "en": "On first entry"
+    },
+    "attackType": "none",
+    "damageTypes": "none",
+    "healing": {
+      "de": "Trefferpunkte zurückgewinnen",
+      "en": "Regain hit points"
+    },
+    "formula": {
+      "de": "2W8 + 3",
+      "en": "2d8 + 3"
+    },
+    "scaling": {
+      "de": "1W8 zusätzlich je Rang über 2",
+      "en": "Add 1d8 per rank above 2"
+    }
+  },
   "rank": 2,
   "components": {
     "verbal": "notRequired",

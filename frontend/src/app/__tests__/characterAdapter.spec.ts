@@ -51,6 +51,73 @@ describe("characterAdapter", () => {
         ],
       };
     }
+    const table = {
+      caption: { de: "Schaden", en: "Damage" },
+      labelHeading: { de: "Rang", en: "Rank" },
+      valueHeading: { de: "Würfel", en: "Dice" },
+      rows: [{ label: { de: "1", en: "1" }, value: { de: "2W6", en: "2d6" } }],
+    };
+    const properties = {
+      castingTime: { de: "1 Aktion" },
+      range: { de: "12 m" },
+      area: "none",
+      duration: { de: "Sofort" },
+      concentration: false,
+      ritual: "unknown",
+      restrictions: "disputed",
+      description: "restricted",
+      conditions: "none",
+      attackType: { de: "Fernkampf" },
+      damageTypes: { de: "Licht" },
+      healing: "none",
+      formula: { de: "2W6", en: "2d6" },
+      scaling: "unknown",
+      table,
+    };
+    function withProperties(value: unknown) {
+      const response = withSpell([grant]);
+      return {
+        ...response,
+        definitions: response.definitions.map((d) =>
+          d.type === "spell"
+            ? { ...d, data: { ...d.data, properties: value } }
+            : d,
+        ),
+      };
+    }
+    it("keeps a negative flag separate from missing and restricted evidence", async () => {
+      expect(
+        (await read(withProperties(properties))).spells?.[0]?.properties,
+      ).toStrictEqual(properties);
+    });
+    it.each([
+      { concentration: 0 },
+      { ritual: "false" },
+      { area: { de: "" } },
+      { description: { status: "restricted", de: "Hidden" } },
+      { range: { de: "   " } },
+      { table: { ...table, caption: { de: "Rang", en: "\t" } } },
+      {
+        table: {
+          ...table,
+          rows: [{ label: { de: "1" }, value: { de: "   " } }],
+        },
+      },
+      { table: { ...table, rows: [] } },
+      {
+        table: {
+          ...table,
+          rows: [...table.rows, { ...table.rows[0], internal: "Secret" }],
+        },
+      },
+      { table: { ...table, rows: [{ label: { de: "1" } }] } },
+      { table: { ...table, caption: { de: "Wert", en: "" } } },
+      { execute: true },
+    ])("rejects malformed property evidence %j", async (change) => {
+      await expect(
+        read(withProperties({ ...properties, ...change })),
+      ).rejects.toMatchObject({ reason: "contract" });
+    });
     const material = {
       status: "required",
       name: { de: "Salz" },

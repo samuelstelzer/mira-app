@@ -102,7 +102,11 @@ test("keeps Nera's list readable and selectable in both languages and themes", a
         await expect(detail).toContainText(
           en ? "Celestial Lights · p. 23" : "Himmelslichter · S. 17",
         );
-        await expect(detail.locator("dd")).toHaveText(
+        await expect(
+          detail
+            .getByRole("region", { name: en ? "Components" : "Komponenten" })
+            .locator("dd"),
+        ).toHaveText(
           en
             ? ["Required", "Not required", "Star sand", "Unknown", "Consumed"]
             : [
@@ -115,6 +119,24 @@ test("keeps Nera's list readable and selectable in both languages and themes", a
         );
         await expect(detail.locator("blockquote")).toContainText(
           en ? "Speak the name of a star." : "Sprich den Namen eines Sterns.",
+        );
+        await expect(
+          detail
+            .getByRole("table", {
+              name: en
+                ? "Damage dice before modifiers"
+                : "Schadenswürfel vor Modifikatoren",
+            })
+            .getByRole("cell")
+            .last(),
+        ).toHaveText(en ? "4d6" : "4W6");
+        await expect(detail).toContainText(
+          en
+            ? "The reflection is never a second target."
+            : "Die Spiegelung ist kein zweites Ziel.",
+        );
+        await expect(detail).toContainText(
+          en ? "spellcasting ability modifier" : "Zauberattributsmodifikator",
         );
         const back = detail.getByRole("button", {
           name: en ? "Back to spells" : "Zurück zu den Zaubern",
@@ -194,10 +216,17 @@ test("keeps gaps readable next to confirmed values at 320px", async ({
   ] as const) {
     await page.getByRole("button", { name }).click();
     const detail = page.getByRole("article");
-    await expect(detail.locator("dd").nth(3)).toHaveText(value);
+    await expect(
+      detail.getByRole("region", { name: "Komponenten" }).locator("dd").nth(3),
+    ).toHaveText(value);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(320);
+    if (name.test("Sternenpfad")) {
+      await expect(detail).toContainText("Trefferpunkte zurückgewinnen");
+      await expect(detail).toContainText("Berührung");
+      await expect(detail.getByRole("table")).toHaveCount(0);
+    }
     if (name.test("Nachtwache"))
       await page.screenshot({
         path: test.info().outputPath("restricted.jpg"),

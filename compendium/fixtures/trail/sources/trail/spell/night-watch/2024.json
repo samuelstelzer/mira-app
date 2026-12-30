@@ -1,4 +1,23 @@
 {
+  "properties": {
+    "castingTime": "unknown",
+    "range": "unknown",
+    "area": "unknown",
+    "duration": {
+      "de": "1 Minute",
+      "en": "1 minute"
+    },
+    "concentration": "disputed",
+    "ritual": false,
+    "restrictions": "restricted",
+    "description": "unknown",
+    "conditions": "unknown",
+    "attackType": "unknown",
+    "damageTypes": "unknown",
+    "healing": "unknown",
+    "formula": "unknown",
+    "scaling": "unknown"
+  },
   "rank": 2,
   "translations": {
     "de": {

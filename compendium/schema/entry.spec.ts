@@ -95,6 +95,71 @@ describe("ItemDataSchema", () => {
   });
 });
 
+describe("spell properties", () => {
+  const table = {
+    caption: { de: "Schaden", en: "Damage" },
+    labelHeading: { de: "Rang", en: "Rank" },
+    valueHeading: { de: "Würfel", en: "Dice" },
+    rows: [{ label: { de: "1", en: "1" }, value: { de: "2W6", en: "2d6" } }],
+  };
+  const properties = {
+    castingTime: { de: "1 Aktion" },
+    range: { de: "12 m" },
+    area: "none",
+    duration: { de: "Sofort" },
+    concentration: false,
+    ritual: "unknown",
+    restrictions: "disputed",
+    description: "restricted",
+    conditions: "none",
+    attackType: { de: "Fernkampf" },
+    damageTypes: { de: "Licht" },
+    healing: "none",
+    formula: { de: "2W6", en: "2d6" },
+    scaling: "unknown",
+  };
+  it.each([
+    [{}, true],
+    [{ concentration: "disputed", ritual: true }, true],
+    [{ concentration: "false" }, false],
+    [{ ritual: "none" }, false],
+    [{ damageTypes: "fire" }, false],
+    [{ range: { de: "" } }, false],
+    [{ description: { status: "restricted", de: "Secret" } }, false],
+    [{ formula: { de: "2W6", execute: "roll" } }, false],
+    [{ table }, true],
+    [{ range: { de: "   " } }, false],
+    [{ table: { ...table, caption: { de: "Rang", en: "\t" } } }, false],
+    [
+      {
+        table: {
+          ...table,
+          rows: [{ label: { de: "1" }, value: { de: "   " } }],
+        },
+      },
+      false,
+    ],
+    [{ table: { ...table, rows: [] } }, false],
+    [
+      {
+        table: {
+          ...table,
+          rows: [...table.rows, { ...table.rows[0], internal: "Secret" }],
+        },
+      },
+      false,
+    ],
+    [{ table: { ...table, rows: [{ label: { de: "1" } }] } }, false],
+  ] as const)("checks display-only properties %j", (change, expected) => {
+    expect(
+      isEntry({
+        ...spell,
+        data: { ...spell.data, properties: { ...properties, ...change } },
+      }),
+    ).toBe(expected);
+  });
+});
+
 describe("spell components", () => {
   const material = {
     status: "required",

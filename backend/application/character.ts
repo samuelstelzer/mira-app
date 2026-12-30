@@ -106,7 +106,8 @@ export async function readCharacter(reader: CharacterReader) {
     }
     if (type === "spell") {
       const { spell, publications } = await readSpell(reader, contextId, id);
-      const { rank, school, translations, sources, components } = spell.data;
+      const { rank, school, translations, sources, components, properties } =
+        spell.data;
       add({
         ...spell,
         data: {
@@ -115,6 +116,7 @@ export async function readCharacter(reader: CharacterReader) {
           ...(school === undefined ? {} : { school }),
           ...(sources === undefined ? {} : { sources }),
           ...(components === undefined ? {} : { components }),
+          ...(properties === undefined ? {} : { properties }),
         },
       });
       for (const publication of publications) add(publication);

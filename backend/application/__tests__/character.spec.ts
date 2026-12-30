@@ -133,6 +133,40 @@ describe("readCharacter with class spells", () => {
       },
     });
   }
+  it("only sends display properties alongside the name", async () => {
+    const source = withSpells();
+    const properties = {
+      castingTime: { de: "1 Aktion" },
+      range: { de: "12 m" },
+      area: "none",
+      duration: { de: "Sofort" },
+      concentration: false,
+      ritual: "unknown",
+      restrictions: "disputed",
+      description: {
+        de: "Ein Lichtstrahl trifft das Ziel.",
+        en: "A beam strikes the target.",
+      },
+      conditions: "none",
+      attackType: { de: "Fernkampf" },
+      damageTypes: { de: "Licht" },
+      healing: "none",
+      formula: { de: "2W6", en: "2d6" },
+      scaling: "unknown",
+    };
+    const result = await readCharacter({
+      ...source,
+      async find(context, id) {
+        const entry = await source.find(context, id);
+        if (entry && id === "light") entry.data.properties = properties;
+        return entry;
+      },
+    });
+    expect(
+      result?.definitions.find((d) => d.id === "light")?.data.properties,
+    ).toEqual(properties);
+    expect(JSON.stringify(result)).not.toContain("Full text");
+  });
   it("includes the permitted component wording but excludes unapproved full text", async () => {
     const source = withSpells();
     const components = {

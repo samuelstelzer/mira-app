@@ -15,7 +15,7 @@ const directory = resolve(
 const artifact = buildDirectory(directory);
 const dist = resolve(import.meta.dirname, "../dist");
 mkdirSync(dist, { recursive: true });
-const output = resolve(dist, stand === "trail" ? "trail-C" : "core-" + stand);
+const output = resolve(dist, stand === "trail" ? "trail-D" : "core-" + stand);
 writeFileSync(output + ".json", artifact.bytes);
 writeFileSync(output + ".sha256", artifact.checksum + "\n");
 console.log(artifact.checksum, output + ".json");

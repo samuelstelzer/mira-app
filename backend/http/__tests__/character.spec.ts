@@ -201,6 +201,69 @@ describe("validateOverview", () => {
     if (valid) expect(validate).not.toThrow();
     else expect(validate).toThrow();
   });
+  const table = {
+    caption: { de: "Schaden", en: "Damage" },
+    labelHeading: { de: "Rang", en: "Rank" },
+    valueHeading: { de: "Würfel", en: "Dice" },
+    rows: [{ label: { de: "1", en: "1" }, value: { de: "2W6", en: "2d6" } }],
+  };
+  it.each([
+    [{ concentration: false }, true],
+    [{ concentration: "unknown" }, true],
+    [{ concentration: "no" }, false],
+    [{ description: { status: "restricted", de: "Hidden" } }, false],
+    [{ table }, true],
+    [{ range: { de: "   " } }, false],
+    [{ table: { ...table, caption: { de: "Rang", en: "\t" } } }, false],
+    [
+      {
+        table: {
+          ...table,
+          rows: [{ label: { de: "1" }, value: { de: "   " } }],
+        },
+      },
+      false,
+    ],
+    [{ table: { ...table, rows: [] } }, false],
+    [
+      {
+        table: {
+          ...table,
+          rows: [...table.rows, { ...table.rows[0], internal: "Secret" }],
+        },
+      },
+      false,
+    ],
+    [{ table: { ...table, rows: [{ label: { de: "1" } }] } }, false],
+  ] as const)("checks spell properties %j", (change, valid) => {
+    const properties = {
+      castingTime: { de: "1 Aktion" },
+      range: { de: "12 m" },
+      area: "none",
+      duration: { de: "Sofort" },
+      concentration: true,
+      ritual: "unknown",
+      restrictions: "disputed",
+      description: "restricted",
+      conditions: "none",
+      attackType: { de: "Fernkampf" },
+      damageTypes: { de: "Licht" },
+      healing: "none",
+      formula: { de: "2W6", en: "2d6" },
+      scaling: "unknown",
+      ...change,
+    };
+    const validate = () =>
+      validateOverview({
+        character: data,
+        items: [],
+        definitions: [
+          { ...citedSpell, data: { ...citedSpell.data, properties } },
+        ],
+      });
+    if (valid) expect(validate).not.toThrow();
+    else expect(validate).toThrow();
+  });
   it("accepts a citation without a spell rank", () => {
     expect(() =>
       validateOverview({

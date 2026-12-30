@@ -180,6 +180,41 @@ const spellComponents = closedObject({
   displayWording: Type.Optional(componentText),
 });
 
+const visibleText = Type.String({ pattern: "\\S" });
+const propertyLabel = closedObject({
+  de: visibleText,
+  en: Type.Optional(visibleText),
+});
+const propertyText = Type.Union([propertyLabel, Type.Literal("none"), ...gap]);
+const flag = Type.Union([Type.Literal(true), Type.Literal(false), ...gap]);
+const spellProperties = closedObject({
+  castingTime: propertyText,
+  range: propertyText,
+  area: propertyText,
+  duration: propertyText,
+  concentration: flag,
+  ritual: flag,
+  restrictions: propertyText,
+  description: propertyText,
+  conditions: propertyText,
+  attackType: propertyText,
+  damageTypes: propertyText,
+  healing: propertyText,
+  formula: propertyText,
+  scaling: propertyText,
+  table: Type.Optional(
+    closedObject({
+      caption: propertyLabel,
+      labelHeading: propertyLabel,
+      valueHeading: propertyLabel,
+      rows: Type.Array(
+        closedObject({ label: propertyLabel, value: propertyLabel }),
+        { minItems: 1 },
+      ),
+    }),
+  ),
+});
+
 const SpellEntrySchema = closedObject({
   ...EntryMetadataSchema.properties,
   type: Type.Literal("spell"),
@@ -190,6 +225,7 @@ const SpellEntrySchema = closedObject({
     ),
     sources: Type.Optional(Type.Array(citation)),
     components: Type.Optional(spellComponents),
+    properties: Type.Optional(spellProperties),
     translations: closedObject({
       de: closedObject({
         name: nonEmptyString,

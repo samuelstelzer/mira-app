@@ -19,6 +19,53 @@ export const nera: CharacterData = {
     {
       ...source,
       grantKey: "hiddenPath",
+      school: {
+        de: "Bannmagie",
+        en: "Abjuration",
+      },
+      properties: {
+        castingTime: {
+          de: "1 Minute",
+          en: "1 minute",
+        },
+        range: {
+          de: "Berührung",
+          en: "Touch",
+        },
+        area: {
+          de: "Linie von 6 m",
+          en: "20 ft line",
+        },
+        duration: {
+          de: "Bis zu 10 Minuten",
+          en: "Up to 10 minutes",
+        },
+        concentration: true,
+        ritual: true,
+        restrictions: "none",
+        description: {
+          de: "Ein schmaler Pfad glimmt zwischen zwei Wegsteinen auf. Wer den Pfad zum ersten Mal betritt, kann die Wärme aufnehmen und Trefferpunkte zurückerhalten. Ein versetzter Wegstein beendet das Leuchten.",
+          en: "A narrow path glows between two waystones. Anyone stepping onto it for the first time can draw on its warmth to regain hit points. Moving either stone ends the glow.",
+        },
+        conditions: {
+          de: "Beim ersten Betreten",
+          en: "On first entry",
+        },
+        attackType: "none",
+        damageTypes: "none",
+        healing: {
+          de: "Trefferpunkte zurückgewinnen",
+          en: "Regain hit points",
+        },
+        formula: {
+          de: "2W8 + 3",
+          en: "2d8 + 3",
+        },
+        scaling: {
+          de: "1W8 zusätzlich je Rang über 2",
+          en: "Add 1d8 per rank above 2",
+        },
+      },
       spellId: "pathway",
       name: { de: "Sternenpfad", en: "Star Path" },
       edition: "2024",
@@ -47,6 +94,101 @@ export const nera: CharacterData = {
     {
       ...source,
       grantKey: "guidingLight",
+      properties: {
+        castingTime: {
+          de: "1 Aktion",
+          en: "1 action",
+        },
+        range: {
+          de: "18 m",
+          en: "60 ft",
+        },
+        area: {
+          de: "Ein Ziel",
+          en: "One target",
+        },
+        duration: {
+          de: "1 Runde",
+          en: "1 round",
+        },
+        concentration: false,
+        ritual: "unknown",
+        restrictions: {
+          de: "Nur unter freiem Himmel",
+          en: "Outdoors only",
+        },
+        description: {
+          de: "Ein Lichtfaden spannt sich zwischen deiner Hand und einem sichtbaren Ziel. Triffst du es, blitzt der Faden auf und hinterlässt einen schimmernden Ring. Der Ring wirft kein Licht und verrät den Standort des Ziels nur dir.\n\nSpiegelt sich das Ziel in einem stillen See, erscheint der Ring ausnahmsweise nur auf dem Wasser. Die Spiegelung ist kein zweites Ziel.",
+          en: "A thread of light stretches from your hand to a target you can see. On a hit, the thread flashes and leaves a shimmering ring. The ring sheds no light and reveals the target’s position only to you.\n\nIf a still lake reflects the target, the ring appears on the water alone. The reflection is never a second target.",
+        },
+        conditions: {
+          de: "Bei einem Treffer",
+          en: "On a hit",
+        },
+        attackType: {
+          de: "Zauberfernangriff",
+          en: "Ranged spell attack",
+        },
+        damageTypes: {
+          de: "Licht und Kälte",
+          en: "Light and cold",
+        },
+        healing: "none",
+        formula: {
+          de: "2W6 + 1W6 × (eingesetzter Zauberrang − 1) + Zauberattributsmodifikator",
+          en: "2d6 + 1d6 × (spell rank used − 1) + spellcasting ability modifier",
+        },
+        scaling: {
+          de: "Je Rang über 1 kommt 1W6 hinzu.",
+          en: "Add 1d6 for each rank above 1.",
+        },
+        table: {
+          caption: {
+            de: "Schadenswürfel vor Modifikatoren",
+            en: "Damage dice before modifiers",
+          },
+          labelHeading: {
+            de: "Rang",
+            en: "Rank",
+          },
+          valueHeading: {
+            de: "Schaden",
+            en: "Damage",
+          },
+          rows: [
+            {
+              label: {
+                de: "1",
+                en: "1",
+              },
+              value: {
+                de: "2W6",
+                en: "2d6",
+              },
+            },
+            {
+              label: {
+                de: "2",
+                en: "2",
+              },
+              value: {
+                de: "3W6",
+                en: "3d6",
+              },
+            },
+            {
+              label: {
+                de: "3",
+                en: "3",
+              },
+              value: {
+                de: "4W6",
+                en: "4d6",
+              },
+            },
+          ],
+        },
+      },
       spellId: "light",
       name: { de: "Sternenlicht", en: "Starlight" },
       edition: "2014",
@@ -125,6 +267,25 @@ export const nera: CharacterData = {
     {
       ...source,
       grantKey: "nightWatch",
+      properties: {
+        castingTime: "unknown",
+        range: "unknown",
+        area: "unknown",
+        duration: {
+          de: "1 Minute",
+          en: "1 minute",
+        },
+        concentration: "disputed",
+        ritual: false,
+        restrictions: "restricted",
+        description: "unknown",
+        conditions: "unknown",
+        attackType: "unknown",
+        damageTypes: "unknown",
+        healing: "unknown",
+        formula: "unknown",
+        scaling: "unknown",
+      },
       spellId: "watch",
       name: { de: "Nachtwache", en: "Night Watch" },
       edition: "2024",

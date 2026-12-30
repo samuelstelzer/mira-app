@@ -51,12 +51,16 @@ export function collector(schema: Type.TSchema): Collect {
       return () => {};
     }
   }
-  if (Type.IsUnion(schema) && schema.anyOf.every(Type.IsObject)) {
+  if (
+    Type.IsUnion(schema) &&
+    schema.anyOf.every((child) => Type.IsObject(child) || Type.IsLiteral(child))
+  ) {
     const variants = schema.anyOf.map((child) => ({
       child,
       collect: collector(child),
     }));
     return (value, result) => {
+      if (value === undefined && Type.IsOptional(schema)) return;
       const matching = variants.filter(({ child }) =>
         Value.Check(child, value),
       );

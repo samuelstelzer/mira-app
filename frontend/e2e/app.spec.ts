@@ -112,6 +112,109 @@ if (scenario === "invalidSpell") {
     await expect(page.getByRole("article")).toHaveCount(0);
   });
 } else if (scenario === "Nera") {
+  for (const width of [320, 1280]) {
+    test(`reads the attack, healing and missing description at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/");
+      await page.getByRole("button", { name: /Zauber/ }).click();
+      const detail = page.getByRole("article");
+      for (const en of [false, true]) {
+        if (en) await page.getByRole("button", { name: "English" }).click();
+        await page
+          .getByRole("button", { name: en ? /Starlight/ : /Sternenlicht/ })
+          .click();
+        const casting = detail.getByRole("region", {
+          name: en ? "Casting" : "Einsatz",
+        });
+        await expect(casting.locator("dd")).toHaveText(
+          en
+            ? [
+                "1 action",
+                "60 ft",
+                "One target",
+                "1 round",
+                "No",
+                "Unknown",
+                "Outdoors only",
+              ]
+            : [
+                "1 Aktion",
+                "18 m",
+                "Ein Ziel",
+                "1 Runde",
+                "Nein",
+                "Unbekannt",
+                "Nur unter freiem Himmel",
+              ],
+        );
+        await expect(detail).toContainText(
+          en
+            ? "The reflection is never a second target."
+            : "Die Spiegelung ist kein zweites Ziel.",
+        );
+        await expect(detail).toContainText(
+          en ? "Light and cold" : "Licht und Kälte",
+        );
+        await expect(detail).toContainText(
+          en
+            ? "2d6 + 1d6 × (spell rank used − 1) + spellcasting ability modifier"
+            : "2W6 + 1W6 × (eingesetzter Zauberrang − 1) + Zauberattributsmodifikator",
+        );
+        await expect(detail.getByRole("table").getByRole("cell")).toHaveText(
+          en ? ["2d6", "3d6", "4d6"] : ["2W6", "3W6", "4W6"],
+        );
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBe(width);
+        await page.screenshot({
+          path: test.info().outputPath(`attack-${en ? "en" : "de"}.jpg`),
+          fullPage: true,
+        });
+        await detail.getByRole("button").click();
+        await page
+          .getByRole("button", { name: en ? /Star Path/ : /Sternenpfad/ })
+          .click();
+        await expect(detail).toContainText(
+          en ? "Rank 2 · Abjuration" : "Rang 2 · Bannmagie",
+        );
+        await expect(detail).toContainText(
+          en ? "Regain hit points" : "Trefferpunkte zurückgewinnen",
+        );
+        await expect(detail).toContainText(en ? "2d8 + 3" : "2W8 + 3");
+        await expect(detail).toContainText(
+          en ? "1d8 per rank above 2" : "1W8 zusätzlich je Rang über 2",
+        );
+        await expect(detail.getByRole("table")).toHaveCount(0);
+        await expect(detail).not.toContainText(
+          en ? "Ranged spell attack" : "Zauberfernangriff",
+        );
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBe(width);
+        await page.screenshot({
+          path: test.info().outputPath(`healing-${en ? "en" : "de"}.jpg`),
+          fullPage: true,
+        });
+        await detail.getByRole("button").click();
+        await page
+          .getByRole("button", { name: en ? /Night Watch/ : /Nachtwache/ })
+          .click();
+        await expect(
+          detail
+            .getByRole("region", { name: en ? "Effect" : "Wirkung" })
+            .locator("dd")
+            .first(),
+        ).toHaveText(en ? "Unknown" : "Unbekannt");
+        await expect(detail).toContainText("1 Minute", { ignoreCase: true });
+        await expect(detail).toContainText(
+          en ? "Watches · p. 27" : "Wachen · S. 21",
+        );
+        await detail.getByRole("button").click();
+      }
+    });
+  }
   test("finds Nera's prepared variant on one snapshot", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     const requests: string[] = [];
@@ -181,14 +284,15 @@ if (scenario === "invalidSpell") {
     await expect(detail).toContainText("Vorbereitet");
     await expect(detail).toContainText("Wege durch die Nacht (2017)");
     await expect(detail).toContainText("Himmelslichter · S. 17");
-    await expect(detail.locator("dt")).toHaveText([
+    const components = detail.getByRole("region", { name: "Komponenten" });
+    await expect(components.locator("dt")).toHaveText([
       "Verbal",
       "Gesten",
       "Material",
       "Mindestwert",
       "Verbrauch",
     ]);
-    await expect(detail.locator("dd")).toHaveText([
+    await expect(components.locator("dd")).toHaveText([
       "Erforderlich",
       "Nicht erforderlich",
       "Sternensand",
@@ -262,9 +366,12 @@ if (scenario === "invalidSpell") {
     ] as const) {
       await page.getByRole("button", { name }).click();
       await expect(detail).toHaveAccessibleName(name);
-      await expect(detail.locator("dd").nth(2)).toHaveText(material);
-      await expect(detail.locator("dd").nth(3)).toHaveText(value);
-      await expect(detail.locator("dd").nth(4)).toHaveText(consumption);
+      const values = detail
+        .getByRole("region", { name: "Komponenten" })
+        .locator("dd");
+      await expect(values.nth(2)).toHaveText(material);
+      await expect(values.nth(3)).toHaveText(value);
+      await expect(values.nth(4)).toHaveText(consumption);
       if (value !== "5 GM") await expect(detail).not.toContainText("GM");
       if (material !== "Sternensand")
         await expect(detail.locator("blockquote")).toHaveCount(0);

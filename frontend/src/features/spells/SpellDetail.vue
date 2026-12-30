@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n";
 import type { SpellRowViewModel } from "./spellRowViewModel";
 import SpellCitation from "./SpellCitation.vue";
 import SpellComponents from "./SpellComponents.vue";
+import SpellProperties from "./SpellProperties.vue";
 
 defineProps<{ spell?: SpellRowViewModel }>();
 defineEmits<{ close: [] }>();
@@ -49,7 +50,12 @@ onMounted(() => back.value?.focus());
           t(spell.prepared ? "prepared" : "notPrepared")
         }}</span>
       </section>
-      <section v-if="spell.components">
+      <SpellProperties
+        v-if="spell.properties"
+        :properties="spell.properties"
+        :language="language"
+      />
+      <section v-if="spell.components" :aria-label="t('components')">
         <small>{{ t("components") }}</small>
         <SpellComponents :components="spell.components" :language="language" />
       </section>

@@ -15,6 +15,7 @@ export function mapSpellList(
       rank,
       school,
       components,
+      properties,
       sources,
       prepared,
     }) => ({
@@ -24,6 +25,7 @@ export function mapSpellList(
       grantKey,
       school,
       components,
+      properties,
       sources,
       name,
       className,

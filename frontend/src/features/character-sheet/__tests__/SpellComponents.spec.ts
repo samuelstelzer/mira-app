@@ -36,7 +36,7 @@ describe("Spell requirements on the sheet", () => {
         global: { plugins: [createSheetI18n("de")] },
       });
       try {
-        const detail = sheet.get("article");
+        const detail = sheet.get('[aria-label="Komponenten"]');
         expect(detail.findAll("dt").map((term) => term.text())).toEqual([
           "Verbal",
           "Gesten",

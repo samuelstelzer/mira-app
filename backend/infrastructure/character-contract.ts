@@ -167,6 +167,40 @@ const spellComponents = closed({
   ]),
   displayWording: Type.Optional(componentText),
 });
+const visibleText = Type.String({ pattern: "\\S" });
+const propertyLabel = closed({
+  de: visibleText,
+  en: Type.Optional(visibleText),
+});
+const propertyText = Type.Union([propertyLabel, Type.Literal("none"), ...gap]);
+const flag = Type.Union([Type.Boolean(), ...gap]);
+const spellProperties = closed({
+  castingTime: propertyText,
+  range: propertyText,
+  area: propertyText,
+  duration: propertyText,
+  concentration: flag,
+  ritual: flag,
+  restrictions: propertyText,
+  description: propertyText,
+  conditions: propertyText,
+  attackType: propertyText,
+  damageTypes: propertyText,
+  healing: propertyText,
+  formula: propertyText,
+  scaling: propertyText,
+  table: Type.Optional(
+    closed({
+      caption: propertyLabel,
+      labelHeading: propertyLabel,
+      valueHeading: propertyLabel,
+      rows: Type.Array(closed({ label: propertyLabel, value: propertyLabel }), {
+        minItems: 1,
+      }),
+    }),
+  ),
+});
+
 const definition = Type.Union([
   closed({
     ...variant,
@@ -216,6 +250,7 @@ const definition = Type.Union([
       school: Type.Optional(closed({ de: text, en: Type.Optional(text) })),
       sources: Type.Optional(Type.Array(citation)),
       components: Type.Optional(spellComponents),
+      properties: Type.Optional(spellProperties),
       translations: names,
     }),
   }),

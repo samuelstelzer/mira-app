@@ -7,6 +7,33 @@ describe("reference collector", () => {
     expectedType: "spell",
     relationship: "grantSpell",
   });
+  it("extracts a reference only from a known value beside a gap literal", () => {
+    const collect = collector(
+      Type.Union([Type.Object({ spell: target }), Type.Literal("unknown")]),
+    );
+    const result: EntryReference[] = [];
+    collect("unknown", result);
+    collect({ spell: "light" }, result);
+    expect(result).toEqual([
+      { targetId: "light", expectedType: "spell", relationship: "grantSpell" },
+    ]);
+  });
+  it("skips an omitted optional union but follows its present target", () => {
+    const collect = collector(
+      Type.Object({
+        source: Type.Optional(
+          Type.Union([Type.Object({ spell: target }), Type.Literal("unknown")]),
+        ),
+      }),
+    );
+    const result: EntryReference[] = [];
+    collect({}, result);
+    collect({ source: "unknown" }, result);
+    collect({ source: { spell: "light" } }, result);
+    expect(result).toEqual([
+      { targetId: "light", expectedType: "spell", relationship: "grantSpell" },
+    ]);
+  });
   describe("given an array with a default value", () => {
     let result: EntryReference[];
     beforeEach(() => {

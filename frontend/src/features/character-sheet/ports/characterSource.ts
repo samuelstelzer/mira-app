@@ -17,6 +17,30 @@ interface SpellComponents {
   displayWording?: ComponentText;
 }
 
+type PropertyText = ComponentText | Gap | "none";
+interface SpellProperties {
+  castingTime: PropertyText;
+  range: PropertyText;
+  area: PropertyText;
+  duration: PropertyText;
+  concentration: boolean | Gap;
+  ritual: boolean | Gap;
+  restrictions: PropertyText;
+  description: PropertyText;
+  conditions: PropertyText;
+  attackType: PropertyText;
+  damageTypes: PropertyText;
+  healing: PropertyText;
+  formula: PropertyText;
+  scaling: PropertyText;
+  table?: {
+    caption: ComponentText;
+    labelHeading: ComponentText;
+    valueHeading: ComponentText;
+    rows: { label: ComponentText; value: ComponentText }[];
+  };
+}
+
 export interface CharacterData {
   name: string;
   spells?: {
@@ -28,6 +52,7 @@ export interface CharacterData {
     name: { de: string; en?: string };
     rank?: number;
     components?: SpellComponents;
+    properties?: SpellProperties;
     school?: { de: string; en?: string };
     sources: {
       publication: {

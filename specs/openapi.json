@@ -1209,6 +1209,621 @@
                                     },
                                     "additionalProperties": false
                                   },
+                                  "properties": {
+                                    "type": "object",
+                                    "required": [
+                                      "castingTime",
+                                      "range",
+                                      "area",
+                                      "duration",
+                                      "concentration",
+                                      "ritual",
+                                      "restrictions",
+                                      "description",
+                                      "conditions",
+                                      "attackType",
+                                      "damageTypes",
+                                      "healing",
+                                      "formula",
+                                      "scaling"
+                                    ],
+                                    "properties": {
+                                      "castingTime": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "required": [
+                                              "de"
+                                            ],
+                                            "properties": {
+                                              "de": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              },
+                                              "en": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "none"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "unknown"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "disputed"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "restricted"
+                                          }
+                                        ]
+                                      },
+                                      "range": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "required": [
+                                              "de"
+                                            ],
+                                            "properties": {
+                                              "de": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              },
+                                              "en": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "none"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "unknown"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "disputed"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "restricted"
+                                          }
+                                        ]
+                                      },
+                                      "area": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "required": [
+                                              "de"
+                                            ],
+                                            "properties": {
+                                              "de": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              },
+                                              "en": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "none"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "unknown"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "disputed"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "restricted"
+                                          }
+                                        ]
+                                      },
+                                      "duration": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "required": [
+                                              "de"
+                                            ],
+                                            "properties": {
+                                              "de": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              },
+                                              "en": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "none"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "unknown"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "disputed"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "restricted"
+                                          }
+                                        ]
+                                      },
+                                      "concentration": {
+                                        "anyOf": [
+                                          {
+                                            "type": "boolean"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "unknown"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "disputed"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "restricted"
+                                          }
+                                        ]
+                                      },
+                                      "ritual": {
+                                        "anyOf": [
+                                          {
+                                            "type": "boolean"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "unknown"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "disputed"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "restricted"
+                                          }
+                                        ]
+                                      },
+                                      "restrictions": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "required": [
+                                              "de"
+                                            ],
+                                            "properties": {
+                                              "de": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              },
+                                              "en": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "none"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "unknown"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "disputed"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "restricted"
+                                          }
+                                        ]
+                                      },
+                                      "description": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "required": [
+                                              "de"
+                                            ],
+                                            "properties": {
+                                              "de": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              },
+                                              "en": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "none"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "unknown"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "disputed"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "restricted"
+                                          }
+                                        ]
+                                      },
+                                      "conditions": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "required": [
+                                              "de"
+                                            ],
+                                            "properties": {
+                                              "de": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              },
+                                              "en": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "none"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "unknown"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "disputed"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "restricted"
+                                          }
+                                        ]
+                                      },
+                                      "attackType": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "required": [
+                                              "de"
+                                            ],
+                                            "properties": {
+                                              "de": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              },
+                                              "en": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "none"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "unknown"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "disputed"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "restricted"
+                                          }
+                                        ]
+                                      },
+                                      "damageTypes": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "required": [
+                                              "de"
+                                            ],
+                                            "properties": {
+                                              "de": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              },
+                                              "en": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "none"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "unknown"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "disputed"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "restricted"
+                                          }
+                                        ]
+                                      },
+                                      "healing": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "required": [
+                                              "de"
+                                            ],
+                                            "properties": {
+                                              "de": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              },
+                                              "en": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "none"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "unknown"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "disputed"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "restricted"
+                                          }
+                                        ]
+                                      },
+                                      "formula": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "required": [
+                                              "de"
+                                            ],
+                                            "properties": {
+                                              "de": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              },
+                                              "en": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "none"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "unknown"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "disputed"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "restricted"
+                                          }
+                                        ]
+                                      },
+                                      "scaling": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "required": [
+                                              "de"
+                                            ],
+                                            "properties": {
+                                              "de": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              },
+                                              "en": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "none"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "unknown"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "disputed"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "restricted"
+                                          }
+                                        ]
+                                      },
+                                      "table": {
+                                        "type": "object",
+                                        "required": [
+                                          "caption",
+                                          "labelHeading",
+                                          "valueHeading",
+                                          "rows"
+                                        ],
+                                        "properties": {
+                                          "caption": {
+                                            "type": "object",
+                                            "required": [
+                                              "de"
+                                            ],
+                                            "properties": {
+                                              "de": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              },
+                                              "en": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          },
+                                          "labelHeading": {
+                                            "type": "object",
+                                            "required": [
+                                              "de"
+                                            ],
+                                            "properties": {
+                                              "de": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              },
+                                              "en": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          },
+                                          "valueHeading": {
+                                            "type": "object",
+                                            "required": [
+                                              "de"
+                                            ],
+                                            "properties": {
+                                              "de": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              },
+                                              "en": {
+                                                "type": "string",
+                                                "pattern": "\\S"
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          },
+                                          "rows": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "required": [
+                                                "label",
+                                                "value"
+                                              ],
+                                              "properties": {
+                                                "label": {
+                                                  "type": "object",
+                                                  "required": [
+                                                    "de"
+                                                  ],
+                                                  "properties": {
+                                                    "de": {
+                                                      "type": "string",
+                                                      "pattern": "\\S"
+                                                    },
+                                                    "en": {
+                                                      "type": "string",
+                                                      "pattern": "\\S"
+                                                    }
+                                                  },
+                                                  "additionalProperties": false
+                                                },
+                                                "value": {
+                                                  "type": "object",
+                                                  "required": [
+                                                    "de"
+                                                  ],
+                                                  "properties": {
+                                                    "de": {
+                                                      "type": "string",
+                                                      "pattern": "\\S"
+                                                    },
+                                                    "en": {
+                                                      "type": "string",
+                                                      "pattern": "\\S"
+                                                    }
+                                                  },
+                                                  "additionalProperties": false
+                                                }
+                                              },
+                                              "additionalProperties": false
+                                            },
+                                            "minItems": 1
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  },
                                   "translations": {
                                     "type": "object",
                                     "required": [
