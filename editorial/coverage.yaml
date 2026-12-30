@@ -87,3 +87,26 @@
   unit: variant
   minimum: v-coastal-flare
   weight: v-signal-rods
+
+- id: use-limits
+  unit: spell
+  outcomes: [inventory, catalogue, targets, wording]
+  ranges:
+    - scope: guide-v1-en-lantern
+      item: ward
+      publication: Field Guide
+      version: "1"
+      revision: First printing
+      language: en
+      copyRef: Lantern Press archive, FG-1-EN-A, print copy 17
+      page: "8"
+      pageTo: "9"
+    - scope: guide-v1-de-wacht
+      item: wacht
+      publication: Field Guide
+      version: "1"
+      revision: First German printing
+      language: de
+      copyRef: Lantern Press archive, FG-1-DE-A, deposit copy
+      page: "12"
+      pageTo: "12"

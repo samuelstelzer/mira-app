@@ -5,6 +5,10 @@ import { resumeWording } from "./wording.ts";
 import { checkTableCoverage } from "./table-coverage.ts";
 import { inventoryOutcome } from "./inventory-outcome.ts";
 import {
+  checkDisplayCoverage,
+  isDisplaySelection,
+} from "./display-coverage.ts";
+import {
   checkVariantCoverage,
   type VariantEvidence,
 } from "./variant-coverage.ts";
@@ -257,8 +261,9 @@ export function checkSelections(
     }
     ids.add(selection.id);
     if (requested !== undefined && requested !== selection.id) continue;
-    const checked =
-      selection.unit === "variant"
+    const checked = isDisplaySelection(selection)
+      ? checkDisplayCoverage(selection, reports, drafts, evidence)
+      : selection.unit === "variant"
         ? checkVariantCoverage(selection, evidence)
         : selection.kind === "table"
           ? checkTableCoverage(selection, reports)

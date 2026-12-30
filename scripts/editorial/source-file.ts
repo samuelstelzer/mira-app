@@ -12,9 +12,11 @@ export const propertyFiles = {
   weight: "editorial/weight.yaml",
 };
 
-export function readSources() {
+export function readSources(diagnostics: "audit" | "coverage" = "audit") {
   const { findings, value } = readEditorialFile(file);
-  return findings.length ? { findings, reports: [] } : assess(value);
+  return findings.length
+    ? { findings, reports: [] }
+    : assess(value, diagnostics);
 }
 
 export function readEditorialFile(path: string): {

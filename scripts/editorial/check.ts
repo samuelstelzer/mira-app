@@ -22,6 +22,7 @@ import { checkDrafts } from "./drafts.ts";
 import { resumeWording, wordingRange } from "./wording.ts";
 import { identityEvidence } from "./identity-evidence.ts";
 import { checkSelections } from "./coverage.ts";
+import { isDisplaySelection } from "./display-coverage.ts";
 import type { VariantEvidence } from "./variant-coverage.ts";
 
 function reject(reason: string) {
@@ -30,17 +31,24 @@ function reject(reason: string) {
 }
 
 function check([use, scope, ...requested]: string[]) {
-  const { findings, reports } = readSources();
+  const { findings, reports } = readSources(
+    use === "coverage" ? "coverage" : "audit",
+  );
   if (findings.length) {
     for (const finding of findings) console.error(file + ":" + finding);
     process.exitCode = 1;
     return;
   }
+  const saved =
+    !use || use === "coverage" ? readEditorialFile(coverageFile) : undefined;
+  const display =
+    use === "coverage" &&
+    scope &&
+    Array.isArray(saved?.value) &&
+    saved.value.find((s) => s?.id === scope && isDisplaySelection(s));
   const report = reports.find((item) => item.origin === scope);
   let savedDrafts: ReturnType<typeof readDrafts> | undefined;
   const drafts = () => (savedDrafts ??= readDrafts(reports));
-  const saved =
-    !use || use === "coverage" ? readEditorialFile(coverageFile) : undefined;
   function coverage(evidence?: VariantEvidence) {
     if (!saved) return;
     if (use || saved.value !== undefined || saved.findings.length) {
@@ -61,6 +69,41 @@ function check([use, scope, ...requested]: string[]) {
   }
   if (use === "coverage") {
     if (!scope || requested.length) return reject("expected coverage <id>");
+    if (display) {
+      if (display.unit !== "spell") return coverage();
+      if (
+        !Array.isArray(display.ranges) ||
+        !display.ranges.some((range: Fields | null) => {
+          const permissions = reports.find(
+            (r) => r.origin === range?.scope,
+          )?.permissions;
+          return (
+            permissions?.inventory.result === "usable" &&
+            permissions.requirements.result === "usable" &&
+            permissions["target-display"].result === "usable"
+          );
+        })
+      )
+        return coverage();
+      const records = readEditorialFile(variantFile);
+      const requirements = readEditorialFile(propertyFiles.requirements);
+      const checked = checkVariants(records.value, reports, drafts);
+      // Variant diagnostics may contain a withheld scope or a comparison location.
+      if (
+        records.findings.length ||
+        checked.findings.length ||
+        requirements.findings.length
+      )
+        return reject("coverage: invalid assignment or requirement evidence");
+      return coverage({
+        variants: checked.variants,
+        questions: checked.questions,
+        reports,
+        drafts,
+        observations: [],
+        requirements: requirements.value,
+      });
+    }
     if (
       !Array.isArray(saved?.value) ||
       !saved.value.some((s) => s?.id === scope && s.unit === "variant")
@@ -86,10 +129,16 @@ function check([use, scope, ...requested]: string[]) {
       drafts,
     );
     findings.push(...records.findings);
+    const restrictedInventory =
+      use === "coverage" &&
+      reports.some((r) => r.permissions.inventory.result !== "usable");
     // Withheld evidence fails the audit, but cannot veto an independent lookup.
     if (use === undefined) findings.push(...withheld);
-    else for (const issue of withheld) console.error(variantFile + ":" + issue);
+    else if (!restrictedInventory)
+      for (const issue of withheld) console.error(variantFile + ":" + issue);
     if (findings.length) {
+      if (restrictedInventory)
+        return reject("coverage: invalid assignment evidence");
       for (const finding of findings)
         console.error(variantFile + ":" + finding);
       process.exitCode = 1;
@@ -105,7 +154,7 @@ function check([use, scope, ...requested]: string[]) {
     ) {
       const saved = readEditorialFile(observationFile);
       observations = materialObservations(saved.value, reports, saved.findings);
-      if (saved.findings.length) {
+      if (saved.findings.length && !restrictedInventory) {
         for (const issue of saved.findings)
           console.error(observationFile + ":" + issue);
         if (!use) {

@@ -198,7 +198,10 @@ function evidenceFor(
   return evidence;
 }
 
-export function assess(records: unknown) {
+export function assess(
+  records: unknown,
+  diagnostics: "audit" | "coverage" = "audit",
+) {
   const findings: string[] = [];
   if (!Array.isArray(records) || !records.length)
     return { findings: ["sources: expected at least one source"], reports: [] };
@@ -316,6 +319,14 @@ export function assess(records: unknown) {
         path + ".originalScope: expected an independent English original",
       );
   }
+  // Diagnostics can describe several related scopes. Only show inventory
+  // positions when every source assessment establishes that use.
+  const restrictDiagnostics =
+    diagnostics === "coverage" &&
+    (findings.length > 0 ||
+      assessments.some(
+        ({ report }) => report.permissions.inventory.result !== "usable",
+      ));
   const inventories = inventoriesFor(assessments, findings);
   const reports = assessments.map(
     ({ source, path, ids, corrections, report }, index) => ({
@@ -332,5 +343,9 @@ export function assess(records: unknown) {
       ),
     }),
   );
+  if (restrictDiagnostics && findings.length) {
+    const source = findings[0].match(/^sources\[\d+\]/)?.[0] ?? "sources";
+    return { findings: [source + ": invalid source assessment"], reports: [] };
+  }
   return { findings, reports: findings.length ? [] : reports };
 }

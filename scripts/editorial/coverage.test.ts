@@ -7,6 +7,308 @@ import { checkCoverage } from "./coverage.ts";
 import { checkTableCoverage } from "./table-coverage.ts";
 import { readEditorialFile, coverageFile, file } from "./source-file.ts";
 
+function displayWorkspace(t: TestContext) {
+  const w = propertyWorkspace(t, "coverage", "use-limits");
+  const sources = w.load("sources");
+  const [spell] = sources;
+  const selections = w.load();
+  const { ranges } = selections.find(
+    (s: { id: string }) => s.id === "use-limits",
+  );
+  const [range] = ranges;
+  function permit(output: "catalogue" | "targets") {
+    const use = output === "targets" ? "target-display" : "catalogue";
+    const terms = {
+      ...spell.terms[1],
+      id: use + "-notice",
+      use,
+      ref: "Simulated notice for " + use,
+      material:
+        output === "targets"
+          ? "Qualified target requirements"
+          : "Catalogue citation",
+      restrictions: "Show only the assessed " + use,
+      credit: "Cite copy and pages for " + use,
+      changes: "Mark changes to " + use,
+    };
+    spell.terms.push(terms);
+    const decision = "show-" + output;
+    spell.decisions.push({
+      id: decision,
+      use,
+      result: "usable",
+      reason: "Simulated permission",
+      termsRef: terms.id,
+    });
+    range[output] = {
+      scope: spell.id,
+      language: "en",
+      use,
+      ref: "test-" + output,
+      support: "supported",
+      decision,
+      credit: terms.credit,
+      changes: terms.changes,
+      restrictions: terms.restrictions,
+    };
+  }
+  function save() {
+    w.save(sources, "sources");
+    w.save(selections);
+  }
+  function read() {
+    save();
+    const run = w.read();
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(run.stderr, "");
+    assert.doesNotMatch(
+      run.stdout,
+      /SENTINEL|Lantern Ward|One extra recipient/,
+    );
+    return JSON.parse(run.stdout).ranges;
+  }
+  return {
+    ...w,
+    sources,
+    spell,
+    ranges,
+    range,
+    permit,
+    saveSelection: save,
+    readRanges: read,
+  };
+}
+
+test("counts a permitted citation once despite two wording restrictions", (t) => {
+  const w = displayWorkspace(t);
+  const run = w.read();
+  assert.equal(run.status, 0, run.stderr);
+  const { ranges } = JSON.parse(run.stdout);
+  assert.deepEqual(ranges[0].inventory.met, ["ward"]);
+  assert.deepEqual(ranges[0].catalogue.open, ["ward"]);
+  assert.deepEqual(ranges[0].wording.open, ["ward"]);
+  assert.ok(ranges[0].wording.gaps.includes("storage open"));
+  assert.ok(ranges[0].wording.gaps.includes("redistribution excluded"));
+  assert.deepEqual(ranges[0].wording.pendingApprovalPositions, [1, 5, 6, 7, 8]);
+  w.permit("catalogue");
+  const [en, de] = w.readRanges();
+  assert.deepEqual(en.catalogue.met, ["ward"]);
+  assert.deepEqual(en.inventory, ranges[0].inventory);
+  assert.deepEqual(en.wording, ranges[0].wording);
+  assert.deepEqual(de, ranges[1]);
+  assert.deepEqual(w.readRanges(), [en, de]);
+});
+
+test("storage alone leaves approval missing and redistribution excluded", (t) => {
+  const w = displayWorkspace(t);
+  w.permit("catalogue");
+  const [before] = w.readRanges();
+  w.spell.decisions.push({
+    id: "resolved",
+    use: "storage",
+    result: "usable",
+    supersedes: "disputed-storage",
+    termsRef: "storage-notice",
+    reason: "SENTINEL",
+  });
+  delete w.spell.excerptApproval;
+  const [after] = w.readRanges();
+  assert.deepEqual(after.catalogue, before.catalogue);
+  assert.equal(after.wording.storage.result, "usable");
+  assert.ok(after.wording.gaps.includes("approval missing"));
+  assert.ok(after.wording.gaps.includes("redistribution excluded"));
+  assert.equal(after.wording.counts.open, 1);
+});
+
+test("checks credit, restrictions, changes and support per output", (t) => {
+  const w = displayWorkspace(t);
+  w.permit("catalogue");
+  w.permit("targets");
+  const [before] = w.readRanges();
+  assert.deepEqual(before.targets.met, ["ward"]);
+  assert.deepEqual(before.targets.comparison, {
+    variant: "v-lantern-ward",
+    occurrence: "o-ward-first",
+  });
+  assert.deepEqual(before.catalogue.met, ["ward"]);
+  delete w.range.catalogue.credit;
+  w.range.targets.support = "unsupported";
+  w.range.targets.changes = "SENTINEL";
+  delete w.range.targets.restrictions;
+  const [after] = w.readRanges();
+  assert.deepEqual(after.catalogue.gaps, ["check credit"]);
+  assert.deepEqual(after.targets.gaps, [
+    "presentation unsupported",
+    "check changes",
+    "check restrictions",
+  ]);
+  assert.deepEqual(after.targets.open, ["ward"]);
+  assert.deepEqual(after.wording, before.wording);
+});
+
+test("reveals no membership or diagnostics for a restricted inventory", (t) => {
+  const w = displayWorkspace(t);
+  w.permit("catalogue");
+  w.permit("targets");
+  const [before] = w.readRanges();
+  const german = w.sources.find(
+    (s: { id: string }) => s.id === w.ranges[1].scope,
+  );
+  german.decisions.push({
+    id: "withdrawn",
+    use: "inventory",
+    supersedes: "record-inventory",
+    result: "excluded",
+    reason: "SENTINEL",
+  });
+  const [en, de] = w.readRanges();
+  assert.deepEqual(en, before);
+  assert.deepEqual(de, { expected: null, reason: "inventory excluded" });
+  assert.doesNotMatch(w.read().stdout, /wacht|German|FG-1-DE|kap-b/i);
+  const selections = w.load();
+  selections.find((s: { id: string }) => s.id === "use-limits").unit =
+    "variant";
+  w.save(selections);
+  const wrongUnit = w.read();
+  assert.equal(wrongUnit.status, 1);
+  assert.equal(wrongUnit.stdout, "");
+  assert.doesNotMatch(
+    wrongUnit.stderr,
+    /wacht|German|FG-1-DE|kap-b|occurrences|observations/i,
+  );
+  german.inventory.entries[1].kind = "SENTINEL";
+  w.saveSelection();
+  const invalid = w.read();
+  assert.equal(invalid.status, 1);
+  assert.equal(invalid.stdout, "");
+  assert.match(invalid.stderr, /sources\[\d+\]: invalid source assessment/);
+  assert.doesNotMatch(
+    invalid.stderr,
+    /entries|wacht|SENTINEL|spell|chapter|page/i,
+  );
+  w.save([{ id: "use-limits", unit: "Spell" }]);
+  assert.equal(w.read().stderr, invalid.stderr);
+  w.save(null);
+  assert.equal(w.read().stderr, invalid.stderr);
+});
+
+test("rejects duplicate or malformed target evidence in either order", (t) => {
+  const w = displayWorkspace(t);
+  w.permit("targets");
+  w.saveSelection();
+  const [ward] = w.load("requirements");
+  const componentsOnly = { ...ward };
+  delete componentsOnly.targets;
+  for (const records of [
+    [componentsOnly, ward],
+    [ward, componentsOnly],
+    [{ ...ward, targets: null }],
+  ]) {
+    w.save(records, "requirements");
+    const run = w.read();
+    assert.equal(run.status, 1);
+    assert.equal(run.stdout, "");
+    assert.match(run.stderr, /targets: recheck/);
+  }
+  w.save([componentsOnly], "requirements");
+  const [en] = w.readRanges();
+  assert.deepEqual(en.targets.gaps, ["check targets for this printing"]);
+});
+
+test("keeps a partial target display open and hides it on withdrawal", (t) => {
+  const w = displayWorkspace(t);
+  w.permit("targets");
+  const records = w.load("requirements");
+  const [ward] = records;
+  ward.targets.distance = {
+    order: 1,
+    ref: "test",
+    statement: "unknown",
+    reason: "SENTINEL",
+    needed: "SENTINEL",
+    basis: "pending",
+  };
+  w.save(records, "requirements");
+  w.saveSelection();
+  const stale = w.read();
+  assert.equal(stale.status, 1);
+  assert.match(stale.stderr, /targets: recheck/);
+  assert.doesNotMatch(stale.stderr, /SENTINEL|distance/);
+  const comparison = w.check("requirements", ward.variant);
+  const basis = comparison.stderr.match(/distance\.basis: .* ([a-f0-9]{64})/);
+  assert.ok(basis, comparison.stderr);
+  ward.targets.distance.basis = basis[1];
+  w.save(records, "requirements");
+  const [partial] = w.readRanges();
+  assert.equal(partial.targets.partial, true);
+  assert.deepEqual(partial.targets.open, ["ward"]);
+  assert.deepEqual(partial.targets.gaps, ["verify distance"]);
+  assert.deepEqual(
+    partial.targets.parts.map((p: { status: string }) => p.status),
+    ["confirmed", "confirmed", "unknown"],
+  );
+  w.spell.decisions.push({
+    id: "withdrawn",
+    use: "target-display",
+    result: "excluded",
+    supersedes: "show-targets",
+    reason: "SENTINEL",
+  });
+  const [after] = w.readRanges();
+  assert.deepEqual(after.targets.gaps, ["target-display excluded"]);
+  assert.doesNotMatch(
+    JSON.stringify(after.targets),
+    /distance|partial|parts|confirmed/,
+  );
+  assert.deepEqual(after.catalogue, partial.catalogue);
+});
+
+test("withholds the original without revealing it through another display scope", (t) => {
+  const w = displayWorkspace(t);
+  w.permit("targets");
+  const [, before] = w.readRanges();
+  w.spell.decisions.push({
+    id: "withdrawn",
+    use: "inventory",
+    result: "open",
+    supersedes: "record-structure",
+    reason: "SENTINEL",
+    next: "SENTINEL",
+  });
+  const [en, de] = w.readRanges();
+  assert.deepEqual(en, { expected: null, reason: "inventory open" });
+  assert.deepEqual(de, before);
+});
+
+test("rejects duplicated ranges and cross-language presentation evidence", (t) => {
+  const w = displayWorkspace(t);
+  w.permit("catalogue");
+  w.ranges[1].catalogue = w.range.catalogue;
+  w.ranges.push(w.range);
+  w.saveSelection();
+  const run = w.read();
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /catalogue: expected a presentation review/);
+  assert.match(run.stderr, /duplicate range/);
+  assert.equal(run.stdout, "");
+});
+
+test("requires renewed presentation evidence after a change of decision", (t) => {
+  const w = displayWorkspace(t);
+  w.permit("catalogue");
+  w.spell.decisions.push({
+    ...w.spell.decisions.at(-1),
+    id: "renewed",
+    supersedes: "show-catalogue",
+  });
+  const [en] = w.readRanges();
+  assert.deepEqual(en.catalogue.gaps, ["recheck current decision"]);
+  w.range.catalogue.decision = "renewed";
+  const [renewed] = w.readRanges();
+  assert.deepEqual(renewed.catalogue.met, ["ward"]);
+  assert.equal(renewed.catalogue.review, "test-catalogue");
+});
+
 function lensWithoutMinimum(t: TestContext) {
   const w = propertyWorkspace(t, "coverage", "property-gaps");
   const saved = w.load("requirements");

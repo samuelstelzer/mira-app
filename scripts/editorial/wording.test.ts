@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { parse, stringify } from "yaml";
 import { assess } from "./assessment.ts";
-import { checkCoverage } from "./coverage.ts";
+import { checkCoverage, checkSelections } from "./coverage.ts";
 import { coverageFile, readEditorialFile } from "./source-file.ts";
 import { originalCatalogue } from "./original-catalogue.fixture.ts";
 import { capture, draftRange, revise, type DraftFile } from "./drafts.ts";
@@ -758,6 +758,65 @@ test("counts only a current wording comparison without disclosing the transcript
     verified.result?.combined.inventory,
   );
   assert.doesNotMatch(JSON.stringify(changed), /PRIVATE SENTINEL|Indoors only/);
+});
+
+test("requires a credited presentation even after full wording verification", () => {
+  const source = permittedSpell();
+  const terms = {
+    ...source.terms[1],
+    id: "share",
+    use: "redistribution",
+    material: "Full spell",
+    restrictions: "Only this printing",
+    credit: "Name the issuer",
+    changes: "Mark changes",
+  };
+  source.terms.push(terms);
+  source.decisions.push({
+    id: "share-test",
+    use: "redistribution",
+    result: "usable",
+    supersedes: "no-distribution",
+    termsRef: "share",
+    reason: "Simulation only",
+  });
+  const r = report(source);
+  const drafts = captured(r);
+  const review = compareWording(r, "ward", drafts, original);
+  assert.ok(typeof review !== "string");
+  const selections = parse(readFileSync(coverageFile, "utf8"));
+  const selected = selections.find(
+    (s: { id: string }) => s.id === "use-limits",
+  );
+  const [range] = selected.ranges;
+  selected.ranges = [range];
+  range.wording = {
+    scope,
+    language: "en",
+    use: "redistribution",
+    decision: "share-test",
+    ref: "wording-test",
+    support: "supported",
+    changes: terms.changes,
+    restrictions: terms.restrictions,
+  };
+  function read() {
+    const checked = checkSelections(
+      [selected],
+      [r],
+      { drafts, reviews: new Map([[scope, review]]), findings: [] },
+      "use-limits",
+    );
+    assert.deepEqual(checked.issues, []);
+    const result = JSON.stringify(checked.result);
+    assert.doesNotMatch(result, /Indoors only|Lantern Ward|SENTINEL/);
+    return JSON.parse(result).ranges[0].wording;
+  }
+  assert.deepEqual(read().gaps, ["check credit"]);
+  range.wording.credit = terms.credit;
+  assert.deepEqual(read().met, ["ward"]);
+  drafts[7].value.wording = "SENTINEL";
+  assert.deepEqual(read().open, ["ward"]);
 });
 
 test("invalidates the saved comparison after edits to the wording or evidence", () => {

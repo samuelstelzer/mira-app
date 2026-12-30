@@ -3,6 +3,8 @@ import { fields, identity, isIdentifier, type Fields } from "./record.ts";
 const uses = [
   "lookup",
   "inventory",
+  "catalogue",
+  "target-display",
   "identity",
   "duration",
   "requirements",
@@ -11,7 +13,13 @@ const uses = [
   "storage",
   "translation",
   "redistribution",
-];
+] as const;
+
+export type Use = (typeof uses)[number];
+
+function isUse(value: unknown): value is Use {
+  return uses.some((use) => use === value);
+}
 
 const termFields = [
   "id",
@@ -94,8 +102,7 @@ function termsFor(
     } else if ("table" in record || "cell" in record)
       findings.push(at + ": unexpected table location");
     const id = identity(record.id, at, ids, findings);
-    if (typeof record.use !== "string" || !uses.includes(record.use))
-      findings.push(at + ".use: unknown use");
+    if (!isUse(record.use)) findings.push(at + ".use: unknown use");
     if (
       record.effect !== "permits" &&
       record.effect !== "prohibits" &&
@@ -121,7 +128,7 @@ export function permissionsFor(
 ) {
   const terms = termsFor(source, path + ".terms", ids, findings);
   const reviewed = new Set<string>();
-  const current: Record<string, Decision> = Object.fromEntries(
+  const current = Object.fromEntries(
     uses.map((use) => [
       use,
       {
@@ -130,7 +137,7 @@ export function permissionsFor(
         next: "Check the terms for this use and scope",
       },
     ]),
-  );
+  ) as Record<Use, Decision>;
   const decisions = list(source.decisions, path + ".decisions", findings);
   for (const [index, item] of decisions.entries()) {
     const at = path + ".decisions[" + index + "]";
@@ -143,7 +150,7 @@ export function permissionsFor(
     );
     const id = identity(record.id, at, ids, findings);
     const { use, result, reason, next, termsRef } = record;
-    if (typeof use !== "string" || !uses.includes(use)) {
+    if (!isUse(use)) {
       findings.push(at + ".use: unknown use");
       continue;
     }
@@ -184,7 +191,7 @@ export function permissionsFor(
   // A new restriction must not leave an earlier positive claim standing.
   for (const [id, { use, effect }] of terms) {
     if (
-      typeof use === "string" &&
+      isUse(use) &&
       current[use]?.result === "usable" &&
       (effect === "disputed" || effect === "prohibits") &&
       !reviewed.has(id)

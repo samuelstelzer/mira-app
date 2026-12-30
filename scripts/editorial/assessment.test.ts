@@ -62,6 +62,8 @@ test("keeps every unassessed use open even for an official, publicly accessible 
   assert.deepEqual(Object.keys(permissions), [
     "lookup",
     "inventory",
+    "catalogue",
+    "target-display",
     "identity",
     "duration",
     "requirements",
