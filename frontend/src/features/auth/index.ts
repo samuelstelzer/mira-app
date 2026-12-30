@@ -1,1 +1,4 @@
-export type { SessionSource } from "@/features/auth/ports/sessionSource";
+export {
+  SessionCleanupError,
+  type SessionSource,
+} from "@/features/auth/ports/sessionSource";

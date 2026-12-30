@@ -6,7 +6,7 @@ import {
   postRegistrationLink,
   postRegistration,
 } from "@/app/api/session";
-import type { SessionSource } from "@/features/auth";
+import { SessionCleanupError, type SessionSource } from "@/features/auth";
 import {
   accessKey,
   clearPersonal,
@@ -87,10 +87,25 @@ export function createSessionAdapter(
             previous !== state.session &&
             previous !== state.expired
           ) {
-            await clearPersonal(previous);
+            // Protect every tab before fallible cleanup. Only a verified
+            // predecessor may keep its destination for a same-account return.
+            checked(
+              false,
+              undefined,
+              state.returnFrom ?? state.expired,
+              undefined,
+              previous,
+            );
+            try {
+              await clearPersonal(previous);
+            } catch {
+              // Keep the previous reference so the next check retries cleanup.
+              throw new SessionCleanupError();
+            }
             requireCurrent(nonce);
             timeout.throwIfAborted();
             localStorage.removeItem(accessKey);
+            if (!state.session) return false;
           }
           if (state.session) {
             reserveSignOut();

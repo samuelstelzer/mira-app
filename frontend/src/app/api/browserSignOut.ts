@@ -32,15 +32,17 @@ export function requireCurrent(nonce: string | null) {
 }
 
 export async function clearPersonal(id: string) {
-  if ("caches" in window) {
+  try {
+    if (!("caches" in window)) return;
     const names = await caches.keys();
     await Promise.all(
       names
         .filter((name) => name.startsWith(prefix(id)))
         .map((name) => caches.delete(name)),
     );
+  } finally {
+    for (const key of personalKeys(id)) localStorage.removeItem(key);
   }
-  for (const key of personalKeys(id)) localStorage.removeItem(key);
 }
 export const browserSignOut = {
   pending,

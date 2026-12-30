@@ -11,6 +11,8 @@ export type RegistrationResult =
       nameInvalid: boolean;
       passwordError: "length" | "blocked" | null;
     };
+export class SessionCleanupError extends Error {}
+
 export interface SessionSource {
   complete(
     reference: string,

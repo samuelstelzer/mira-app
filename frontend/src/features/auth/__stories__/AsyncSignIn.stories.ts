@@ -4,7 +4,10 @@ import { createPinia } from "pinia";
 import { h, provide } from "vue";
 import AsyncSignIn from "@/features/auth/AsyncSignIn.vue";
 import { sessionSourceKey } from "@/features/auth/sessionSourceKey";
-import type { SessionSource } from "@/features/auth/ports/sessionSource";
+import {
+  SessionCleanupError,
+  type SessionSource,
+} from "@/features/auth/ports/sessionSource";
 
 setup((app) => {
   app.use(createPinia()).use(PiniaColada);
@@ -84,6 +87,14 @@ export const Pause = scene(() => ({
 export const Verbindung = scene(() => ({
   async read() {
     throw new Error();
+  },
+  async signIn() {
+    throw new Error();
+  },
+}));
+export const Bereinigung = scene(() => ({
+  async read() {
+    throw new SessionCleanupError();
   },
   async signIn() {
     throw new Error();

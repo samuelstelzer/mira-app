@@ -42,6 +42,8 @@ const { t } = useI18n({
         "Wir konnten deine Anmeldung nicht bestätigen. Bitte melde dich erneut an.",
       paused: "Anmeldung pausiert. Bitte warte noch",
       failure: "Anmeldung nicht verfügbar",
+      cleanup:
+        "Mira konnte die Daten der letzten Sitzung nicht vollständig löschen. Erlaube den Zugriff auf den Browserspeicher und versuche es erneut.",
       unavailable:
         "Wir konnten die Anmeldung nicht prüfen. Überprüfe deine Verbindung und versuche es erneut.",
       recheck: "Anmeldung erneut prüfen",
@@ -77,6 +79,8 @@ const { t } = useI18n({
       unconfirmed: "We couldn’t confirm your sign-in. Please sign in again.",
       paused: "Sign-in paused. Try again in",
       failure: "Sign-in unavailable",
+      cleanup:
+        "Mira couldn’t clear all data from the previous session. Allow access to browser storage and try again.",
       unavailable:
         "We couldn’t check your sign-in. Check your connection and try again.",
       recheck: "Check sign-in again",
@@ -99,6 +103,7 @@ const {
   storageError,
   authenticated,
   error,
+  cleanupFailed,
   busy,
   sending,
   message,
@@ -110,6 +115,9 @@ const {
   if (outcome.value === "created") emit("dismiss");
   emit("signedOut");
 });
+const failureMessage = computed(() =>
+  t(cleanupFailed.value ? "cleanup" : "unavailable"),
+);
 const outcome = ref<"created" | "signed-in" | "uncertain">();
 const recovery = computed(() =>
   outcome.value === "signed-in" ? "created" : outcome.value,
@@ -225,7 +233,7 @@ function signIn(e: SubmitEvent) {
 <template>
   <template v-if="$slots.account && accountSession">
     <aside v-if="error && !covered" class="check-failed">
-      <p role="alert">{{ t("unavailable") }}</p>
+      <p role="alert">{{ failureMessage }}</p>
       <button type="button" class="leave" :disabled="busy" @click="retry">
         {{ t("recheck") }}
       </button>
@@ -313,7 +321,7 @@ function signIn(e: SubmitEvent) {
       </template>
       <template v-else-if="error">
         <h1>{{ t("failure") }}</h1>
-        <p role="alert">{{ t("unavailable") }}</p>
+        <p role="alert">{{ failureMessage }}</p>
         <button type="button" :disabled="busy" @click="retry">
           {{ t("retry") }}
         </button>

@@ -5,7 +5,10 @@ import { createI18n } from "vue-i18n";
 import { beforeEach, afterEach, describe, it, expect, vi } from "vitest";
 import AsyncSignIn from "@/features/auth/AsyncSignIn.vue";
 import { sessionSourceKey } from "@/features/auth/sessionSourceKey";
-import type { SessionSource } from "@/features/auth/ports/sessionSource";
+import {
+  SessionCleanupError,
+  type SessionSource,
+} from "@/features/auth/ports/sessionSource";
 
 const complete = vi.fn<SessionSource["complete"]>();
 const preview = vi.fn<SessionSource["preview"]>();
@@ -73,6 +76,19 @@ describe("AsyncSignIn", () => {
     await page.get("button").trigger("click");
     await vi.waitFor(() => expect(page.get("h1").text()).toBe("Angemeldet"));
     expect(signIn).not.toHaveBeenCalled();
+  });
+  it("explains incomplete local cleanup and retries before allowing entry", async () => {
+    await waitFor('[role="alert"]');
+    read.mockRejectedValueOnce(new SessionCleanupError());
+    await page.get("button").trigger("click");
+    await vi.waitFor(() =>
+      expect(page.get('[role="alert"]').text()).toContain("Browserspeicher"),
+    );
+    expect(page.find("input").exists()).toBe(false);
+    read.mockResolvedValueOnce(false);
+    await page.get("button").trigger("click");
+    await waitFor("input");
+    expect(page.find('[role="alert"]').exists()).toBe(false);
   });
   it.each([
     ["a".repeat(9000), "zephyric", "1 bis 64"],

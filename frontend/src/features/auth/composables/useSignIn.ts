@@ -1,6 +1,7 @@
 import { inject, ref, computed, onUnmounted } from "vue";
 import { useQuery } from "@pinia/colada";
 import { sessionQuery } from "@/features/auth/sessionQuery";
+import { SessionCleanupError } from "@/features/auth/ports/sessionSource";
 import { sessionSourceKey } from "@/features/auth/sessionSourceKey";
 
 import { useSignOut } from "./useSignOut";
@@ -58,6 +59,7 @@ export function useSignIn(reset: () => void) {
     ...exit,
     authenticated: data,
     error,
+    cleanupFailed: computed(() => error.value instanceof SessionCleanupError),
     busy,
     sending,
     message,

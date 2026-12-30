@@ -441,6 +441,59 @@ test("revokes only the lost character and stops its refresh", async ({
   }
 });
 
+function suspend(value: boolean) {
+  sql(
+    "UPDATE app.accounts SET suspended=" +
+      String(value) +
+      " WHERE email='Sam.a+Table@example.test'",
+  );
+}
+
+test("hides a revoked session in both tabs even when cache enumeration fails", async ({
+  page,
+  context,
+}) => {
+  await open(page);
+  const peer = await context.newPage();
+  await peer.goto("/");
+  await expect(heading(peer, "Nera")).toBeVisible();
+  const id = (await status(page)).signOutId;
+  await page.evaluate(async (id) => {
+    const prefix = "mira:personal:" + id + ":";
+    localStorage.setItem(prefix + "draft:test", "synthetic");
+    await caches.open(prefix + "responses");
+    caches.keys = async () => {
+      throw new Error("Cache Storage unavailable");
+    };
+  }, id);
+  // Only the session check learns of revocation, never a parallel sheet read.
+  await page.route("**/api/character", (route) => route.abort());
+  try {
+    suspend(true);
+    const check = page.waitForResponse("**/api/session");
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    expect(await (await check).json()).toEqual({ authenticated: false });
+    for (const tab of [peer, page]) {
+      await expect(heading(tab, "Sitzung beendet")).toBeVisible();
+      await expect(tab.locator("body")).not.toContainText("Nera");
+    }
+    await expect(page.getByRole("alert")).toContainText("Browserspeicher");
+    await page.screenshot({ path: test.info().outputPath("revoked.png") });
+  } finally {
+    suspend(false);
+  }
+  await peer.getByRole("button", { name: "Zur Anmeldung" }).click();
+  await enter(peer, jo);
+  await expect(heading(peer, "Sora")).toBeVisible();
+  expect(
+    await peer.evaluate(async () =>
+      [...Object.keys(localStorage), ...(await caches.keys())].filter((key) =>
+        key.startsWith("mira:personal:"),
+      ),
+    ),
+  ).toEqual([]);
+});
+
 test("suspension irreversibly ends all devices even when a phone missed it", async ({
   page,
   browser,
@@ -448,12 +501,6 @@ test("suspension irreversibly ends all devices even when a phone missed it", asy
   await open(page);
   const phone = await browser.newPage({ locale: "de-DE" });
   await open(phone);
-  const suspend = (value: boolean) =>
-    sql(
-      "UPDATE app.accounts SET suspended=" +
-        String(value) +
-        " WHERE email='Sam.a+Table@example.test'",
-    );
   try {
     suspend(true);
     expect(await navigate(page)).toBe(401);

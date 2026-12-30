@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
-import { sessionAdapter, recordActivity } from "@/app/sessionAdapter";
+import { SessionCleanupError } from "@/features/auth";
+import {
+  createSessionAdapter,
+  sessionAdapter,
+  recordActivity,
+} from "@/app/sessionAdapter";
 
 describe("sessionAdapter", () => {
   const request = vi.fn<typeof fetch>();
@@ -161,6 +166,70 @@ describe("sessionAdapter", () => {
         expect.objectContaining({ cache: "no-store" }),
       );
       expect(request.mock.calls[0]?.[1]?.body).toBeUndefined();
+    });
+  });
+  describe("given personal data from a previous session", () => {
+    const previous = "a".repeat(64);
+    const next = "b".repeat(64);
+    const prefix = "mira:personal:" + previous + ":";
+    const checked = vi.fn();
+    const adapter = createSessionAdapter(checked);
+    const read = () => adapter.read(new AbortController().signal);
+    const session = (signOutId: string) =>
+      Response.json({
+        authenticated: true,
+        signOutId,
+        remainingMs: 10000,
+        returnFrom: null,
+      });
+    beforeEach(() => {
+      checked.mockClear();
+      localStorage.setItem("mira:access", previous);
+      localStorage.setItem(prefix + "draft", "protected");
+    });
+    it("protects the old session before cache enumeration settles", async () => {
+      const keys = vi.fn().mockRejectedValue(Error("Cache unavailable"));
+      vi.stubGlobal("caches", { keys });
+      request.mockResolvedValueOnce(Response.json({ authenticated: false }));
+      await expect(read()).rejects.toThrow(SessionCleanupError);
+      expect(checked).toHaveBeenCalledBefore(keys);
+      expect(checked).toHaveBeenCalledWith(
+        false,
+        undefined,
+        undefined,
+        undefined,
+        previous,
+      );
+      expect(localStorage.getItem(prefix + "draft")).toBeNull();
+      expect(localStorage.getItem("mira:access")).toBe(previous);
+    });
+    it("withholds the next account until a retry clears the previous cache", async () => {
+      const remove = vi.fn().mockRejectedValueOnce(Error("Delete failed"));
+      vi.stubGlobal("caches", {
+        keys: async () => [prefix + "responses"],
+        delete: remove,
+      });
+      request.mockResolvedValueOnce(session(next));
+      await expect(read()).rejects.toThrow(SessionCleanupError);
+      expect(checked.mock.calls.map(([id]) => id)).toEqual([false]);
+      expect(localStorage.getItem("mira:access")).toBe(previous);
+      remove.mockResolvedValueOnce(true);
+      request.mockResolvedValueOnce(session(next));
+      await expect(read()).resolves.toBe(next);
+      expect(remove).toHaveBeenCalledTimes(2);
+      expect(localStorage.getItem("mira:access")).toBe(next);
+      expect(checked.mock.calls.at(-1)?.[0]).toBe(next);
+    });
+    it("keeps an authorized session intact when cache storage is unavailable", async () => {
+      vi.stubGlobal("caches", {
+        keys: async () => {
+          throw Error("Cache unavailable");
+        },
+      });
+      request.mockResolvedValueOnce(session(previous));
+      await expect(read()).resolves.toBe(previous);
+      expect(checked.mock.calls.map(([id]) => id)).toEqual([previous]);
+      expect(localStorage.getItem(prefix + "draft")).toBe("protected");
     });
   });
   describe("given a peer signing out during a session check", () => {

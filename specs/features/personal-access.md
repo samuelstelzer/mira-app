@@ -55,6 +55,8 @@ For `GET /api/character` send both session cookies and the verified `signOutId` 
 | H · Different account returns  | Before showing the next account, remove the previous account's local data across tabs as for sign-out. Never resume its destination, actions or draft.                                                                                                                                                              |
 | I · Access revoked             | As soon as revocation is known, hide and clear affected data and stop retries, even with pending input. Loss of one character affects that character. Revoking the sign-in session or suspending the account ends access for the entire affected session. A later sign-in requires fresh authorisation.             |
 
+When a session check confirms revocation or replacement, hide the old session in every affected tab before clearing browser storage. If cleanup fails, explain the storage problem and offer a retry. Keep the old reference for cleanup and withhold the next account until cleanup succeeds.
+
 ## Sign out
 
 **REQ-076** Offer sign-out from the empty account and the sheet. Check for unsent inputs and unconfirmed changes across tabs. If present or uncertain, warn that local work and automatic retries will be lost and that an action may already have been saved. Cancel keeps the current state. Continuing stops retries, blocks access across tabs and requests invalidation of this browser session. Completed sign-out clears local personal data across tabs. Keep server-confirmed changes, the game state and independent sessions intact.

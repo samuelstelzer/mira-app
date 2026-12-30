@@ -22,6 +22,26 @@ test("explains an unconfirmed activity", async ({ page }, info) => {
   );
   await page.screenshot({ path: info.outputPath("offline-en.png") });
 });
+test("explains incomplete session cleanup in both languages", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto(
+    "/iframe.html?id=konto-anmeldung--bereinigung&viewMode=story",
+  );
+  await expect(page.getByRole("alert")).toContainText("Browserspeicher");
+  await expect(
+    page.getByRole("button", { name: "Erneut versuchen" }),
+  ).toBeEnabled();
+  await page.screenshot({ path: info.outputPath("cleanup-de.png") });
+  await page.getByRole("button", { name: "English" }).tap();
+  await page.getByRole("switch").tap();
+  await expect(page.getByRole("alert")).toContainText("browser storage");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page.screenshot({ path: info.outputPath("cleanup-en.png") });
+});
 test("warns before signing out and offers retry on a narrow touch screen", async ({
   page,
 }, info) => {
