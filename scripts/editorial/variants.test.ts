@@ -617,8 +617,8 @@ for (const [label, change, reason] of [
   ],
   [
     "repeated pair",
-    (v) => v.relationships.push({ ...v.relationships[0], id: "again" }),
-    /relationships\[3\].*duplicate comparison/,
+    (v) => v.relationships.splice(1, 0, { ...v.relationships[0], id: "again" }),
+    /relationships\[1\].*duplicate comparison/,
   ],
   [
     "unrelated alternative",

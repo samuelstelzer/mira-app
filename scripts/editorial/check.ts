@@ -39,27 +39,9 @@ function check([use, scope, ...requested]: string[]) {
   const report = reports.find((item) => item.origin === scope);
   let savedDrafts: ReturnType<typeof readDrafts> | undefined;
   const drafts = () => (savedDrafts ??= readDrafts(reports));
-  if (!use || use === "term-references") {
-    if (use && (!scope || requested.length))
-      return reject("expected term-references <spell>");
-    const saved = readEditorialFile(termFile);
-    if (saved.findings.length || saved.value !== undefined || use) {
-      const { issues, results } = checkTermReferences(
-        saved.value,
-        reports,
-        drafts,
-        scope,
-      );
-      for (const issue of [...saved.findings, ...issues]) {
-        console.error(termFile + ":" + issue);
-        process.exitCode = 1;
-      }
-      if (use && results.length) console.log(JSON.stringify(results, null, 2));
-      if (use || process.exitCode) return;
-    }
-  }
   if (
     use === undefined ||
+    use === "term-references" ||
     use === "assignment" ||
     use === "question" ||
     use === "observation" ||
@@ -76,6 +58,25 @@ function check([use, scope, ...requested]: string[]) {
       drafts,
     );
     findings.push(...records.findings);
+    if (!use || use === "term-references") {
+      if (use && (!scope || requested.length))
+        return reject("expected term-references <spell>");
+      const saved = readEditorialFile(termFile);
+      if (saved.findings.length || saved.value !== undefined || use) {
+        const { issues, results } = checkTermReferences(
+          saved.value,
+          { reports, drafts, variants },
+          scope,
+        );
+        for (const issue of [...saved.findings, ...issues]) {
+          console.error(termFile + ":" + issue);
+          process.exitCode = 1;
+        }
+        if (use && results.length)
+          console.log(JSON.stringify(results, null, 2));
+        if (use) return;
+      }
+    }
     // Withheld evidence fails the audit, but cannot veto an independent lookup.
     if (use === undefined) findings.push(...withheld);
     else for (const issue of withheld) console.error(variantFile + ":" + issue);
@@ -85,6 +86,7 @@ function check([use, scope, ...requested]: string[]) {
       process.exitCode = 1;
       return;
     }
+    if (process.exitCode) return;
     let observations: MaterialObservation[] = [];
     if (
       !use ||

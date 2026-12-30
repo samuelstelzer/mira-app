@@ -3,6 +3,43 @@ import type { WordingRecords } from "./identity-evidence.ts";
 import { digest } from "./evidence-digest.ts";
 import { fields, identity, type Fields } from "./record.ts";
 import { termEvidence } from "./term-evidence.ts";
+import type { Selection } from "./variants.ts";
+
+function ruleAssignment(
+  concept: unknown,
+  position: Fields,
+  variants: Selection[],
+  reports: Report[],
+) {
+  const members = variants.filter(
+    (v) => "concept" in v && v.concept.id === concept,
+  );
+  if (!members.length) {
+    const table = reports.some((r) =>
+      r.inventory?.entries.some((e) => e.kind === "table" && e.id === concept),
+    );
+    return table
+      ? "table cannot identify a rule concept"
+      : "unknown or unconfirmed rule concept";
+  }
+  if (members[0].variant.kind !== "rule") return "incompatible concept kind";
+  const member = members.find((v) =>
+    v.occurrences.some(
+      (o) =>
+        o.id === v.original &&
+        o.evidence.origin === position.scope &&
+        o.evidence.item.id === position.item,
+    ),
+  );
+  if (!member) return "definition lacks a confirmed assignment to this concept";
+  // Only the comparison establishing this membership supports the reading.
+  return {
+    original: member.originalBasis,
+    membership: member.comparisons.find(
+      (c) => c.result === "alternative" && c.subject === member.variant.id,
+    )?.basis,
+  };
+}
 
 function logId(ref: unknown) {
   return typeof ref === "string"
@@ -12,8 +49,15 @@ function logId(ref: unknown) {
 
 export function checkTermReferences(
   value: unknown,
-  reports: Report[],
-  drafts: () => WordingRecords,
+  {
+    reports,
+    drafts,
+    variants,
+  }: {
+    reports: Report[];
+    drafts: () => WordingRecords;
+    variants: Selection[];
+  },
   spell?: string,
 ) {
   const issues: string[] = [];
@@ -122,7 +166,7 @@ export function checkTermReferences(
       mention.review,
       "review",
       ["ref", "context", "reading", "reason"],
-      ["sense", "support", "wording"],
+      ["sense", "support", "wording", "concept", "definition"],
       errors,
     );
     if (
@@ -130,8 +174,17 @@ export function checkTermReferences(
       mention.retired.includes(logId(review.ref))
     )
       errors.push("review.ref: expected a fresh comparison");
-    if (review.reading !== "defined" && review.reading !== "ordinary")
+    if (
+      review.reading !== "defined" &&
+      review.reading !== "ordinary" &&
+      review.reading !== "rule"
+    )
       errors.push("review.reading: expected a contextual judgment");
+    if (
+      review.reading !== "rule" &&
+      ("concept" in review || "definition" in review)
+    )
+      errors.push("only a rule reference can identify a rule concept");
     if (
       review.reading === "ordinary" &&
       ("sense" in review || "support" in review)
@@ -149,7 +202,37 @@ export function checkTermReferences(
       ", occurrence " +
       mention.occurrence +
       ")";
-    let target, definition, support;
+    let target, definition, support, assignment, ruleDefinition;
+    if (review.reading === "rule") {
+      if ("sense" in review || "support" in review)
+        errors.push("rule reference cannot also establish a defined term");
+      const source = fields(
+        review.definition,
+        "review.definition",
+        ["scope", "item"],
+        [],
+        errors,
+      );
+      definition = locate(source, "rule");
+      if (typeof definition === "string")
+        errors.push("definition: " + definition);
+      else if (
+        definition.position.rulesEdition !== citation.position.rulesEdition
+      )
+        errors.push("definition: different rules edition");
+      else {
+        ruleDefinition = definition.position;
+        assignment = ruleAssignment(
+          review.concept,
+          ruleDefinition,
+          variants,
+          reports,
+        );
+        if (typeof assignment === "string")
+          errors.push("review.concept: " + assignment);
+        else target = { id: review.concept, kind: "rule", binding: "general" };
+      }
+    }
     if (review.reading === "defined") {
       const sense =
         typeof review.sense === "string" && targets.get(review.sense);
@@ -194,6 +277,7 @@ export function checkTermReferences(
       target,
       citation,
       definition,
+      assignment,
       support,
     });
     if (mention.basis !== basis) {
@@ -210,6 +294,7 @@ export function checkTermReferences(
       review,
       logId: logId(review.ref),
       target,
+      definition: ruleDefinition,
       support:
         support && typeof support !== "string" ? support.position : undefined,
     });

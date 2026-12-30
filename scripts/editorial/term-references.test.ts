@@ -156,8 +156,11 @@ const { reports } = assess(fixture("sources"));
 function direct(refs: ReturnType<typeof fixture>) {
   return checkTermReferences(
     refs,
-    reports,
-    () => assert.fail("direct comparison opened drafts"),
+    {
+      reports,
+      variants: [],
+      drafts: () => assert.fail("direct comparison opened drafts"),
+    },
     "ward",
   );
 }
@@ -299,8 +302,11 @@ for (const change of ["table", "opening", "unlocated"]) {
       const check = (item: string) =>
         checkTermReferences(
           fixture(),
-          updated.reports,
-          () => assert.fail("direct comparison opened drafts"),
+          {
+            reports: updated.reports,
+            variants: [],
+            drafts: () => assert.fail("direct comparison opened drafts"),
+          },
           item,
         );
       const ward = check("ward");

@@ -1403,6 +1403,160 @@
         - { kind: paragraph, parent: flare, order: 1, page: "36", locator: Lens requirement and flash }
         - { kind: paragraph, parent: flare, order: 2, page: "36", locator: Daylight exception }
 
+- id: threshold-v1-en-light
+  publication: Threshold Handbook
+  issuer: Lantern Press
+  version: "1"
+  language: en
+  location: Chapter 1, light maintenance on page 4
+  rulesEdition: "2014"
+  published: "2014-10-02"
+  revision: First printing
+  copyRef: Lantern Press archive, TH-1-EN-A, deposit copy
+  termsRef: TH-1-EN-A, simulated lighting insert
+  captures:
+    - id: markers
+      from: threshold-v1-en-light
+      method: Direct inspection of the deposit copy
+      changes: Editorial location labels
+      limits: One rule only
+      currency: First printing
+      reliability: Checked against both entry markers
+      saves: Finding the same procedure again
+      result: useful
+      reason: Bounded by adjacent rules
+  evidence: []
+  terms:
+    - id: inventory-notice
+      use: inventory
+      effect: permits
+      appliesTo: threshold-v1-en-light
+      version: "1"
+      language: en
+      revision: First printing
+      ref: TH-1-EN-A, lighting insert §1
+      material: Boundary and location on page 4
+      restrictions: Private editorial summaries only
+      credit: Cite Lantern Press and page
+      changes: Mark editorial observations
+    - id: identity-notice
+      use: identity
+      effect: permits
+      appliesTo: threshold-v1-en-light
+      version: "1"
+      language: en
+      revision: First printing
+      ref: TH-1-EN-A, lighting insert §2
+      material: Rule identity and option comparison on page 4
+      restrictions: Private editorial summaries only
+      credit: Cite Lantern Press and page
+      changes: Mark editorial observations
+  decisions:
+    - { id: record-inventory, use: inventory, result: usable, termsRef: inventory-notice, reason: Section 1 covers structural facts }
+    - { id: record-identity, use: identity, result: usable, termsRef: identity-notice, reason: Section 2 covers comparison of the light rule }
+  inventoryScope: { chapter: lamp-basics, item: lamp-care, page: "4" }
+  inventory:
+    appliesTo: threshold-v1-en-light
+    decision: record-inventory
+    publication: Threshold Handbook
+    version: "1"
+    language: en
+    revision: First printing
+    entries:
+      - { kind: chapter, id: lamp-basics, order: 1, locator: Chapter 1 }
+      - { kind: rule, id: lamp-care, parent: lamp-basics, order: 2, page: "4", locator: Second rule below chapter marker, endBefore: Third rule on page 4 }
+    comparison:
+      ref: Simulated log TH-1-EN-A L1, checked both rule markers on page 4
+      appliesTo: threshold-v1-en-light
+      item: lamp-care
+      copyRef: Lantern Press archive, TH-1-EN-A, deposit copy
+      publication: Threshold Handbook
+      version: "1"
+      language: en
+      revision: First printing
+      result: complete
+      gaps: []
+      examined:
+        - { kind: chapter, id: lamp-basics, order: 1, locator: Chapter 1 }
+        - { kind: rule, id: lamp-care, parent: lamp-basics, order: 2, page: "4", locator: Second rule below chapter marker, endBefore: Third rule on page 4 }
+
+- id: guide-v1-en-light
+  publication: Field Guide
+  issuer: Lantern Press
+  version: "1"
+  language: en
+  location: Chapter 1, light maintenance on page 7
+  rulesEdition: "2024"
+  published: "2025-03-14"
+  revision: First printing
+  copyRef: Lantern Press archive, FG-1-EN-A, print copy 17
+  termsRef: FG-1-EN-A, simulated lighting insert
+  captures:
+    - id: markers
+      from: guide-v1-en-light
+      method: Direct inspection of the print copy 17
+      changes: Editorial location labels
+      limits: One rule only
+      currency: First printing
+      reliability: Checked against both entry markers
+      saves: Finding the same procedure again
+      result: useful
+      reason: Bounded by adjacent rules
+  evidence: []
+  terms:
+    - id: inventory-notice
+      use: inventory
+      effect: permits
+      appliesTo: guide-v1-en-light
+      version: "1"
+      language: en
+      revision: First printing
+      ref: FG-1-EN-A, lighting insert §1
+      material: Boundary and location on page 7
+      restrictions: Private editorial summaries only
+      credit: Cite Lantern Press and page
+      changes: Mark editorial observations
+    - id: identity-notice
+      use: identity
+      effect: permits
+      appliesTo: guide-v1-en-light
+      version: "1"
+      language: en
+      revision: First printing
+      ref: FG-1-EN-A, lighting insert §2
+      material: Rule identity and option comparison on page 7
+      restrictions: Private editorial summaries only
+      credit: Cite Lantern Press and page
+      changes: Mark editorial observations
+  decisions:
+    - { id: record-inventory, use: inventory, result: usable, termsRef: inventory-notice, reason: Section 1 covers structural facts }
+    - { id: record-identity, use: identity, result: usable, termsRef: identity-notice, reason: Section 2 covers comparison of the light rule }
+  inventoryScope: { chapter: ch-a, item: lantern-care, page: "7" }
+  inventory:
+    appliesTo: guide-v1-en-light
+    decision: record-inventory
+    publication: Field Guide
+    version: "1"
+    language: en
+    revision: First printing
+    entries:
+      - { kind: chapter, id: ch-a, order: 1, locator: Chapter 1 }
+      - { kind: rule, id: lantern-care, parent: ch-a, order: 5, page: "7", locator: First rule in right column, endBefore: Second rule on page 7 }
+    comparison:
+      ref: Simulated log FG-1-EN-A L1, checked both rule markers on page 7
+      appliesTo: guide-v1-en-light
+      item: lantern-care
+      copyRef: Lantern Press archive, FG-1-EN-A, print copy 17
+      publication: Field Guide
+      version: "1"
+      language: en
+      revision: First printing
+      result: complete
+      gaps: []
+      examined:
+        - { kind: chapter, id: ch-a, order: 1, locator: Chapter 1 }
+        - { kind: rule, id: lantern-care, parent: ch-a, order: 5, page: "7", locator: First rule in right column, endBefore: Second rule on page 7 }
+
 - id: guide-v1-en-units
   publication: Field Guide
   issuer: Lantern Press

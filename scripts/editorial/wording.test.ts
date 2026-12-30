@@ -253,8 +253,15 @@ test("uses a current transcription only for the mention that cites it", () => {
   const read = () =>
     checkTermReferences(
       refs,
-      reports,
-      () => ({ drafts, reviews: new Map([[scope, comparison]]), findings: [] }),
+      {
+        reports,
+        variants: [],
+        drafts: () => ({
+          drafts,
+          reviews: new Map([[scope, comparison]]),
+          findings: [],
+        }),
+      },
       "ward",
     );
   const pending = read();
@@ -1059,5 +1066,8 @@ test("keeps all assessed printings outside package A", (t) => {
   const mentions = w.check("term-references", "ward");
   assert.equal(mentions.status, 0, mentions.stderr);
   assert.equal(JSON.parse(mentions.stdout)[0].target.id, "sense-01");
+  const general = w.check("term-references", "old-ward");
+  assert.equal(general.status, 0, general.stderr);
+  assert.equal(JSON.parse(general.stdout)[0].target.id, "c-maintaining-light");
   assert.deepEqual(build(), before);
 });

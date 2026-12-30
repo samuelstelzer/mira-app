@@ -181,8 +181,14 @@ export function checkVariants(
   }
   const concepts = records("concepts", ["kind", "reference"]);
   for (const { record, path } of concepts) {
-    if (record.kind !== "spell" && record.kind !== "equipment")
-      findings.push(path + ".kind: expected a spell or equipment concept");
+    if (
+      record.kind !== "spell" &&
+      record.kind !== "equipment" &&
+      record.kind !== "rule"
+    )
+      findings.push(
+        path + ".kind: expected a spell, equipment or rule concept",
+      );
   }
   const groupsByVariant: Assignments[] = [];
   for (const { record: variant, path } of records("variants", [
@@ -360,8 +366,10 @@ export function checkVariants(
       withhold(".comparison." + reason);
       continue;
     }
-    if (variant.kind !== evidence.item.kind)
-      findings.push(at + ".variant: incompatible rule kind");
+    if (variant.kind !== evidence.item.kind) {
+      withhold(".variant: incompatible rule kind");
+      continue;
+    }
     if (variant.rulesEdition !== evidence.source.rulesEdition)
       findings.push(at + ".variant: different rules edition");
     if (comparison.copyRef !== evidence.copy.copyRef)
