@@ -181,6 +181,10 @@ export default [
       },
       { from: sessionSecrets, allow: { to: signIn } },
       {
+        from: backend("infrastructure/__tests__/damage-key.spec.ts"),
+        allow: { to: [sessionSecrets, external("vitest")] },
+      },
+      {
         from: sessionApi,
         allow: { to: [external("fastify"), signIn, registration] },
       },

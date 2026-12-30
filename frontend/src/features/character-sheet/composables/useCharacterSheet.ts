@@ -86,5 +86,5 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
     onCleanup(() => clearTimeout(timer));
     delayMs = Math.min(delayMs * 2, 60_000);
   });
-  return { character, loadedAt, problem, isLoading, retry };
+  return { character, loadedAt, problem, isLoading, retry, source };
 }

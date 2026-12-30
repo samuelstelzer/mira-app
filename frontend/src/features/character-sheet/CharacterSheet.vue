@@ -51,6 +51,7 @@ watch(
         :initiative-bonus="character.initiativeBonus"
         :speed-feet="character.speedFeet"
       />
+      <slot name="damage" />
       <AbilityScores class="abilities" :abilities="character.abilities" />
       <button
         v-if="character.spells.length"

@@ -1,5 +1,11 @@
 import type { CharacterInput } from "@mira/character-mechanics";
 
+export interface DamageSource {
+  reserve(): void;
+  load(): Promise<string | undefined>;
+  save(draft: string | undefined): Promise<void>;
+}
+
 export interface CharacterData {
   name: string;
   spells?: {
@@ -18,6 +24,7 @@ export interface CharacterData {
 }
 
 export interface CharacterSource {
+  damage?: DamageSource;
   scope?: string[];
   read(signal: AbortSignal): Promise<CharacterData>;
 }

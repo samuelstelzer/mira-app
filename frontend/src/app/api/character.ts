@@ -52,7 +52,10 @@ export async function fetchCharacter(
   });
   if (response.status === 200) {
     const reference = response.headers.get("X-Mira-Character");
+    const damageKey = response.headers.get("X-Mira-Damage-Key");
     if (
+      !damageKey ||
+      !/^[a-f0-9]{64}$/.test(damageKey) ||
       !reference ||
       !/^[a-f0-9]{64}$/.test(reference) ||
       (target !== undefined && target !== reference)
@@ -60,6 +63,7 @@ export async function fetchCharacter(
       throw new InvalidResponse();
     return {
       kind: "sheet",
+      damageKey,
       reference,
       deadline: deadline(),
       dto: characterDto(body),

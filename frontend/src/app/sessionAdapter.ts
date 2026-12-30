@@ -9,7 +9,9 @@ import {
 import { SessionCleanupError, type SessionSource } from "@/features/auth";
 import {
   accessKey,
+  damageAtRequest,
   clearPersonal,
+  transferDamage,
   browserSignOut,
   currentNonce,
   reserveSignOut,
@@ -20,9 +22,12 @@ const lockName = "mira-session";
 export async function recordActivity(session: string, target?: string) {
   const nonce = currentNonce();
   if (localStorage.getItem(accessKey) !== session) return "expired" as const;
+  const forget = damageAtRequest(session);
   const result = await postActivity(session, target);
   requireCurrent(nonce);
   if (localStorage.getItem(accessKey) !== session) return "expired" as const;
+  if (result === "denied" && target && !forget((ref) => ref === target))
+    return "recheck" as const;
   return result;
 }
 export function createSessionAdapter(
@@ -97,7 +102,14 @@ export function createSessionAdapter(
               previous,
             );
             try {
-              await clearPersonal(previous);
+              const returning =
+                state.session && state.returnFrom === previous
+                  ? state.session
+                  : undefined;
+              await clearPersonal(previous, returning);
+              requireCurrent(nonce);
+              timeout.throwIfAborted();
+              if (returning) transferDamage(previous, returning);
             } catch {
               // Keep the previous reference so the next check retries cleanup.
               throw new SessionCleanupError();

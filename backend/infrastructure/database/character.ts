@@ -1,5 +1,5 @@
 import { readSession } from "./sign-in.ts";
-import { digest } from "../session-secrets.ts";
+import { damageKey, digest } from "../session-secrets.ts";
 import {
   readActiveSession,
   sessionActive,
@@ -157,6 +157,7 @@ export function characterStore(
       return {
         kind: "sheet",
         reference: result.reference,
+        damageKey: damageKey(browser, result.owner, result.reference),
         snapshot: result.snapshot,
         remainingMs,
       };

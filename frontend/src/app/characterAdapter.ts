@@ -12,10 +12,12 @@ import {
 } from "@/app/api/character";
 import {
   accessKey,
+  damageAtRequest,
   currentNonce,
   requireCurrent,
 } from "@/app/api/browserSignOut";
 import portrait from "@mondwacht/mira.png";
+import { damageTab } from "@/app/api/damage";
 import illustration from "@mondwacht/reise.png";
 
 function mapCharacter({ character, items, definitions }: CharacterDto) {
@@ -160,19 +162,30 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
 }
 
 type Access =
-  | { kind: "expired" | "denied" }
-  | { kind: "empty" | "multiple"; deadline: number }
-  | { kind: "sheet"; reference: string; deadline: number };
-export function personalCharacter({
-  session,
-  target,
-  notify,
-}: {
-  session: string;
-  target?: string;
-  notify: (result: Access) => void;
-}): CharacterSource {
+  | { kind: "expired" | "denied"; reference?: string }
+  | { kind: "empty" | "multiple"; deadline: number; excluded?: string[] }
+  | { kind: "sheet"; reference: string; deadline: number; excluded?: string[] };
+export function createSheetTab() {
+  const tab = damageTab();
   return {
+    release: tab.release,
+    character: (access: Parameters<typeof personalCharacter>[0]) =>
+      personalCharacter(access, tab),
+  };
+}
+export function personalCharacter(
+  {
+    session,
+    target,
+    notify,
+  }: {
+    session: string;
+    target?: string;
+    notify: (result: Access) => void;
+  },
+  tab?: ReturnType<typeof damageTab>,
+): CharacterSource {
+  const source: CharacterSource = {
     scope: [session, target ?? "entry", crypto.randomUUID()],
     async read(signal) {
       try {
@@ -182,6 +195,11 @@ export function personalCharacter({
           notify({ kind: "expired" });
           throw new CharacterReadError("missing");
         }
+        const drafts = tab ? await tab.bind(session) : undefined;
+        signal.throwIfAborted();
+        requireCurrent(nonce);
+        target ??= drafts?.target;
+        const forget = damageAtRequest(session);
         const result = await fetchCharacter(signal, session, target);
         signal.throwIfAborted();
         requireCurrent(nonce);
@@ -193,13 +211,41 @@ export function personalCharacter({
         // Discard the stale snapshot. Only the current timer or a denial locks access.
         if (result.deadline !== undefined && result.deadline <= Date.now())
           throw new CharacterReadError("unavailable");
+        let excluded: string[] | undefined;
+        if (
+          original === session &&
+          target === undefined &&
+          (result.kind === "empty" || result.kind === "sheet")
+        ) {
+          excluded = forget((ref) => ref !== result.reference);
+          if (!excluded) throw new CharacterReadError("unavailable");
+        }
         if (result.kind !== "sheet") {
-          notify(result);
+          if (
+            result.kind === "denied" &&
+            target &&
+            !forget((ref) => ref === target)
+          )
+            throw new CharacterReadError("unavailable");
+          notify(
+            result.kind === "denied"
+              ? { ...result, reference: target }
+              : result.kind === "empty"
+                ? { ...result, excluded }
+                : result,
+          );
           throw new CharacterReadError("missing");
         }
         target = result.reference;
         const character = mapCharacter(result.dto);
-        notify({ kind: "sheet", reference: target, deadline: result.deadline });
+        if (original === session && drafts)
+          source.damage = drafts.open(target, result.damageKey);
+        notify({
+          kind: "sheet",
+          reference: target,
+          deadline: result.deadline,
+          excluded,
+        });
         return character;
       } catch (error) {
         if (
@@ -221,4 +267,5 @@ export function personalCharacter({
       }
     },
   };
+  return source;
 }

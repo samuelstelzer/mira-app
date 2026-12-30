@@ -1,4 +1,10 @@
-import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import {
+  createHash,
+  createHmac,
+  randomBytes,
+  scrypt,
+  timingSafeEqual,
+} from "node:crypto";
 import type { SessionSecrets } from "../application/sign-in.ts";
 const prefix = "scrypt-32768-8-3";
 function derive(password: string, salt: Buffer) {
@@ -17,6 +23,12 @@ export async function hashPassword(password: string) {
   const salt = randomBytes(16);
   const hash = await derive(password.normalize("NFC"), salt);
   return [prefix, salt.toString("hex"), hash.toString("hex")].join("$");
+}
+
+export function damageKey(browser: string, owner: string, reference: string) {
+  return createHmac("sha256", browser)
+    .update("mira:damage:v1:" + owner + ":" + reference)
+    .digest("hex");
 }
 
 export function digest(value: string) {

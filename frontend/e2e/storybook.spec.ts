@@ -2,6 +2,11 @@ import { test, expect } from "@playwright/test";
 import { checkPresentation } from "./presentation";
 import { checkWarning, pauseClock } from "./recovery";
 import { checkConnection } from "./connection";
+import { presentation } from "./damage";
+test("reviews unsent damage in both themes and languages", async ({ page }) => {
+  await page.goto("/iframe.html?id=spielansicht-abruf--schaden&viewMode=story");
+  await presentation(page);
+});
 test("explains an unconfirmed activity", async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 780 });
   await page.goto(

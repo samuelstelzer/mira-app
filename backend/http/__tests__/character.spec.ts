@@ -42,7 +42,7 @@ describe("characterApi", () => {
   describe.each(cases)(
     "given the outcome %s for HTTP %i (%s)",
     (read, status, code) => {
-      let response: { statusCode: number; json(): unknown };
+      let response: { headers: object; statusCode: number; json(): unknown };
       beforeEach(async () => {
         const api = characterApi(read);
         try {
@@ -63,6 +63,7 @@ describe("characterApi", () => {
         }
       });
       it("reports the status and code without leaking details", () => {
+        expect(response.headers).not.toHaveProperty("x-mira-damage-key");
         expect(response.statusCode).toBe(status);
         expect(response.json()).toEqual({ code });
       });
