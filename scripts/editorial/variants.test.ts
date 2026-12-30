@@ -1212,7 +1212,7 @@ for (const kind of ["row", "footnote"]) {
   test("rejects a correction with a mismatched " + kind + " cell", (t) => {
     const { run, save } = workspace(t);
     const [source] = parse(fixture("sources"));
-    const { page, ...entry } = source.inventory.entries.find(
+    const { page, id, ...entry } = source.inventory.entries.find(
       (part: { kind: string }) => part.kind === kind,
     );
     delete source.excerptParts[2].correction;

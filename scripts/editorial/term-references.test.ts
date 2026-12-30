@@ -70,7 +70,10 @@ test("preserves unique positions and the shared target through renaming and reor
     ["ward-first", "ward-second", "ward-options"],
   );
   const second = JSON.parse(beacon.stdout);
-  assert.equal(second.length, 1);
+  assert.deepEqual(
+    second.map((r: { id: string }) => r.id),
+    ["beacon-first", "beacon-marker", "beacon-reminder"],
+  );
   assert.equal(second[0].id, "beacon-first");
   assert.deepEqual(second[0].target, found[0].target);
   assert.equal(second[0].position.page, "9");
@@ -243,7 +246,11 @@ test("withdraws both links, retains the independent finding and requires new com
   assert.equal(JSON.parse(denied.stdout)[0].id, "ward-second");
   const other = w.read("beacon");
   assert.equal(other.status, 1);
-  assert.equal(other.stdout, "");
+  assert.deepEqual(
+    JSON.parse(other.stdout).map((r: { id: string }) => r.id),
+    ["beacon-marker", "beacon-reminder"],
+  );
+  assert.doesNotMatch(other.stdout, /sense-01|counts light/);
   const original = structuredClone(refs);
   refs.senses = [];
   const affected = [0, 2];
@@ -324,7 +331,9 @@ for (const change of ["table", "opening", "unlocated"]) {
         assert.equal(ward.issues.length, 2);
         assert.match(ward.issues[0], /repeat comparison/);
       }
-      assert.equal(check("beacon").results.length, 1);
+      const beacon = check("beacon");
+      assert.equal(beacon.results.length, change === "opening" ? 3 : 1);
+      assert.equal(beacon.results[0].id, "beacon-first");
     },
   );
 }
