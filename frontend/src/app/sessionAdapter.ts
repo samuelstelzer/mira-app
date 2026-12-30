@@ -26,7 +26,11 @@ export async function recordActivity(session: string, target?: string) {
   const result = await postActivity(session, target);
   requireCurrent(nonce);
   if (localStorage.getItem(accessKey) !== session) return "expired" as const;
-  if (result === "denied" && target && !forget((ref) => ref === target))
+  if (
+    result === "denied" &&
+    target &&
+    forget((ref) => ref === target).recheck.length
+  )
     return "recheck" as const;
   return result;
 }
@@ -39,6 +43,53 @@ export function createSessionAdapter(
     previous?: string,
   ) => void,
 ): SessionSource {
+  // Every session read can confirm revocation, including the sign-in preflight.
+  async function readCurrent(timeout: AbortSignal, nonce: string | null) {
+    const state = await fetchSession(timeout);
+    requireCurrent(nonce);
+    timeout.throwIfAborted();
+    const previous = localStorage.getItem(accessKey);
+    if (previous && previous !== state.session && previous !== state.expired) {
+      // Protect every tab before fallible cleanup. Only a verified
+      // predecessor may keep its destination for a same-account return.
+      checked(
+        false,
+        undefined,
+        state.returnFrom ?? state.expired,
+        undefined,
+        previous,
+      );
+      try {
+        const returning =
+          state.session && state.returnFrom === previous
+            ? state.session
+            : undefined;
+        await clearPersonal(previous, returning);
+        requireCurrent(nonce);
+        timeout.throwIfAborted();
+        if (returning) transferDamage(previous, returning);
+      } catch {
+        // Keep the previous reference so the next check retries cleanup.
+        throw new SessionCleanupError();
+      }
+      requireCurrent(nonce);
+      timeout.throwIfAborted();
+      localStorage.removeItem(accessKey);
+      if (!state.session) return false;
+    }
+    if (state.session) {
+      reserveSignOut();
+      localStorage.setItem(accessKey, state.session);
+    }
+    checked(
+      state.session,
+      state.returnFrom,
+      state.expired,
+      state.deadline,
+      previous ?? undefined,
+    );
+    return state.session;
+  }
   return {
     async complete(reference, fields) {
       const nonce = reserveSignOut();
@@ -83,54 +134,7 @@ export function createSessionAdapter(
         { signal: timeout },
         async () => {
           const nonce = currentNonce();
-          const state = await fetchSession(timeout);
-          requireCurrent(nonce);
-          timeout.throwIfAborted();
-          const previous = localStorage.getItem(accessKey);
-          if (
-            previous &&
-            previous !== state.session &&
-            previous !== state.expired
-          ) {
-            // Protect every tab before fallible cleanup. Only a verified
-            // predecessor may keep its destination for a same-account return.
-            checked(
-              false,
-              undefined,
-              state.returnFrom ?? state.expired,
-              undefined,
-              previous,
-            );
-            try {
-              const returning =
-                state.session && state.returnFrom === previous
-                  ? state.session
-                  : undefined;
-              await clearPersonal(previous, returning);
-              requireCurrent(nonce);
-              timeout.throwIfAborted();
-              if (returning) transferDamage(previous, returning);
-            } catch {
-              // Keep the previous reference so the next check retries cleanup.
-              throw new SessionCleanupError();
-            }
-            requireCurrent(nonce);
-            timeout.throwIfAborted();
-            localStorage.removeItem(accessKey);
-            if (!state.session) return false;
-          }
-          if (state.session) {
-            reserveSignOut();
-            localStorage.setItem(accessKey, state.session);
-          }
-          checked(
-            state.session,
-            state.returnFrom,
-            state.expired,
-            state.deadline,
-            previous ?? undefined,
-          );
-          return state.session;
+          return readCurrent(timeout, nonce);
         },
       );
     },
@@ -140,9 +144,9 @@ export function createSessionAdapter(
       return navigator.locks.request(lockName, { signal }, async () => {
         // A different tab may have signed in while this form was open.
         requireCurrent(nonce);
-        const active = await fetchSession(signal);
+        const active = await readCurrent(signal, nonce);
         requireCurrent(nonce);
-        if (active.session) return "verify" as const;
+        if (active) return "verify" as const;
         return postCredentials(email, password, signal);
       });
     },

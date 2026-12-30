@@ -1,7 +1,13 @@
-import { test, expect, type Page } from "@playwright/test";
+import {
+  chromium,
+  test,
+  expect,
+  type Page,
+  type BrowserContext,
+} from "@playwright/test";
 import { writeFileSync } from "node:fs";
 import { fixture } from "./refresh";
-import { presentation, begin, field, panel } from "./damage";
+import { presentation, begin, drafts, field, panel } from "./damage";
 import { visibility } from "./visibility";
 
 const clock = process.env.MIRA_TEST_CLOCK;
@@ -45,11 +51,9 @@ async function refresh(page: Page) {
   await page.getByRole("button", { name: "Jetzt aktualisieren" }).click();
   await expect(page.getByRole("button", { name: "Verbunden" })).toBeVisible();
 }
-function drafts(page: Page) {
-  return page.evaluate(() =>
-    Object.keys(localStorage)
-      .filter((key) => key.includes(":damage:"))
-      .map((key) => localStorage.getItem(key)),
+function balances() {
+  return fixture(
+    "SELECT name, data->'health', revision FROM app.characters ORDER BY id",
   );
 }
 test.beforeEach(() => {
@@ -138,6 +142,7 @@ for (const keep of [true, false])
       await peer.goto("/");
       await expect(panel(peer)).toBeVisible();
       const original = stored();
+      const saved = balances();
       await begin(page);
       await page.reload();
       await expect(field(page)).toHaveValue("8");
@@ -146,6 +151,8 @@ for (const keep of [true, false])
       await context.setOffline(true);
       await expect(field(page)).toBeDisabled();
       await expect(page.getByRole("alert")).toContainText("nicht gesendet");
+      await expect(page.getByRole("heading", { name: "Nera" })).toBeVisible();
+      await expect(field(page)).toHaveValue("8");
       at(4);
       await page.clock.fastForward(4 * hour);
       for (const tab of [page, peer]) {
@@ -163,8 +170,20 @@ for (const keep of [true, false])
       await signIn(page);
       await expect(page.getByRole("alert")).toContainText("Keine Verbindung");
       await expect(panel(page)).toHaveCount(0);
+      const refreshed = page.waitForResponse("**/api/character");
       await page.getByRole("button", { name: "Erneut versuchen" }).click();
+      const response = await refreshed;
+      expect(response.status()).toBe(200);
+      expect(response.headers()["x-mira-character"]).toBe(
+        process.env.MIRA_TEST_NERA,
+      );
+      expect((await response.json()).character.health).toEqual({
+        current: 35,
+        temporary: 0,
+      });
       await expect(field(page)).toHaveValue("8");
+      await expect(panel(page)).toContainText("Nicht gesendet");
+      expect(balances()).toBe(saved);
       health(40, 0);
       const updated = stored();
       await refresh(page);
@@ -230,6 +249,127 @@ test("warns across tabs, cancels and then locks until server sign-out", async ({
   await expect(field(phone)).toHaveValue("12");
   await expect(panel(phone)).toContainText("28 / 60");
   await phone.close();
+});
+async function offlineShell(profile: BrowserContext) {
+  // Only serve the public production build. The browser and its API remain offline.
+  await profile.route(/\/(?:assets\/[\w.-]+)?$/, (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: path === "/" ? "dist/index.html" : "dist" + path,
+    });
+  });
+  await profile.setOffline(true);
+}
+async function expectLocked(page: Page, sealed: (string | null)[]) {
+  await expect(
+    page.getByRole("heading", { name: "Browser gesperrt" }),
+  ).toBeVisible();
+  await expect(page.locator("form, input, [data-damage]")).toHaveCount(0);
+  await expect(page.locator("body")).not.toContainText("Nera");
+  expect(await drafts(page)).toEqual(sealed);
+}
+test("keeps encrypted input locked through offline reload, restart and expiry until sign-out", async ({
+  baseURL,
+  browser,
+}, info) => {
+  const launch = () =>
+    chromium.launchPersistentContext(info.outputPath("profile"), {
+      baseURL,
+      locale: "de-DE",
+      reducedMotion: "reduce",
+      viewport: { width: 360, height: 800 },
+    });
+  let profile = await launch();
+  try {
+    const editor = await profile.newPage();
+    await open(editor);
+    const peer = await profile.newPage();
+    await peer.goto("/");
+    await expect(panel(peer)).toBeVisible();
+    const saved = balances();
+    const original = await browser.newContext({
+      baseURL,
+      storageState: await profile.storageState(),
+    });
+    const session = async () =>
+      (await original.request.get("/api/session")).json();
+    const { signOutId } = await session();
+    expect(signOutId).toBeTruthy();
+    await begin(editor, "8");
+    await editor.reload();
+    await expect(field(editor)).toHaveValue("8");
+    const sealed = await drafts(editor);
+    expect(sealed).toHaveLength(1);
+    await offlineShell(profile);
+    const leave = peer.getByRole("button", { name: "Diesen Browser abmelden" });
+    await leave.click();
+    await peer.getByRole("button", { name: "Abbrechen" }).click();
+    await expect(field(editor)).toHaveValue("8");
+    await leave.click();
+    await peer.getByRole("button", { name: "Trotzdem abmelden" }).click();
+    for (const tab of [editor, peer]) {
+      await expectLocked(tab, sealed);
+      await tab.reload();
+      await expectLocked(tab, sealed);
+    }
+    expect((await session()).authenticated).toBe(true);
+    await profile.close();
+    profile = await launch();
+    await offlineShell(profile);
+    const reopened = await profile.newPage();
+    const second = await profile.newPage();
+    await reopened.clock.install({ time: new Date(start) });
+    const attempts: string[] = [];
+    profile.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path.startsWith("/api/"))
+        attempts.push(request.method() + " " + path);
+    });
+    for (const tab of [reopened, second]) {
+      await tab.goto("/");
+      await expectLocked(tab, sealed);
+    }
+    at(4);
+    await reopened.clock.fastForward(4 * hour);
+    for (const tab of [reopened, second]) await expectLocked(tab, sealed);
+    expect(attempts).toEqual([]);
+    await reopened.screenshot({
+      path: info.outputPath("locked.png"),
+      fullPage: true,
+    });
+    const ended = profile.waitForEvent(
+      "response",
+      (response) =>
+        response.request().method() === "DELETE" &&
+        response.url().endsWith("/api/session"),
+    );
+    await profile.setOffline(false);
+    const confirmation = await ended;
+    expect(confirmation.request().headers()["x-mira-sign-out"]).toBe(signOutId);
+    expect(confirmation.status()).toBe(204);
+    expect(attempts[0]).toBe("DELETE /api/session");
+    for (const tab of [reopened, second]) {
+      await expect(tab.getByLabel("E-Mail-Adresse")).toBeVisible();
+      expect(
+        await tab.evaluate(() =>
+          Object.keys(localStorage).filter((key) => key.startsWith("mira:")),
+        ),
+      ).toEqual([]);
+    }
+    expect((await session()).authenticated).toBe(false);
+    await original.close();
+    await signIn(reopened, jo);
+    await expect(reopened.getByRole("heading", { name: "Sora" })).toBeVisible();
+    await second.reload();
+    await expect(second.getByRole("heading", { name: "Sora" })).toBeVisible();
+    for (const tab of [reopened, second]) {
+      await expect(tab.locator("[data-damage] input")).toHaveCount(0);
+      expect(await drafts(tab)).toEqual([]);
+    }
+    expect(balances()).toBe(saved);
+  } finally {
+    await profile.close();
+  }
 });
 test("keeps a copied tab independent and checks the original target on reload", async ({
   page,
@@ -386,6 +526,70 @@ for (const other of [false, true])
       await expect(field(page)).toHaveValue("4");
     },
   );
+for (const restored of [true, false])
+  test(
+    "forgets the older draft during a failed recheck with access " +
+      (restored ? "restored" : "lost"),
+    async ({ page, context }) => {
+      await open(page);
+      const prior = await context.newPage();
+      await prior.goto("/");
+      await begin(prior, "4");
+      const peer = await context.newPage();
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let ready!: () => void;
+      const captured = new Promise<void>((resolve) => {
+        ready = resolve;
+      });
+      await peer.route("**/api/character", (route) => route.abort());
+      await peer.route(
+        "**/api/character",
+        async (route) => {
+          const response = await route.fetch();
+          expect(response.status()).toBe(204);
+          ready();
+          await gate;
+          await route.fulfill({ response });
+        },
+        { times: 1 },
+      );
+      try {
+        move(jo);
+        await peer.goto("/");
+        await captured;
+        await begin(page);
+        for (const tab of [prior, page])
+          await tab.route("**/api/character", (route) => route.abort());
+        release();
+        for (const tab of [prior, page]) {
+          await expect(tab.getByRole("alert")).toContainText(
+            "Keine Verbindung",
+          );
+          await expect(panel(tab)).toHaveCount(0);
+        }
+        expect(await drafts(page)).toHaveLength(1);
+        if (restored) move(sam);
+        for (const tab of [page, prior]) await tab.unroute("**/api/character");
+        await page.getByRole("button", { name: "Erneut versuchen" }).click();
+        if (restored) {
+          await expect(field(page)).toHaveValue("8");
+          await prior.reload();
+          await expect(panel(prior)).toBeVisible();
+          await expect(prior.locator("[data-damage] input")).toHaveCount(0);
+        } else {
+          for (const tab of [prior, page])
+            await expect(tab.getByText("Figur nicht verfügbar")).toBeVisible();
+          expect(await drafts(page)).toEqual([]);
+        }
+      } finally {
+        release();
+        move(sam);
+      }
+    },
+  );
 test("ignores an older empty account response after a new authorised edit", async ({
   page,
   context,
@@ -473,6 +677,38 @@ for (const restored of [false, true])
       }
     },
   );
+test("clears a revoked draft when a second sign-in form detects suspension before failed credentials", async ({
+  page,
+  context,
+}) => {
+  const peer = await context.newPage();
+  await peer.goto("/");
+  await expect(peer.getByLabel("E-Mail-Adresse")).toBeVisible();
+  await open(page);
+  const saved = balances();
+  await begin(page);
+  const suspend = (value: boolean) =>
+    fixture(`UPDATE app.accounts SET suspended=${value} WHERE email='${sam}'`);
+  try {
+    suspend(true);
+    await signIn(peer, sam, "wrong");
+    await expect(peer.getByRole("alert")).toContainText("falsch");
+    await expect(
+      page.getByRole("heading", { name: "Sitzung beendet" }),
+    ).toBeVisible();
+    await expect(panel(page)).toHaveCount(0);
+    expect(await drafts(page)).toEqual([]);
+  } finally {
+    suspend(false);
+  }
+  await context.setOffline(true);
+  await context.setOffline(false);
+  await expect(page.getByLabel("E-Mail-Adresse")).toBeVisible();
+  expect(await (await page.request.get("/api/session")).json()).toEqual({
+    authenticated: false,
+  });
+  expect(balances()).toBe(saved);
+});
 test("clears the draft on suspension even after access is restored", async ({
   page,
 }) => {
@@ -519,6 +755,7 @@ test("never restores the first account after a switch, wake, Back or late respon
 }) => {
   await page.clock.install({ time: new Date(start) });
   await open(page);
+  const saved = balances();
   await begin(page);
   const peer = await context.newPage();
   await peer.goto("/");
@@ -545,6 +782,7 @@ test("never restores the first account after a switch, wake, Back or late respon
   await page.getByRole("button", { name: "Zur Anmeldung" }).click();
   await signIn(page, jo);
   await expect(page.getByText("Sora", { exact: true })).toBeVisible();
+  expect(await drafts(page)).toEqual([]);
   release();
   await visibility(peer, false);
   await expect(peer.getByText("Sora", { exact: true })).toBeVisible();
@@ -553,7 +791,9 @@ test("never restores the first account after a switch, wake, Back or late respon
   for (const tab of [page, peer]) {
     await expect(tab.getByText("Sora", { exact: true })).toBeVisible();
     await expect(field(tab)).toHaveCount(0);
+    await expect(tab.locator("[data-damage] input")).toHaveCount(0);
     await expect(tab.locator("body")).not.toContainText("Nera");
     expect(await drafts(tab)).toEqual([]);
   }
+  expect(balances()).toBe(saved);
 });

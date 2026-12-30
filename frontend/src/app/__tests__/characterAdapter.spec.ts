@@ -24,8 +24,8 @@ describe("characterAdapter", () => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
   });
-  it.each([204, 404])(
-    "rejects a late %s that predates a new draft for this sheet",
+  it.each([200, 204, 404])(
+    "protects a new draft while rechecking an older exclusion (%s)",
     async (status) => {
       const target = "d".repeat(64);
       const key = "mira:personal:" + session + ":damage:" + target + ":tab";
@@ -40,6 +40,8 @@ describe("characterAdapter", () => {
       });
       vi.stubGlobal("fetch", async () => {
         localStorage.setItem(key, newer);
+        if (status === 200)
+          return Response.json(characterResponse(), { headers });
         return status === 204
           ? new Response(null, { status, headers })
           : Response.json({ code: "character_missing" }, { status });
@@ -48,7 +50,40 @@ describe("characterAdapter", () => {
         source.read(new AbortController().signal),
       ).rejects.toMatchObject({ reason: "unavailable" });
       expect(localStorage.getItem(key)).toBe(newer);
-      expect(notify).not.toHaveBeenCalled();
+      expect(notify).toHaveBeenCalledWith({
+        kind: "recheck",
+        references: [target],
+        excluded: [],
+      });
+    },
+  );
+  it.each([true, false])(
+    "removes an older excluded draft despite a new reservation (same target %s)",
+    async (sameTarget) => {
+      const old = "c".repeat(64);
+      const recent = sameTarget ? old : "d".repeat(64);
+      const prefix = "mira:personal:" + session + ":damage:";
+      const first = prefix + old + ":first";
+      const second = prefix + recent + ":second";
+      const newer = crypto.randomUUID() + ":new";
+      localStorage.setItem("mira:access", session);
+      localStorage.setItem(first, crypto.randomUUID() + ":old");
+      const notify = vi.fn();
+      const source = personalCharacter({ session, notify });
+      vi.stubGlobal("fetch", async () => {
+        localStorage.setItem(second, newer);
+        return new Response(null, { status: 204, headers });
+      });
+      await expect(
+        source.read(new AbortController().signal),
+      ).rejects.toMatchObject({ reason: "unavailable" });
+      expect(localStorage.getItem(first)).toBeNull();
+      expect(localStorage.getItem(second)).toBe(newer);
+      expect(notify).toHaveBeenCalledWith({
+        kind: "recheck",
+        references: [recent],
+        excluded: sameTarget ? [] : [old],
+      });
     },
   );
   it.each([204, 200, 409])(

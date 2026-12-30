@@ -1,4 +1,5 @@
 import { visibility } from "./visibility";
+import { begin, drafts, field, panel } from "./damage";
 import { test, expect, type Page } from "@playwright/test";
 import { writeFileSync } from "node:fs";
 import { execFileSync, spawn } from "node:child_process";
@@ -351,6 +352,10 @@ for (const { change, invalidRoll } of [
       (invalidRoll ? " even with an invalid hit point roll" : ""),
     async ({ page, context, baseURL }) => {
       await open(page);
+      if (change === "owner change") {
+        await begin(page);
+        await page.getByRole("switch").focus();
+      }
       const id = (await status(page)).signOutId;
       const peer = await context.newPage();
       const move = (account: string) =>
@@ -395,6 +400,11 @@ for (const { change, invalidRoll } of [
           heading(peer, denied ? "Figur nicht verfügbar" : "Sitzung beendet"),
         ).toBeVisible();
         await expect(peer.locator("body")).not.toContainText("Nera");
+        if (denied) {
+          await expect(heading(page, "Figur nicht verfügbar")).toBeVisible();
+          await expect(panel(page)).toHaveCount(0);
+          expect(await drafts(page)).toEqual([]);
+        }
         expect((await status(page)).authenticated).toBe(denied);
       } finally {
         if (change === "owner change") move(sam);
@@ -525,28 +535,98 @@ for (const account of [sam, jo])
     },
   );
 
+function elmReference() {
+  return sql(
+    "SELECT encode(sha256(convert_to('character:'||id::text,'UTF8')),'hex') FROM app.characters WHERE name='Elm'",
+  );
+}
+function moveAsh(email: string) {
+  sql(
+    "UPDATE app.characters SET owner_id=(SELECT id FROM app.accounts WHERE email='" +
+      email +
+      "') WHERE name='Ash'",
+  );
+}
+for (const scope of ["character", "session"])
+  test(
+    "revokes a peer's draft after switching characters on loss of " + scope,
+    async ({ page, context }) => {
+      await open(page, many, "Ash", target);
+      const peer = await context.newPage();
+      await peer.goto("/#character=" + target);
+      await begin(peer);
+      const elm = elmReference();
+      let release!: () => void, ready!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const captured = new Promise<void>((resolve) => {
+        ready = resolve;
+      });
+      await page.route(
+        "**/api/session/activity",
+        async (route) => {
+          ready();
+          await gate;
+          await route.continue();
+        },
+        { times: 1 },
+      );
+      try {
+        await page.keyboard.press("PageDown");
+        await captured;
+        await page.evaluate((ref) => {
+          location.hash = "character=" + ref;
+        }, elm);
+        await expect(heading(page, "Elm")).toBeVisible();
+        await expect(field(peer)).toHaveValue("8");
+        if (scope === "session") suspend(true, many);
+        else moveAsh(jo);
+        const response = page.waitForResponse("**/api/session/activity");
+        release();
+        expect((await response).status()).toBe(scope === "session" ? 401 : 404);
+        if (scope === "session") {
+          for (const tab of [peer, page])
+            await expect(panel(tab)).toHaveCount(0);
+          expect((await status(page)).authenticated).toBe(false);
+        } else {
+          await expect(heading(peer, "Figur nicht verfügbar")).toBeVisible();
+          await expect(panel(peer)).toHaveCount(0);
+          await expect(heading(page, "Elm")).toBeVisible();
+        }
+        await expect.poll(() => drafts(peer)).toEqual([]);
+      } finally {
+        release();
+        if (scope === "session") suspend(false, many);
+        else moveAsh(many);
+      }
+    },
+  );
 test("revokes only the lost character and stops its refresh", async ({
   page,
   context,
 }) => {
   await open(page, many, "Ash", target);
   const other = await context.newPage();
-  const elm = sql(
-    "SELECT encode(sha256(convert_to('character:'||id::text,'UTF8')),'hex') FROM app.characters WHERE name='Elm'",
-  );
+  const elm = elmReference();
   await other.goto("/#character=" + elm);
   await expect(heading(other, "Elm")).toBeVisible();
-  const move = (email: string) =>
-    sql(
-      "UPDATE app.characters SET owner_id=(SELECT id FROM app.accounts WHERE email='" +
-        email +
-        "') WHERE name='Ash'",
-    );
+  await begin(page);
+  await begin(other, "4");
+  for (const tab of [page, other]) await tab.getByRole("switch").focus();
+  await expect
+    .poll(async () =>
+      (await drafts(other)).filter(
+        (value) => value && value.trim().length > 60,
+      ),
+    )
+    .toHaveLength(2);
   try {
-    move(jo);
+    moveAsh(jo);
     expect(await navigate(page)).toBe(404);
     await expect(heading(page, "Figur nicht verfügbar")).toBeVisible();
     await expect(page.locator("body")).not.toContainText("Ash");
+    expect(await drafts(page)).toHaveLength(1);
     let retries = 0;
     page.on("request", (r) => {
       if (r.url().endsWith("/api/character")) retries++;
@@ -554,18 +634,16 @@ test("revokes only the lost character and stops its refresh", async ({
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
     expect(await navigate(other)).toBe(204);
     await expect(heading(other, "Elm")).toBeVisible();
+    await other.reload();
+    await expect(field(other)).toHaveValue("4");
     expect(retries).toBe(0);
   } finally {
-    move(many);
+    moveAsh(many);
   }
 });
 
-function suspend(value: boolean) {
-  sql(
-    "UPDATE app.accounts SET suspended=" +
-      String(value) +
-      " WHERE email='Sam.a+Table@example.test'",
-  );
+function suspend(value: boolean, account = sam) {
+  sql(`UPDATE app.accounts SET suspended=${value} WHERE email='${account}'`);
 }
 
 test("hides a revoked session in both tabs even when cache enumeration fails", async ({

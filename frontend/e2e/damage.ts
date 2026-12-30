@@ -2,6 +2,13 @@ import { test, expect, type Page } from "@playwright/test";
 
 export const panel = (page: Page) => page.locator("[data-damage]");
 export const field = (page: Page) => panel(page).getByRole("textbox");
+export function drafts(page: Page) {
+  return page.evaluate(() =>
+    Object.keys(localStorage)
+      .filter((key) => key.includes(":damage:"))
+      .map((key) => localStorage.getItem(key)),
+  );
+}
 export async function begin(page: Page, amount = "8") {
   await panel(page).getByRole("button").click();
   await field(page).fill(amount);

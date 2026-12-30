@@ -162,6 +162,7 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
 }
 
 type Access =
+  | { kind: "recheck"; references: string[]; excluded: string[] }
   | { kind: "expired" | "denied"; reference?: string }
   | { kind: "empty" | "multiple"; deadline: number; excluded?: string[] }
   | { kind: "sheet"; reference: string; deadline: number; excluded?: string[] };
@@ -211,22 +212,29 @@ export function personalCharacter(
         // Discard the stale snapshot. Only the current timer or a denial locks access.
         if (result.deadline !== undefined && result.deadline <= Date.now())
           throw new CharacterReadError("unavailable");
+        function exclude(matches: (ref: string) => boolean) {
+          const change = forget(matches);
+          if (change.recheck.length) {
+            notify({
+              kind: "recheck",
+              references: change.recheck,
+              excluded: change.removed,
+            });
+            throw new CharacterReadError("unavailable");
+          }
+          return change.removed;
+        }
         let excluded: string[] | undefined;
         if (
           original === session &&
           target === undefined &&
           (result.kind === "empty" || result.kind === "sheet")
         ) {
-          excluded = forget((ref) => ref !== result.reference);
-          if (!excluded) throw new CharacterReadError("unavailable");
+          excluded = exclude((ref) => ref !== result.reference);
         }
         if (result.kind !== "sheet") {
-          if (
-            result.kind === "denied" &&
-            target &&
-            !forget((ref) => ref === target)
-          )
-            throw new CharacterReadError("unavailable");
+          if (result.kind === "denied" && target)
+            exclude((ref) => ref === target);
           notify(
             result.kind === "denied"
               ? { ...result, reference: target }
