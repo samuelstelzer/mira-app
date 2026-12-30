@@ -8,6 +8,8 @@ import PublishedRuleDetail from "./PublishedRuleDetail.vue";
 const props = defineProps<{
   id: string;
   fromSearch?: boolean;
+  catalogue?: boolean;
+  fromCategory?: boolean;
   previousVariant?: boolean;
   readingTop?: number;
   readingId?: string;
@@ -26,6 +28,7 @@ const { data, error, failure, isLoading, retry, switching, choose, target } =
   usePublishedRule(
     () => props.id,
     (id) => emit("variant", id, readingTop),
+    props.catalogue,
   );
 
 const back = ref<HTMLButtonElement>();
@@ -46,6 +49,8 @@ const { t, locale } = useI18n({
   useScope: "local",
   messages: {
     de: {
+      category: "Zurück zur Kategorie",
+      catalogue: "Zum Nachschlagewerk",
       back: "Zurück zu den Treffern",
       previous: "Zurück zur vorigen Variante",
       language: "Lesesprache",
@@ -63,6 +68,8 @@ const { t, locale } = useI18n({
         "Aktualisierung fehlgeschlagen. Du siehst die zuletzt geladene Fassung.",
     },
     en: {
+      category: "Back to category",
+      catalogue: "Go to compendium",
       back: "Back to results",
       previous: "Back to previous variant",
       language: "Reading language",
@@ -92,6 +99,15 @@ watch(language, (code) => {
 const candidate = computed(() =>
   data.value?.related?.find((item) => item.id === target.value),
 );
+const returnLabel = computed(() =>
+  props.catalogue
+    ? props.fromCategory
+      ? "category"
+      : "catalogue"
+    : props.fromSearch
+      ? "back"
+      : "start",
+);
 const navigation = ref<HTMLElement>();
 watch(
   [data, isLoading],
@@ -110,17 +126,17 @@ watch(
     <div class="returns">
       <button ref="back" class="back" type="button" @click="$emit('back')">
         <span aria-hidden="true">←</span>
-        {{ t(previousVariant ? "previous" : fromSearch ? "back" : "start") }}
+        {{ t(previousVariant ? "previous" : returnLabel) }}
       </button>
       <button
-        v-if="fromSearch && previousVariant"
+        v-if="(fromSearch || fromCategory) && previousVariant"
         type="button"
         @click="$emit('results')"
       >
         <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
           <path d="M2 5h2m3 0h11M2 10h2m3 0h11M2 15h2m3 0h11" />
         </svg>
-        {{ t("back") }}
+        {{ t(returnLabel) }}
       </button>
     </div>
     <template v-if="data">

@@ -29,6 +29,7 @@ export function catalogueReader(
         'en',e.data #>> '{translations,en,description}')) AS description,
       (SELECT jsonb_agg(jsonb_build_object(
         'publicationId',s.item->>'publicationId',
+        'notes',s.item->'notes',
         'locations',coalesce(s.item->'translations','{}'::jsonb),
         'publication',book.data) ORDER BY s.position)
        FROM jsonb_array_elements(e.data->'sources') WITH ORDINALITY AS s(item,position)

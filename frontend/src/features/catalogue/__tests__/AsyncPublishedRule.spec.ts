@@ -36,9 +36,10 @@ function setup(
   read: CatalogueSource["read"],
   pinia = createPinia(),
   readingId?: string,
+  catalogue = false,
 ) {
   return mount(AsyncPublishedRule, {
-    props: { id: "ward", readingId },
+    props: { id: "ward", readingId, catalogue },
     global: {
       plugins: [
         createI18n({ legacy: false, locale: "de" }),
@@ -50,6 +51,32 @@ function setup(
   });
 }
 describe("AsyncPublishedRule", () => {
+  it("does not reuse a search grant while checking a catalogue link", async () => {
+    const pinia = createPinia();
+    const search = setup(async () => ({ kind: "rule", rule }), pinia);
+    const read = vi
+      .fn<CatalogueSource["read"]>()
+      .mockRejectedValue(new CatalogueReadError("unavailable"));
+    try {
+      await vi.waitFor(() => search.get("article"));
+      const link = setup(read, pinia, undefined, true);
+      try {
+        expect(link.find("article").exists()).toBe(false);
+        await vi.waitFor(() =>
+          expect(link.get("[role=alert]").text()).toContain("nicht verfügbar"),
+        );
+        expect(link.find("article").exists()).toBe(false);
+        expect(link.get(".back").text()).toContain("Zum Nachschlagewerk");
+        expect(read.mock.calls.map(([target]) => target)).toEqual([
+          { id: "ward", from: "catalogue" },
+        ]);
+      } finally {
+        link.unmount();
+      }
+    } finally {
+      search.unmount();
+    }
+  });
   it("remembers a language chosen in a later variant only when resuming the same reading", async () => {
     const pinia = createPinia();
     const read: CatalogueSource["read"] = async (target) => {

@@ -79,13 +79,13 @@ SELECT count(*)>0 FROM app.sign_in_failures WHERE cardinality(failures)=5;
         }
         if ($scenario -in 'Catalogue','Spells') {
             Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/lantern-A.json')
-            Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/lantern-H.json')
+            Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/lantern-I.json')
             if ($scenario -eq 'Catalogue') {
                 Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/trail-A.json')
             }
             if ($scenario -eq 'Spells') {
                 $removed = docker @compose exec -T db sh /migrator-psql.sh -qAt -c 'SET ROLE mira_owner' -c @'
-DELETE FROM compendium.entry_references WHERE namespace='lantern' AND version='H'
+DELETE FROM compendium.entry_references WHERE namespace='lantern' AND version='I'
 AND source_id='lantern:spell:moon-ward:2014' AND relationship='citation'
 AND target_id='lantern:publication:hill' RETURNING target_id
 '@
@@ -95,12 +95,36 @@ AND target_id='lantern:publication:hill' RETURNING target_id
         } elseif ($scenario -in 'Nera','invalidSpell') {
             Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/trail-A.json')
             if ($scenario -eq 'Nera') {
-                Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/lantern-H.json')
+                Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/lantern-I.json')
             }
             Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character','Nera')
             $seeded = @(Get-SeedSnapshot)
             Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character','Nera')
             if (Compare-Object $seeded @(Get-SeedSnapshot) -CaseSensitive) { throw 'Wiederholung verändert Nera' }
+            if ($scenario -eq 'Nera') {
+                $waiver = docker @compose exec -T db sh /migrator-psql.sh -qAt -c 'SET ROLE mira_owner' -c @'
+INSERT INTO app.rule_context_packages(rule_context_id,namespace,version)
+SELECT rule_context_id,'lantern','I' FROM app.characters WHERE name='Nera';
+
+-- This fixture binds the private waiver to the selected variant. The sheet currently reads names and ranks only.
+WITH waiver AS (
+INSERT INTO homebrew.entries(id,rule_context_id,type,source,data)
+SELECT '00000000-0000-4000-8000-000000000153',c.rule_context_id,'spell',
+       jsonb_build_object('sourceDefinitionId',e.entry_id,'contentHash',e.content_hash),
+       jsonb_set(e.data - 'sources','{components,material}','{"status":"notRequired"}')
+FROM app.characters c JOIN app.rule_context_packages p USING(rule_context_id)
+JOIN compendium.package_entries e USING(namespace,version)
+WHERE c.name='Nera' AND e.entry_id='lantern:spell:bless:2014'
+  AND e.data #>> '{components,material,status}'='required'
+RETURNING rule_context_id,source,data
+)
+UPDATE app.characters c SET data=jsonb_insert(c.data,'{levels,1,selections,spells,2}',
+  jsonb_build_object('grantKey','waivedMaterial','spellId',w.source->>'sourceDefinitionId','prepared',false))
+FROM waiver w WHERE c.rule_context_id=w.rule_context_id AND c.name='Nera'
+RETURNING concat_ws('|',c.data #>> '{levels,1,selections,spells,2,spellId}',w.data #>> '{components,material,status}')
+'@
+                if ($LASTEXITCODE -or $waiver -cne 'lantern:spell:bless:2014|notRequired') { throw 'Expected a private material waiver' }
+            }
             if ($scenario -eq 'invalidSpell') {
                 $changed = docker @compose exec -T db sh /migrator-psql.sh -qAt -c 'SET ROLE mira_owner' -c @'
 UPDATE app.characters SET data = jsonb_set(data,'{levels,1,selections,spells,0,spellId}',to_jsonb('trail:spell:star-path:2014'::text))

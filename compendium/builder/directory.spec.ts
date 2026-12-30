@@ -49,6 +49,8 @@ describe("buildDirectory", () => {
     expect(artifact).not.toContain("Verhüllter Mond");
     expect(artifact).toContain("Gezeitenwende");
     expect(artifact).toContain("Meersalz");
+    expect(artifact).toContain("Muschelschale");
+    expect(artifact).toContain("The shell remains intact.");
     expect(artifact).not.toContain('"access":"restricted"');
   });
   describe("given the character sources", () => {

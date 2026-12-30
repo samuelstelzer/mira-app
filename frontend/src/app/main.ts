@@ -25,7 +25,12 @@ import {
   sessionAdapter,
 } from "./sessionAdapter";
 import ConnectionNotice from "./ConnectionNotice.vue";
-import { createRouter, createWebHashHistory, RouterView } from "vue-router";
+import {
+  type RouteLocationNormalized,
+  createRouter,
+  createWebHashHistory,
+  RouterView,
+} from "vue-router";
 import Home from "./Home.vue";
 import {
   AsyncNameSearch,
@@ -258,6 +263,17 @@ function startPublic() {
     if (history.state?.fromCatalogue) router.back();
     else void router.replace("/catalogue");
   }
+  function openCatalogueRule(id: string) {
+    history.replaceState(
+      { ...history.state, choice: { id, top: scrollY } },
+      "",
+    );
+    void router.push({
+      name: "catalogue-rule",
+      params: { id },
+      state: { listDepth: 1, readingId: crypto.randomUUID() },
+    });
+  }
   function openRule(id: string, input: string) {
     history.replaceState(
       { ...history.state, search: { id, input, top: scrollY } },
@@ -266,26 +282,30 @@ function startPublic() {
     void router.push({
       name: "rule",
       params: { id },
-      state: { searchDepth: 1, readingId: crypto.randomUUID() },
+      state: { listDepth: 1, readingId: crypto.randomUUID() },
     });
   }
   function openVariant(id: string, readingTop: number) {
-    const depth = history.state?.searchDepth;
+    const catalogue = current.value.name === "catalogue-rule";
+    const depth = history.state?.listDepth;
     history.replaceState({ ...history.state, readingTop }, "");
     void router.push({
-      name: "rule",
+      name: catalogue ? "catalogue-rule" : "rule",
       params: { id },
       state: {
         previousVariant: true,
-        searchDepth: depth ? depth + 1 : 0,
+        listDepth: depth ? depth + 1 : 0,
         readingId: history.state?.readingId,
       },
     });
   }
   function backFromRule() {
-    if (history.state?.searchDepth || history.state?.previousVariant)
+    if (history.state?.listDepth || history.state?.previousVariant)
       router.back();
-    else void router.replace("/search");
+    else
+      void router.replace(
+        current.value.name === "catalogue-rule" ? "/catalogue" : "/search",
+      );
   }
   const router = createRouter({
     history: createWebHashHistory(),
@@ -296,21 +316,23 @@ function startPublic() {
         component: AsyncNameSearch,
         props: () => ({ restore: history.state?.search, onOpen: openRule }),
       },
-      {
-        path: "/rule/:id",
-        name: "rule",
+      ...(["rule", "catalogue-rule"] as const).map((name) => ({
+        path: name === "rule" ? "/rule/:id" : "/catalogue/rule/:id",
+        name,
         component: AsyncPublishedRule,
-        props: (route) => ({
+        props: (route: RouteLocationNormalized) => ({
           id: route.params.id,
-          fromSearch: !!history.state?.searchDepth,
+          catalogue: name === "catalogue-rule",
+          fromCategory: name === "catalogue-rule" && !!history.state?.listDepth,
+          fromSearch: name === "rule" && !!history.state?.listDepth,
           previousVariant: history.state?.previousVariant,
           readingTop: history.state?.readingTop,
           readingId: history.state?.readingId,
           onVariant: openVariant,
           onBack: backFromRule,
-          onResults: () => router.go(-history.state.searchDepth),
+          onResults: () => router.go(-history.state.listDepth),
         }),
-      },
+      })),
       {
         path: "/catalogue",
         component: AsyncCatalogue,
@@ -322,12 +344,18 @@ function startPublic() {
       ...(["spell", "class"] as const).map((category) => ({
         path: "/catalogue/" + category,
         component: AsyncCatalogue,
-        props: { category, onBack: backToCategories },
+        props: () => ({
+          category,
+          choice: history.state?.choice,
+          onRead: openCatalogueRule,
+          onBack: backToCategories,
+        }),
       })),
       { path: "/:pathMatch(.*)*", redirect: "/" },
     ],
     scrollBehavior: (to) =>
-      to.name === "rule" && history.state?.readingTop !== undefined
+      (to.name === "rule" || to.name === "catalogue-rule") &&
+      history.state?.readingTop !== undefined
         ? false
         : { top: 0 },
   });
@@ -343,25 +371,26 @@ function startPublic() {
       watchEffect(() => {
         document.documentElement.lang = i18n.global.locale.value;
         const path = current.value.path;
-        document.title = path.startsWith("/rule/")
-          ? i18n.global.locale.value === "de"
-            ? "Mira · Regel"
-            : "Mira · Rule"
-          : path === "/search"
+        document.title =
+          path.startsWith("/rule/") || path.startsWith("/catalogue/rule/")
             ? i18n.global.locale.value === "de"
-              ? "Mira · Namenssuche"
-              : "Mira · Name search"
-            : path.startsWith("/catalogue")
+              ? "Mira · Regel"
+              : "Mira · Rule"
+            : path === "/search"
               ? i18n.global.locale.value === "de"
-                ? "Mira · Nachschlagewerk"
-                : "Mira · Compendium"
-              : "Mira";
+                ? "Mira · Namenssuche"
+                : "Mira · Name search"
+              : path.startsWith("/catalogue")
+                ? i18n.global.locale.value === "de"
+                  ? "Mira · Nachschlagewerk"
+                  : "Mira · Compendium"
+                : "Mira";
       });
 
       return () =>
         h(PlayFrame, { home: current.value.path !== "/" }, () =>
           h(RouterView, {
-            key: current.value.name === "rule" ? "rule" : current.value.path,
+            key: current.value.name ?? current.value.path,
           }),
         );
     },

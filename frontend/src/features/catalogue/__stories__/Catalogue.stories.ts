@@ -2,11 +2,13 @@ import { PiniaColada } from "@pinia/colada";
 import { setup, type Meta, type StoryObj } from "@storybook/vue3-vite";
 import { createPinia } from "pinia";
 import { h, provide, ref } from "vue";
+import AsyncPublishedRule from "@/features/catalogue/AsyncPublishedRule.vue";
 import AsyncCatalogue from "@/features/catalogue/AsyncCatalogue.vue";
 import { catalogueSourceKey } from "@/features/catalogue/catalogueSourceKey";
 import {
   CatalogueReadError,
   type CatalogueSource,
+  type CatalogueData,
   type Category,
 } from "@/features/catalogue/ports/catalogueSource";
 
@@ -49,16 +51,143 @@ const spells = [
     en: "Mist Veil",
     source: "Hill Almanac",
   },
-  { ...spell, id: "beacon", de: null, en: "Beacon" },
+  { ...spell, source: "Hill Almanac", id: "beacon", de: null, en: "Beacon" },
   {
     ...spell,
     id: "oath",
+    source: "Hill Almanac",
     de: "Schwur der Wächterinnen des versunkenen Sternenobservatoriums",
     en: "Oath of the Keepers of the Sunken Astronomical Observatory",
   },
 ];
+const hill = {
+  publication: {
+    year: 2024,
+    translations: { en: { name: "Hill Almanac", abbreviation: "HA" } },
+  },
+  locations: {},
+};
+const sea = {
+  year: 2024,
+  revision: "2",
+  translations: {
+    de: { name: "Salzatlas", abbreviation: "SA" },
+    en: { name: "Salt Atlas", abbreviation: "SA" },
+  },
+};
+function detail(entry: (typeof spells)[number]): CatalogueData {
+  const { id, category, edition, de, en } = entry;
+  const base = { id, category, edition, de, en };
+  const related = spells.filter(
+    (row) =>
+      row.conceptId && row.conceptId === entry.conceptId && row.id !== id,
+  );
+  if (id === "lantern:spell:bless:2014")
+    return {
+      kind: "rule",
+      rule: {
+        ...base,
+        rank: 1,
+        related,
+        components: {
+          verbal: "required",
+          somatic: "required",
+          material: {
+            status: "required",
+            name: { de: "Muschelschale", en: "Seashell" },
+            minimumValue: { status: "notRequired" },
+            consumption: "retained",
+          },
+        },
+        description: {
+          de: "Halte eine Muschelschale ins Licht. Sie leuchtet, bis die Flut den Strand erreicht.",
+          en: "Hold a seashell up to the light. It glows until the tide reaches the shore.",
+        },
+        sources: [
+          {
+            publication: sea,
+            locations: { de: { page: 12 }, en: { page: 14 } },
+            notes: [
+              {
+                kind: "clarification",
+                credit: "Salt Atlas",
+                de: "Die Schale bleibt unversehrt.",
+                en: "The shell remains intact.",
+              },
+              {
+                kind: "summary",
+                credit: "Mira",
+                de: "Die Schale leuchtet bis zur Flut.",
+                en: "The shell glows until high tide.",
+              },
+              {
+                kind: "conclusion",
+                credit: "Mira",
+                de: "Die Schale lässt sich erneut verwenden.",
+                en: "The shell can be reused.",
+              },
+            ],
+          },
+          hill,
+        ],
+      },
+    };
+  if (id === "lantern:spell:bless:2024")
+    return {
+      kind: "rule",
+      rule: {
+        ...base,
+        rank: 1,
+        related,
+        components: {
+          verbal: "required",
+          somatic: "notRequired",
+          material: {
+            status: "required",
+            name: { de: "Meersalz", en: "Sea salt" },
+            minimumValue: { status: "unknown" },
+            consumption: "consumed",
+          },
+        },
+        description: {
+          de: "Ein Kreis aus Salz leuchtet bis zur nächsten Gezeitenwende.",
+          en: "A circle of salt glows until the tide turns.",
+        },
+        sources: [
+          {
+            publication: sea,
+            locations: {
+              de: { page: 17, section: "Gezeiten" },
+              en: { page: 23, section: "Tides" },
+            },
+          },
+        ],
+      },
+    };
+  return {
+    kind: "rule",
+    rule: {
+      ...base,
+      ...(id === "beacon" ? {} : { rank: 1 }),
+      related,
+      sources: [
+        entry.source === "Hill Almanac"
+          ? hill
+          : { publication: sea, locations: {} },
+      ],
+    },
+  };
+}
 function scene(
-  mode: "ready" | "loading" | "empty" | "retry" | "single",
+  mode:
+    | "ready"
+    | "loading"
+    | "empty"
+    | "retry"
+    | "single"
+    | "withdrawn"
+    | "broken"
+    | "detail",
 ): StoryObj<typeof meta> {
   return {
     render: () => ({
@@ -66,6 +195,9 @@ function scene(
         const category = ref<Category>();
         const restore = ref<{ category: Category; top: number }>();
         let failed = false;
+        const choice = ref<{ id: string; top: number }>();
+        const active = ref<string[]>([]);
+        let withdrawn: string | undefined;
         const source: CatalogueSource = {
           async read(target) {
             if (mode === "loading") return new Promise(() => {});
@@ -82,34 +214,82 @@ function scene(
                           { id: "class", count: 0 },
                         ],
               };
+            if (typeof target === "object" && "id" in target) {
+              const entry = spells.find((row) => row.id === target.id);
+              if (mode === "withdrawn") withdrawn = target.id;
+              if (
+                !entry ||
+                withdrawn === target.id ||
+                target.from !== "catalogue"
+              )
+                throw new CatalogueReadError("unavailable");
+              if (mode === "broken") throw new CatalogueReadError("integrity");
+              if (mode === "detail" && !failed) {
+                failed = true;
+                throw new CatalogueReadError("network");
+              }
+              return detail(entry);
+            }
             if (mode === "retry" && !failed) {
               failed = true;
               throw new CatalogueReadError("network");
             }
             return {
               kind: "entries",
-              entries: target === "spell" ? spells : [],
+              entries:
+                target === "spell"
+                  ? spells.filter((row) => row.id !== withdrawn)
+                  : [],
             };
           },
         };
         provide(catalogueSourceKey, source);
-        return () =>
-          h(AsyncCatalogue, {
-            key: category.value ?? "overview",
-            category: category.value,
-            restore: category.value ? undefined : restore.value,
-            onOpen: (id: Category) => {
-              restore.value = { category: id, top: scrollY };
-              category.value = id;
-            },
-            onBack: () => {
-              category.value = undefined;
-            },
-          });
+        return () => {
+          const id = active.value.at(-1);
+          return id
+            ? h(AsyncPublishedRule, {
+                id,
+                catalogue: true,
+                fromCategory: true,
+                previousVariant: active.value.length > 1,
+                onBack: () => {
+                  active.value.pop();
+                },
+                onResults: () => {
+                  active.value = [];
+                },
+                onVariant: (id: string) => {
+                  active.value.push(id);
+                  scrollTo(0, 0);
+                },
+              })
+            : h(AsyncCatalogue, {
+                choice: choice.value,
+                onRead: (id: string) => {
+                  choice.value = { id, top: scrollY };
+                  active.value = [id];
+                  scrollTo(0, 0);
+                },
+                key: category.value ?? "overview",
+                category: category.value,
+                restore: category.value ? undefined : restore.value,
+                onOpen: (id: Category) => {
+                  restore.value = { category: id, top: scrollY };
+                  category.value = id;
+                },
+                onBack: () => {
+                  choice.value = undefined;
+                  category.value = undefined;
+                },
+              });
+        };
       },
     }),
   };
 }
+export const Entzogen = scene("withdrawn");
+export const Verweisfehler = scene("broken");
+export const Lesefehler = scene("detail");
 export const Kategorien = scene("ready");
 export const NurZauber = scene("single");
 export const Leer = scene("empty");

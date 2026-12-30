@@ -115,8 +115,23 @@ const spellComponents = closed({
 });
 
 const source = closed({
+  notes: Type.Optional(
+    Type.Array(
+      closed({
+        kind: Type.Union([
+          Type.Literal("clarification"),
+          Type.Literal("summary"),
+          Type.Literal("conclusion"),
+        ]),
+        credit: text,
+        de: text,
+        en: text,
+      }),
+    ),
+  ),
   publication: closed({
     year: positive,
+    revision: Type.Optional(text),
     translations: Type.Object(
       { de: Type.Optional(title), en: Type.Optional(title) },
       { additionalProperties: false, minProperties: 1 },

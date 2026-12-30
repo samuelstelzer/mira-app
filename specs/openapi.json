@@ -1598,16 +1598,27 @@
     "/api/rules/{id}": {
       "get": {
         "operationId": "readPublishedRule",
-        "description": "Read one exact variant under the same grants as name search, without a character. At least one name is present. Spell rank, components and published descriptions appear only where available. Classes have a hit die. Locations belong to the cited language edition.",
+        "description": "Read one exact variant under the grants of the specified list, without a character. At least one name is present. Spell rank, components and published descriptions appear only where available. Classes have a hit die. Locations belong to the cited language edition.",
         "parameters": [
           {
             "name": "id",
             "in": "path",
             "required": true,
-            "description": "Opaque variant ID from name search",
+            "description": "Opaque variant ID from the selected list",
             "schema": {
               "type": "string",
               "minLength": 1
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Use catalogue grants instead of name search grants. Unknown or repeated values return 404.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "catalogue"
+              ]
             }
           }
         ],
@@ -1976,6 +1987,49 @@
                           "locations"
                         ],
                         "properties": {
+                          "notes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "kind",
+                                "credit",
+                                "de",
+                                "en"
+                              ],
+                              "properties": {
+                                "kind": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "const": "clarification"
+                                    },
+                                    {
+                                      "type": "string",
+                                      "const": "summary"
+                                    },
+                                    {
+                                      "type": "string",
+                                      "const": "conclusion"
+                                    }
+                                  ]
+                                },
+                                "credit": {
+                                  "type": "string",
+                                  "pattern": "\\S"
+                                },
+                                "de": {
+                                  "type": "string",
+                                  "pattern": "\\S"
+                                },
+                                "en": {
+                                  "type": "string",
+                                  "pattern": "\\S"
+                                }
+                              },
+                              "additionalProperties": false
+                            }
+                          },
                           "publication": {
                             "type": "object",
                             "required": [
@@ -1987,6 +2041,10 @@
                                 "type": "integer",
                                 "minimum": 1,
                                 "maximum": 9007199254740991
+                              },
+                              "revision": {
+                                "type": "string",
+                                "pattern": "\\S"
                               },
                               "translations": {
                                 "type": "object",

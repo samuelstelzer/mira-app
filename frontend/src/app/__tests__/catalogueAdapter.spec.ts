@@ -5,6 +5,33 @@ describe("catalogueAdapter", () => {
   const signal = new AbortController().signal;
   const entry = { id: "opaque", de: null, en: "Beacon" };
   const rule = { ...entry, category: "spell", edition: "2024", sources: [] };
+  it("reads a catalogue citation with its revision and signed conclusion", async () => {
+    const data = {
+      ...rule,
+      sources: [
+        {
+          publication: {
+            year: 2024,
+            revision: "2",
+            translations: { en: { name: "Atlas", abbreviation: "A" } },
+          },
+          locations: {},
+          notes: [
+            { kind: "conclusion", credit: "Mira", de: "Licht", en: "Light" },
+          ],
+        },
+      ],
+    };
+    const fetch = vi.fn(async () => Response.json(data));
+    vi.stubGlobal("fetch", fetch);
+    expect(
+      await catalogueAdapter.read({ id: "opaque", from: "catalogue" }, signal),
+    ).toEqual({ kind: "rule", rule: data });
+    expect(fetch).toHaveBeenCalledWith("/api/rules/opaque?from=catalogue", {
+      signal,
+      cache: "no-store",
+    });
+  });
   it("keeps the translation credit and the precise related variant", async () => {
     const data = {
       ...rule,
@@ -18,6 +45,33 @@ describe("catalogueAdapter", () => {
       rule: data,
     });
   });
+  it.each([{ kind: "claim" }, { credit: " " }, { de: "" }])(
+    "rejects a malformed source note %#",
+    async (change) => {
+      const source = {
+        publication: {
+          year: 2024,
+          translations: { en: { name: "Atlas", abbreviation: "A" } },
+        },
+        locations: {},
+        notes: [
+          {
+            kind: "summary",
+            credit: "Mira",
+            de: "Licht",
+            en: "Light",
+            ...change,
+          },
+        ],
+      };
+      vi.stubGlobal("fetch", async () =>
+        Response.json({ ...rule, sources: [source] }),
+      );
+      await expect(
+        catalogueAdapter.read({ id: "opaque", from: "catalogue" }, signal),
+      ).rejects.toMatchObject({ reason: "contract" });
+    },
+  );
   it("reads a name-only variant without personal values", async () => {
     vi.stubGlobal("fetch", async () => Response.json(rule));
     expect(await catalogueAdapter.read({ id: "opaque" }, signal)).toEqual({

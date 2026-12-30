@@ -237,6 +237,7 @@ function scene(
                           publication: sea
                             ? {
                                 year: 2024,
+                                revision: "2",
                                 translations: {
                                   de: { name: "Salzatlas", abbreviation: "SA" },
                                   en: {

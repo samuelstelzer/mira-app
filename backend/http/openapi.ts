@@ -361,14 +361,21 @@ export const openapi = {
       get: {
         operationId: "readPublishedRule",
         description:
-          "Read one exact variant under the same grants as name search, without a character. At least one name is present. Spell rank, components and published descriptions appear only where available. Classes have a hit die. Locations belong to the cited language edition.",
+          "Read one exact variant under the grants of the specified list, without a character. At least one name is present. Spell rank, components and published descriptions appear only where available. Classes have a hit die. Locations belong to the cited language edition.",
         parameters: [
           {
             name: "id",
             in: "path",
             required: true,
-            description: "Opaque variant ID from name search",
+            description: "Opaque variant ID from the selected list",
             schema: { type: "string", minLength: 1 },
+          },
+          {
+            name: "from",
+            in: "query",
+            description:
+              "Use catalogue grants instead of name search grants. Unknown or repeated values return 404.",
+            schema: { type: "string", enum: ["catalogue"] },
           },
         ],
         responses: {

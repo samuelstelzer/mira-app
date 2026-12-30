@@ -1,10 +1,40 @@
 {
   "conceptId": "lantern:concept:bless",
   "rank": 1,
+  "components": {
+    "verbal": "required",
+    "somatic": "required",
+    "material": {
+      "status": "required",
+      "name": { "de": "Muschelschale", "en": "Seashell" },
+      "minimumValue": { "status": "notRequired" },
+      "consumption": "retained"
+    }
+  },
   "sources": [
     {
       "publicationId": "lantern:publication:sea",
-      "translations": { "de": { "page": 12 }, "en": { "page": 14 } }
+      "translations": { "de": { "page": 12 }, "en": { "page": 14 } },
+      "notes": [
+        {
+          "kind": "clarification",
+          "credit": "Salt Atlas",
+          "de": "Die Schale bleibt unversehrt.",
+          "en": "The shell remains intact."
+        },
+        {
+          "kind": "summary",
+          "credit": "Mira",
+          "de": "Die Schale leuchtet bis zur Flut.",
+          "en": "The shell glows until high tide."
+        },
+        {
+          "kind": "conclusion",
+          "credit": "Mira",
+          "de": "Die Schale lässt sich erneut verwenden.",
+          "en": "The shell can be reused."
+        }
+      ]
     },
     { "publicationId": "lantern:publication:hill" }
   ],

@@ -1,4 +1,8 @@
-import { checkCatalogueChoices } from "./catalogueChoices";
+import {
+  checkCatalogueChoices,
+  checkEvidence,
+  checkLostChoice,
+} from "./catalogueChoices";
 import { searchTests } from "./nameSearch";
 import { test, expect, type Page } from "@playwright/test";
 import { checkPresentation } from "./presentation";
@@ -113,6 +117,22 @@ async function checkImages(page: Page, prefix: string) {
 }
 
 if (scenario === "Spells") {
+  test("reports the missing catalogue citation and returns without substitution", async ({
+    page,
+  }) => {
+    await page.goto("/#/catalogue/spell");
+    const response = page.waitForResponse("**/api/rules/*?from=catalogue");
+    await page.getByRole("button", { name: /Mondschutz.*2014/ }).tap();
+    expect((await response).status()).toBe(500);
+    await expect(page.getByRole("alert")).toContainText(
+      "Regelverweis ist ungültig",
+    );
+    await expect(page.getByRole("article")).toHaveCount(0);
+    await page.getByRole("button", { name: "Zurück zur Kategorie" }).tap();
+    await expect(
+      page.getByRole("button", { name: /Mondschutz.*2014/ }),
+    ).toBeFocused();
+  });
   test("reports a missing citation edge without falling back to 2024", async ({
     page,
   }) => {
@@ -193,8 +213,13 @@ if (scenario === "Catalogue" || scenario === "Spells") {
     await expect(last).toBeInViewport();
     await expect(last).not.toHaveCSS("outline-style", "none");
     await page.keyboard.press("Space");
+    await expect(page.getByRole("article")).toContainText("Zephyr");
+    await page.goBack();
+    await expect(last).toBeFocused();
     await expect(last).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("button", { name: /Segnen.*2014/ }).tap();
+    await expect(page.getByRole("article")).toContainText("Muschelschale");
+    await page.getByRole("button", { name: "Zurück zur Kategorie" }).tap();
     await expect(last).toHaveAttribute("aria-pressed", "false");
     await page.getByRole("button", { name: "English" }).tap();
     await expect(
@@ -209,16 +234,113 @@ if (scenario === "Catalogue" || scenario === "Spells") {
       await page.getByRole("button", { name: "Klassen 1" }).tap();
       await expect(items).toHaveText([/Klasse.*Pfadfinderin.*2024/]);
       await expect(page.getByRole("button", { pressed: true })).toHaveCount(0);
+      const pathfinder = page.getByRole("button", { name: /Pfadfinderin/ });
+      await pathfinder.press("Enter");
+      await expect(page.getByRole("article")).toContainText("Trefferwürfel");
+      await page.getByRole("button", { name: "Zurück zur Kategorie" }).tap();
+      await expect(pathfinder).toBeFocused();
       await page.goBack();
       await expect(
         page.getByRole("button", { name: "Klassen 1" }),
       ).toBeFocused();
     }
-    expect(reads.every((path) => path.startsWith("/api/catalogue"))).toBe(true);
+    expect(
+      reads.every(
+        (path) =>
+          path.startsWith("/api/catalogue") || path.startsWith("/api/rules/"),
+      ),
+    ).toBe(true);
   });
 
   if (scenario === "Catalogue") {
     searchTests();
+    test("opens a catalogue link without list history or search grants", async ({
+      page,
+    }) => {
+      const reads: string[] = [];
+      page.on("request", (r) => {
+        if (r.url().includes("/api/")) reads.push(new URL(r.url()).pathname);
+      });
+      await page.goto("/#/catalogue/rule/lantern:spell:bless:2014");
+      await expect(page.getByRole("article")).toContainText("Muschelschale");
+      expect(reads).toEqual(["/api/rules/lantern%3Aspell%3Abless%3A2014"]);
+      await page.getByRole("button", { name: "Zum Nachschlagewerk" }).tap();
+      await expect(
+        page.getByRole("button", { name: "Zauber 21" }),
+      ).toBeVisible();
+    });
+    test("rejects a sealed direct link and a search-only choice injected into the list", async ({
+      page,
+    }) => {
+      const denied = page.waitForResponse("**/api/rules/*?from=catalogue");
+      await page.goto("/#/catalogue/rule/lantern:spell:sealed:2024");
+      expect((await denied).status()).toBe(404);
+      await expect(page.getByRole("alert")).toHaveText(
+        "Diese Regel ist nicht verfügbar.",
+      );
+      await page.getByRole("button", { name: "Zum Nachschlagewerk" }).tap();
+      await page.route(
+        "**/api/catalogue/spell",
+        async (route) => {
+          const response = await route.fetch();
+          const json = await response.json();
+          const target = json.find(
+            (row: { id: string }) => row.id === "lantern:spell:moon-ward:2014",
+          );
+          target.id = "lantern:spell:moon-ward:2024";
+          await route.fulfill({ response, json });
+        },
+        { times: 1 },
+      );
+      await page.getByRole("button", { name: "Zauber 21" }).tap();
+      const blocked = page.waitForResponse("**/api/rules/*2024?from=catalogue");
+      await page.getByRole("button", { name: /Mondschutz/ }).tap();
+      const refused = await blocked;
+      expect(refused.status()).toBe(404);
+      const response = await page.request.get(refused.url());
+      expect(await response.json()).toEqual({
+        code: "rule_unavailable",
+      });
+      await expect(page.getByRole("alert")).toHaveText(
+        "Diese Regel ist nicht verfügbar.",
+      );
+      await expect(page.getByRole("article")).toHaveCount(0);
+    });
+    test("retries the same choice and revalidates it on return and forward", async ({
+      page,
+    }) => {
+      await page.goto("/#/catalogue/spell");
+      await page.route(
+        "**/api/rules/*?from=catalogue",
+        (route) => route.abort(),
+        { times: 1 },
+      );
+      const choice = page.getByRole("button", { name: /Segnen.*2014/ });
+      await choice.press("Enter");
+      await expect(page.getByRole("alert")).toContainText("nicht geladen");
+      await expect(page).toHaveURL(
+        /catalogue\/rule\/lantern:spell:bless:2014$/,
+      );
+      await page.getByRole("button", { name: "Erneut versuchen" }).tap();
+      await expect(page.getByRole("article")).toContainText("Muschelschale");
+      await page.route("**/api/catalogue/spell", async (route) => {
+        const response = await route.fetch();
+        const json = (await response.json()).filter(
+          (row: { id: string }) => row.id !== "lantern:spell:bless:2014",
+        );
+        await route.fulfill({ response, json });
+      });
+      await checkLostChoice(page);
+      await page.route("**/api/rules/*?from=catalogue", (route) =>
+        route.fulfill({ status: 404, json: { code: "rule_unavailable" } }),
+      );
+      await page.goForward();
+      await expect(page.getByRole("alert")).toHaveText(
+        "Diese Regel ist nicht verfügbar.",
+      );
+      await expect(page.getByRole("article")).toHaveCount(0);
+      await expect(page.getByText(/Muschelschale/)).toHaveCount(0);
+    });
     test("selects only the released variant after reordering", async ({
       page,
     }) => {
@@ -266,6 +388,8 @@ if (scenario === "Catalogue" || scenario === "Spells") {
             });
             await expect(chosen).toHaveAttribute("aria-pressed", "false");
             await chosen.press("Space");
+            await checkEvidence(page, width, theme, language);
+            await expect(chosen).toBeFocused();
             await expect(chosen).not.toHaveCSS("outline-style", "none");
             await expect(chosen).toHaveAttribute("aria-pressed", "true");
             await expect(page.getByRole("switch")).toHaveAttribute(
@@ -347,12 +471,28 @@ if (scenario === "Catalogue" || scenario === "Spells") {
     ).toHaveCount(0);
   });
 } else if (scenario === "Nera") {
-  test("excludes the previously open sheet and its spells", async ({
+  test("reads the published requirement after selecting the same variant on Nera's sheet", async ({
     page,
   }) => {
     await page.goto("/");
+    const sheet = page.waitForResponse("**/api/character");
     await page.getByRole("link", { name: /Charakterbogen/ }).tap();
     await expect(page.getByRole("heading", { name: "Nera" })).toBeVisible();
+    const { character } = await (await sheet).json();
+    const grant = character.levels[1].selections.spells.find(
+      (entry: { grantKey: string }) => entry.grantKey === "waivedMaterial",
+    );
+    expect(grant).toEqual({
+      grantKey: "waivedMaterial",
+      spellId: "lantern:spell:bless:2014",
+      prepared: false,
+    });
+    await page.getByRole("button", { name: /Zauber/ }).tap();
+    const selected = page.getByRole("button", {
+      name: /Rang 1 Segnen Pfadfinderin · 2014 Nicht vorbereitet/,
+    });
+    await selected.tap();
+    await expect(selected).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("link", { name: /Mira/ }).tap();
     await page.getByRole("link", { name: /Nachschlagewerk/ }).tap();
     const response = page.waitForResponse("**/api/catalogue/spell");
@@ -362,6 +502,24 @@ if (scenario === "Catalogue" || scenario === "Spells") {
       /Nera|trail|Sternenlicht|Sternenpfad|prepared|grantKey|Sealed/,
     );
     await expect(page.getByRole("listitem")).toHaveCount(19);
+    const responseDetail = page.waitForResponse(
+      "**/api/rules/*?from=catalogue",
+    );
+    await page.getByRole("button", { name: /Segnen.*2014/ }).tap();
+    const detail = await (await responseDetail).json();
+    expect(detail.id).toBe(grant.spellId);
+    expect(detail.components.material).toMatchObject({
+      status: "required",
+      name: { de: "Muschelschale" },
+    });
+    expect(JSON.stringify(detail)).not.toMatch(
+      /Nera|trail|grantKey|prepared|character|campaign|homebrew/,
+    );
+    await expect(page.getByRole("article")).toContainText("Muschelschale");
+    await expect(page.getByRole("article").getByRole("button")).toHaveCount(0);
+    await page.getByRole("button", { name: "Zurück zur Kategorie" }).tap();
+    await page.getByRole("button", { name: /Segnen.*2024.*Salt Atlas/ }).tap();
+    await expect(page.getByRole("article")).toContainText("Meersalz");
   });
   test("keeps sheet-only spells out of name search", async ({ page }) => {
     await page.goto("/#/sheet");
@@ -395,7 +553,7 @@ if (scenario === "Catalogue" || scenario === "Spells") {
     const { definitions, character } = await (await response).json();
     expect(
       definitions.filter((d: { type: string }) => d.type === "spell"),
-    ).toHaveLength(2);
+    ).toHaveLength(3);
     expect(definitions).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ type: "rule-set", edition: "2024" }),
@@ -427,7 +585,7 @@ if (scenario === "Catalogue" || scenario === "Spells") {
     await page.clock.fastForward(1000);
     const search = page.getByRole("searchbox");
     await expect(search).toBeFocused();
-    await expect(page.getByRole("listitem")).toHaveCount(2);
+    await expect(page.getByRole("listitem")).toHaveCount(3);
     await expect(page.getByRole("listitem").last()).toContainText(
       "Nicht vorbereitet",
     );
@@ -486,7 +644,7 @@ if (scenario === "Catalogue" || scenario === "Spells") {
     await page.getByRole("button", { name: "Zurücksetzen" }).tap();
     await expect(search).toHaveValue("");
     await expect(page.getByRole("checkbox")).not.toBeChecked();
-    await expect(page.getByRole("listitem")).toHaveCount(2);
+    await expect(page.getByRole("listitem")).toHaveCount(3);
     await page.getByRole("button", { name: /Sternenpfad/ }).tap();
     await expect(spell).toHaveAttribute("aria-pressed", "false");
     await back.tap();

@@ -15,12 +15,15 @@ import {
 } from "../infrastructure/catalogue-contract.ts";
 
 export function registerCatalogue(api: FastifyInstance, read: CatalogueReader) {
-  api.get<{ Params: { id: string } }>(
+  api.get<{ Params: { id: string }; Querystring: { from?: unknown } }>(
     "/api/rules/:id",
     async (request, reply) => {
       reply.header("Cache-Control", "no-store");
       try {
-        const rule = await readPublishedRule(read, request.params.id);
+        const { from } = request.query;
+        if (from !== undefined && from !== "catalogue")
+          return reply.code(404).send({ code: "rule_unavailable" });
+        const rule = await readPublishedRule(read, request.params.id, from);
         if (!rule) return reply.code(404).send({ code: "rule_unavailable" });
         if (!Value.Check(publishedRule, rule)) throw new InvalidPublishedRule();
         return rule;

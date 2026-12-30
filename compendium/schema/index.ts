@@ -108,6 +108,7 @@ const PublicationEntrySchema = closedObject({
   type: Type.Literal("publication"),
   data: closedObject({
     year: positive,
+    revision: Type.Optional(Type.String({ pattern: "\\S" })),
     translations: Type.Refine(
       closedObject({
         de: Type.Optional(publicationTitle),
@@ -128,7 +129,22 @@ const recordedName = closedObject({
   kind: Type.Union([Type.Literal("alternative"), Type.Literal("historical")]),
   access: Type.Union([Type.Literal("public"), Type.Literal("restricted")]),
 });
+const noteText = Type.String({ pattern: "\\S" });
 const citation = closedObject({
+  notes: Type.Optional(
+    Type.Array(
+      closedObject({
+        kind: Type.Union([
+          Type.Literal("clarification"),
+          Type.Literal("summary"),
+          Type.Literal("conclusion"),
+        ]),
+        credit: noteText,
+        de: noteText,
+        en: noteText,
+      }),
+    ),
+  ),
   recordedNames: Type.Optional(Type.Array(recordedName)),
   publicationId: reference({
     expectedType: "publication",

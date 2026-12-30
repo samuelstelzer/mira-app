@@ -3,7 +3,11 @@ import { checkPresentation } from "./presentation";
 import { checkWarning, pauseClock } from "./recovery";
 import { checkConnection } from "./connection";
 import { presentation } from "./damage";
-import { checkCatalogueChoices } from "./catalogueChoices";
+import {
+  checkCatalogueChoices,
+  checkEvidence,
+  checkLostChoice,
+} from "./catalogueChoices";
 import {
   checkDirectReturn,
   checkPublishedDetail,
@@ -177,6 +181,50 @@ for (const [id, message] of [
   });
 }
 test.describe("catalogue choices", () => {
+  for (const [story, expected] of [
+    ["entzogen", "nicht verfügbar"],
+    ["verweisfehler", "Regelverweis ist ungültig"],
+    ["lesefehler", "nicht geladen"],
+  ] as const) {
+    test("catalogue detail " + story, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 700 });
+      await page.goto("/iframe.html?id=katalog--" + story + "&viewMode=story");
+      await page.getByRole("button", { name: "Zauber 7" }).tap();
+      await page.getByRole("button", { name: /Segnen.*2014/ }).press("Enter");
+      await expect(page.getByRole("alert")).toContainText(expected);
+      await expect(page.getByRole("article")).toHaveCount(0);
+      await page.screenshot({ path: test.info().outputPath(story + ".png") });
+      if (story === "entzogen") await checkLostChoice(page);
+      if (story === "lesefehler") {
+        await page.getByRole("button", { name: "Erneut versuchen" }).tap();
+        await expect(page.getByRole("article")).toContainText("Muschelschale");
+      }
+    });
+  }
+  test("reads the credited catalogue evidence in both themes and languages", async ({
+    page,
+  }) => {
+    await page.goto("/iframe.html?id=katalog--kategorien&viewMode=story");
+    await page.getByRole("button", { name: "Zauber 7" }).tap();
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const theme of ["dark", "light"]) {
+        for (const language of ["de", "en"]) {
+          const en = language === "en";
+          const choice = page.getByRole("button", {
+            name: en ? /Bless.*2014/ : /Segnen.*2014/,
+          });
+          await choice.press("Enter");
+          await checkEvidence(page, width, theme, language);
+          await expect(choice).toBeFocused();
+          await page
+            .getByRole("button", { name: en ? "Deutsch" : "English" })
+            .tap();
+        }
+        await page.getByRole("switch").tap();
+      }
+    }
+  });
   test.use({ hasTouch: true });
   test("keeps every variant addressable by keyboard and touch", async ({
     page,
@@ -202,6 +250,9 @@ test("returns to the same category after retry or an empty list", async ({
   await page.screenshot({ path: test.info().outputPath("retry.png") });
   await page.getByRole("button", { name: "Erneut versuchen" }).press("Enter");
   await page.getByRole("button", { name: /Segnen.*2014/ }).press("Space");
+  await page
+    .getByRole("button", { name: "Zurück zur Kategorie" })
+    .press("Enter");
   await page.getByRole("button", { name: "English" }).click();
   await expect(
     page.getByRole("button", { name: /Bless.*2014/ }),

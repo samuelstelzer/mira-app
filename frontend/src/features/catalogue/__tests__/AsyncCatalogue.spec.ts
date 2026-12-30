@@ -11,6 +11,39 @@ import {
 } from "@/features/catalogue/ports/catalogueSource";
 
 describe("AsyncCatalogue", () => {
+  it("focuses an empty category and reports the lost choice only after a successful retry", async () => {
+    const read = vi
+      .fn<CatalogueSource["read"]>()
+      .mockRejectedValueOnce(new CatalogueReadError("network"))
+      .mockResolvedValue({ kind: "entries", entries: [] });
+    const wrapper = mount(AsyncCatalogue, {
+      attachTo: document.body,
+      props: { category: "spell", choice: { id: "old", top: 150 } },
+      global: {
+        plugins: [
+          createI18n({ legacy: false, locale: "de" }),
+          createPinia(),
+          PiniaColada,
+        ],
+        provide: { [catalogueSourceKey]: { read } },
+      },
+    });
+    try {
+      await vi.waitFor(() =>
+        expect(wrapper.get('[role="alert"]').text()).toContain("Abruf"),
+      );
+      await wrapper.get(".retry").trigger("click");
+      await vi.waitFor(() =>
+        expect(wrapper.get('[role="alert"]').text()).toContain(
+          "nicht mehr verfügbar",
+        ),
+      );
+      expect(document.activeElement).toBe(wrapper.get("[role=region]").element);
+      expect(wrapper.find("[aria-pressed=true]").exists()).toBe(false);
+    } finally {
+      wrapper.unmount();
+    }
+  });
   it("retries the same failed category and keeps the selected identity when names change", async () => {
     const i18n = createI18n({ legacy: false, locale: "de" });
     const spell = {
@@ -55,7 +88,7 @@ describe("AsyncCatalogue", () => {
       const selected = wrapper.get("[aria-pressed=true]");
       expect(selected.attributes("value")).toBe("b");
       await selected.trigger("click");
-      expect(wrapper.find("[aria-pressed=true]").exists()).toBe(false);
+      expect(wrapper.emitted("read")).toEqual([["b"], ["b"]]);
     } finally {
       wrapper.unmount();
     }
