@@ -191,13 +191,33 @@ export async function checkInterruption(page: Page, received: boolean) {
   const command = (await originalRequest).postDataJSON();
   expect(rows()).toBe(received ? changed : original);
   await page.context().clearCookies({ name: "__Host-mira-session" });
+  const held = gate(),
+    retried = gate();
+  await page.route(
+    route,
+    async (request) => {
+      const response = await request.fetch();
+      retried.release();
+      await held.wait;
+      await request.fulfill({ response });
+    },
+    { times: 1 },
+  );
   const replay = page.waitForResponse(route);
   await page.reload();
   await expect(page.getByRole("radio")).toHaveCount(0);
   await signIn(page);
+  await retried.wait;
+  try {
+    await expect(page.locator("dl.stats")).toContainText("35 Fuß");
+    await expect(page.locator("dl.stats")).toContainText("Vorläufig");
+  } finally {
+    held.release();
+  }
   expect((await replay).request().postDataJSON()).toEqual(command);
   await expect(saved(page)).toBeVisible();
   await source(page, second);
+  await expect(page.locator("dl.stats")).not.toContainText("Vorläufig");
   expect(rows()).toBe(changed);
   expect(
     fixture(

@@ -1,6 +1,5 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { equipmentDecision } from "../../application/equipment.ts";
-import { equipmentInputs } from "../character-contract.ts";
 import { sql } from "drizzle-orm";
 import {
   countDecision,
@@ -10,7 +9,7 @@ import {
 } from "../../application/correct-count.ts";
 import { sessionActive } from "../../application/sign-in.ts";
 import { digest } from "../session-secrets.ts";
-import { readSnapshot } from "./character.ts";
+import { readSnapshot, equipmentInputs } from "./character.ts";
 import { readSession } from "./sign-in.ts";
 import type { runtimePool } from "./runtime-pool.ts";
 

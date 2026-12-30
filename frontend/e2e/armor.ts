@@ -23,6 +23,7 @@ async function open(
   const returning = mode === "return";
   fixture(`DELETE FROM app.items WHERE id IN ('${plate}','${shield}');
     DELETE FROM homebrew.entries WHERE id IN ('00000000-0000-4000-8000-000000000121','00000000-0000-4000-8000-000000000123');
+    UPDATE app.items SET equipped=true,revision=1 WHERE id='00000000-0000-4000-8000-000000000105';
     UPDATE app.characters SET data=jsonb_set(data,'{baseAbilities,dexterity}','${returning ? 15 : 13}');
     UPDATE app.items SET equipped=${mode !== "race"}, revision=1,local_name='Leder +1' WHERE id='${leather}';
     INSERT INTO homebrew.entries(id,rule_context_id,type,data) VALUES

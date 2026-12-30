@@ -55,6 +55,83 @@ describe("equipment on the personal sheet", () => {
     };
   });
   afterEach(() => wrapper.unmount());
+  it("shows saving while the command is still being sealed", async () => {
+    await prepare();
+    if (!source.equipment) throw Error();
+    source.equipment.store = () => new Promise(() => {});
+    await wrapper.get("form").trigger("submit");
+    expect(submit).not.toHaveBeenCalled();
+    expect(wrapper.get("form").text()).toContain("wird gespeichert");
+  });
+  const equippedSheet = {
+    ...sheet,
+    inventory: sheet.inventory.map((row) => ({
+      ...row,
+      equipmentBasis: "new-" + row.id,
+    })),
+    input: {
+      ...sheet.input,
+      items: items.map((item) => ({ ...item, equipped: item.id === "second" })),
+    },
+  };
+  it("marks the freshly read value until the original operation is reconciled", async () => {
+    draft = {
+      item: "second",
+      basis: "second",
+      operation: "lost",
+      before: 30,
+      equipped: true,
+    };
+    source.read = async () => equippedSheet;
+    let acknowledge!: () => void;
+    submit.mockReturnValue(
+      new Promise((resolve) => {
+        acknowledge = () => resolve("saved");
+      }),
+    );
+    wrapper = open();
+    await vi.waitFor(() => expect(submit).toHaveBeenCalledOnce());
+    expect(wrapper.get("dl").text()).toContain("35 Fuß");
+    expect(wrapper.get("dl").text()).toContain("Vorläufig");
+    acknowledge();
+    await vi.waitFor(() =>
+      expect(wrapper.get("dl").text()).not.toContain("Vorläufig"),
+    );
+  });
+  it("sends a new confirmation after another tab reconciles the previous one", async () => {
+    if (!source.equipment) throw Error();
+    let changed!: () => void;
+    source.equipment.observe = (notify) => {
+      changed = notify;
+      return () => {};
+    };
+    let late!: () => void;
+    submit
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          late = () => resolve("saved");
+        }),
+      )
+      .mockReturnValue(new Promise(() => {}));
+    await prepare();
+    await wrapper.get("form").trigger("submit");
+    await vi.waitFor(() => expect(submit).toHaveBeenCalledOnce());
+    draft = undefined;
+    source.read = async () => equippedSheet;
+    changed();
+    await vi.waitFor(() => expect(wrapper.find("form").exists()).toBe(false));
+    await wrapper.get(".inventory button").trigger("click");
+    await wrapper.get("form").trigger("submit");
+    await vi.waitFor(() => expect(submit).toHaveBeenCalledTimes(2));
+    late();
+    await wrapper.vm.$nextTick();
+    expect(wrapper.get("dl").text()).toContain("30 Fuß");
+    expect(wrapper.get("form").text()).toContain("wird gespeichert");
+    expect(submit.mock.calls[1]?.[0]).toMatchObject({
+      basis: "new-second",
+      equipped: false,
+    });
+  });
   it("keeps a shield independent while the boots are provisional", async () => {
     const drafts = new Map<string, EquipmentDraft>();
     if (!source.equipment) throw Error();

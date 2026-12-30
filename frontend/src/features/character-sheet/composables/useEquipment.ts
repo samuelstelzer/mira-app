@@ -25,7 +25,8 @@ function useEquipmentSlot(
   const draft = ref<EquipmentDraft>();
   const failed = ref(false);
   const loaded = ref(false);
-  const sending = ref<string>();
+  let sending: string | undefined;
+  const unanswered = ref<string>();
   const savedAt = ref<Date>();
   const saved = ref<string>();
   const confirmed = ref<EquipmentDraft>();
@@ -67,9 +68,9 @@ function useEquipmentSlot(
         : undefined;
     const state: EquipmentDraft["rejection"] | "draft" | "saving" | "unknown" =
       operation
-        ? operation === sending.value
-          ? "saving"
-          : "unknown"
+        ? operation === unanswered.value
+          ? "unknown"
+          : "saving"
         : !row?.equipmentBasis || rejection === "unavailable"
           ? "unavailable"
           : row.equipmentBasis !== change.basis
@@ -132,9 +133,11 @@ function useEquipmentSlot(
   }
   async function submit(change: EquipmentDraft) {
     const { operation, item, basis, equipped, before } = change;
-    if (!source || !operation || !writable.value || sending.value) return;
+    if (!source || !operation || !writable.value || sending === operation)
+      return;
     const signal = controller.signal;
-    sending.value = operation;
+    sending = operation;
+    unanswered.value = undefined;
     try {
       const result = await source.submit(
         { item, basis, equipped, operation },
@@ -158,14 +161,15 @@ function useEquipmentSlot(
       }
       if (!signal.aborted) await refresh();
     } catch {
-      if (!signal.aborted) {
+      if (!signal.aborted && draft.value?.operation === operation) {
+        unanswered.value = operation;
         clearTimeout(timer);
         timer = setTimeout(() => {
           if (!covered() && navigator.onLine) void refresh();
         }, 3000);
       }
     } finally {
-      if (!signal.aborted) sending.value = undefined;
+      if (!signal.aborted && sending === operation) sending = undefined;
     }
   }
   async function act({ kind, item }: EquipmentAction) {
@@ -206,7 +210,8 @@ function useEquipmentSlot(
     version++;
     controller.abort();
     clearTimeout(timer);
-    sending.value = undefined;
+    sending = undefined;
+    unanswered.value = undefined;
     loaded.value = false;
     draft.value = undefined;
     saved.value = undefined;
@@ -309,7 +314,7 @@ export function useEquipment(
         edit: slot.edit.value,
         editable: slot.editable.value,
         writable: slot.writable.value,
-        provisional: !!slot.provisional.value,
+        provisional: slot.pending.value,
         saved: slot.saved.value,
       })),
     ),
