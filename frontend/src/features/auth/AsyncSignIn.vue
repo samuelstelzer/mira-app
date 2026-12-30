@@ -184,7 +184,6 @@ const accountSession = computed(
     !props.registration &&
     !storageError.value &&
     !pending.value &&
-    !warning.value &&
     authenticated.value,
 );
 // A reconnect alone must not tear down the current sheet. A background
@@ -199,6 +198,9 @@ watch([busy, error], ([loading, failure]) => {
 document.addEventListener("visibilitychange", visibility);
 onUnmounted(() => document.removeEventListener("visibilitychange", visibility));
 const cancel = ref<HTMLButtonElement>();
+watch(authenticated, (session) => {
+  if (warning.value !== session) warning.value = undefined;
+});
 const leave = ref<HTMLButtonElement>();
 const retryButton = ref<HTMLButtonElement>();
 watch(warning, (value) => (value ? cancel : leave).value?.focus(), {
@@ -234,7 +236,7 @@ function signIn(e: SubmitEvent) {
 }
 </script>
 <template>
-  <template v-if="$slots.account && accountSession">
+  <div v-if="$slots.account && accountSession" :hidden="!!warning">
     <aside v-if="(error || cleanupProblem) && !covered" class="check-failed">
       <p role="alert">{{ failureMessage }}</p>
       <button type="button" class="leave" :disabled="busy" @click="retry">
@@ -257,8 +259,8 @@ function signIn(e: SubmitEvent) {
         {{ t("leave") }}
       </button>
     </footer>
-  </template>
-  <main v-if="!$slots.account || !accountSession || covered">
+  </div>
+  <main v-if="!$slots.account || !accountSession || covered || warning">
     <section :aria-busy="busy">
       <svg
         class="sky"

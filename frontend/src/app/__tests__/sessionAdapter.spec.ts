@@ -38,6 +38,44 @@ describe("sessionAdapter", () => {
         new AbortController().signal,
       );
     beforeEach(() => localStorage.setItem("mira:access", id));
+    it("refuses a stale sign-out without locking the replacement session", () => {
+      localStorage.setItem("mira:access", "b".repeat(64));
+      expect(sessionAdapter.exit.lock(id)).toBe(false);
+      expect(sessionAdapter.exit.pending()).toBeNull();
+    });
+    it("keeps independent form warnings scoped to the original session", () => {
+      const close = sessionAdapter.exit.openPasswordForm(id);
+      const closePeer = sessionAdapter.exit.openPasswordForm(id);
+      close();
+      expect(sessionAdapter.exit.hasWork(id)).toBe(true);
+      expect(sessionAdapter.exit.hasWork("b".repeat(64))).toBe(false);
+      closePeer();
+      expect(sessionAdapter.exit.hasWork(id)).toBe(false);
+    });
+    it("does not submit when there is no space for an uncertainty marker", async () => {
+      const write = vi
+        .spyOn(Storage.prototype, "setItem")
+        .mockImplementationOnce(() => {
+          throw Error("Full");
+        });
+      try {
+        expect(await submitChange()).toBe("storage");
+        expect(request).not.toHaveBeenCalled();
+        expect(sessionAdapter.exit.hasWork(id)).toBe(false);
+      } finally {
+        write.mockRestore();
+      }
+    });
+    it("retains only an uncertainty marker after losing a response", async () => {
+      request.mockRejectedValueOnce(Error());
+      await expect(submitChange()).rejects.toThrow();
+      expect(sessionAdapter.exit.hasWork(id)).toBe(true);
+      expect(sessionAdapter.exit.passwordUnconfirmed(id)).toBe(true);
+      expect(JSON.stringify(localStorage)).not.toMatch(/current |New choice/);
+      request.mockResolvedValueOnce(Response.json({ kind: "changed" }));
+      expect(await submitChange()).toBe("changed");
+      expect(sessionAdapter.exit.hasWork(id)).toBe(false);
+    });
     it("sends both values once under the original reference", async () => {
       request.mockResolvedValueOnce(Response.json({ kind: "changed" }));
       expect(await submitChange()).toBe("changed");
@@ -163,6 +201,7 @@ describe("sessionAdapter", () => {
       ).rejects.toThrow();
     });
     it("prevents checks under the shared lock", async () => {
+      localStorage.setItem("mira:access", "a".repeat(64));
       sessionAdapter.exit.lock("a".repeat(64));
       await expect(
         sessionAdapter.preview({ token: "sample" }, fields),
@@ -355,6 +394,7 @@ describe("sessionAdapter", () => {
     const id = "a".repeat(64);
     beforeEach(() => {
       localStorage.setItem("mira:personal:" + id + ":draft:peer", "protected");
+      localStorage.setItem("mira:access", id);
       sessionAdapter.exit.lock(id);
     });
     it("ignores an old reply after a different sign-out took over", async () => {
@@ -367,6 +407,7 @@ describe("sessionAdapter", () => {
       const old = sessionAdapter.exit.finish(id);
       request.mockResolvedValueOnce(new Response(null, { status: 204 }));
       await sessionAdapter.exit.finish(id);
+      localStorage.setItem("mira:access", "b".repeat(64));
       sessionAdapter.exit.lock("b".repeat(64));
       reply(new Response(null, { status: 204 }));
       await expect(old).resolves.toBe(false);

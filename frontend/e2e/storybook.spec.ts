@@ -501,6 +501,27 @@ for (const [story, expected] of [
   });
 }
 
+test("explains how to verify an unconfirmed password change independently", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto(
+    "/iframe.html?id=konto-anmeldung--passwortwechsel-unklar&viewMode=story",
+  );
+  await page.getByRole("button", { name: "Passwort ändern" }).tap();
+  await page.getByLabel("Aktuelles Passwort").fill("current fixture");
+  await page.getByLabel("Neues Passwort").fill("next fixture");
+  await page.getByRole("button", { name: "Neues Passwort speichern" }).tap();
+  await expect(page.getByRole("alert")).toContainText("anderen Browser");
+  await expect(page.getByLabel("Aktuelles Passwort")).toHaveValue("");
+  await expect(page.getByLabel("Neues Passwort")).toHaveValue("");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page.getByRole("button", { name: "English" }).press("Enter");
+  await expect(page.getByRole("alert")).toContainText("another browser");
+});
+
 test("password change on narrow touch screens and wide keyboards", async ({
   page,
 }, info) => {

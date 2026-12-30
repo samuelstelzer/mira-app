@@ -20,4 +20,10 @@ Derive the account from both cookies and require the original tab reference. Sha
 
 The [HTTP contract](../../specs/openapi.json) accepts only same-origin `POST /api/password` with both cookies, `X-Mira-Request: change-password`, `X-Mira-Session` and JSON fields `currentPassword` and `newPassword`. Only a 200 response with `kind: changed` confirms success. A 200 field rejection or a confirmed rollback (500 with `kind: failed`) leaves credentials unchanged. A 429 supplies the remaining pause. Protect the session on 401. Treat an unrecognized or missing result, including a failure to acknowledge commit, as uncertain. Never repeat the submission automatically. Checking the session alone cannot settle the outcome.
 
+Before showing the form, register a separate warning marker per tab in the [sign-out namespace](0043-sign-out.md). Canceling sign-out keeps the form mounted. Closing it clears the inputs and removes its marker. Before sending, add a separate marker for the unconfirmed attempt. Both markers contain only a constant flag under a random key. Neither contains credentials or a replayable request. A confirmed rejection removes only its own attempt. A confirmed change also supersedes earlier uncertainty. Session cleanup clears the namespace.
+
+After a lost reply check access again. Keep the warning on reload in the same verified session. Refresh it when another tab removes an attempt marker. Explain how to sign in independently with the proposed password. A session check, a technical failure or a pause cannot resolve the outcome. Reconnection and reload never repeat the write.
+
+Discard an open sign-out confirmation when the session changes. Check the shared session reference again before setting the browser lock. A stale confirmation must never lock a replacement session.
+
 The first entry point is the empty account. Entry from the sheet, pending edits and the joint operator scenario remain separate.

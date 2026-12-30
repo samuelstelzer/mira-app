@@ -20,8 +20,11 @@ const meta = {
 export default meta;
 const exit: SessionSource["exit"] = {
   pending: () => null,
+  openPasswordForm: () => () => {},
+  passwordUnconfirmed: () => false,
+  observePassword: () => () => {},
   hasWork: () => true,
-  lock: () => {},
+  lock: () => true,
   finish: async () => {
     throw Error();
   },
@@ -182,33 +185,45 @@ export const Registrierung = scene(signedOut);
 export const AnfrageUnklar = scene(signedOut, async () => "uncertain");
 export const AnfrageAusfall = scene(signedOut, async () => "unavailable");
 
-export const Passwortwechsel: StoryObj<typeof meta> = {
-  render: () => ({
-    setup() {
-      provide(sessionSourceKey, {
-        exit,
-        read: async () => "original",
-        signIn: async () => "verify",
-        complete: async () => ({ kind: "invalid" }),
-        preview: async () => ({ kind: "invalid" }),
-        requestLink: async () => "accepted",
-        changePassword: async () => "blocked",
-      });
-      return () =>
-        h(
-          AsyncSignIn,
-          {},
-          {
-            account: () =>
-              h(
-                "main",
-                {
-                  style: { maxWidth: "25rem", margin: "auto", padding: "1rem" },
-                },
-                [h(AsyncChangePassword, { session: "original" })],
-              ),
-          },
-        );
-    },
-  }),
-};
+function passwordScene(
+  changePassword: SessionSource["changePassword"],
+): StoryObj<typeof meta> {
+  return {
+    render: () => ({
+      setup() {
+        provide(sessionSourceKey, {
+          exit,
+          read: async () => "original",
+          signIn: async () => "verify",
+          complete: async () => ({ kind: "invalid" }),
+          preview: async () => ({ kind: "invalid" }),
+          requestLink: async () => "accepted",
+          changePassword,
+        });
+        return () =>
+          h(
+            AsyncSignIn,
+            {},
+            {
+              account: () =>
+                h(
+                  "main",
+                  {
+                    style: {
+                      maxWidth: "25rem",
+                      margin: "auto",
+                      padding: "1rem",
+                    },
+                  },
+                  [h(AsyncChangePassword, { session: "original" })],
+                ),
+            },
+          );
+      },
+    }),
+  };
+}
+export const Passwortwechsel = passwordScene(async () => "blocked");
+export const PasswortwechselUnklar = passwordScene(async () => {
+  throw Error();
+});

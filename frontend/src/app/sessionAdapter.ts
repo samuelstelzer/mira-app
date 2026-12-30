@@ -10,6 +10,7 @@ import {
 import { SessionCleanupError, type SessionSource } from "@/features/auth";
 import {
   accessKey,
+  beginPasswordChange,
   clearPersonal,
   browserSignOut,
   currentNonce,
@@ -41,6 +42,12 @@ export function createSessionAdapter(
       const nonce = currentNonce();
       if (localStorage.getItem(accessKey) !== session) return "expired";
       // Send directly. Never queue secrets behind a session lock or retry.
+      let finish;
+      try {
+        finish = beginPasswordChange(session);
+      } catch {
+        return "storage";
+      }
       const result = await postPassword(
         session,
         currentPassword,
@@ -49,6 +56,7 @@ export function createSessionAdapter(
       );
       requireCurrent(nonce);
       if (localStorage.getItem(accessKey) !== session) return "expired";
+      finish(result === "changed");
       return result;
     },
     async complete(reference, fields) {

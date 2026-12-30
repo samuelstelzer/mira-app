@@ -54,7 +54,7 @@ foreach ($scenario in $cases) {
                 $env:MIRA_TEST_PROJECT = $project
                 $env:MIRA_TEST_CLOCK = [IO.Path]::GetTempFileName()
                 try {
-                    # Twelve serial multi-browser cases share one isolated database and server.
+                    # Serial multi-browser cases share one isolated database and server.
                     Invoke-IsolatedTask 'MIRA_DB_PASSWORD' @('exec','--','pnpm','--dir','frontend','exec','playwright','test','-c','e2e/app.config.ts') -TimeoutMs 300000
                 } finally {
                     Remove-Item -LiteralPath $env:MIRA_TEST_CLOCK

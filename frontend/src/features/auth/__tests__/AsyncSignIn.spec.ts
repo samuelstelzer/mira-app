@@ -61,7 +61,7 @@ describe("AsyncSignIn", () => {
     complete.mockReset();
     exit.pending.mockReset().mockReturnValue(null);
     exit.hasWork.mockReset().mockReturnValue(true);
-    exit.lock.mockReset();
+    exit.lock.mockReset().mockReturnValue(true);
     exit.finish.mockReset();
     page = open();
   });
@@ -223,6 +223,13 @@ describe("AsyncSignIn", () => {
       expect(page.get("h1").text()).toBe("Angemeldet");
       expect(exit.lock).not.toHaveBeenCalled();
       expect(exit.finish).not.toHaveBeenCalled();
+    });
+    it("does not end or lock a replacement session on a stale confirmation", async () => {
+      exit.lock.mockReturnValueOnce(false);
+      await page.get("button").trigger("click");
+      await page.get("button:last-child").trigger("click");
+      expect(exit.finish).not.toHaveBeenCalled();
+      expect(page.text()).not.toContain("Browser gesperrt");
     });
     it("remembers a reconnect during an outstanding request only once", async () => {
       let fail!: () => void;

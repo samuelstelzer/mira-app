@@ -25,11 +25,13 @@ const { t } = useI18n({
         "Dieses Passwort ist zu häufig oder als unsicher bekannt. Wähle ein anderes.",
       paused: "Zu viele Fehlversuche. Warte noch",
       offline:
-        "Du bist offline. Stelle die Verbindung her und sende das Formular erneut.",
+        "Du bist offline. Es wurde nichts gesendet. Gib beide Passwörter wieder ein, sobald du online bist.",
+      storage:
+        "Mira kann die Eingaben beim Abmelden nicht schützen. Prüfe den Browserspeicher und lade die Seite neu.",
       failed:
-        "Nichts wurde geändert. Gib beide Passwörter erneut ein und versuche es noch einmal.",
+        "Bei diesem Versuch wurde nichts geändert. Gib beide Passwörter erneut ein und versuche es noch einmal.",
       uncertain:
-        "Es ist unklar, ob dein Passwort geändert wurde. Prüfe das neue Passwort durch Anmeldung in einem anderen Browser. Hier angemeldet zu sein bestätigt die Änderung nicht.",
+        "Es ist unklar, ob dein Passwort geändert wurde. Melde dich mit dem neuen Passwort in einem anderen Browser an. Deine aktuelle Sitzung, eine Fehlermeldung oder eine Wartezeit bestätigen den Wechsel nicht.",
       check: "Zugang erneut prüfen",
       checking: "Zugang wird geprüft …",
     },
@@ -50,18 +52,32 @@ const { t } = useI18n({
       blocked:
         "This password is common or compromised. Choose a different one.",
       paused: "Too many attempts. Try again in",
-      offline: "You’re offline. Reconnect and submit the form again.",
-      failed: "Nothing changed. Enter both passwords and try again.",
+      offline:
+        "You’re offline. Nothing was sent. Enter both passwords again when you’re online.",
+      storage:
+        "Mira can’t protect your input on sign-out. Check browser storage and reload this page.",
+      failed:
+        "This attempt made no changes. Enter both passwords and try again.",
       uncertain:
-        "Your password change is unconfirmed. Try signing in with the new password in another browser. Staying signed in here doesn’t confirm the change.",
+        "Your password change is unconfirmed. Sign in with the new password in another browser. Your current session, an error or a waiting period can’t confirm the change.",
       check: "Check access again",
       checking: "Checking access…",
     },
   },
 });
-const { result, blocked, busy, reviewing, remaining, submit, recheck } =
-  usePasswordChange(props.session, () => emit("expired"));
-const open = ref(false);
+const {
+  open,
+  start,
+  close,
+  uncertain,
+  result,
+  blocked,
+  busy,
+  reviewing,
+  remaining,
+  submit,
+  recheck,
+} = usePasswordChange(props.session, () => emit("expired"));
 const trigger = ref<HTMLButtonElement>();
 const current = ref<HTMLInputElement>();
 const next = ref<HTMLInputElement>();
@@ -76,9 +92,6 @@ const newError = computed(() =>
 );
 watch(open, (visible) => (visible ? current : trigger).value?.focus(), {
   flush: "post",
-});
-watch(result, (value) => {
-  if (value === "changed") open.value = false;
 });
 watch(
   blocked,
@@ -110,15 +123,9 @@ function send() {
     <template v-if="!open">
       <slot />
       <p v-if="result === 'changed'" role="status">{{ t(result) }}</p>
-      <button
-        type="button"
-        class="start"
-        ref="trigger"
-        @click="
-          result = undefined;
-          open = true;
-        "
-      >
+      <p v-if="result === 'storage'" role="alert">{{ t(result) }}</p>
+      <p v-if="uncertain" role="alert">{{ t("uncertain") }}</p>
+      <button type="button" class="start" ref="trigger" @click="start">
         {{ t("open") }}
       </button>
     </template>
@@ -150,6 +157,7 @@ function send() {
         /></label>
         <p id="rules">{{ t("hint") }}</p>
         <p class="warning" id="effects">{{ t("warning") }}</p>
+        <p v-if="uncertain" role="alert">{{ t("uncertain") }}</p>
         <p v-if="result" role="alert">{{ t(result) }}</p>
         <p v-if="remaining" role="alert">
           {{ t("paused") }}
@@ -171,12 +179,7 @@ function send() {
         >
           {{ t(busy ? "sending" : "submit") }}
         </button>
-        <button
-          class="cancel"
-          type="button"
-          :disabled="busy"
-          @click="open = false"
-        >
+        <button class="cancel" type="button" :disabled="busy" @click="close">
           {{ t("cancel") }}
         </button>
       </form>

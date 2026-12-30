@@ -44,8 +44,45 @@ export async function clearPersonal(id: string) {
     for (const key of personalKeys(id)) localStorage.removeItem(key);
   }
 }
+function passwordMarkers(id: string) {
+  return personalKeys(id).filter((key) =>
+    key.startsWith(prefix(id) + "password:"),
+  );
+}
+// Publish before transport so closing the page cannot lose the warning.
+// Only a confirmed change supersedes earlier uncertain attempts.
+export function beginPasswordChange(id: string) {
+  const previous = passwordMarkers(id);
+  const marker = prefix(id) + "password:" + crypto.randomUUID();
+  localStorage.setItem(marker, "1");
+  return (changed: boolean) => {
+    localStorage.removeItem(marker);
+    if (changed) for (const key of previous) localStorage.removeItem(key);
+  };
+}
 export const browserSignOut = {
   pending,
+  openPasswordForm(id: string) {
+    currentNonce();
+    if (localStorage.getItem(accessKey) !== id) throw Error("Session changed");
+    const marker = prefix(id) + "form:" + crypto.randomUUID();
+    localStorage.setItem(marker, "1");
+    return () => localStorage.removeItem(marker);
+  },
+  passwordUnconfirmed(id: string) {
+    return passwordMarkers(id).length > 0;
+  },
+  observePassword(id: string, refresh: () => void) {
+    function changed(event: StorageEvent) {
+      if (
+        event.key?.startsWith(prefix(id) + "password:") &&
+        event.newValue === null
+      )
+        refresh();
+    }
+    window.addEventListener("storage", changed);
+    return () => window.removeEventListener("storage", changed);
+  },
   hasWork(id: string) {
     // Unknown records also require a warning. A cache alone can be discarded.
     return personalKeys(id).some(
@@ -54,8 +91,10 @@ export const browserSignOut = {
   },
   lock(id: string) {
     const existing = pending();
-    if (existing && existing !== id) throw Error("Sign-out already pending");
+    if (existing) return existing === id;
+    if (localStorage.getItem(accessKey) !== id) return false;
     localStorage.setItem(pendingKey, id);
+    return true;
   },
   async finish(id: string) {
     if (localStorage.getItem(pendingKey) !== id) return false;
@@ -70,8 +109,13 @@ export const browserSignOut = {
       return true;
     });
   },
-  observe(onLock: (id: string) => void, reset: () => void) {
+  observe(
+    onLock: (id: string) => void,
+    reset: () => void,
+    replaced: (previous: string) => void,
+  ) {
     function changed(event: StorageEvent) {
+      if (event.key === accessKey && event.oldValue) replaced(event.oldValue);
       if (event.key !== pendingKey || reserved(event.newValue)) return;
       if (event.newValue) onLock(event.newValue);
       else reset();

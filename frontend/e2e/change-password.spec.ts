@@ -55,6 +55,7 @@ const state = async (page: Page) =>
   (await page.request.get(session)).json() as Promise<{
     authenticated: boolean;
     signOutId: string;
+    returnFrom: string | null;
     remainingMs: number;
   }>;
 async function login(page: Page, password = original, email = sam) {
@@ -375,26 +376,38 @@ test("K6 rolls back the replacement if peer revocation fails", async ({
     await fill(page);
     await replacement(page).press("Enter");
     await expect(page.getByRole("alert")).toContainText(
-      "Nichts wurde geändert",
+      "Bei diesem Versuch wurde nichts geändert",
     );
     expect(saved() === before).toBe(true);
     expect((await state(page)).signOutId).toBe(id);
     expect((await state(peer)).signOutId).toBe(second);
     await independent(browser, original, 200);
+    await expect(current(page)).toHaveValue("");
+    await expect(replacement(page)).toHaveValue("");
+    sql("DROP TRIGGER fail_change ON app.sign_in_sessions");
+    await fill(page);
+    await replacement(page).press("Enter");
+    await expect(page.getByText(/Passwort geändert/)).toBeVisible();
+    expect(saved() !== before).toBe(true);
+    expect((await state(peer)).authenticated).toBe(false);
   } finally {
     sql(
-      "DROP TRIGGER fail_change ON app.sign_in_sessions; DROP FUNCTION app.fail_change()",
+      "DROP TRIGGER IF EXISTS fail_change ON app.sign_in_sessions; DROP FUNCTION app.fail_change()",
     );
     await peer.close();
   }
 });
 for (const delivered of [false, true])
   test(
-    "K6 missing confirmation after delivery " + delivered,
-    async ({ page, browser }) => {
+    "K6 / recovery K1 K2 missing confirmation after delivery " + delivered,
+    async ({ page, browser, context }, info) => {
       const peer = await other(browser);
-      await login(page);
+      const id = await login(page);
       await login(peer);
+      const before = saved();
+      const tab = await context.newPage();
+      await tab.goto("/");
+      await expect(button(tab, "Passwort ändern")).toBeVisible();
       let posts = 0,
         checked = 0;
       const observations: string[] = [];
@@ -403,19 +416,50 @@ for (const delivered of [false, true])
         observations.push(r.url());
         if (r.url().endsWith(session) && r.method() === "GET") checked++;
       });
-      await page.route("**" + path, async (route) => {
+      await context.route("**" + path, async (route) => {
         posts++;
-        if (delivered) expect((await route.fetch()).ok()).toBe(true);
+        if (delivered)
+          expect(await (await route.fetch()).json()).toEqual({
+            kind: "changed",
+          });
         await route.abort();
       });
-      await button(page, "Passwort ändern").click();
+      await page.route("**" + session, (route) => route.abort(), { times: 1 });
+      await page.setViewportSize({ width: 340, height: 780 });
+      await button(page, "Passwort ändern").tap();
       await fill(page);
       await replacement(page).press("Enter");
       await expect(page.getByRole("alert")).toContainText("unklar");
+      await expect(current(page)).toBeDisabled();
+      await expect(button(page, "Zugang erneut prüfen")).toBeEnabled();
+      await page.screenshot({
+        path: info.outputPath("uncertain-de.png"),
+        fullPage: true,
+      });
+      await button(page, "Zugang erneut prüfen").tap();
       await expect(current(page)).toBeEnabled();
       await expect(current(page)).toHaveValue("");
       await expect(replacement(page)).toHaveValue("");
-      expect(checked).toBeGreaterThan(0);
+      expect(checked).toBeGreaterThanOrEqual(2);
+      await expect(page.getByRole("alert")).toContainText(
+        "in einem anderen Browser",
+      );
+      await button(page, "English").press("Enter");
+      await page.getByRole("switch").press("Space");
+      await page.setViewportSize({ width: 1280, height: 940 });
+      await expect(page.getByRole("alert")).toContainText("another browser");
+      await page.screenshot({
+        path: info.outputPath("uncertain-en.png"),
+        fullPage: true,
+      });
+      expect((await state(tab)).signOutId).toBe(id);
+      expect(saved() !== before).toBe(delivered);
+      await context.setOffline(true);
+      const check = page.waitForResponse("**" + session);
+      await context.setOffline(false);
+      await check;
+      await page.reload();
+      await expect(page.getByRole("alert")).toContainText("unklar");
       expect(posts).toBe(1);
       observations.push(
         await page.evaluate(async () =>
@@ -433,9 +477,214 @@ for (const delivered of [false, true])
       expect((await state(peer)).authenticated).toBe(!delivered);
       await independent(browser, delivered ? original : next, 401);
       await independent(browser, delivered ? next : original, 200);
+      await expect(page.getByRole("alert")).toContainText("unklar");
+      expect(posts).toBe(1);
       await peer.close();
     },
   );
+
+test("recovery K1 never starts or queues an offline change", async ({
+  page,
+  context,
+}) => {
+  const id = await login(page);
+  const before = saved();
+  let posts = 0;
+  context.on("request", (r) => {
+    if (r.url().endsWith(path)) posts++;
+  });
+  await button(page, "Passwort ändern").tap();
+  await fill(page);
+  await context.setOffline(true);
+  await button(page, "Neues Passwort speichern").tap();
+  await expect(page.getByRole("alert")).toContainText("nichts gesendet");
+  await expect(current(page)).toHaveValue("");
+  await expect(replacement(page)).toHaveValue("");
+  const checked = page.waitForResponse("**" + session);
+  await context.setOffline(false);
+  await checked;
+  await page.reload();
+  await button(page, "Passwort ändern").click();
+  await expect(current(page)).toHaveValue("");
+  await expect(replacement(page)).toHaveValue("");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  expect(posts).toBe(0);
+  expect((await state(page)).signOutId).toBe(id);
+  expect(saved() === before).toBe(true);
+});
+
+async function openPeer(page: Page) {
+  const peer = await page.context().newPage();
+  await peer.goto("/");
+  await expect(button(peer, "Passwort ändern")).toBeVisible();
+  return peer;
+}
+
+test("recovery K3 clears both fields across expiry and verified return", async ({
+  page,
+}) => {
+  await page.clock.install();
+  const id = await login(page);
+  const peer = await openPeer(page);
+  const before = saved();
+  for (const tab of [page, peer]) {
+    await button(tab, "Passwort ändern").click();
+    await fill(tab);
+  }
+  at(14400);
+  await page.clock.fastForward(14400000);
+  for (const tab of [page, peer]) {
+    await expect(button(tab, "Zur Anmeldung")).toBeVisible();
+    await expect(tab.locator("input[type=password]")).toHaveCount(0);
+  }
+  await button(page, "Zur Anmeldung").click();
+  await page.getByLabel("E-Mail-Adresse").fill(sam);
+  await page.locator("[name=password]").fill(original);
+  await button(page, "Anmelden").click();
+  await button(page, "Passwort ändern").click();
+  expect((await state(page)).returnFrom).toBe(id);
+  await expect(current(page)).toHaveValue("");
+  await expect(replacement(page)).toHaveValue("");
+  expect(saved() === before).toBe(true);
+});
+
+async function holdPasswordReply(page: Page, kind: "incorrect" | "changed") {
+  let release!: () => void, captured!: () => void, delivered!: () => void;
+  const wait = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const received = new Promise<void>((resolve) => {
+    captured = resolve;
+  });
+  const done = new Promise<void>((resolve) => {
+    delivered = resolve;
+  });
+  await page.route(
+    "**" + path,
+    async (route) => {
+      const response = await route.fetch();
+      expect(await response.json()).toEqual({ kind });
+      captured();
+      await wait;
+      await route.fulfill({ response });
+      delivered();
+    },
+    { times: 1 },
+  );
+  await button(page, "Passwort ändern").click();
+  await fill(page, next, kind === "incorrect" ? "wrong" : original);
+  await replacement(page).press("Enter");
+  await received;
+  return () => {
+    release();
+    return done;
+  };
+}
+
+test("recovery K2 clears the peer warning on confirmed rejection", async ({
+  page,
+}) => {
+  await login(page);
+  const peer = await openPeer(page);
+  const deliver = await holdPasswordReply(page, "incorrect");
+  await button(peer, "Passwort ändern").click();
+  await expect(peer.getByRole("alert")).toContainText("unklar");
+  await deliver();
+  await expect(page.getByRole("alert")).toContainText("falsch");
+  await expect(peer.getByRole("alert")).toHaveCount(0);
+  await button(peer, "Abbrechen").click();
+  await button(peer, "Passwort ändern").click();
+  await expect(peer.getByRole("alert")).toHaveCount(0);
+});
+
+test("recovery K3 rejects Sam’s old request and discards a late reply after Jo signs in", async ({
+  page,
+}) => {
+  const id = await login(page);
+  const peer = await openPeer(page);
+  const before = saved();
+  const deliver = await holdPasswordReply(page, "incorrect");
+  await button(page, "Diesen Browser abmelden").click();
+  await expect(button(page, "Trotzdem abmelden")).toBeVisible();
+  at(14400);
+  const joId = await login(peer, original, jo);
+  await button(peer, "Passwort ändern").click();
+  await fill(peer);
+  await expect(button(page, "Trotzdem abmelden")).toHaveCount(0);
+  await expect(button(page, "Passwort ändern")).toBeVisible();
+  await expect(current(page)).toHaveCount(0);
+  await deliver();
+  expect((await change(page, id)).status()).toBe(401);
+  expect((await state(page)).signOutId).toBe(joId);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByText(/Passwort geändert/)).toHaveCount(0);
+  expect((await replacement(peer).inputValue()) === next).toBe(true);
+  await button(peer, "Abbrechen").click();
+  await page.reload();
+  for (const tab of [page, peer]) {
+    await expect(button(tab, "Passwort ändern")).toBeVisible();
+    await expect(tab.getByRole("alert")).toHaveCount(0);
+    await expect(tab.getByText(/Passwort geändert/)).toHaveCount(0);
+  }
+  expect(saved() === before).toBe(true);
+  expect(
+    sql(
+      `SELECT count(DISTINCT password_hash) FROM app.accounts WHERE email IN ('${sam}','${jo}')`,
+    ),
+  ).toBe("1");
+});
+
+test("recovery K4 warns for a peer form, preserves it on cancel and locks both tabs offline", async ({
+  page,
+  context,
+}) => {
+  const id = await login(page);
+  const peer = await openPeer(page);
+  await button(peer, "Passwort ändern").tap();
+  await fill(peer);
+  for (const tab of [page, peer]) {
+    await button(tab, "Diesen Browser abmelden").click();
+    await expect(tab.getByRole("alert")).toContainText("in allen Tabs");
+    await button(tab, "Abbrechen").click();
+    expect((await current(peer).inputValue()) === original).toBe(true);
+    expect((await replacement(peer).inputValue()) === next).toBe(true);
+  }
+  const deliver = await holdPasswordReply(page, "changed");
+  await button(page, "Diesen Browser abmelden").click();
+  await context.setOffline(true);
+  await button(page, "Trotzdem abmelden").click();
+  async function locked(tab: Page) {
+    await expect(
+      tab.getByRole("heading", { name: "Browser gesperrt" }),
+    ).toBeVisible();
+    await expect(tab.locator("input")).toHaveCount(0);
+    await expect(tab.getByText(/Passwort geändert/)).toHaveCount(0);
+  }
+  await locked(page);
+  await locked(peer);
+  await deliver();
+  await locked(page);
+  await context.route("**/api/**", (route) => route.abort());
+  await context.setOffline(false);
+  await page.reload();
+  await locked(page);
+  await locked(peer);
+  expect((await state(page)).signOutId).toBe(id);
+  await context.unroute("**/api/**");
+  const confirmation = page.waitForResponse(
+    (r) => r.request().method() === "DELETE" && r.status() === 204,
+  );
+  await button(page, "Abmeldung erneut versuchen").click();
+  expect((await confirmation).request().headers()["x-mira-sign-out"]).toBe(id);
+  for (const tab of [page, peer])
+    await expect(tab.getByLabel("E-Mail-Adresse")).toBeVisible();
+  expect((await state(page)).authenticated).toBe(false);
+  expect(
+    await page.evaluate(() =>
+      Object.keys(localStorage).some((k) => k.startsWith("mira:personal:")),
+    ),
+  ).toBe(false);
+});
 
 for (const failed of [false, true])
   test(

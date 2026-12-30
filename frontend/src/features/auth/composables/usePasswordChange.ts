@@ -7,9 +7,41 @@ export function usePasswordChange(session: string, expired: () => void) {
   if (!source) throw Error("SessionSource wurde nicht bereitgestellt.");
   const lifetime = new AbortController();
   const busy = ref(false);
-  const result = ref<
-    Exclude<PasswordResult, object | "expired"> | "uncertain" | "offline"
-  >();
+  const result = ref<Exclude<PasswordResult, object | "expired"> | "offline">();
+  const open = ref(false);
+  const uncertain = ref(false);
+  const exit = source.exit;
+  let release: (() => void) | undefined;
+  function close() {
+    open.value = false;
+    try {
+      release?.();
+    } catch {
+      // Leaving a warning is safer than interrupting sign-out or cleanup.
+      result.value = "storage";
+    }
+    release = undefined;
+  }
+  function restoreWarning() {
+    try {
+      uncertain.value = exit.passwordUnconfirmed(session);
+    } catch {
+      result.value = "storage";
+    }
+  }
+  restoreWarning();
+  const stop = exit.observePassword(session, restoreWarning);
+  function start() {
+    result.value = undefined;
+    restoreWarning();
+    if (result.value) return;
+    try {
+      release = exit.openPasswordForm(session);
+      open.value = true;
+    } catch {
+      result.value = "storage";
+    }
+  }
   const remaining = ref(0);
   const reviewing = ref(false);
   const blocked = computed(
@@ -18,7 +50,9 @@ export function usePasswordChange(session: string, expired: () => void) {
   let timer: ReturnType<typeof setInterval> | undefined;
   onUnmounted(() => {
     lifetime.abort();
+    stop();
     clearInterval(timer);
+    close();
   });
   function pause(seconds: number) {
     const until = Date.now() + seconds * 1000;
@@ -60,14 +94,34 @@ export function usePasswordChange(session: string, expired: () => void) {
       );
       if (lifetime.signal.aborted) return;
       if (response === "expired") return expired();
+      restoreWarning();
       if (typeof response === "object") pause(response.retryAfterSeconds);
-      else result.value = response;
+      else {
+        result.value = response;
+        if (response === "changed") {
+          close();
+        }
+      }
     } catch {
-      if (!lifetime.signal.aborted) result.value = "uncertain";
+      if (lifetime.signal.aborted) return;
+      uncertain.value = true;
+      reviewing.value = true;
     } finally {
       busy.value = false;
     }
-    if (result.value === "uncertain") void recheck();
+    if (reviewing.value) void recheck();
   }
-  return { result, blocked, busy, reviewing, remaining, submit, recheck };
+  return {
+    open,
+    start,
+    close,
+    uncertain,
+    result,
+    blocked,
+    busy,
+    reviewing,
+    remaining,
+    submit,
+    recheck,
+  };
 }

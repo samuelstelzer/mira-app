@@ -53,16 +53,18 @@ export function useSignOut(exit: SessionSource["exit"], reset: () => void) {
         return;
       }
     }
-    lock(id);
     try {
-      exit.lock(id);
+      if (!exit.lock(id)) return reset();
+      lock(id);
     } catch {
       storageError.value = true;
       return;
     }
     void retryExit();
   }
-  const stop = exit.observe(lock, reset);
+  const stop = exit.observe(lock, reset, (previous) => {
+    if (warning.value === previous) reset();
+  });
   onMounted(() => {
     addEventListener("online", online);
     if (navigator.onLine) void retryExit();

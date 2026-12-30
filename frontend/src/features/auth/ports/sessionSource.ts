@@ -14,6 +14,7 @@ export type RegistrationResult =
 export class SessionCleanupError extends Error {}
 
 export type PasswordResult =
+  | "storage"
   | "incorrect"
   | "changed"
   | "unchanged"
@@ -46,10 +47,18 @@ export interface SessionSource {
   signIn(email: string, password: string): Promise<SignInResult>;
   exit: {
     pending(): string | null;
+    openPasswordForm(id: string): () => void;
+    passwordUnconfirmed(id: string): boolean;
+    observePassword(id: string, refresh: () => void): () => void;
     hasWork(id: string): boolean;
-    lock(id: string): void;
+    // A stale confirmation must not lock a replacement session.
+    lock(id: string): boolean;
     // Only the tab that cleared the shared lock should reset itself.
     finish(id: string): Promise<boolean>;
-    observe(onLock: (id: string) => void, reset: () => void): () => void;
+    observe(
+      onLock: (id: string) => void,
+      reset: () => void,
+      replaced: (previous: string) => void,
+    ): () => void;
   };
 }
