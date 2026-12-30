@@ -156,6 +156,21 @@ mise run editorial:check
 - **T14 · Follow the citation** Apply T2 separately to the citing spell and the note. For each mention use `reading: footnote`. Record the note's original scope and item ID, page, table and cell in `passage`. Follow T3 for each comparison. Occurrences 2 and 3 share one target in the English first printing, even without a variant assignment. Neither a translated table nor a reprint supplies that passage.
 - **T15 · Recheck the cell** After changing a qualification, review the inventory observation first. Reopen the citing spell. The unit at occurrence 1 remains available. Check both citations independently against the corrected marker before updating their locations, review references, reasons and digests. A matching cell alone cannot establish what the source intended.
 
+## Resolve a missing section
+
+The fourth mention in the [opening paragraph](term-references.yaml) on page 8 points to the fourth definition in the left column on page 6. The earlier [unit entry](sources.yaml) ends just before it. The saved example includes the later inventory addition and the separate resolution.
+
+```sh
+mise run editorial:check term-references ward
+mise run editorial:check range guide-v1-en-shade shade-entry
+mise run editorial:check
+```
+
+- **T16 · Preserve the pointer** Apply T2 to the citing paragraph. Use `reading: section` and record the cited issuer, publication, version, language, printing, page and locator in `review.pointer`. Give the question a `kind` of `missing`, `conflict` or `restricted`, the reason and the evidence needed. Follow T3 for the citation alone. Omit `resolution`. The open result keeps the passage binding without a target.
+- **T17 · Check the addition** [Inventory the bounded rule](#compare-a-range-with-the-original) and verify both markers in copy 17. Apply T2 separately to the new section. Reopen the spell. Inventory alone leaves the question open. The preceding definition shares the page. A similar heading in a second printing might even share the locator. Neither satisfies this pointer.
+- **T18 · Resolve once** Compare the exception in the spell against the original section. Keep the original question and citation digest. Add one `resolution` to that mention with the verified scope, item, fresh log reference, reason and its own `basis: pending`. Follow T3 for this second digest. Reopen twice and check the single target, resolution and `previous` question alongside the independent readings.
+- **T19 · Recheck** A change to the inventory comparison or permissions suspends the resolution. Before withdrawal, append the resolution's `logId` to the mention's `retired` list, remove the resolution and keep only permitted history. Record the restriction as in T16. Reassess the original pointer and destination before recording a fresh comparison. Never follow a replacement automatically.
+
 ## Identify an original spell
 
 The [synthetic assignment](variants.yaml) identifies the first English printing of _Lantern Ward_ in [the inventory](sources.yaml). The 2025 publication describes a 2024 option. The correction to its duration applies to that option. The scaling paragraph, reference to another rule and neighboring spell supply no further occurrences.

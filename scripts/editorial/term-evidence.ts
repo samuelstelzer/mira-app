@@ -1,9 +1,16 @@
 import type { Report } from "./drafts.ts";
+import { digest } from "./evidence-digest.ts";
 import { permissionsFor } from "./permissions.ts";
 import { fields, type Fields } from "./record.ts";
 import { verifiedWording, type WordingRecords } from "./identity-evidence.ts";
 
 const uses = ["identify", "compare", "record"] as const;
+
+export function logId(ref: unknown) {
+  return typeof ref === "string"
+    ? digest(ref.trim().replace(/\s+/g, " "))
+    : undefined;
+}
 
 function applicableCorrections(
   report: Report,
@@ -105,7 +112,7 @@ export function termEvidence(
 
   return function locate(
     source: Fields,
-    kind: "spell" | "rule" | "example" | "footnote",
+    kind: "spell" | "rule" | "example" | "footnote" | "section",
     transcript?: unknown,
   ) {
     const matches = assessments.filter(
@@ -128,8 +135,9 @@ export function termEvidence(
       inventory.recheck
     )
       return "expected an available original inventory";
+    const entryKind = kind === "section" ? "rule" : kind;
     const item = inventory.entries.find(
-      (e) => e.id === source.item && e.kind === kind,
+      (e) => e.id === source.item && e.kind === entryKind,
     );
     if (!item) return "expected the assessed " + kind + " in its own scope";
     if (
@@ -139,7 +147,7 @@ export function termEvidence(
         inventory.extension?.retained.some((r) => r.item === item.id))
     )
       return "expected the assessed " + kind + " in its own scope";
-    if (kind === "rule" && inventory.completeness !== "complete")
+    if (entryKind === "rule" && inventory.completeness !== "complete")
       return "unverified definition";
     const paragraph = inventory.entries.find(
       (e) =>
@@ -196,7 +204,8 @@ export function termEvidence(
         sourceDetails,
         table: footnote?.table,
         row: footnote?.row,
-        comparison: footnote?.comparison,
+        comparison:
+          kind === "section" ? inventory.comparison?.ref : footnote?.comparison,
         errata:
           footnote?.errata ?? applicableCorrections(report, item, paragraph),
         inventory: report.permissions.inventory,

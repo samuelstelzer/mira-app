@@ -389,6 +389,49 @@ permissions:
       - { id: allow-identify, use: identify, result: usable, termsRef: notice-identify, reason: Section 1 covers this note }
       - { id: allow-compare, use: compare, result: usable, termsRef: notice-compare, reason: Section 2 covers this note }
       - { id: allow-record, use: record, result: usable, termsRef: notice-record, reason: Section 3 covers this note }
+  - scope: guide-v1-en-shade
+    item: shade-entry
+    terms:
+      - id: notice-identify
+        use: identify
+        appliesTo: guide-v1-en-shade
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated FG-1-EN-A reference notice §1, shade-entry
+        effect: permits
+        material: Identify the position, fourth definition on p. 6
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+      - id: notice-compare
+        use: compare
+        appliesTo: guide-v1-en-shade
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated FG-1-EN-A reference notice §2, shade-entry
+        effect: permits
+        material: Compare meaning against the original, fourth definition on p. 6
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+      - id: notice-record
+        use: record
+        appliesTo: guide-v1-en-shade
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated FG-1-EN-A reference notice §3, shade-entry
+        effect: permits
+        material: Record a relation or negative finding, fourth definition on p. 6
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+    decisions:
+      - { id: allow-identify, use: identify, result: usable, termsRef: notice-identify, reason: Section 1 covers this item }
+      - { id: allow-compare, use: compare, result: usable, termsRef: notice-compare, reason: Section 2 covers this item }
+      - { id: allow-record, use: record, result: usable, termsRef: notice-record, reason: Section 3 covers this item }
 senses:
   - id: sense-01
     scope: guide-v1-en-units
@@ -500,3 +543,32 @@ mentions:
       passage: { scope: guide-v1-en-lantern, item: progression-note, page: "9", table: progression, cell: r1c2 }
       reason: The reminder repeats the marker and identifies the first row value in the left table of this printing. The right column spell shares the page but has no such table.
     basis: 2cd1bab5989a626eabcc0fd5b9e8b64833476aab54c647d5fc18306c6a17848e
+  - id: ward-shade
+    scope: guide-v1-en-lantern
+    item: ward
+    paragraph: 1
+    occurrence: 4
+    review:
+      ref: FG-R8
+      context: Shade exception following the paired maintenance instructions
+      reading: section
+      reason: The exception specifies the fourth definition on page 6 of this printing by column and ordinal.
+      pointer:
+        issuer: Lantern Press
+        publication: Field Guide
+        version: "1"
+        language: en
+        revision: First printing
+        page: "6"
+        locator: Fourth definition in left column
+      question:
+        kind: missing
+        reason: The inventory ends before the fourth definition. Its opening marker alone cannot establish the section.
+        needed: Check both boundaries and the shade exception against page 6 in copy 17.
+    basis: 0b3cb1a96fba52fcc0c6408a1d78a922795ff6fe539061bb5ce5c1bda79b66bb
+    resolution:
+      scope: guide-v1-en-shade
+      item: shade-entry
+      ref: FG-R9
+      reason: Rechecked the exception in copy 17. The column and ordinal lead to the shade definition between the unit entry and the right column heading.
+      basis: d0ae9a956719827051dcdef3120e43ca6d293bea1d8420831c27209161805292

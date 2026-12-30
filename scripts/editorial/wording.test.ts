@@ -1017,6 +1017,7 @@ test("keeps all assessed printings outside package A", (t) => {
   const mentions = w.check("term-references", "ward");
   assert.equal(mentions.status, 0, mentions.stderr);
   assert.equal(JSON.parse(mentions.stdout)[0].target.id, "sense-01");
+  assert.equal(JSON.parse(mentions.stdout)[3].target.id, "shade-entry");
   const general = w.check("term-references", "old-ward");
   assert.equal(general.status, 0, general.stderr);
   assert.equal(JSON.parse(general.stdout)[0].target.id, "c-maintaining-light");
