@@ -1,3 +1,8 @@
+import {
+  checkInterruptedSwitch,
+  checkRelatedNames,
+  checkBrokenSwitch,
+} from "./catalogueVariant";
 import { checkCatalogueReading } from "./catalogueReading";
 import {
   checkCatalogueChoices,
@@ -118,6 +123,14 @@ async function checkImages(page: Page, prefix: string) {
 }
 
 if (scenario === "Spells") {
+  test("keeps the original catalogue detail when a required switch citation is missing", async ({
+    page,
+  }) => {
+    await page.goto("/#/catalogue/spell");
+    const broken = page.waitForResponse("**/api/rules/*2024?from=catalogue");
+    await checkBrokenSwitch(page);
+    expect((await broken).status()).toBe(500);
+  });
   test("reports the missing catalogue citation and returns without substitution", async ({
     page,
   }) => {
@@ -289,6 +302,27 @@ if (scenario === "Catalogue" || scenario === "Spells") {
         );
       }
     }
+    test("retries an interrupted catalogue switch before adding a history entry", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 540 });
+      await page.goto("/#/catalogue/spell");
+      await expect(page.getByRole("listitem")).toHaveCount(19);
+      await checkInterruptedSwitch(page, true);
+    });
+    test("switches between differently named catalogue relatives and excludes a search-only target", async ({
+      page,
+    }) => {
+      await page.goto("/#/catalogue/spell");
+      await checkRelatedNames(page);
+      const denied = page.waitForResponse("**/api/rules/*2024?from=catalogue");
+      await page.goto("/#/catalogue/rule/lantern:spell:moon-ward:2024");
+      expect((await denied).status()).toBe(404);
+      await expect(page.getByRole("alert")).toHaveText(
+        "Diese Regel ist nicht verfügbar.",
+      );
+      await expect(page.getByRole("article")).toHaveCount(0);
+    });
     searchTests();
     test("opens a catalogue link without list history or search grants", async ({
       page,
@@ -553,9 +587,14 @@ if (scenario === "Catalogue" || scenario === "Spells") {
     );
     await expect(page.getByRole("article")).toContainText("Muschelschale");
     await expect(page.getByRole("article").getByRole("button")).toHaveCount(0);
-    await page.getByRole("button", { name: "Zurück zur Kategorie" }).tap();
-    await page.getByRole("button", { name: /Segnen.*2024.*Salt Atlas/ }).tap();
+    await page
+      .getByRole("navigation")
+      .getByRole("button", { name: /Segnen.*2024.*Salt Atlas/ })
+      .tap();
     await expect(page.getByRole("article")).toContainText("Meersalz");
+    await expect(page.getByRole("article")).not.toContainText(
+      /Muschelschale|Nera/,
+    );
   });
   test("keeps sheet-only spells out of name search", async ({ page }) => {
     await page.goto("/#/sheet");
