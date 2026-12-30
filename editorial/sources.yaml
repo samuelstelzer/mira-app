@@ -528,6 +528,20 @@
         order: 1
         page: "9"
         locator: Below the third chapter marker
+    comparison:
+      ref: Simulated comparison T0, complete chapter through page 12
+      appliesTo: guide-v1-en-chapter-three
+      item: ch-c
+      copyRef: Lantern Press archive, FG-1-EN-A, print copy 17
+      publication: Field Guide
+      version: "1"
+      language: en
+      revision: First printing
+      result: complete
+      gaps: []
+      examined:
+        - { id: ch-c, kind: chapter, order: 3, locator: Chapter 3, page: "9", pageTo: "12" }
+        - { id: example-c, kind: example, parent: ch-c, order: 1, page: "9", locator: Below the third chapter marker }
 
 - id: guide-v1-de-wacht
   originalScope: guide-v1-en-lantern
@@ -1402,3 +1416,130 @@
         - { kind: spell, id: flare, parent: optics, order: 1, page: "36", locator: First spell below chapter marker, endBefore: Next spell on page 36 }
         - { kind: paragraph, parent: flare, order: 1, page: "36", locator: Lens requirement and flash }
         - { kind: paragraph, parent: flare, order: 2, page: "36", locator: Daylight exception }
+
+- id: guide-v1-en-chapter-five
+  publication: Field Guide
+  issuer: Lantern Press
+  version: "1"
+  language: en
+  location: Chapter 5, from its marker on page 18 to the chapter 6 marker on page 19
+  rulesEdition: "2024"
+  published: "2025-03-14"
+  revision: First printing
+  copyRef: Lantern Press archive, FG-1-EN-A, print copy 17
+  termsRef: Simulated notice T, inside cover
+  captures:
+    - id: markers
+      from: guide-v1-en-chapter-five
+      method: Index of chapter markers
+      changes: Omitted headings
+      limits: No content between markers
+      currency: First printing
+      reliability: Page numbers checked against this copy
+      saves: Browsing for boundaries
+      result: useful
+      reason: Locates the chapter for comparison
+  evidence: []
+  terms:
+    - id: inventory-notice
+      effect: permits
+      use: inventory
+      appliesTo: guide-v1-en-chapter-five
+      version: "1"
+      language: en
+      revision: First printing
+      ref: Simulated notice T, inside cover
+      material: Chapter structure, order and locations
+      restrictions: Private editorial summaries only
+      credit: Cite Lantern Press, the print copy and pages
+      changes: Identify normalized locations
+  decisions:
+    - id: chapter-structure
+      use: inventory
+      result: usable
+      termsRef: inventory-notice
+      reason: Notice T permits structural facts
+  inventoryScope: { chapter: ch-e, item: ch-e, page: "18", pageTo: "19" }
+  inventory:
+    appliesTo: guide-v1-en-chapter-five
+    decision: chapter-structure
+    publication: Field Guide
+    version: "1"
+    language: en
+    revision: First printing
+    entries:
+      - { id: ch-e, kind: chapter, order: 5, page: "18", pageTo: "19", locator: Chapter 5 through the next marker }
+      - { id: dawn, kind: table, parent: ch-e, order: 1, page: "18", locator: Upper grid }
+      - { id: dawn-row, kind: row, parent: dawn, order: 1, page: "18", locator: Only value, cell: r1c2 }
+      - { id: noon, kind: table, parent: ch-e, order: 2, page: "18", locator: Lower grid }
+      - { id: noon-row, kind: row, parent: noon, order: 1, page: "18", locator: Only value, cell: r1c2 }
+      - { id: dusk, kind: table, parent: ch-e, order: 3, page: "19", locator: Final grid }
+      - { id: dusk-row, kind: row, parent: dusk, order: 1, page: "19", locator: Only value, cell: r1c2 }
+    comparison:
+      ref: Simulated comparison T1, both chapter markers and the three grids
+      appliesTo: guide-v1-en-chapter-five
+      item: ch-e
+      copyRef: Lantern Press archive, FG-1-EN-A, print copy 17
+      publication: Field Guide
+      version: "1"
+      language: en
+      revision: First printing
+      result: open
+      gaps:
+        - part: dusk-note
+          status: missing
+          locator: Page 19, footnote below the final grid qualifying r1c2
+          reason: The register identifies a qualification missing from the inventory
+      examined:
+        - { id: ch-e, kind: chapter, order: 5, page: "18", pageTo: "19", locator: Chapter 5 through the next marker }
+        - { id: dawn, kind: table, parent: ch-e, order: 1, page: "18", locator: Upper grid }
+        - { id: dawn-row, kind: row, parent: dawn, order: 1, page: "18", locator: Only value, cell: r1c2 }
+        - { id: noon, kind: table, parent: ch-e, order: 2, page: "18", locator: Lower grid }
+        - { id: noon-row, kind: row, parent: noon, order: 1, page: "18", locator: Only value, cell: r1c2 }
+        - { id: dusk, kind: table, parent: ch-e, order: 3, page: "19", locator: Final grid }
+        - { id: dusk-row, kind: row, parent: dusk, order: 1, page: "19", locator: Only value, cell: r1c2 }
+
+- id: guide-v1-de-chapter-five
+  originalScope: guide-v1-en-chapter-five
+  publication: Field Guide
+  issuer: Lantern Press
+  version: "1"
+  language: de
+  location: Chapter 5, from its marker on page 24 to the chapter 6 marker on page 25
+  rulesEdition: "2024"
+  published: "2025-04-04"
+  revision: First German printing
+  copyRef: Lantern Press archive, FG-1-DE-A, deposit copy
+  termsRef: Simulated notice T, inside cover
+  captures:
+    - id: markers
+      from: guide-v1-de-chapter-five
+      method: Index of chapter markers
+      changes: Omitted headings
+      limits: No content between markers
+      currency: First German printing
+      reliability: Page numbers checked against this copy
+      saves: Browsing for boundaries
+      result: useful
+      reason: Locates the chapter for comparison
+  evidence: []
+  terms:
+    - id: inventory-notice
+      effect: permits
+      use: inventory
+      appliesTo: guide-v1-de-chapter-five
+      version: "1"
+      language: de
+      revision: First German printing
+      ref: Simulated notice T, inside cover
+      material: Chapter structure, order and locations
+      restrictions: Private editorial summaries only
+      credit: Cite Lantern Press, the print copy and pages
+      changes: Identify normalized locations
+  decisions:
+    - id: chapter-structure
+      use: inventory
+      result: usable
+      termsRef: inventory-notice
+      reason: Notice T permits structural facts
+  inventoryScope: { chapter: kap-e, item: kap-e, page: "24", pageTo: "25" }

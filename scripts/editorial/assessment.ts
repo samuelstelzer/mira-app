@@ -295,6 +295,10 @@ export function assess(records: unknown) {
           conflictsWith ? { id, conflictsWith } : { id },
         ),
       permissions,
+      inventoryScope:
+        permissions.inventory.result === "usable"
+          ? (source.inventoryScope as Record<string, unknown> | undefined)
+          : undefined,
     };
     return { source, path, ids, corrections, report };
   });

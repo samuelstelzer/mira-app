@@ -3,7 +3,28 @@ import { test } from "node:test";
 import { propertyWorkspace } from "./property-workspace.fixture.ts";
 import { assess } from "./assessment.ts";
 import { checkCoverage } from "./coverage.ts";
+import { checkTableCoverage } from "./table-coverage.ts";
 import { readEditorialFile, coverageFile, file } from "./source-file.ts";
+
+test("counts two of three expected tables and locates the missing qualification", (t) => {
+  const w = propertyWorkspace(t, "coverage", "expected-tables");
+  const run = w.read();
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(w.read().stdout, run.stdout);
+  const { unit, ranges } = JSON.parse(run.stdout);
+  assert.equal(unit, "table");
+  const [chapter] = ranges;
+  assert.equal(chapter.expected, 3);
+  assert.deepEqual(chapter.inventory.met, ["dawn", "noon"]);
+  assert.deepEqual(chapter.inventory.open, ["dusk"]);
+  assert.equal(chapter.inventory.complete, false);
+  assert.match(chapter.comparison, /T1/);
+  const [gap] = chapter.members[2].gaps;
+  assert.equal(gap.part, "dusk-note");
+  assert.equal(gap.status, "missing");
+  assert.match(gap.locator, /19.*r1c2/);
+  assert.match(gap.needed, /original/);
+});
 
 test("counts the bounded spell once across the open chapter and keeps its official wording open", (t) => {
   const w = propertyWorkspace(t, "coverage", "open-chapter");
@@ -129,25 +150,214 @@ test("refuses a chapter completion claim at the first unchecked position", (t) =
 
 test("rejects a saved completion override in the full audit without echoing the value", (t) => {
   const w = propertyWorkspace(t, "coverage", "open-chapter");
-  const record = w.load();
+  const records = w.load();
+  const [record] = records;
   record.chapter.complete = "PRIVATE SENTINEL";
-  w.save(record);
+  w.save(records);
   const result = w.check();
   assert.equal(result.status, 1);
   assert.equal(result.stdout, "");
   assert.match(
     result.stderr,
-    /coverage.yaml:coverage.chapter: unexpected field/,
+    /coverage.yaml:.*coverage.chapter: unexpected field/,
   );
   assert.doesNotMatch(result.stderr, /PRIVATE SENTINEL/);
 });
 
-const selection = readEditorialFile(coverageFile).value as Record<
+const [selection, tables] = readEditorialFile(coverageFile).value as Record<
   string,
   unknown
->;
+>[];
 const sources = readEditorialFile(file).value as any[];
 const drafts = { drafts: [], reviews: new Map(), findings: [] };
+
+const note = {
+  id: "dusk-note",
+  kind: "footnote",
+  parent: "dusk",
+  page: "19",
+  order: 2,
+  locator: "Below the final grid",
+  qualifies: "r1c2",
+};
+
+test("distinguishes checked absence from a missing German inventory in the same request", (t) => {
+  const w = propertyWorkspace(t, "coverage", "expected-tables");
+  const run = w.read();
+  assert.equal(run.status, 0, run.stderr);
+  const [, empty, unknown] = JSON.parse(run.stdout).ranges;
+  assert.equal(empty.expected, 0);
+  assert.match(empty.comparison, /T0/);
+  assert.equal(empty.inventory.complete, true);
+  assert.deepEqual(empty.members, []);
+  assert.equal(unknown.copy.language, "de");
+  assert.equal(unknown.expected, null);
+  assert.match(unknown.reason, /Missing inventory/);
+  assert.equal(unknown.page, "24");
+  assert.equal(unknown.pageTo, "25");
+  assert.match(unknown.needed, /original/);
+  assert.doesNotMatch(JSON.stringify(unknown), /"complete"/);
+  assert.doesNotMatch(run.stdout, /percent|%/i);
+});
+
+test("rechecks the missing note against the original before counting the third table", (t) => {
+  const w = propertyWorkspace(t, "coverage", "expected-tables");
+  function read() {
+    const run = w.read();
+    assert.equal(run.status, 0, run.stderr);
+    return JSON.parse(run.stdout).ranges;
+  }
+  const before = read();
+  const records = w.load("sources");
+  const { inventory } = records.find(
+    (r: { id: string }) => r.id === "guide-v1-en-chapter-five",
+  );
+  inventory.entries.push(note);
+  inventory.comparison.gaps[0].status = "unexamined";
+  inventory.comparison.gaps[0].reason = "Awaiting independent comparison.";
+  w.save(records, "sources");
+  const pending = read();
+  assert.deepEqual(pending[0].inventory, before[0].inventory);
+  assert.equal(pending[0].members[2].gaps[0].status, "unexamined");
+  inventory.comparison.examined.push(note);
+  inventory.comparison.ref = "Simulated comparison T2 with the footnote";
+  inventory.comparison.gaps = [];
+  inventory.comparison.result = "complete";
+  w.save(records, "sources");
+  const after = read();
+  assert.equal(after[0].expected, 3);
+  assert.deepEqual(after[0].inventory.met, ["dawn", "noon", "dusk"]);
+  assert.equal(after[0].inventory.complete, true);
+  assert.deepEqual(after[0].members[2].gaps, []);
+  assert.deepEqual(after[0].members.slice(0, 2), before[0].members.slice(0, 2));
+  assert.deepEqual(after.slice(1), before.slice(1));
+  assert.deepEqual(read(), after);
+});
+
+function tableExample() {
+  const records = structuredClone(sources);
+  const { inventory } = records.find(
+    (r) => r.id === "guide-v1-en-chapter-five",
+  );
+  const selection = structuredClone(tables) as any;
+  const check = () => {
+    const { reports, findings } = assess(records);
+    assert.deepEqual(findings, []);
+    return checkTableCoverage(selection, reports);
+  };
+  return { inventory, selection, records, check };
+}
+
+for (const [index, part] of ["end", "continuation"].entries()) {
+  test("keeps other ranges when a chapter has an unchecked " + part, () => {
+    const { selection, records, check } = tableExample();
+    const before = check().result?.ranges;
+    const { comparison } = records.find(
+      (r) => r.id === selection.ranges[index].scope,
+    ).inventory;
+    if (part === "continuation") comparison.examined.shift();
+    comparison.result = "open";
+    comparison.gaps.push({
+      part,
+      status: "unexamined",
+      locator: "Next chapter marker",
+      reason: "Continuation needs checking",
+    });
+    const { issues, result } = check();
+    assert.deepEqual(issues, []);
+    const range = result?.ranges[index];
+    assert.ok(range?.inventory);
+    assert.equal(range.expected, null);
+    assert.equal("complete" in range.inventory, false);
+    assert.equal(range.gaps[0].part, part);
+    assert.equal(range.gaps[0].locator, "Next chapter marker");
+    assert.match(range.gaps[0].needed, /original/);
+    assert.deepEqual(range.members, before?.[index]?.members);
+    assert.deepEqual(result?.ranges[1 - index], before?.[1 - index]);
+  });
+}
+
+test("withholds the assessment for a gap pointing to an unknown table part", () => {
+  const { inventory, check } = tableExample();
+  inventory.comparison.gaps[0].part = "other-note";
+  const { issues, result } = check();
+  assert.equal(result, undefined);
+  assert.match(issues[0], /gaps\[0\].part: unknown/);
+});
+
+test("keeps all reasons for the same table without adding another open member", () => {
+  const { inventory, check } = tableExample();
+  inventory.comparison.examined.pop();
+  inventory.comparison.gaps.push({
+    part: "dusk-row",
+    status: "deferred",
+    reason: "Deferred to second pass",
+    locator: "Page 19",
+  });
+  const { issues, result } = check();
+  assert.deepEqual(issues, []);
+  const chapter = result?.ranges[0];
+  assert.ok(chapter?.members);
+  assert.deepEqual(chapter.inventory.open, ["dusk"]);
+  assert.deepEqual(
+    chapter.members[2].gaps.map((g) => g.status),
+    ["deferred", "missing"],
+  );
+});
+
+for (const status of ["missing", "restricted", "deferred"]) {
+  test(
+    "retains a known " + status + " table even without inventory positions",
+    () => {
+      const { inventory, check } = tableExample();
+      inventory.entries.splice(1, 2);
+      inventory.comparison.examined.splice(1, 2);
+      inventory.comparison.gaps.push({
+        part: "dawn",
+        status,
+        locator: "Upper grid",
+        reason: "Original comparison outstanding",
+      });
+      const { issues, result } = check();
+      assert.deepEqual(issues, []);
+      const chapter = result?.ranges[0];
+      assert.ok(chapter?.members);
+      assert.equal(chapter.expected, 3);
+      assert.deepEqual(chapter.inventory.open, ["dawn", "dusk"]);
+      assert.equal(chapter.members[0].gaps[0].status, status);
+    },
+  );
+}
+
+test("rejects completion without the surveyed note even if the remaining entries were checked", () => {
+  const { inventory, check } = tableExample();
+  inventory.comparison.result = "complete";
+  inventory.comparison.gaps = [];
+  const { issues, result } = check();
+  assert.equal(result, undefined);
+  assert.match(issues[0], /survey.*expected table or part/);
+});
+
+test("rejects a note linked to a different cell in the survey", () => {
+  const { selection, check } = tableExample();
+  selection.ranges[0].survey.tables[2].parts[1].qualifies = "r1c3";
+  const { issues, result } = check();
+  assert.equal(result, undefined);
+  assert.match(issues[0], /parts\[1\].qualifies/);
+});
+
+test("rejects duplicate table contributions without printing unsanctioned fields", (t) => {
+  const w = propertyWorkspace(t, "coverage", "expected-tables");
+  const records = w.load();
+  const list = records[1].ranges[0].survey.tables;
+  list.push({ ...list[0], detail: "PRIVATE SENTINEL" });
+  w.save(records);
+  const run = w.check();
+  assert.equal(run.status, 1);
+  assert.equal(run.stdout, "");
+  assert.match(run.stderr, /tables\[3\].id: duplicate/);
+  assert.doesNotMatch(run.stderr, /PRIVATE SENTINEL/);
+});
 
 test("ignores another index and a rule mention in the neighboring spell", () => {
   const records = structuredClone(sources);

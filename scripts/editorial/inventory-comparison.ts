@@ -21,12 +21,17 @@ function readGaps(value: unknown[], path: string, findings: string[]) {
     );
     if (
       typeof detail.status !== "string" ||
-      !["missing", "ambiguous", "restricted", "unexamined"].includes(
-        detail.status,
-      )
+      ![
+        "missing",
+        "ambiguous",
+        "restricted",
+        "unexamined",
+        "deferred",
+      ].includes(detail.status)
     )
       findings.push(
-        at + ".status: expected missing, ambiguous, restricted or unexamined",
+        at +
+          ".status: expected missing, ambiguous, restricted, deferred or unexamined",
       );
     return detail;
   });

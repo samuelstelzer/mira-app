@@ -739,7 +739,7 @@ test("counts only a current wording comparison without disclosing the transcript
   const drafts = captured(reports[0]);
   const review = compareWording(reports[0], "ward", drafts, original);
   assert.ok(typeof review !== "string");
-  const selection = readEditorialFile(coverageFile).value;
+  const [selection] = readEditorialFile(coverageFile).value as unknown[];
   const read = () =>
     checkCoverage(selection, reports, {
       drafts,
@@ -991,5 +991,8 @@ test("keeps all assessed printings outside package A", (t) => {
   const coverage = w.check("coverage", "open-chapter");
   assert.equal(coverage.status, 0, coverage.stderr);
   assert.equal(JSON.parse(coverage.stdout).combined.inventory.counts.met, 1);
+  const tables = w.check("coverage", "expected-tables");
+  assert.equal(tables.status, 0, tables.stderr);
+  assert.equal(JSON.parse(tables.stdout).ranges[0].inventory.counts.met, 2);
   assert.deepEqual(build(), before);
 });

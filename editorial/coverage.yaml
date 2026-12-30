@@ -1,11 +1,56 @@
 # Synthetic selection only. Counts and findings come from the current comparisons.
-id: open-chapter
-publication: Field Guide
-version: "1"
-revision: First printing
-language: en
-copyRef: Lantern Press archive, FG-1-EN-A, print copy 17
-kind: spell
-outcomes: [inventory, officialWording]
-spell: { scope: guide-v1-en-lantern, item: ward, page: "8", pageTo: "9" }
-chapter: { scope: guide-v1-en-chapter-two, item: ch-b, page: "8", pageTo: "9" }
+- id: open-chapter
+  publication: Field Guide
+  version: "1"
+  revision: First printing
+  language: en
+  copyRef: Lantern Press archive, FG-1-EN-A, print copy 17
+  kind: spell
+  outcomes: [inventory, officialWording]
+  spell: { scope: guide-v1-en-lantern, item: ward, page: "8", pageTo: "9" }
+  chapter: { scope: guide-v1-en-chapter-two, item: ch-b, page: "8", pageTo: "9" }
+
+- id: expected-tables
+  kind: table
+  outcomes: [inventory]
+  ranges:
+    - scope: guide-v1-en-chapter-five
+      publication: Field Guide
+      version: "1"
+      revision: First printing
+      language: en
+      copyRef: Lantern Press archive, FG-1-EN-A, print copy 17
+      item: ch-e
+      page: "18"
+      pageTo: "19"
+      survey:
+        ref: Simulated register S1, all independent tables and parts between the chapter markers
+        tables:
+          - id: dawn
+            parts:
+              - { id: dawn-row, kind: row, cell: r1c2 }
+          - id: noon
+            parts:
+              - { id: noon-row, kind: row, cell: r1c2 }
+          - id: dusk
+            parts:
+              - { id: dusk-row, kind: row, cell: r1c2 }
+              - { id: dusk-note, kind: footnote, qualifies: r1c2 }
+    - scope: guide-v1-en-chapter-three
+      publication: Field Guide
+      version: "1"
+      revision: First printing
+      language: en
+      copyRef: Lantern Press archive, FG-1-EN-A, print copy 17
+      item: ch-c
+      page: "9"
+      pageTo: "12"
+    - scope: guide-v1-de-chapter-five
+      publication: Field Guide
+      version: "1"
+      revision: First German printing
+      language: de
+      copyRef: Lantern Press archive, FG-1-DE-A, deposit copy
+      item: kap-e
+      page: "24"
+      pageTo: "25"

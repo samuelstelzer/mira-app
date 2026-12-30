@@ -2,6 +2,8 @@ import type { Report } from "./drafts.ts";
 import type { WordingRecords } from "./identity-evidence.ts";
 import { fields, isIdentifier, type Fields } from "./record.ts";
 import { resumeWording } from "./wording.ts";
+import { checkTableCoverage } from "./table-coverage.ts";
+import { inventoryOutcome } from "./inventory-outcome.ts";
 
 const copyFields = [
   "publication",
@@ -91,21 +93,10 @@ function wording(report: Report, item: string, saved: WordingRecords) {
 type SpellStatus = { item: string; inventoried: boolean; verified: boolean };
 
 function summarize(members: SpellStatus[], known: boolean) {
-  function outcome(key: "inventoried" | "verified") {
-    const met = members.filter((m) => m[key]).map((m) => m.item);
-    const open = members.filter((m) => !m[key]).map((m) => m.item);
-    return {
-      met,
-      open,
-      inapplicable: [],
-      counts: { met: met.length, open: open.length, inapplicable: 0 },
-      ...(known && { complete: !open.length }),
-    };
-  }
   return {
     expected: known ? members.length : null,
-    inventory: outcome("inventoried"),
-    officialWording: outcome("verified"),
+    inventory: inventoryOutcome(members, known, (m) => m.inventoried),
+    officialWording: inventoryOutcome(members, known, (m) => m.verified),
   };
 }
 
@@ -136,7 +127,6 @@ export function checkCoverage(
   saved: unknown,
   reports: Report[],
   drafts: WordingRecords,
-  requested?: string,
 ) {
   const issues: string[] = [];
   const selection = fields(
@@ -147,8 +137,7 @@ export function checkCoverage(
     issues,
   );
   const { id, kind, outcomes } = selection;
-  if (!isIdentifier(id) || (requested !== undefined && requested !== id))
-    issues.push("coverage.id: expected a known selection");
+  if (!isIdentifier(id)) issues.push("coverage.id: expected a known selection");
   if (kind !== "spell") issues.push("coverage.kind: expected spell");
   if (
     !Array.isArray(outcomes) ||
@@ -242,4 +231,35 @@ export function checkCoverage(
       combined: summarize(members, known),
     },
   };
+}
+
+export function checkSelections(
+  saved: unknown,
+  reports: Report[],
+  drafts: WordingRecords,
+  requested?: string,
+) {
+  const issues: string[] = [];
+  if (!Array.isArray(saved) || !saved.length)
+    return { issues: ["coverage: expected a list of selections"] };
+  const ids = new Set<string>();
+  let result: unknown;
+  for (const [index, selection] of saved.entries()) {
+    const path = "selections[" + index + "]";
+    if (!isIdentifier(selection?.id) || ids.has(selection.id)) {
+      issues.push(path + ".id: expected a distinct selection ID");
+      continue;
+    }
+    ids.add(selection.id);
+    if (requested !== undefined && requested !== selection.id) continue;
+    const checked =
+      selection.kind === "table"
+        ? checkTableCoverage(selection, reports)
+        : checkCoverage(selection, reports, drafts);
+    for (const issue of checked.issues) issues.push(path + "." + issue);
+    if (requested) result = checked.result;
+  }
+  if (requested && !ids.has(requested))
+    issues.push("coverage.id: expected a known selection");
+  return { issues, result: issues.length ? undefined : result };
 }

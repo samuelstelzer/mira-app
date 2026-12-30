@@ -21,7 +21,7 @@ import { readDrafts } from "./draft-files.ts";
 import { checkDrafts } from "./drafts.ts";
 import { resumeWording, wordingRange } from "./wording.ts";
 import { identityEvidence } from "./identity-evidence.ts";
-import { checkCoverage } from "./coverage.ts";
+import { checkSelections } from "./coverage.ts";
 
 function reject(reason: string) {
   console.error(file + ": " + reason);
@@ -43,7 +43,7 @@ function check([use, scope, ...requested]: string[]) {
       return reject("expected coverage <id>");
     const saved = readEditorialFile(coverageFile);
     if (use || saved.value !== undefined || saved.findings.length) {
-      const { issues, result } = checkCoverage(
+      const { issues, result } = checkSelections(
         saved.value,
         reports,
         drafts(),
