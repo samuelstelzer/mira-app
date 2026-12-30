@@ -29,12 +29,43 @@ describe("characterAdapter", () => {
     edition: "2024",
     translations: { de: { name: "Rationen" } },
   };
+  it("keeps copy options apart from stacks and owned definitions", async () => {
+    const sword = {
+      ...option,
+      id: "sword",
+      translations: { de: { name: "Langschwert" } },
+    };
+    const sheet = await read({ ...characterResponse(), copyOptions: [sword] });
+    expect(sheet.itemOptions).toEqual([
+      {
+        id: "sword",
+        origin: "compendium",
+        edition: "2024",
+        basis: option.basis,
+        name: { de: "Langschwert" },
+        stackable: false,
+      },
+    ]);
+    expect(sheet.input.itemDefinitions).not.toContainEqual(
+      expect.objectContaining({ id: "sword" }),
+    );
+  });
+  it("rejects one definition offered as both stack and individual", async () => {
+    await expect(
+      read({
+        ...characterResponse(),
+        stackOptions: [option],
+        copyOptions: [option],
+      }),
+    ).rejects.toMatchObject({ reason: "contract" });
+  });
   it("keeps available stack definitions outside the calculation inputs", async () => {
     const dto = characterResponse();
     const sheet = await read({ ...dto, stackOptions: [option] });
-    expect(sheet.stackOptions).toEqual([
+    expect(sheet.itemOptions).toEqual([
       {
         id: "ration",
+        stackable: true,
         basis: option.basis,
         origin: "compendium",
         edition: "2024",
@@ -141,6 +172,55 @@ describe("characterAdapter", () => {
       else await expect(result).rejects.toMatchObject({ reason: "contract" });
     },
   );
+  it.each([
+    ["2014", "Langschwert", "Longsword"],
+    ["2024", "Kurzschwert", "Longsword"],
+    ["2024", "Langschwert", "Shortsword"],
+    ["2024", "Langschwert", undefined],
+  ])(
+    "rejects a conflicting label for the owned option %s %s %s",
+    async (edition, de, en) => {
+      const dto = characterResponse();
+      const id = "sword";
+      const data = {
+        spells: [],
+        translations: {
+          de: { name: "Langschwert" },
+          en: { name: "Longsword" },
+        },
+      };
+      await expect(
+        read({
+          ...dto,
+          items: [
+            {
+              ...dto.items[0],
+              definitionId: id,
+              origin: "compendium",
+              equipped: false,
+              attuned: false,
+              quantity: 1,
+            },
+          ],
+          definitions: [
+            ...dto.definitions.filter((d) => d.type !== "item"),
+            { id, type: "item", origin: "compendium", edition: "2024", data },
+          ],
+          copyOptions: [
+            {
+              ...option,
+              id,
+              edition,
+              translations: {
+                de: { name: de },
+                ...(en ? { en: { name: en } } : {}),
+              },
+            },
+          ],
+        }),
+      ).rejects.toMatchObject({ reason: "contract" });
+    },
+  );
   it("keeps copy identity, names and quantities separate from calculation inputs", async () => {
     const dto = characterResponse();
     const definitionId = "sword";
@@ -173,6 +253,7 @@ describe("characterAdapter", () => {
     expect(sheet.inventory).toEqual(
       items.map(({ id }) => ({
         id,
+        definitionId,
         quantity: 1,
         name: { de: "Langschwert", en: "Longsword" },
       })),

@@ -39,7 +39,7 @@ export const openapi = {
       post: {
         operationId: "correctCount",
         description:
-          "Correct a total (zero removes), add an amount to the specified stack or create a separate stack with item=new and the selected option basis. Creation returns the new item UUID. Repeat the same operation and payload to reconcile an unknown result. Requires both session cookies.",
+          "Correct a total (zero removes), add an amount to the specified stack or create a separate stack or individual (amount=1) with item=new and the selected option basis. Creation returns the new item UUID. Repeat the same operation and payload to reconcile an unknown result. Requires both session cookies.",
         parameters: [
           {
             name: "Origin",
@@ -419,7 +419,7 @@ export const openapi = {
                 required: true,
                 schema: signOutId,
                 description:
-                  "Key scoped to the owner and character for protected stack changes. Keep in memory only.",
+                  "Key scoped to the owner and character for protected inventory changes. Keep in memory only.",
               },
               "X-Mira-Character": {
                 required: true,

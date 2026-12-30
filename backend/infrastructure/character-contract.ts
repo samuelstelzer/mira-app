@@ -115,12 +115,13 @@ const names = closed({
   en: Type.Optional(closed({ name: text })),
 });
 const noSpells = Type.Array(text, { maxItems: 0 });
+export const plainItemData = closed({
+  spells: noSpells,
+  translations: names,
+  stackable: Type.Optional(Type.Boolean()),
+});
 const itemData = Type.Union([
-  closed({
-    spells: noSpells,
-    translations: names,
-    stackable: Type.Optional(Type.Boolean()),
-  }),
+  plainItemData,
   closed({
     spells: noSpells,
     translations: Type.Optional(names),
@@ -197,26 +198,23 @@ const definition = Type.Union([
     data: itemData,
   }),
 ]);
-export const stackData = closed({
-  spells: noSpells,
-  translations: names,
-  stackable: Type.Literal(true),
-});
-export const overview = closed({
-  stackOptions: Type.Optional(
-    Type.Array(
-      closed({
-        id: text,
-        basis: Type.String({ pattern: "^[a-f0-9]{64}$" }),
-        origin: Type.Union([
-          Type.Literal("homebrew"),
-          Type.Literal("compendium"),
-        ]),
-        edition: Type.Optional(text),
-        translations: names,
-      }),
-    ),
+const options = Type.Optional(
+  Type.Array(
+    closed({
+      id: text,
+      basis: Type.String({ pattern: "^[a-f0-9]{64}$" }),
+      origin: Type.Union([
+        Type.Literal("homebrew"),
+        Type.Literal("compendium"),
+      ]),
+      edition: Type.Optional(text),
+      translations: names,
+    }),
   ),
+);
+export const overview = closed({
+  stackOptions: options,
+  copyOptions: options,
   character,
   items: Type.Array(item),
   definitions: Type.Array(definition, { minItems: 1 }),

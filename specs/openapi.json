@@ -8,7 +8,7 @@
     "/api/character/count": {
       "post": {
         "operationId": "correctCount",
-        "description": "Correct a total (zero removes), add an amount to the specified stack or create a separate stack with item=new and the selected option basis. Creation returns the new item UUID. Repeat the same operation and payload to reconcile an unknown result. Requires both session cookies.",
+        "description": "Correct a total (zero removes), add an amount to the specified stack or create a separate stack or individual (amount=1) with item=new and the selected option basis. Creation returns the new item UUID. Repeat the same operation and payload to reconcile an unknown result. Requires both session cookies.",
         "parameters": [
           {
             "name": "Origin",
@@ -1454,6 +1454,80 @@
                   ],
                   "properties": {
                     "stackOptions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "basis",
+                          "origin",
+                          "translations"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "basis": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                          },
+                          "origin": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "const": "homebrew"
+                              },
+                              {
+                                "type": "string",
+                                "const": "compendium"
+                              }
+                            ]
+                          },
+                          "edition": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "translations": {
+                            "type": "object",
+                            "required": [
+                              "de"
+                            ],
+                            "properties": {
+                              "de": {
+                                "type": "object",
+                                "required": [
+                                  "name"
+                                ],
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "en": {
+                                "type": "object",
+                                "required": [
+                                  "name"
+                                ],
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "copyOptions": {
                       "type": "array",
                       "items": {
                         "type": "object",
@@ -3118,7 +3192,7 @@
                   "type": "string",
                   "pattern": "^[a-f0-9]{64}$"
                 },
-                "description": "Key scoped to the owner and character for protected stack changes. Keep in memory only."
+                "description": "Key scoped to the owner and character for protected inventory changes. Keep in memory only."
               },
               "X-Mira-Character": {
                 "required": true,

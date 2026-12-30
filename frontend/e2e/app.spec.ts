@@ -1,6 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
 import { checkPresentation } from "./presentation";
 import { visibility } from "./visibility";
+import {
+  checkCopiesReceived,
+  checkSwitch,
+  checkAtomicCopy,
+  checkRenamedCopy,
+} from "./copies";
 import { checkReceipt } from "./receive";
 import { checkCounts } from "./counts";
 import { checkInventory } from "./inventory";
@@ -109,7 +115,35 @@ async function checkImages(page: Page, prefix: string) {
   }
 }
 
-if (scenario === "receive" || scenario === "counts") {
+if (scenario === "copies") {
+  for (const received of [true, false]) {
+    test(
+      received
+        ? "reconciles the saved second sword"
+        : "retries the interrupted second sword",
+      async ({ page, browser }) => {
+        const other = await browser.newPage({
+          locale: "de-DE",
+          reducedMotion: "reduce",
+        });
+        try {
+          await checkCopiesReceived(page, other, received);
+        } finally {
+          await other.close();
+        }
+      },
+    );
+  }
+  test("rolls back a failed receipt and creates one local copy under concurrent retry", async ({
+    page,
+  }) => checkAtomicCopy(page));
+  test("hides drafts and ignores a late copy receipt after switching accounts", async ({
+    page,
+  }) => checkSwitch(page));
+  test("keeps the original selection until the changed option is reviewed", async ({
+    page,
+  }) => checkRenamedCopy(page));
+} else if (scenario === "receive" || scenario === "counts") {
   test(
     scenario === "receive"
       ? "creates and replenishes distinct stacks"

@@ -15,16 +15,17 @@ describe("CharacterSheet", () => {
     "identifies namesakes in the list, draft and confirmation in %s",
     (language, label, origin) => {
       const name = { de: "Pfeile", en: "Arrows" };
-      const stackOptions = ["type-000304", "type-000305"].map((id) => ({
+      const itemOptions = ["type-000304", "type-000305"].map((id) => ({
         id,
+        stackable: true,
         origin: "homebrew" as const,
         basis: id,
         name,
       }));
       const character = createSheetBuilder()({
         ...mira,
-        stackOptions,
-        inventory: stackOptions.map(({ id }, index) => ({
+        itemOptions,
+        inventory: itemOptions.map(({ id }, index) => ({
           id: "copy-" + index,
           definitionId: id,
           quantity: 3,

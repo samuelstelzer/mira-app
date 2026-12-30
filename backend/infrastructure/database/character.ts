@@ -5,7 +5,7 @@ import type { runtimePool } from "./runtime-pool.ts";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { sql, DrizzleQueryError } from "drizzle-orm";
 import { contextReader } from "./rule-context.ts";
-import { stackOptions } from "./stack-options.ts";
+import { itemOptions } from "./item-options.ts";
 import { parseCharacter, validateOverview } from "../character-contract.ts";
 import {
   readCharacter,
@@ -90,7 +90,7 @@ export async function readSnapshot(
     }
     const snapshot = {
       ...result,
-      stackOptions: await stackOptions(db, id, owner),
+      ...(await itemOptions(db, id, owner)),
     };
     validateOverview(snapshot);
     return snapshot;

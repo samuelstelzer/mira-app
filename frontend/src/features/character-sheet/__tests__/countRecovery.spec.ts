@@ -12,7 +12,7 @@ import {
   type CountDraft,
 } from "@/features/character-sheet/ports/characterSource";
 
-describe("stack recovery", () => {
+describe("inventory recovery", () => {
   let draft: CountDraft | undefined;
   let source: CharacterSource;
   const saved = {
@@ -51,12 +51,150 @@ describe("stack recovery", () => {
     };
   });
   afterEach(() => wrapper.unmount());
+  it("offers a single copy without a count field and submits the selected edition", async () => {
+    draft = undefined;
+    source.read = async () => ({
+      ...mira,
+      inventory: [],
+      itemOptions: ["2014", "2024"].map((edition) => ({
+        id: "sword" + edition,
+        stackable: false,
+        edition,
+        origin: "compendium",
+        name: { de: "Langschwert" },
+        basis: "basis" + edition,
+      })),
+    });
+    submit.mockResolvedValue("invalid");
+    wrapper = open();
+    await vi.waitFor(() =>
+      expect(wrapper.get("summary").text()).toBe("Einzelstück erfassen"),
+    );
+    const choices = wrapper.findAll("details button");
+    expect(choices.map((c) => c.text())).toEqual([
+      "Langschwert · Kompendium · 2014",
+      "Langschwert · Kompendium · 2024",
+    ]);
+    await wrapper.get("details button:last-of-type").trigger("click");
+    expect(draft).toMatchObject({
+      individual: {
+        name: { de: "Langschwert" },
+        origin: "compendium",
+        edition: "2024",
+      },
+    });
+    expect(wrapper.find("form input").exists()).toBe(false);
+    expect(wrapper.get("form strong").text()).toContain(
+      "Langschwert · Kompendium · 2024",
+    );
+    expect(submit).not.toHaveBeenCalled();
+    await wrapper.get("form").trigger("submit");
+    await vi.waitFor(() =>
+      expect(wrapper.get("form").text()).toContain("Zugang abgelehnt"),
+    );
+    expect(submit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        item: "new",
+        amount: 1,
+        basis: "basis2024",
+        definitionId: "sword2024",
+      }),
+      expect.anything(),
+    );
+  });
+  it.each(["renamed", "withdrawn"])(
+    "keeps the selected individual in a restored draft when %s",
+    async (change) => {
+      draft = {
+        item: "new:original",
+        basis: "original",
+        before: 0,
+        input: "1",
+        definitionId: "blade",
+        individual: { name: { de: "Langschwert" }, origin: "homebrew" },
+      };
+      source.read = async () => ({
+        ...mira,
+        inventory: [],
+        itemOptions:
+          change === "withdrawn"
+            ? []
+            : [
+                {
+                  id: "blade",
+                  stackable: false,
+                  origin: "homebrew",
+                  name: { de: "Klinge" },
+                  basis: "later",
+                },
+              ],
+      });
+      wrapper = open();
+      await vi.waitFor(() =>
+        expect(wrapper.get("form strong").text()).toContain(
+          "Langschwert · Eigene Regel",
+        ),
+      );
+      const alert = wrapper.get("form [role=alert]");
+      if (change === "renamed") {
+        expect(alert.text()).toContain("Klinge · Eigene Regel");
+        await wrapper.get("form .primary").trigger("click");
+        expect(wrapper.get("form strong").text()).toContain(
+          "Klinge · Eigene Regel",
+        );
+        expect(wrapper.text()).not.toContain("Langschwert");
+        expect(draft?.basis).toBe("later");
+      } else
+        expect(alert.text()).toContain("Dieser Zugang ist nicht mehr möglich");
+      expect(submit).not.toHaveBeenCalled();
+    },
+  );
+  it.each([true, false])(
+    "requires reselection after stackability changes from %s",
+    async (wasStack) => {
+      draft = {
+        item: "new:original",
+        basis: "original",
+        before: 0,
+        input: wasStack ? "5" : "1",
+        definitionId: "blade",
+        individual: wasStack
+          ? undefined
+          : { origin: "homebrew", name: { de: "Klinge" } },
+      };
+      source.read = async () => ({
+        ...mira,
+        inventory: [],
+        itemOptions: [
+          {
+            id: "blade",
+            stackable: !wasStack,
+            origin: "homebrew",
+            name: { de: "Klinge" },
+            basis: "later",
+          },
+        ],
+      });
+      wrapper = open();
+      await vi.waitFor(() =>
+        expect(wrapper.get("form").text()).toContain(
+          "Dieser Zugang ist nicht mehr möglich",
+        ),
+      );
+      expect(wrapper.find("form input").exists()).toBe(false);
+      expect(wrapper.find("form button[type=submit]").exists()).toBe(false);
+      await wrapper.get("form button").trigger("click");
+      expect(draft).toBeUndefined();
+      expect(submit).not.toHaveBeenCalled();
+    },
+  );
   it("keeps a second type available while one new stack awaits confirmation", async () => {
     const records = new Map<string, CountDraft>();
     const inventory: Awaited<ReturnType<CharacterSource["read"]>>["inventory"] =
       [];
     const options = ["Rationen", "Pfeile"].map((id) => ({
       id,
+      stackable: true,
       origin: "homebrew" as const,
       basis: id + "-basis",
       name: { de: id },
@@ -64,7 +202,7 @@ describe("stack recovery", () => {
     source.read = async () => ({
       ...mira,
       inventory: [...inventory],
-      stackOptions: options,
+      itemOptions: options,
     });
     if (!source.counts) throw Error();
     source.counts.load = () => [...records.values()];
@@ -128,9 +266,10 @@ describe("stack recovery", () => {
       const empty = {
         ...mira,
         inventory: [],
-        stackOptions: [
+        itemOptions: [
           {
             id: "ration",
+            stackable: true,
             origin: "homebrew" as const,
             basis: "allowed",
             name: { de: "Rationen" },
@@ -198,9 +337,10 @@ describe("stack recovery", () => {
           definitionId: "potion",
         },
       ],
-      stackOptions: [
+      itemOptions: [
         {
           id: "potion",
+          stackable: true,
           origin: "homebrew",
           basis: "allowed",
           name: { de: "Trank" },
@@ -234,9 +374,10 @@ describe("stack recovery", () => {
     };
     source.read = async () => ({
       ...saved,
-      stackOptions: [
+      itemOptions: [
         {
           id: "potion",
+          stackable: true,
           origin: "homebrew",
           basis: "allowed",
           name: { de: "Trank" },

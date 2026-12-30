@@ -9,12 +9,15 @@ const props = defineProps<{
   edit: CorrectionViewModel;
   title: string;
   current?: number;
+  currentTitle?: string;
   editable?: boolean;
   writable?: boolean;
 }>();
 const emit = defineEmits<{ count: [action: CountActionViewModel] }>();
 const input = ref<HTMLInputElement>();
+const confirm = ref<HTMLButtonElement>();
 onMounted(() => {
+  if (props.edit.individual) confirm.value?.focus();
   if (props.edit.state === "draft") input.value?.select();
 });
 const pending = computed(() =>
@@ -27,11 +30,13 @@ const { t } = useI18n({
     de: {
       label: "Neue Gesamtzahl",
       amount: "Zugang",
+      single: "Ein neues Exemplar · Menge 1",
       add: "Zugang bestätigen",
       invalidAmount:
         "Gib eine positive ganze Zahl ein. Insgesamt sind höchstens 2.147.483.647 möglich.",
       refused: "Zugang abgelehnt. Bitte prüfe die Eingabe.",
       unavailable: "Dieser Zugang ist nicht mehr möglich.",
+      now: "Aktuell · {name}",
       changed: "Die Definition hat sich geändert. Prüfe den Typ erneut.",
       apply: "Korrektur bestätigen",
       cancel: "Abbrechen",
@@ -53,11 +58,13 @@ const { t } = useI18n({
     en: {
       label: "New total",
       amount: "Amount to add",
+      single: "One new copy · Quantity 1",
       add: "Confirm addition",
       invalidAmount:
         "Enter a positive whole number. The total cannot exceed 2,147,483,647.",
       refused: "Addition rejected. Check your entry.",
       unavailable: "This addition is no longer available.",
+      now: "Now · {name}",
       changed: "The definition changed. Check the type again.",
       apply: "Confirm correction",
       cancel: "Cancel",
@@ -96,7 +103,7 @@ function update(event: Event) {
       </p>
     </template>
     <template v-else>
-      <label v-if="!pending"
+      <label v-if="!pending && !edit.individual"
         >{{ t(edit.definitionId ? "amount" : "label") }}
         <input
           ref="input"
@@ -109,13 +116,14 @@ function update(event: Event) {
         />
       </label>
       <div aria-live="polite">
+        <p v-if="edit.individual">{{ t("single") }}</p>
         <p v-if="edit.state === 'invalid'" role="alert">
           {{ t(edit.definitionId ? "refused" : "rejected") }}
         </p>
         <p v-else-if="edit.total === undefined && !conflict">
           {{ t(edit.definitionId ? "invalidAmount" : "invalid") }}
         </p>
-        <p v-else>
+        <p v-else-if="!edit.individual">
           {{ t("before", { n: edit.before }) }}
           <template v-if="edit.definitionId"> + {{ edit.input }}</template>
           <template v-if="!conflict">
@@ -124,6 +132,9 @@ function update(event: Event) {
         </p>
         <p v-if="conflict" role="alert">
           {{ edit.creating ? t("changed") : t("conflict", { n: current }) }}
+          <span v-if="currentTitle">{{
+            t("now", { name: currentTitle })
+          }}</span>
         </p>
         <p v-if="edit.total === 0 && !conflict && edit.state !== 'invalid'">
           {{ t("remove") }}
@@ -143,6 +154,7 @@ function update(event: Event) {
       </button>
       <button
         v-else-if="edit.state !== 'unavailable'"
+        ref="confirm"
         type="submit"
         class="primary"
         :disabled="
@@ -160,7 +172,7 @@ function update(event: Event) {
       >
         {{
           t(
-            conflict
+            conflict && !edit.creating
               ? "discard"
               : edit.state === "unavailable"
                 ? "drop"

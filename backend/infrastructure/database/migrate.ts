@@ -184,6 +184,14 @@ async function assertMigrationTarget(client: Client) {
       "Zieldatenbank ist nicht leer und der Stapelzugang passt nicht zum Journal",
     );
 
+  const copies = await client.query(`
+    SELECT proowner=current_user::regrole AND prosecdef AS owned
+    FROM pg_proc WHERE oid=to_regprocedure('app.create_copy(uuid,uuid,uuid,text)')`);
+  if (applied.length >= 14 ? !copies.rows[0]?.owned : copies.rows.length)
+    throw new Error(
+      "Zieldatenbank ist nicht leer und der Einzelzugang passt nicht zum Journal",
+    );
+
   // Migration 0001 introduces the importer's only write operation.
   const installer = await client.query(`
     SELECT proowner = current_user::regrole AND prosecdef AS owned

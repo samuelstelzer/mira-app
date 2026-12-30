@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { previewCopy } from "./copies";
 import { preview } from "./counts";
 import { previewAddition } from "./receive";
 import { checkCopies } from "./inventory";
@@ -505,6 +506,22 @@ for (const [story, expected] of [
     });
   });
 }
+test("reviews an individual with long translations before recording two copies", async ({
+  page,
+}) => {
+  await page.goto(
+    "/iframe.html?id=spielansicht-abruf--einzelstuecke&viewMode=story",
+  );
+  await previewCopy(page);
+  for (const count of [1, 2]) {
+    await page.getByText("Einzelstück erfassen", { exact: true }).tap();
+    await page.getByRole("button", { name: /Langschwert.*2024/ }).tap();
+    await page.getByRole("button", { name: "Zugang bestätigen" }).tap();
+    await expect(
+      page.getByRole("radio", { name: /Langschwert.*2024.*Menge 1/ }),
+    ).toHaveCount(count);
+  }
+});
 test("adds to a named stack and creates a separate one", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(

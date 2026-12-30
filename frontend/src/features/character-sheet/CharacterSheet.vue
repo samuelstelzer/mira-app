@@ -5,7 +5,7 @@ import RefreshValue from "@/shared/RefreshValue.vue";
 import { refreshKey } from "@/shared/refreshKey";
 import type {
   InventoryRowViewModel,
-  StackOptionViewModel,
+  ItemOptionViewModel,
   CountActionViewModel,
   CorrectionViewModel,
 } from "@/features/inventory";
@@ -27,7 +27,7 @@ const props = defineProps<{
   character: CharacterSheetViewModel & {
     spells: SpellRowViewModel[];
     inventory: InventoryRowViewModel[];
-    stackOptions?: StackOptionViewModel[];
+    itemOptions?: ItemOptionViewModel[];
   };
 }>();
 const { t, locale } = useI18n();
@@ -111,7 +111,7 @@ watch(
       class="inventory"
       :visible="!showSpells"
       :items="character.inventory"
-      :options="character.stackOptions"
+      :options="character.itemOptions"
       :edits="edits"
       :editable="editable"
       :writable="writable"

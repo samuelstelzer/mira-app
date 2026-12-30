@@ -24,6 +24,10 @@ Keep the same confirmation, protected storage and transaction boundary for addit
 
 [Migration 0012](../../backend/infrastructure/database/migrations/0012_cooing_firelord.sql) lets the runtime read local names and call a separate owner function for insertion. It locks the character, context and selected source. Generate each new identity on the server and store it with the receipt in the same transaction. The receipt deliberately survives removal of the row. A replay can identify a creation without creating a replacement. Existing additions use the locked update function with the server-calculated total.
 
+## Extension for individual copies
+
+Use the same operation, basis and receipt for [individuals](../../specs/features/possessions.md#record-an-individual). [Migration 0013](../../backend/infrastructure/database/migrations/0013_receive_copy.sql) grants execution of a separate owner function that accepts no quantity. It locks the owned character, rule context and selected source, then inserts one unequipped, unattuned copy. Its definition remains shared. Keep the original kind of entry and the selected individual’s names, origin and edition in the protected draft. Compare them with the current option before explicit reapplication. If stackability changes, discard and select again.
+
 ## Consequences
 
 Retain receipts for delayed reconciliation. Each stores the operation identity, owner, fingerprint and outcome without the submitted count or character content. There is no expiry policy for receipts yet.

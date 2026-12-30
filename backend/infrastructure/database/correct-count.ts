@@ -2,7 +2,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { sql } from "drizzle-orm";
 import {
   countDecision,
-  receiveStack,
+  receiveItem,
   type CorrectCount,
   type Outcome,
 } from "../../application/correct-count.ts";
@@ -68,9 +68,13 @@ export function countStore(
             }
             const snapshot = await readSnapshot(tx, id, owner);
             if (!snapshot) return "denied" as const;
+            const options = [
+              ...snapshot.stackOptions.map((o) => ({ ...o, stackable: true })),
+              ...snapshot.copyOptions.map((o) => ({ ...o, stackable: false })),
+            ];
             const decision =
               "amount" in request
-                ? receiveStack(snapshot.items, snapshot.stackOptions, request)
+                ? receiveItem(snapshot.items, options, request)
                 : countDecision(
                     snapshot.items.find((i) => i.id === item),
                     request,
@@ -82,14 +86,17 @@ export function countStore(
               item === "new" &&
               "amount" in request
             ) {
-              const option = snapshot.stackOptions.find(
-                (o) => o.id === request.definitionId,
-              );
+              const option = options.find((o) => o.id === request.definitionId);
               if (!option) throw Error("Missing definition");
+              const own = option.origin === "homebrew" ? option.id : null;
+              const published =
+                option.origin === "compendium" ? option.id : null;
               const result = await tx.execute<{ id: string | null }>(
-                sql`SELECT app.create_stack(${owner},${id},${option.origin === "homebrew" ? option.id : null},${option.origin === "compendium" ? option.id : null},${decision.total}) AS id`,
+                option.stackable
+                  ? sql`SELECT app.create_stack(${owner},${id},${own},${published},${decision.total}) AS id`
+                  : sql`SELECT app.create_copy(${owner},${id},${own},${published}) AS id`,
               );
-              if (!result.rows[0]?.id) throw Error("Stack changed");
+              if (!result.rows[0]?.id) throw Error("Item definition changed");
               created = result.rows[0].id;
               outcome = "saved";
             } else if (typeof decision === "object") {

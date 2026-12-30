@@ -18,7 +18,7 @@ export function createSheetBuilder() {
     return {
       ...mapCharacterSheet(last.result, data),
       inventory: mapInventory(data.inventory),
-      stackOptions: data.stackOptions,
+      itemOptions: data.itemOptions,
       spells: mapSpellList(data.spells ?? []),
     };
   };

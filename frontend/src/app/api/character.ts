@@ -20,35 +20,38 @@ function characterDto(value: unknown) {
     "items",
     "definitions",
     "stackOptions",
+    "copyOptions",
   ]);
-  const stackOptions = array(
-    "stackOptions" in body ? body.stackOptions : [],
-  ).map((entry) => {
-    const option = object(entry, [
-      "id",
-      "basis",
-      "origin",
-      "edition",
-      "translations",
-    ]);
-    const { origin } = option;
-    if (
-      (origin !== "homebrew" && origin !== "compendium") ||
-      (origin === "homebrew" && "edition" in option) ||
-      !/^[a-f0-9]{64}$/.test(text(option.basis))
-    )
-      throw new InvalidResponse();
-    return {
-      id: origin === "homebrew" ? uuid(option.id) : text(option.id),
-      basis: text(option.basis),
-      origin,
-      edition: origin === "compendium" ? text(option.edition) : undefined,
-      name: names(option.translations),
-    } as const;
-  });
-  unique(stackOptions);
+  function options(key: "copyOptions" | "stackOptions") {
+    return array(key in body ? body[key] : []).map((entry) => {
+      const option = object(entry, [
+        "id",
+        "basis",
+        "origin",
+        "edition",
+        "translations",
+      ]);
+      const { origin } = option;
+      if (
+        (origin !== "homebrew" && origin !== "compendium") ||
+        (origin === "homebrew" && "edition" in option) ||
+        !/^[a-f0-9]{64}$/.test(text(option.basis))
+      )
+        throw new InvalidResponse();
+      return {
+        stackable: key === "stackOptions",
+        id: origin === "homebrew" ? uuid(option.id) : text(option.id),
+        basis: text(option.basis),
+        origin,
+        edition: origin === "compendium" ? text(option.edition) : undefined,
+        name: names(option.translations),
+      } as const;
+    });
+  }
+  const itemOptions = [...options("stackOptions"), ...options("copyOptions")];
+  unique(itemOptions);
   return {
-    stackOptions,
+    itemOptions,
     character: characterDocument(body.character),
     items: inventory(body.items),
     definitions: definitions(body.definitions),

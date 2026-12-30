@@ -7,6 +7,7 @@ import AsyncCharacterSheet from "@/features/character-sheet/AsyncCharacterSheet.
 import {
   CharacterReadError,
   type CharacterSource,
+  type CountDraft,
 } from "@/features/character-sheet/ports/characterSource";
 import { characterSourceKey } from "@/features/character-sheet/characterSourceKey";
 
@@ -32,6 +33,53 @@ function scene(source: () => CharacterSource): StoryObj<typeof meta> {
   };
 }
 
+export const Einzelstuecke = scene(() => {
+  const name = {
+    de: "Langschwert der Wintersturmlichtungswächterin",
+    en: "Longsword of the Winterstorm Glade Warden",
+  };
+  const itemOptions = ["2014", "2024", undefined].map((edition) => ({
+    id: edition ?? "local",
+    basis: edition ?? "local",
+    edition,
+    stackable: false,
+    origin: edition ? ("compendium" as const) : ("homebrew" as const),
+    name,
+  }));
+  const inventory: Awaited<ReturnType<CharacterSource["read"]>>["inventory"] =
+    [];
+  const drafts = new Map<string, CountDraft>();
+  return {
+    async read() {
+      return { ...mira, itemOptions, inventory: [...inventory] };
+    },
+    counts: {
+      load: () => [...drafts.values()],
+      store(key, _, draft) {
+        if (draft) drafts.set(key, draft);
+        else drafts.delete(key);
+      },
+      observe: () => () => {},
+      async submit(command) {
+        if (
+          !("amount" in command) ||
+          command.amount !== 1 ||
+          command.item !== "new"
+        )
+          return "invalid";
+        const id = crypto.randomUUID();
+        inventory.push({
+          id,
+          quantity: 1,
+          definitionId: command.definitionId,
+          name,
+        });
+        return { outcome: "saved", item: id };
+      },
+    },
+  };
+});
+
 export const Trankstapel = scene(() => {
   const item = "00000000-0000-4000-8000-000000000311";
   const definitionId = "potion";
@@ -40,16 +88,19 @@ export const Trankstapel = scene(() => {
     de: "Heiltrank der Wintersturmlichtungswächterin",
     en: "Healing potion of the Winterstorm Glade Warden",
   };
-  const drafts = new Map<
-    string,
-    import("@/features/character-sheet/ports/characterSource").CountDraft
-  >();
+  const drafts = new Map<string, CountDraft>();
   return {
     async read() {
       return {
         ...mira,
-        stackOptions: [
-          { id: definitionId, origin: "homebrew", basis: "allowed", name },
+        itemOptions: [
+          {
+            id: definitionId,
+            stackable: true,
+            origin: "homebrew",
+            basis: "allowed",
+            name,
+          },
         ],
         inventory: Array.from(stacks, ([id, quantity]) => ({
           id,

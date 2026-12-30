@@ -27,7 +27,7 @@ const correction = backend("application/correct-count.ts");
 const character = backend("application/character.ts");
 const contract = backend("infrastructure/character-contract.ts");
 const characterReader = backend("infrastructure/database/character.ts");
-const stackOptions = backend("infrastructure/database/stack-options.ts");
+const itemOptions = backend("infrastructure/database/item-options.ts");
 const characterSeed = backend("infrastructure/database/seed-character.ts");
 const route = backend("http/character.ts");
 const registrationInput = backend("application/registration-input.ts");
@@ -74,7 +74,7 @@ export default [
       },
       { from: contract, allow: { to: external("typebox", [null, "value"]) } },
       {
-        from: stackOptions,
+        from: itemOptions,
         allow: {
           to: [
             external("drizzle-orm", [null]),
@@ -92,7 +92,7 @@ export default [
         allow: {
           to: [
             character,
-            stackOptions,
+            itemOptions,
             reader,
             contract,
             runtimePool,

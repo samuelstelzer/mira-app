@@ -1,7 +1,7 @@
 export { mapInventory } from "./inventoryMapper";
 export type {
   InventoryRowViewModel,
-  StackOptionViewModel,
+  ItemOptionViewModel,
   CountActionViewModel,
   CorrectionViewModel,
 } from "./inventoryRowViewModel";

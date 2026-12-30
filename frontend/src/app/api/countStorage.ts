@@ -2,6 +2,11 @@ import { accessKey, currentNonce, requireCurrent } from "./browserSignOut";
 import { correctCount } from "./correctCount";
 
 interface CountDraft {
+  individual?: {
+    name: { de: string; en?: string };
+    origin: "compendium" | "homebrew";
+    edition?: string;
+  };
   definitionId?: string;
   item: string;
   basis: string;

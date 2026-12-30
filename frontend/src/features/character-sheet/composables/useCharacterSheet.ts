@@ -99,7 +99,7 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
   const counts = useCountCorrections(
     source.counts,
     () => character.value?.inventory,
-    () => character.value?.stackOptions,
+    () => character.value?.itemOptions,
     () => editable.value,
     () => writable.value,
     covered,

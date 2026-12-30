@@ -9,14 +9,14 @@ interface Addition extends Omit<Correction, "total"> {
   amount: number;
   definitionId: string;
 }
-export function receiveStack(
+export function receiveItem(
   stacks: readonly {
     id: string;
     definitionId: string;
     quantity: number;
     basis?: string;
   }[],
-  options: readonly { id: string; basis: string }[],
+  options: readonly { id: string; basis: string; stackable: boolean }[],
   { item, definitionId, basis, amount }: Omit<Addition, "operation">,
 ) {
   const option = options.find((o) => o.id === definitionId);
@@ -26,6 +26,7 @@ export function receiveStack(
       ? { definitionId, quantity: 0, basis: option.basis }
       : stacks.find((s) => s.id === item);
   if (!current) return "unavailable";
+  if (!option.stackable && (item !== "new" || amount !== 1)) return "invalid";
   if (!current.basis || current.definitionId !== definitionId) return "invalid";
   if (current.basis !== basis) return "conflict";
   const total = current.quantity + amount;

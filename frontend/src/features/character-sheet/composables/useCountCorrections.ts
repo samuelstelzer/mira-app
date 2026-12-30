@@ -12,7 +12,7 @@ import {
 export function useCountCorrections(
   counts: CharacterSource["counts"],
   rows: () => CharacterData["inventory"] | undefined,
-  options: () => CharacterData["stackOptions"],
+  options: () => CharacterData["itemOptions"],
   editable: () => boolean,
   ready: () => boolean,
   covered: () => boolean,
@@ -36,7 +36,18 @@ export function useCountCorrections(
     if (!definitionId) return row(item);
     const option = options()?.find((o) => o.id === definitionId);
     if (!option) return;
-    if (item.startsWith("new:")) return { quantity: 0, basis: option.basis };
+    if (item.startsWith("new:"))
+      return {
+        quantity: 0,
+        basis: option.basis,
+        individual: option.stackable
+          ? undefined
+          : {
+              name: option.name,
+              origin: option.origin,
+              edition: option.edition,
+            },
+      };
     const current = row(item);
     return current?.definitionId === definitionId ? current : undefined;
   }
@@ -76,7 +87,12 @@ export function useCountCorrections(
         ? ("saving" as const)
         : ("unknown" as const);
     const current = target(d.item, d.definitionId);
-    if (!current?.basis) return "unavailable" as const;
+    if (
+      !current?.basis ||
+      Boolean(d.individual) !==
+        Boolean("individual" in current && current.individual)
+    )
+      return "unavailable" as const;
     if (current.basis !== d.basis) return "conflict" as const;
     return d.rejection ?? ("draft" as const);
   }
@@ -85,6 +101,7 @@ export function useCountCorrections(
       const state = editState(d);
       return {
         item: d.item,
+        individual: d.individual,
         creating: d.item.startsWith("new:"),
         before: d.before,
         input: d.input,
@@ -134,6 +151,7 @@ export function useCountCorrections(
           basis,
           definitionId,
           input: d.input,
+          individual: d.individual,
           before: d.before,
           rejection: result,
         });
@@ -158,7 +176,7 @@ export function useCountCorrections(
           confirmed.value.set(id, { basis, total });
         if (current?.basis === basis || (current?.quantity ?? 0) === total)
           saved.value = { item: id, total };
-        // A receipt can outlive the stack. Acknowledge it without restoring a removed row.
+        // A receipt can outlive the item. Acknowledge it without restoring a removed row.
         if (creating && !current)
           saved.value = { item: id, total, awaitingRead: recovering };
       }
@@ -195,7 +213,12 @@ export function useCountCorrections(
       (kind === "edit" ? action.definitionId : undefined);
     const current = target(item, definitionId);
     if (!current?.basis || !editable() || (kind !== "edit" && !ready())) return;
+    const individual = "individual" in current ? current.individual : undefined;
+    if (previous && Boolean(previous.individual) !== Boolean(individual))
+      return;
+    if (individual && kind === "edit" && action.input !== "1") return;
     const next = {
+      ...(individual ? { individual } : {}),
       item,
       basis: current.basis,
       before: current.quantity,

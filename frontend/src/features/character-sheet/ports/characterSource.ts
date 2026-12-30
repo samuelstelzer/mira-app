@@ -1,7 +1,8 @@
 import type { CharacterInput } from "@mira/character-mechanics";
 
 export interface CharacterData {
-  stackOptions?: {
+  itemOptions?: {
+    stackable: boolean;
     id: string;
     origin: "homebrew" | "compendium";
     edition?: string;
@@ -33,6 +34,11 @@ export interface CharacterData {
 }
 
 export interface CountDraft {
+  individual?: {
+    name: { de: string; en?: string };
+    origin: "compendium" | "homebrew";
+    edition?: string;
+  };
   definitionId?: string;
   item: string;
   basis: string;

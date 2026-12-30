@@ -23,10 +23,23 @@ function mapCharacter({
   character,
   items,
   definitions,
-  stackOptions,
+  itemOptions,
 }: CharacterDto) {
   const { origin, levels, baseAbilities } = character;
   const index = new Map(definitions.map((entry) => [entry.id, entry]));
+  for (const option of itemOptions) {
+    const owned = index.get(option.id);
+    if (
+      owned &&
+      (owned.type !== "item" ||
+        owned.origin !== option.origin ||
+        owned.data.stackable !== option.stackable ||
+        (owned.origin === "compendium" && owned.edition !== option.edition) ||
+        owned.data.name?.de !== option.name.de ||
+        owned.data.name.en !== option.name.en)
+    )
+      throw new InvalidResponse();
+  }
   const used = new Set<string>();
   function lookup(id: string) {
     used.add(id);
@@ -112,14 +125,15 @@ function mapCharacter({
       return {
         id,
         quantity,
-        ...(basis ? { basis, definitionId } : {}),
+        definitionId,
+        ...(basis ? { basis } : {}),
         ...(localName ? { localName } : {}),
         name: definition.data.name,
       };
     },
   );
   const result = {
-    stackOptions,
+    itemOptions,
     inventory,
     name: character.name,
     spells: levels.flatMap(({ classId, selections }) =>

@@ -3,6 +3,7 @@ export type CountActionViewModel =
   | { kind: "discard" | "review" | "confirm"; item: string };
 export interface CorrectionViewModel {
   creating?: boolean;
+  individual?: Pick<ItemOptionViewModel, "name" | "origin" | "edition">;
   definitionId?: string;
   item: string;
   before: number;
@@ -20,7 +21,8 @@ export interface InventoryRowViewModel {
   basis?: string;
   name?: { de: string; en?: string };
 }
-export interface StackOptionViewModel {
+export interface ItemOptionViewModel {
+  stackable: boolean;
   id: string;
   name: { de: string; en?: string };
   origin: "homebrew" | "compendium";

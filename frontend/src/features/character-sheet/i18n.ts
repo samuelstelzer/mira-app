@@ -15,6 +15,8 @@ export function createSheetI18n(language: string) {
         addCount: "Stapel auffüllen",
         additionConfirmed:
           "Zugang bestätigt (+{n}). Der aktuelle Bestand wird beim nächsten Abruf angezeigt.",
+        newCopy: "Einzelstück erfassen",
+        separateCopy: "Jedes Exemplar erhält eine eigene Nummer.",
         newStack: "Neuen Stapel erfassen",
         separateStack:
           "Eigenen Stapel anlegen, auch wenn dieser Typ schon im Inventar ist.",
@@ -89,6 +91,8 @@ export function createSheetI18n(language: string) {
         addCount: "Add to stack",
         additionConfirmed:
           "Addition confirmed (+{n}). The next refresh will show the current inventory.",
+        newCopy: "Record individual item",
+        separateCopy: "Each copy gets its own number.",
         newStack: "Record new stack",
         separateStack:
           "Create a separate stack even if you already own this type.",

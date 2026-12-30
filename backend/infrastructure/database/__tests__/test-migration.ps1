@@ -119,6 +119,11 @@ $dropRegistration = 'DROP TABLE app.registration_sources, app.registration_links
 $forgetOwnership = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[8].when);"
 $forgetProfiles = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[9].when);"
 $forgetReturn = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[10].when);"
+$forgetCopy = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[13].when);"
+$dropCopy = "DROP FUNCTION app.create_copy(uuid,uuid,uuid,text); $forgetCopy"
+Invoke-OwnerSql $forgetCopy
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql $dropCopy
 $forgetStack = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[12].when);"
 $dropStack = "DROP FUNCTION app.create_stack(uuid,uuid,uuid,text,integer); ALTER TABLE app.items DROP COLUMN local_name; ALTER TABLE app.count_receipts DROP COLUMN created_item; $forgetStack"
 Invoke-OwnerSql $forgetStack
@@ -130,7 +135,7 @@ Invoke-OwnerSql $forgetCount
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql $dropCount
 $dropReturn = "DROP TRIGGER end_suspended_sessions ON app.accounts; DROP FUNCTION app.end_suspended_sessions(); ALTER TABLE app.sign_in_sessions DROP COLUMN return_from; $forgetReturn"
-$dropProfiles = "$dropStack $dropCount $dropReturn DROP TABLE app.account_profiles; $forgetProfiles"
+$dropProfiles = "$dropCopy $dropStack $dropCount $dropReturn DROP TABLE app.account_profiles; $forgetProfiles"
 Invoke-OwnerSql $forgetReturn
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[10])',$($journal[10].when)); ALTER TABLE app.accounts DISABLE TRIGGER end_suspended_sessions"

@@ -40,6 +40,12 @@ Use the [same endpoint and headers](#correct-an-existing-stack) with `amount` in
 
 The response for a saved new stack includes its server-assigned `item` UUID. A retry of that exact operation returns the original identity even when inventory has since changed. Refresh before showing the current state. On conflict, review the increment against the current count. If the selected stack now refers to a different definition, discard the draft and select again.
 
+## Record an individual
+
+The sheet lists named plain items without spells or equipment effects in `copyOptions` when `stackable` is absent or false. Each option has the [same fields as a stack option](#record-a-stack-before-play). Choose by origin and applicable edition. The fixed quantity is one.
+
+Send the [addition request](#record-a-stack-before-play) with `item: "new"`, `amount: 1`, the chosen definition ID and its basis. A separate confirmation uses a fresh operation. Keep the returned item UUID for identification. Reconcile a lost confirmation using the original operation, even when a matching sword is already visible. Neither a different amount nor an addition to an existing individual is valid.
+
 ## Acceptance criteria
 
 Use independent synthetic fixtures. For saved changes verify the same entries, counts and references after reopening and on a second authorised device after refresh.

@@ -10,6 +10,8 @@ The local app sends [registration links to a test mailbox](docs/development/star
 
 The inventory below the overview shows each owned copy and its quantity. Select a row by touch or use the arrow keys to move between copies. The copy number stays visible when you change languages. If a refresh removes the selected copy, Mira identifies the missing item. Open **Spielansicht → Inventar** in Storybook to try two longswords. In **Spielansicht → Abruf → Trankstapel**, select the potion, choose **Menge berichtigen** and check the new total before confirming. Zero removes the stack. Corrections never consume potions or alter hit points.
 
+In **Spielansicht → Abruf → Einzelstuecke**, open **Einzelstück erfassen** and choose a longsword by source and edition. Confirm twice in separate entries to see two copy numbers. Each copy has quantity one.
+
 With a freshly seeded character, open **Neuen Stapel erfassen** and select **Rationen**. Enter the amount and confirm. To add units to an existing stack, select its row and choose **Stapel auffüllen**. The preview shows the old count, the amount to add and the result. Creating a separate stack always gives it its own copy number. Try both paths in the same **Trankstapel** story.
 
 Open the connection indicator above the sheet to see the last successful refresh or refresh manually. Details include outstanding saves and the time of the last known confirmation. A refresh briefly underlines and highlights changed values in the current view.

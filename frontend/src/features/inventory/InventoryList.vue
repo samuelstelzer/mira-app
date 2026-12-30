@@ -5,7 +5,7 @@ import RefreshValue from "@/shared/RefreshValue.vue";
 import CountEditor from "./CountEditor.vue";
 import type {
   InventoryRowViewModel,
-  StackOptionViewModel,
+  ItemOptionViewModel,
   CorrectionViewModel,
   CountActionViewModel,
 } from "./inventoryRowViewModel";
@@ -17,7 +17,7 @@ const props = defineProps<{
   writable?: boolean;
   saved?: { item: string; total: number; awaitingRead?: boolean };
   items: InventoryRowViewModel[];
-  options?: StackOptionViewModel[];
+  options?: ItemOptionViewModel[];
   visible: boolean;
 }>();
 const { t, locale } = useI18n();
@@ -53,7 +53,7 @@ function title(item: InventoryRowViewModel) {
       : translated(item.name);
   return item.localName ? item.localName + " (" + type + ")" : type;
 }
-function optionTitle(option: StackOptionViewModel) {
+function optionTitle(option: Omit<ItemOptionViewModel, "stackable">) {
   const name = translated(option.name);
   const duplicate = props.options?.some(
     (o) =>
@@ -72,22 +72,40 @@ function optionTitle(option: StackOptionViewModel) {
     .filter(Boolean)
     .join(" · ");
 }
+function currentTitle(edit: CorrectionViewModel) {
+  const option = props.options?.find((o) => o.id === edit.definitionId);
+  return option ? optionTitle(option) : undefined;
+}
 function editTitle(edit: CorrectionViewModel) {
   if (!edit.creating) return identity(edit.item);
-  const option = props.options?.find((o) => o.id === edit.definitionId);
+  const original =
+    edit.individual && edit.definitionId
+      ? optionTitle({ ...edit.individual, id: edit.definitionId })
+      : undefined;
   return (
-    t("newStack") + " · " + (option ? optionTitle(option) : edit.definitionId)
+    t(edit.individual ? "newCopy" : "newStack") +
+    " · " +
+    (original ?? currentTitle(edit) ?? edit.definitionId)
   );
 }
-const available = computed(() =>
-  props.options?.filter(
-    (option) =>
-      !props.edits?.some((d) => d.creating && d.definitionId === option.id),
-  ),
+const groups = computed(() =>
+  [true, false]
+    .map((stackable) => ({
+      stackable,
+      options: props.options?.filter(
+        (option) =>
+          option.stackable === stackable &&
+          !props.edits?.some((d) => d.creating && d.definitionId === option.id),
+      ),
+    }))
+    .filter((group) => group.options?.length),
 );
-const picker = ref<HTMLDetailsElement>();
-function createStack(option: StackOptionViewModel) {
-  if (picker.value) picker.value.open = false;
+function createItem(option: ItemOptionViewModel, event: MouseEvent) {
+  const picker =
+    event.currentTarget instanceof HTMLElement
+      ? event.currentTarget.closest("details")
+      : null;
+  if (picker) picker.open = false;
   emit("count", {
     kind: "edit",
     item: "new",
@@ -147,7 +165,9 @@ function createStack(option: StackOptionViewModel) {
         {{ t("correctCount") }}
       </button>
       <button
-        v-if="options?.some((o) => o.id === chosen?.definitionId)"
+        v-if="
+          options?.some((o) => o.stackable && o.id === chosen?.definitionId)
+        "
         type="button"
         :disabled="!editable"
         @click="
@@ -162,15 +182,15 @@ function createStack(option: StackOptionViewModel) {
         {{ t("addCount") }}
       </button>
     </template>
-    <details ref="picker" v-if="available?.length">
-      <summary>{{ t("newStack") }}</summary>
-      <p>{{ t("separateStack") }}</p>
+    <details v-for="group in groups" :key="String(group.stackable)">
+      <summary>{{ t(group.stackable ? "newStack" : "newCopy") }}</summary>
+      <p>{{ t(group.stackable ? "separateStack" : "separateCopy") }}</p>
       <button
-        v-for="option in available"
+        v-for="option in group.options"
         :key="option.id"
         type="button"
         :disabled="!editable"
-        @click="createStack(option)"
+        @click="createItem(option, $event)"
       >
         {{ optionTitle(option) }}
       </button>
@@ -179,6 +199,7 @@ function createStack(option: StackOptionViewModel) {
       v-for="edit in edits"
       :key="edit.item"
       :title="editTitle(edit)"
+      :current-title="edit.individual ? currentTitle(edit) : undefined"
       :current="items.find((i) => i.id === edit.item)?.quantity"
       :edit="edit"
       :editable="editable"
@@ -270,7 +291,7 @@ summary {
   }
 }
 details p {
-  margin: 0;
+  margin: var(--space-sm) 0 0;
   line-height: 1.55;
 }
 .saved {
