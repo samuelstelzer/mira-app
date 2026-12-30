@@ -1018,6 +1018,10 @@ test("keeps all assessed printings outside package A", (t) => {
   assert.equal(mentions.status, 0, mentions.stderr);
   assert.equal(JSON.parse(mentions.stdout)[0].target.id, "sense-01");
   assert.equal(JSON.parse(mentions.stdout)[3].target.id, "shade-entry");
+  assert.equal(JSON.parse(mentions.stdout)[4].target.id, "lantern-care");
+  const german = w.check("term-references", "wacht", "guide-v1-de-wacht");
+  assert.equal(german.status, 0, german.stderr);
+  assert.equal(JSON.parse(german.stdout)[0].comparison.result, "divergent");
   const general = w.check("term-references", "old-ward");
   assert.equal(general.status, 0, general.stderr);
   assert.equal(JSON.parse(general.stdout)[0].target.id, "c-maintaining-light");

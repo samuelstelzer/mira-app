@@ -69,7 +69,8 @@ test("requires a separate comparison after inventory and reopens one link with i
   const confirmed = w.read();
   assert.equal(confirmed.status, 0, confirmed.stderr);
   const results = JSON.parse(confirmed.stdout);
-  assert.equal(results.length, 4);
+  assert.equal(results.length, 5);
+  assert.deepEqual(results[4], open[4]);
   assert.deepEqual(results.slice(0, 3), open.slice(0, 3));
   const section = results[3];
   assert.equal(section.id, open[3].id);
@@ -113,7 +114,8 @@ function expectWithheld(w: Workspace, reason: RegExp) {
     /PRIVATE SENTINEL|FG-R9|shade-entry/,
   );
   const claims = JSON.parse(result.stdout);
-  assert.equal(claims.length, 4);
+  assert.equal(claims.length, 5);
+  assert.equal(claims[4].id, "ward-margin");
   assert.equal(claims[0].target.id, "sense-01");
   const section = claims[3];
   assert.equal(section.status, "withheld");

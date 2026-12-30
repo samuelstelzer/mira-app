@@ -1761,3 +1761,68 @@
       examined:
         - { id: ch-a, kind: chapter, order: 1, locator: Chapter 1 }
         - { id: shade-entry, kind: rule, parent: ch-a, order: 4, page: "6", locator: Fourth definition in left column, endBefore: Right column heading }
+
+- id: guide-v1-de-units
+  originalScope: guide-v1-en-units
+  publication: Field Guide
+  issuer: Lantern Press
+  version: "1"
+  language: de
+  location: Chapter 1, unit definition on page 10
+  rulesEdition: "2024"
+  published: "2025-04-04"
+  revision: First German printing
+  copyRef: Lantern Press archive, FG-1-DE-A, deposit copy
+  termsRef: FG-1-DE-A, inside front cover, notice A
+  captures:
+    - id: markers
+      from: guide-v1-de-units
+      method: Direct inspection of deposit copy
+      changes: Editorial location labels
+      limits: One definition only
+      currency: First German printing
+      reliability: Checked against both entry markers
+      saves: Locating the same definition again
+      result: useful
+      reason: Bounded by adjacent entries
+  evidence: []
+  terms:
+    - id: inventory-notice
+      use: inventory
+      effect: permits
+      appliesTo: guide-v1-de-units
+      version: "1"
+      language: de
+      revision: First German printing
+      ref: FG-1-DE-A, notice A §2
+      material: Definition boundary and location
+      restrictions: Structural labels only
+      credit: Cite Lantern Press and page
+      changes: Mark normalized positions
+  decisions:
+    - { id: locate-unit, use: inventory, result: usable, termsRef: inventory-notice, reason: Notice A covers structural facts }
+  inventoryScope: { chapter: kap-a, item: einheit, page: "10" }
+  inventory:
+    appliesTo: guide-v1-de-units
+    decision: locate-unit
+    publication: Field Guide
+    version: "1"
+    language: de
+    revision: First German printing
+    entries:
+      - { id: kap-a, kind: chapter, order: 1, locator: Chapter 1 }
+      - { id: einheit, kind: rule, parent: kap-a, order: 3, page: "10", locator: Third definition in right column, endBefore: Fourth definition }
+    comparison:
+      ref: Simulated log U2, checked both markers on page 10
+      appliesTo: guide-v1-de-units
+      item: einheit
+      copyRef: Lantern Press archive, FG-1-DE-A, deposit copy
+      publication: Field Guide
+      version: "1"
+      language: de
+      revision: First German printing
+      result: complete
+      gaps: []
+      examined:
+        - { id: kap-a, kind: chapter, order: 1, locator: Chapter 1 }
+        - { id: einheit, kind: rule, parent: kap-a, order: 3, page: "10", locator: Third definition in right column, endBefore: Fourth definition }

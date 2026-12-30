@@ -14,10 +14,11 @@ function fixture(name = "term-references") {
       "utf8",
     ),
   );
-  // These isolated term checks supply no variant catalogue.
+  // Isolate direct readings from option and cross-printing reviews.
   if (name === "term-references")
     data.mentions = data.mentions.filter(
-      (m: { assertions?: unknown }) => !m.assertions,
+      (m: { assertions?: unknown; printed?: unknown }) =>
+        !m.assertions && !m.printed,
     );
   return data;
 }
@@ -69,7 +70,7 @@ test("preserves unique positions and the shared target through renaming and reor
   const found = JSON.parse(ward.stdout);
   assert.deepEqual(
     found.map((r: { id: string }) => r.id),
-    ["ward-first", "ward-second", "ward-options", "ward-shade"],
+    ["ward-first", "ward-second", "ward-options", "ward-shade", "ward-margin"],
   );
   const second = JSON.parse(beacon.stdout);
   assert.deepEqual(
@@ -226,6 +227,10 @@ test("isolates an unreviewed restriction on the definition from the ordinary use
 test("withdraws both links, retains the independent finding and requires new comparisons after renewal", (t) => {
   const w = propertyWorkspace(t, "term-references", "ward");
   const refs = w.load();
+  // Only the two general links share this sense. Fixed pointers have their own reviews.
+  refs.mentions = refs.mentions.filter(
+    (m: { printed?: unknown }) => !m.printed,
+  );
   const target = refs.permissions[2];
   target.decisions.push({
     id: "withdraw",

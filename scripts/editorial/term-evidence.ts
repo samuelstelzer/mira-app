@@ -112,7 +112,14 @@ export function termEvidence(
 
   return function locate(
     source: Fields,
-    kind: "spell" | "rule" | "example" | "footnote" | "section",
+    kind:
+      | "spell"
+      | "rule"
+      | "example"
+      | "footnote"
+      | "section"
+      | "printed-spell"
+      | "printed-definition",
     transcript?: unknown,
   ) {
     const matches = assessments.filter(
@@ -128,14 +135,19 @@ export function termEvidence(
     const { report, decisions } = assessed;
     if (!decisions) return "invalid permission assessment";
     const { inventory, copy, sourceDetails, origin } = report;
+    const printed = kind === "printed-spell" || kind === "printed-definition";
     if (
       !inventory ||
-      report.originalScope ||
-      copy.language !== "en" ||
+      (!printed && (report.originalScope || copy.language !== "en")) ||
       inventory.recheck
     )
       return "expected an available original inventory";
-    const entryKind = kind === "section" ? "rule" : kind;
+    const entryKind =
+      kind === "section" || kind === "printed-definition"
+        ? "rule"
+        : kind === "printed-spell"
+          ? "spell"
+          : kind;
     const item = inventory.entries.find(
       (e) => e.id === source.item && e.kind === entryKind,
     );
@@ -147,7 +159,10 @@ export function termEvidence(
         inventory.extension?.retained.some((r) => r.item === item.id))
     )
       return "expected the assessed " + kind + " in its own scope";
-    if (entryKind === "rule" && inventory.completeness !== "complete")
+    if (
+      (printed || entryKind === "rule") &&
+      inventory.completeness !== "complete"
+    )
       return "unverified definition";
     const paragraph = inventory.entries.find(
       (e) =>
@@ -205,7 +220,9 @@ export function termEvidence(
         table: footnote?.table,
         row: footnote?.row,
         comparison:
-          kind === "section" ? inventory.comparison?.ref : footnote?.comparison,
+          printed || kind === "section"
+            ? inventory.comparison?.ref
+            : footnote?.comparison,
         errata:
           footnote?.errata ?? applicableCorrections(report, item, paragraph),
         inventory: report.permissions.inventory,

@@ -5,6 +5,7 @@ import { fields, identity, type Fields } from "./record.ts";
 import { logId, termEvidence } from "./term-evidence.ts";
 import { sectionPointer, resolveSection } from "./section-citation.ts";
 import { checkOptions } from "./rule-options.ts";
+import { checkDestinations } from "./reference-destinations.ts";
 import type { Selection } from "./variants.ts";
 
 function ruleAssignment(
@@ -55,6 +56,7 @@ export function checkTermReferences(
     variants: Selection[];
   },
   spell?: string,
+  scope?: string,
 ) {
   const issues: string[] = [];
   const results: Fields[] = [];
@@ -103,11 +105,35 @@ export function checkTermReferences(
         "context",
         "assertions",
         "resolution",
+        "printed",
+        "comparison",
+        "correction",
+        "corrected",
+        "recheck",
       ],
       issues,
     );
     const { retired, withdrawn } = mention;
-    if ("assertions" in mention || "context" in mention) {
+    if (
+      ["printed", "comparison", "correction", "corrected", "recheck"].some(
+        (k) => k in mention,
+      )
+    ) {
+      if (
+        typeof mention.context !== "string" ||
+        !mention.context.trim() ||
+        !("printed" in mention) ||
+        [
+          "review",
+          "basis",
+          "withdrawn",
+          "retired",
+          "resolution",
+          "assertions",
+        ].some((k) => k in mention)
+      )
+        issues.push(path + ": expected only a contextual definition citation");
+    } else if ("assertions" in mention || "context" in mention) {
       if (
         !Array.isArray(mention.assertions) ||
         !mention.assertions.length ||
@@ -172,14 +198,30 @@ export function checkTermReferences(
   }
   // An invalid assessment blocks only the mentions that rely on it.
   const locate = termEvidence(permissions, reports, drafts, issues);
-  const selected = records.filter((r) => !spell || r.mention.item === spell);
+  const selected = records.filter(
+    (r) =>
+      (!spell || r.mention.item === spell) &&
+      (scope === undefined || r.mention.scope === scope),
+  );
   selected.sort(
     ({ mention: a }, { mention: b }) =>
       Number(a.paragraph ?? 0) - Number(b.paragraph ?? 0) ||
       Number(a.occurrence) - Number(b.occurrence),
   );
   if (!selected.length) issues.push("expected a recorded spell");
+  const destinations = checkDestinations(
+    records,
+    selected,
+    locate,
+    reports,
+    issues,
+  );
   for (const { path, id, mention } of selected) {
+    if ("printed" in mention) {
+      const link = destinations.get(id);
+      if (link) results.push(link);
+      continue;
+    }
     if (Array.isArray(mention.assertions)) {
       const citation = locate(mention, "spell");
       if (typeof citation === "string") {
