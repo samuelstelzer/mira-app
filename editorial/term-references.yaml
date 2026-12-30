@@ -173,6 +173,93 @@ permissions:
       - { id: allow-identify, use: identify, result: usable, termsRef: notice-identify, reason: Section 1 covers this item }
       - { id: allow-compare, use: compare, result: usable, termsRef: notice-compare, reason: Section 2 covers this item }
       - { id: allow-record, use: record, result: usable, termsRef: notice-record, reason: Section 3 covers this item }
+  - scope: threshold-v1-en-ward
+    item: old-ward
+    paragraph: 1
+    terms:
+      - id: notice-identify
+        use: identify
+        appliesTo: threshold-v1-en-ward
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated TH-1-EN-A reference notice §1, old-ward
+        effect: permits
+        material: Identify the position, first paragraph on p. 16
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+      - id: notice-compare
+        use: compare
+        appliesTo: threshold-v1-en-ward
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated TH-1-EN-A reference notice §2, old-ward
+        effect: permits
+        material: Compare meaning against the original, first paragraph on p. 16
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+      - id: notice-record
+        use: record
+        appliesTo: threshold-v1-en-ward
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated TH-1-EN-A reference notice §3, old-ward
+        effect: permits
+        material: Record the relationship, first paragraph on p. 16
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+    decisions:
+      - { id: allow-identify, use: identify, result: usable, termsRef: notice-identify, reason: Section 1 covers this item }
+      - { id: allow-compare, use: compare, result: usable, termsRef: notice-compare, reason: Section 2 covers this item }
+      - { id: allow-record, use: record, result: usable, termsRef: notice-record, reason: Section 3 covers this item }
+  - scope: threshold-v1-en-light
+    item: lamp-care
+    terms:
+      - id: notice-identify
+        use: identify
+        appliesTo: threshold-v1-en-light
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated TH-1-EN-A reference notice §1, lamp-care
+        effect: permits
+        material: Identify the position, second rule on p. 4
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+      - id: notice-compare
+        use: compare
+        appliesTo: threshold-v1-en-light
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated TH-1-EN-A reference notice §2, lamp-care
+        effect: permits
+        material: Compare meaning against the original, second rule on p. 4
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+      - id: notice-record
+        use: record
+        appliesTo: threshold-v1-en-light
+        version: "1"
+        language: en
+        revision: First printing
+        ref: Simulated TH-1-EN-A reference notice §3, lamp-care
+        effect: permits
+        material: Record the relationship, second rule on p. 4
+        restrictions: Private editorial summaries only
+        credit: Cite Lantern Press and page
+        changes: Identify editorial readings
+    decisions:
+      - { id: allow-identify, use: identify, result: usable, termsRef: notice-identify, reason: Section 1 covers this item }
+      - { id: allow-compare, use: compare, result: usable, termsRef: notice-compare, reason: Section 2 covers this item }
+      - { id: allow-record, use: record, result: usable, termsRef: notice-record, reason: Section 3 covers this item }
 senses:
   - id: sense-01
     scope: guide-v1-en-units
@@ -214,3 +301,16 @@ mentions:
       sense: sense-01
       reason: The condition counts light using the same quantity and unit marker as the definition.
     basis: ff724d45a662981254587ee9e8bdcad4aadbb8ffc730b909147dc9d087b92b14
+  - id: ward-maintenance
+    scope: threshold-v1-en-ward
+    item: old-ward
+    paragraph: 1
+    occurrence: 1
+    review:
+      ref: TH-R1
+      context: Oil lamp condition in the first paragraph of the predecessor
+      reading: rule
+      concept: c-maintaining-light
+      definition: { scope: threshold-v1-en-light, item: lamp-care }
+      reason: The lamp condition invokes the maintenance procedure by its register heading. The 2014 definition covers the oil lamp, but the spell specifies neither an edition nor a particular passage.
+    basis: bad96fea46dcbef0f6a869e3b2368f085692f561718bb52790619f7790c7ab4f

@@ -110,6 +110,22 @@ mise run editorial:check
 - **T4 · Withdraw** Before revoking the definition permission, append each affected result's `logId` to that mention's `retired` list. Remove its `review` and `basis`, set `withdrawn: definition` and remove the restricted entry from `senses`. Retain the permitted inventory positions and the decision history. Record the new decision in the same edit. The read-only audit rejects retained claims. Targeted checks still show independent findings. Keep earlier records only where permitted.
 - **T5 · Recheck** Renewing permission leaves each withdrawal visible. After a new comparison, restore the verified sense, replace `withdrawn` with a fresh review and follow T3. Keep the retired digests. Repeat the affected comparisons when evidence, terms or readings change. A digest detects a change to the recorded basis. Only editorial comparison can establish the intended meaning.
 
+## Trace a general rule
+
+The [synthetic predecessor](term-references.yaml) invokes _Maintaining Light_ in the oil lamp condition on page 16 of the _Threshold Handbook_. Reopen the mention and trace the [two options](variants.yaml) to their own originals.
+
+```sh
+mise run editorial:check term-references old-ward
+mise run editorial:check assignment threshold-v1-en-light lamp-care
+mise run editorial:check assignment guide-v1-en-light lantern-care
+mise run editorial:check variant v-light-2014
+mise run editorial:check variant v-light-2024
+```
+
+- **T6 · Identify each definition** Check both boundaries and complete the [inventory comparison](#compare-a-range-with-the-original) separately for each rule. Follow [V1–V4](#identify-an-original-spell) with kind `rule` on both concept and variant. Use `mise run editorial:check identity threshold-v1-en-light lamp-care` for the 2014 original and `mise run editorial:check identity guide-v1-en-light lantern-care` for 2024. [Compare the options](#distinguish-alternatives) before relying on their common concept. The newer rule includes covered lanterns and changes the time of the wick check.
+- **T7 · Verify the reading** Apply T2 to the citing paragraph and the definition. Under `review`, set `reading: rule`, give the general `concept` ID and identify the checked `definition` by scope and item. Follow T3 for the log and digest. The 2014 definition on page 4 explains the reference. The 2024 option on page 7 of the _Field Guide_ can be in play without changing that evidence. Only the concept appears in `target`. This check makes no selection for play.
+- **T8 · Recheck** If the definition loses its confirmed membership, check the original and the affected option comparison first. Revisit the mention against the new evidence before renewing its review. Apply T4–T5 to a withdrawn permission, keeping independently permitted assignments. Run `mise run editorial:check` to audit all records.
+
 ## Identify an original spell
 
 The [synthetic assignment](variants.yaml) identifies the first English printing of _Lantern Ward_ in [the inventory](sources.yaml). The 2025 publication describes a 2024 option. The correction to its duration applies to that option. The scaling paragraph, reference to another rule and neighboring spell supply no further occurrences.

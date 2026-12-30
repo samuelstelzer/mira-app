@@ -40,13 +40,18 @@ export function identityEvidence(
   if (
     inventory.item !== itemId ||
     item?.id !== itemId ||
-    (item.kind !== "spell" && item.kind !== "equipment") ||
+    (item.kind !== "spell" &&
+      item.kind !== "equipment" &&
+      item.kind !== "rule") ||
     !item.endBefore
   )
-    return "expected the bounded spell or equipment in this scope";
+    return "expected the bounded spell, equipment or rule in this scope";
   const { comparison } = inventory;
-  // The printing comparison cites the entire bounded spell, including its timing.
-  if (report.originalScope && inventory.completeness !== "complete")
+  // Rule definitions and local printing comparisons cite the entire bounded item.
+  if (
+    (report.originalScope || item.kind === "rule") &&
+    inventory.completeness !== "complete"
+  )
     return "missing or incomplete local inventory comparison";
   if (
     inventory.recheck ||
@@ -93,7 +98,10 @@ export function identityEvidence(
     wording,
     origin,
     originalScope: report.originalScope,
-    inventoryRef: report.originalScope ? comparison?.ref : undefined,
+    inventoryRef:
+      report.originalScope || item.kind === "rule"
+        ? comparison?.ref
+        : undefined,
     copy: report.copy,
     source: report.sourceDetails,
     permission,

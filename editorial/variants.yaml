@@ -12,6 +12,9 @@ concepts:
   - id: c-coastal-flare
     kind: spell
     reference: v-coastal-flare
+  - id: c-maintaining-light
+    kind: rule
+    reference: v-light-2024
 variants:
   - id: v-lantern-ward
     concept: c-lantern-ward
@@ -43,6 +46,16 @@ variants:
     kind: spell
     rulesEdition: "2024"
     label: Coastal Flare
+  - id: v-light-2014
+    concept: c-maintaining-light
+    kind: rule
+    rulesEdition: "2014"
+    label: Maintaining Light
+  - id: v-light-2024
+    concept: c-maintaining-light
+    kind: rule
+    rulesEdition: "2024"
+    label: Maintaining Light
 relationships:
   - id: r-ward-legacy
     reference: v-lantern-ward
@@ -71,6 +84,15 @@ relationships:
     reason: Tide Press assigns the spell to navigation signals. Its register identifies an independent maritime rule with a different target and purpose.
     counterevidence: Both 2024 spells have the same title and require a lit lantern. Neither fact identifies the publisher's option.
     basis: 26ea00ba2621d28c258a933cc4264a9a5c8df0e8b3da7375e3b379a5e6587311
+  - id: r-light-legacy
+    reference: v-light-2024
+    subject: v-light-2014
+    result: alternative
+    ref: Simulated log A4, FG-1-EN-A 1.5 against TH-1-EN-A 1.2
+    differences: The newer procedure counts covered lanterns as well as oil lamps and changes when to inspect the wick.
+    reason: Lantern Press indexes both procedures under the same maintenance rule and retains separate edition options.
+    counterevidence: The matching title and wick check suggest a reprint, but the equipment and timing differ.
+    basis: 70de4686b708a21bb42b5b2867925d911d0e47958cc5cb3c5ba92a3ce3b564d4
 questions:
   - id: q-ward-third
     scope: beacon-v1-en-ward
@@ -266,3 +288,45 @@ occurrences:
       meaning: The lens produces a flash from shore unless daylight masks it.
       differences: The adjacent entry describes a different optical effect.
       reason: The register assigns the flash and its exception to one spell.
+  - id: o-light-2014
+    name: Maintaining Light
+    scope: threshold-v1-en-light
+    item: lamp-care
+    variant: v-light-2014
+    observations:
+      publisherRef: Lantern Press, TH-1-EN-A procedures 1.2
+      requirements: Inspect an oil lamp wick before use.
+      effects: Maintain a steady flame.
+      conditions: The lamp contains oil.
+      exceptions: A wet wick must be replaced.
+    comparison:
+      ref: Simulated log I10, Threshold Handbook p. 4, second through third marker
+      decision: record-identity
+      copyRef: Lantern Press archive, TH-1-EN-A, deposit copy
+      corrections: []
+      basis: 6a51ba72e01c8bd630e35ff5507e2a8a044f43a217499d81a07bec15caf11dbf
+      role: Original 2014 maintenance procedure.
+      meaning: A fueled oil lamp needs a dry wick checked before use.
+      differences: The following rule deals with extinguishing the flame.
+      reason: The publisher places the wick exception within the second rule.
+  - id: o-light-2024
+    name: Maintaining Light
+    scope: guide-v1-en-light
+    item: lantern-care
+    variant: v-light-2024
+    observations:
+      publisherRef: Lantern Press, FG-1-EN-A procedures 1.5
+      requirements: Inspect the wick of an oil lamp or covered lantern at dusk.
+      effects: Maintain a steady flame.
+      conditions: The vessel contains oil.
+      exceptions: A wet wick must be replaced.
+    comparison:
+      ref: Simulated log I11, Field Guide p. 7, first rule in right column
+      decision: record-identity
+      copyRef: Lantern Press archive, FG-1-EN-A, print copy 17
+      corrections: []
+      basis: 6ddc0dbb7d4fe7e7f9590d1d1fe61c37525a674d48ae464e21005acbb54980fa
+      role: Original 2024 maintenance procedure.
+      meaning: The dusk check covers both kinds of fueled light.
+      differences: The neighboring entry covers refueling.
+      reason: Both vessels share one designation and the same wet wick exception.
