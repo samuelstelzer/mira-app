@@ -142,6 +142,14 @@ Run `mise run editorial:check coverage signal-kit` to reopen the [bounded review
 
 The [coverage tests](../scripts/editorial/coverage.test.ts) save a separate [synthetic pass](../scripts/editorial/material-pass.fixture.ts) in a temporary workspace. Of 300 examined spells, 245 have clear requirements, 40 require no material and 15 have illegible minimums. This settles 285 material questions and 245 of 260 applicable minimum questions.
 
+## Compare a spell minimum and an equipment weight
+
+Run `mise run editorial:check coverage property-gaps`. The [selection](coverage.yaml) names one confirmed spell variant under `minimum` and one equipment variant under `weight`. Each result has its own source range, expected variant count, examined and settled members, and finding. The saved examples still show a 7 GP minimum for the lens and weights of 2 lb and 3 lb for the four rods.
+
+- **COV15 · Absence** In a temporary copy, the [coverage tests](../scripts/editorial/coverage.test.ts) recheck the [lens minimum](#check-spell-requirements) on page 36 of _Coastal Optics_ with `statement: no-minimum`. The spell still requires one lens. The absence settles one applicable minimum question without assigning a price. Only a confirmed lack of material removes the spell from that count.
+- **COV16 · Unknown unit** The tests also simulate an illegible unit on page 16 of the _Field Guide_. Follow `weight.finding.gaps` to the required clarification and `weight.finding.evidence` to the heading and cell. Both amounts remain visible with the set size and the case exception. Together they leave one examined weight question open.
+- **COV17 · Recheck** Restore only the unit and repeat both [weight comparisons](#check-equipment-weight). Check the set size and the note against the same cell before recording each new basis. Reopening the selection now shows one settled weight question. The spell finding stays unchanged.
+
 ## Identify an original spell
 
 The [synthetic assignment](variants.yaml) identifies the first English printing of _Lantern Ward_ in [the inventory](sources.yaml). The 2025 publication describes a 2024 option. The correction to its duration applies to that option. The scaling paragraph, reference to another rule and neighboring spell supply no further occurrences.
@@ -290,6 +298,7 @@ mise run editorial:check weight v-signal-rods
 - **G7 · Read the headings** Check the caption, unit heading and row quantity (`condition`) with the weight cell. Record `unit: lb`. For `quantity.kind` use `item` for one piece, `set` for a set or `quantity` for a specified number of individual items. The last two require a positive integer `count`. Compare the basis as well as the number. The first weight applies to the whole set.
 - **G8 · Check each configuration** Record separate amounts and review references under `withoutCase` and `withCase`. Only the latter cites the footnote by `noteOrder`. Require its exact cell target. Under `adjacent`, cite the neighboring cell, give the reason for the gap and say what evidence is needed. This observation establishes no weight or exception there.
 - **G9 · Recheck** Start each `basis` with `pending`. Run the weight command. Record each reported digest only after verifying that claim against the original. A changed note requires a new comparison of the cased weight. Update the inventory comparison first if the position changed. A stale claim returns `unverified` and exit code 1. Independent findings remain available. A documented blank returns `unknown` and passes the check. Run the general check after updating the file.
+- **G10 · Illegible heading** When the unit heading is present but unreadable, replace `unit: lb` with a `unit` record containing `status: unknown`, `reason` and `needed`. Recheck both configurations. The direct weight report shows `unitGap` after the first current comparison. Each checked observation has status `unknown`. Coverage requires both comparisons. Omitting the unit or entering zero is invalid.
 
 ## Capture an independent paragraph
 

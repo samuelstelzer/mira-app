@@ -168,6 +168,19 @@ function check([use, scope, ...requested]: string[]) {
       }
     }
     if (requirements && (!use || use === "coverage")) {
+      const weights =
+        Array.isArray(saved?.value) &&
+        saved.value.some(
+          (s) => (!use || s?.id === scope) && s?.weight !== undefined,
+        )
+          ? readEditorialFile(propertyFiles.weight)
+          : undefined;
+      if (weights?.findings.length) {
+        for (const issue of weights.findings)
+          console.error(propertyFiles.weight + ":" + issue);
+        process.exitCode = 1;
+        return;
+      }
       coverage({
         variants,
         questions,
@@ -176,6 +189,7 @@ function check([use, scope, ...requested]: string[]) {
         observations,
         materialReview,
         requirements: requirements.value,
+        weights: weights?.value,
       });
       if (use || process.exitCode) return;
     }

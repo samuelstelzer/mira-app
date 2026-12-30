@@ -6,11 +6,13 @@ import {
   type checkMaterialReview,
 } from "./material-review.ts";
 import { checkMaterialCoverage } from "./material-coverage.ts";
+import { checkPropertyCoverage } from "./property-coverage.ts";
 import type { checkVariants } from "./variants.ts";
 
 export type VariantEvidence = Context & {
   questions: ReturnType<typeof checkVariants>["questions"];
   requirements: unknown;
+  weights?: unknown;
   materialReview?: ReturnType<typeof checkMaterialReview>["result"];
 };
 
@@ -116,6 +118,8 @@ export function checkVariantCoverage(
   evidence?: VariantEvidence,
 ) {
   if ("review" in saved) return checkMaterialCoverage(saved, evidence);
+  if ("minimum" in saved || "weight" in saved)
+    return checkPropertyCoverage(saved, evidence);
   const issues: string[] = [];
   const { id, kind, unit, outcomes, ranges } = fields(
     saved,

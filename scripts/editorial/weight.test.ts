@@ -51,6 +51,39 @@ test("reopens the weight of four rods with and without their case in fresh proce
   assert.equal(withCase.note.qualifies, "r1c2");
 });
 
+test("reports the illegible heading only with a current weight comparison", (t) => {
+  const w = workspace(t);
+  const saved = w.load();
+  const unit = {
+    status: "unknown",
+    reason: "Illegible heading",
+    needed: "A clearer copy of the heading on page 16.",
+  };
+  saved[0].unit = unit;
+  w.save(saved);
+  const stale = w.read();
+  assert.equal(stale.status, 1);
+  assert.equal(JSON.parse(stale.stdout).unitGap, undefined);
+  assert.doesNotMatch(stale.stdout + stale.stderr, /Illegible heading/);
+  saved[0].withoutCase.basis = stale.stderr.match(
+    /withoutCase\.basis: repeat comparison ([a-f0-9]{64})/,
+  )?.[1];
+  w.save(saved);
+  const partial = w.read();
+  assert.equal(partial.status, 1);
+  const finding = JSON.parse(partial.stdout);
+  assert.deepEqual(finding.unitGap, { part: "unit", ...unit });
+  assert.equal(finding.withoutCase.status, "unknown");
+  assert.equal(finding.withCase.status, "unverified");
+  saved[0].withCase.basis = partial.stderr.match(
+    /withCase\.basis: repeat comparison ([a-f0-9]{64})/,
+  )?.[1];
+  w.save(saved);
+  const checked = w.read();
+  assert.equal(checked.status, 0, checked.stderr);
+  assert.deepEqual(JSON.parse(checked.stdout).unitGap, finding.unitGap);
+});
+
 test("keeps the neighboring blank unresolved without a weight or a case", (t) => {
   const result = workspace(t).read();
   assert.equal(result.status, 0, result.stderr);
@@ -77,6 +110,29 @@ for (const [label, change, error] of [
   ["a different set size", (r) => (r.quantity.count = 3), /withCase.basis/],
   ["a missing count", (r) => delete r.quantity.count, /quantity/],
   ["a missing unit", (r) => delete r.unit, /unit/],
+  [
+    "an undocumented unknown unit",
+    (r) => (r.unit = { status: "unknown", reason: "Illegible heading" }),
+    /unit.needed/,
+  ],
+  [
+    "an unsupported unit finding",
+    (r) =>
+      (r.unit = { status: "absent", reason: "Blank", needed: "Check heading" }),
+    /unit: expected/,
+  ],
+  [
+    "a weight of zero with an unreadable unit",
+    (r) => {
+      r.unit = {
+        status: "unknown",
+        reason: "Illegible",
+        needed: "Check heading",
+      };
+      r.withCase.amount = 0;
+    },
+    /withCase.amount/,
+  ],
   ["a missing comparison", (r) => delete r.withCase.ref, /withCase.ref/],
   [
     "a weight for the neighboring blank",

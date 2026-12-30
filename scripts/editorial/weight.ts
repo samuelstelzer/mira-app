@@ -2,6 +2,33 @@ import { digest } from "./evidence-digest.ts";
 import type { PropertyContext } from "./properties.ts";
 import { fields, type Fields } from "./record.ts";
 
+type WeightUnit = "lb" | { status: "unknown"; reason: string; needed: string };
+
+function weightUnit(
+  raw: unknown,
+  path: string,
+  issues: string[],
+): WeightUnit | undefined {
+  if (raw === "lb") return raw;
+  const start = issues.length;
+  const { status, reason, needed } = fields(
+    raw,
+    path,
+    ["status", "reason", "needed"],
+    [],
+    issues,
+  );
+  if (status !== "unknown")
+    issues.push(path + ": expected lb or a documented unknown unit");
+  if (
+    issues.length === start &&
+    status === "unknown" &&
+    typeof reason === "string" &&
+    typeof needed === "string"
+  )
+    return { status, reason, needed };
+}
+
 function quantityBasis(raw: unknown, path: string, issues: string[]) {
   const start = issues.length;
   const quantity = fields(raw, path, ["kind"], ["count"], issues);
@@ -26,7 +53,7 @@ export function reviewWeight(
   path: string,
   issues: string[],
 ) {
-  const { variant, occurrence, cell, unit } = record;
+  const { variant, occurrence, cell } = record;
   const { origin, copy } = source;
   const permission = source.permissions.weight;
   const positions = inventory.entries.map(({ label, ...entry }) => entry);
@@ -72,8 +99,8 @@ export function reviewWeight(
     return;
   }
   const quantity = quantityBasis(record.quantity, at + ".quantity", issues);
-  if (unit !== "lb") issues.push(at + ".unit: expected lb");
-  if (!quantity || unit !== "lb") return;
+  const unit = weightUnit(record.unit, at + ".unit", issues);
+  if (!quantity || !unit) return;
   const evidence = {
     origin,
     copy,
@@ -109,13 +136,16 @@ export function reviewWeight(
       issues.push(
         where + ".noteOrder: expected the footnote for this cell only",
       );
-    if (issues.length !== start) return { status: "unverified" };
+    if (issues.length !== start) return { status: "unverified" } as const;
     const expected = digest({ ...shared, key, ref, amount, note });
     if (basis !== expected) {
       issues.push(where + ".basis: repeat comparison " + expected);
-      return { status: "unverified" };
+      return { status: "unverified" } as const;
     }
-    return { status: "confirmed", amount, unit, quantity, ref, note };
+    const observation = { amount, quantity, ref, note };
+    return unit === "lb"
+      ? ({ status: "confirmed", unit, ...observation } as const)
+      : ({ status: "unknown", ...observation } as const);
   }
   // This is a boundary observation, never a second equipment assignment.
   function adjacentGap() {
@@ -153,12 +183,17 @@ export function reviewWeight(
     }
     return { status: "unknown", ...gap, row: next };
   }
+  const withoutCase = configuration("withoutCase");
+  const withCase = configuration("withCase");
+  const checkedUnit =
+    withoutCase.status === "unknown" || withCase.status === "unknown";
   return {
     variant,
     occurrence,
     evidence,
-    withoutCase: configuration("withoutCase"),
-    withCase: configuration("withCase"),
+    ...(checkedUnit && unit !== "lb" && { unitGap: { part: "unit", ...unit } }),
+    withoutCase,
+    withCase,
     adjacent: adjacentGap(),
   };
 }

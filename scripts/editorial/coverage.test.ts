@@ -7,6 +7,196 @@ import { checkCoverage } from "./coverage.ts";
 import { checkTableCoverage } from "./table-coverage.ts";
 import { readEditorialFile, coverageFile, file } from "./source-file.ts";
 
+function lensWithoutMinimum(t: TestContext) {
+  const w = propertyWorkspace(t, "coverage", "property-gaps");
+  const saved = w.load("requirements");
+  const flare = saved.find(
+    (r: { variant: string }) => r.variant === "v-coastal-flare",
+  );
+  const lens = flare.components.materials.lens;
+  lens.minimum = {
+    ref: "Simulated comparison F2, no minimum for the required lens",
+    order: 1,
+    statement: "no-minimum",
+    basis: "pending",
+  };
+  w.save(saved, "requirements");
+  const changed = w.check("requirements", flare.variant);
+  assert.equal(changed.status, 1);
+  lens.minimum.basis = changed.stderr.match(
+    /lens\.minimum\.basis: .* ([a-f0-9]{64})/,
+  )?.[1];
+  assert.ok(lens.minimum.basis, changed.stderr);
+  w.save(saved, "requirements");
+  return w;
+}
+
+test("counts a required lens without a minimum separately from the set weight", (t) => {
+  const w = lensWithoutMinimum(t);
+  const read = w.read();
+  assert.equal(read.status, 0, read.stderr);
+  const { minimum, weight, combined } = JSON.parse(read.stdout);
+  assert.equal(combined, undefined);
+  assert.equal(minimum.kind, "spell");
+  assert.equal(minimum.scope, "optics-v1-en-flare");
+  assert.equal(minimum.expected, 1);
+  assert.deepEqual(minimum.examined.met, ["v-coastal-flare"]);
+  assert.deepEqual(minimum.settled.met, ["v-coastal-flare"]);
+  assert.deepEqual(minimum.finding.material.value, ["lens"]);
+  const details = minimum.finding.materials.lens;
+  assert.equal(details.quantity.value.amount, 1);
+  assert.equal(details.minimum.status, "absent");
+  assert.equal(details.minimum.value, undefined);
+  assert.equal(weight.expected, 1);
+  assert.deepEqual(weight.settled.met, ["v-signal-rods"]);
+});
+
+test("keeps an illegible unit open until both set weights have been rechecked", (t) => {
+  const w = lensWithoutMinimum(t);
+  const records = w.load("weight");
+  const rods = records[0];
+  const initial = JSON.parse(w.read().stdout);
+  rods.unit = {
+    status: "unknown",
+    reason: "Illegible unit in the weight heading.",
+    needed: "A clearer copy of the heading on page 16.",
+  };
+  function compare() {
+    w.save(records, "weight");
+    const stale = w.read();
+    assert.equal(stale.status, 1);
+    assert.equal(stale.stdout, "");
+    const without = stale.stderr.match(
+      /withoutCase\.basis: repeat comparison ([a-f0-9]{64})/,
+    );
+    const withCase = stale.stderr.match(
+      /withCase\.basis: repeat comparison ([a-f0-9]{64})/,
+    );
+    assert.ok(without && withCase, stale.stderr);
+    rods.withoutCase.basis = without[1];
+    w.save(records, "weight");
+    const partial = w.read();
+    assert.equal(partial.status, 1);
+    assert.match(partial.stderr, /withCase\.basis/);
+    assert.doesNotMatch(partial.stderr, /withoutCase\.basis/);
+    rods.withCase.basis = withCase[1];
+    w.save(records, "weight");
+    const run = w.read();
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(w.read().stdout, run.stdout);
+    return JSON.parse(run.stdout);
+  }
+  const open = compare();
+  assert.deepEqual(open.minimum, initial.minimum);
+  const { weight } = open;
+  assert.equal(weight.kind, "equipment");
+  assert.equal(weight.scope, "guide-v1-en-rods");
+  assert.equal(weight.expected, 1);
+  assert.deepEqual(weight.examined.met, ["v-signal-rods"]);
+  assert.deepEqual(weight.settled.open, ["v-signal-rods"]);
+  assert.deepEqual(weight.settled.counts, { met: 0, open: 1, inapplicable: 0 });
+  assert.equal(weight.settled.complete, false);
+  const { evidence, gaps, withoutCase, withCase } = weight.finding;
+  assert.equal(evidence.table.id, "gear");
+  assert.equal(evidence.row.cell, "r1c2");
+  assert.equal(evidence.row.page, "16");
+  assert.equal(evidence.unit.kind, "unit");
+  assert.deepEqual(gaps, [{ part: "unit", ...rods.unit }]);
+  assert.equal(withoutCase.amount, 2);
+  assert.equal(withCase.amount, 3);
+  assert.equal(withCase.note.qualifies, "r1c2");
+  for (const partial of [withoutCase, withCase]) {
+    assert.equal(partial.status, "unknown");
+    assert.deepEqual(partial.quantity, { kind: "set", count: 4 });
+    assert.equal(partial.unit, undefined);
+  }
+  assert.equal(w.check().status, 0);
+  rods.unit = "lb";
+  const closed = compare();
+  assert.deepEqual(closed.minimum, open.minimum);
+  assert.deepEqual(closed.weight.settled.met, ["v-signal-rods"]);
+  assert.equal(closed.weight.finding.withCase.unit, "lb");
+  assert.deepEqual(closed, initial);
+});
+
+test("keeps a restricted set in the denominator without exposing its observations", (t) => {
+  const w = propertyWorkspace(t, "coverage", "property-gaps");
+  const sources = w.load("sources");
+  sources
+    .find((s: { id: string }) => s.id === "guide-v1-en-rods")
+    .decisions.push({
+      id: "withdrawn",
+      use: "weight",
+      result: "excluded",
+      supersedes: "record-weight",
+      reason: "PRIVATE SENTINEL",
+    });
+  w.save(sources, "sources");
+  const records = w.load("weight");
+  records[0].unit = {
+    status: "unknown",
+    reason: "PRIVATE SENTINEL",
+    needed: "PRIVATE SENTINEL",
+  };
+  w.save(records, "weight");
+  const run = w.read();
+  assert.equal(run.status, 0, run.stderr);
+  assert.doesNotMatch(
+    run.stdout + run.stderr,
+    /PRIVATE SENTINEL|withoutCase|withCase/,
+  );
+  const { minimum, weight } = JSON.parse(run.stdout);
+  assert.equal(minimum.finding.materials.lens.minimum.value.amount, 7);
+  assert.equal(weight.expected, 1);
+  assert.equal(weight.examined.counts.met, 1);
+  assert.deepEqual(weight.settled.open, ["v-signal-rods"]);
+  assert.equal(weight.finding.status, "restricted");
+});
+
+test("excludes only the minimum for a spell explicitly requiring no material", (t) => {
+  const w = propertyWorkspace(t, "coverage", "property-gaps");
+  const selections = w.load();
+  selections.find((s: { id: string }) => s.id === "property-gaps").minimum =
+    "v-harbour-signal";
+  w.save(selections);
+  const run = w.read();
+  assert.equal(run.status, 0, run.stderr);
+  const { minimum, weight } = JSON.parse(run.stdout);
+  assert.equal(minimum.expected, 0);
+  for (const outcome of [minimum.examined, minimum.settled]) {
+    assert.deepEqual(outcome.inapplicable, ["v-harbour-signal"]);
+    assert.equal(outcome.counts.met, 0);
+  }
+  assert.match(minimum.finding.minimum.reason, /no material/);
+  assert.equal(weight.settled.counts.met, 1);
+});
+
+test("keeps a missing review unexamined and the set in scope", (t) => {
+  const w = propertyWorkspace(t, "coverage", "property-gaps");
+  w.save([], "weight");
+  const run = w.read();
+  assert.equal(run.status, 0, run.stderr);
+  const { weight } = JSON.parse(run.stdout);
+  assert.equal(weight.expected, 1);
+  assert.deepEqual(weight.examined.open, ["v-signal-rods"]);
+  assert.deepEqual(weight.settled.open, ["v-signal-rods"]);
+  assert.equal(weight.finding.status, "unexamined");
+});
+
+test("rejects a spell as the weight source without printing the input", (t) => {
+  const w = propertyWorkspace(t, "coverage", "property-gaps");
+  const selections = w.load();
+  const selected = selections.find(
+    (s: { id: string }) => s.id === "property-gaps",
+  );
+  selected.weight = selected.minimum;
+  w.save(selections);
+  const run = w.read();
+  assert.equal(run.status, 1);
+  assert.equal(run.stdout, "");
+  assert.match(run.stderr, /coverage.weight.*equipment/);
+});
+
 test("reopens the closed pass and traces each count to its governing spell", (t) => {
   const w = propertyWorkspace(t, "coverage", "signal-kit");
   const run = w.read();

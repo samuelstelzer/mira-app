@@ -82,3 +82,8 @@
   unit: variant
   review: signal-kit
   outcomes: [examined, material, minimum]
+
+- id: property-gaps
+  unit: variant
+  minimum: v-coastal-flare
+  weight: v-signal-rods

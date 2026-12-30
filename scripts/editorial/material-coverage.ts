@@ -6,6 +6,35 @@ import type { VariantEvidence } from "./variant-coverage.ts";
 type Review = NonNullable<VariantEvidence["materialReview"]>;
 type Finding = Review["entries"][number];
 
+export function minimumOutcome(
+  members: { item: string; finding: Finding }[],
+  outcome: "examined" | "settled",
+) {
+  const inapplicable = members
+    .filter(
+      ({ finding }) =>
+        "minimum" in finding && finding.minimum?.status === "inapplicable",
+    )
+    .map((m) => m.item);
+  const applicable = members.filter((m) => !inapplicable.includes(m.item));
+  const minimum = inventoryOutcome(applicable, true, ({ finding }) =>
+    outcome === "examined"
+      ? examined(finding)
+      : "materials" in finding &&
+        !!finding.materials &&
+        Object.values(finding.materials).every(
+          ({ minimum }) =>
+            minimum.status === "confirmed" || minimum.status === "absent",
+        ),
+  );
+  return {
+    ...minimum,
+    expected: applicable.length,
+    inapplicable,
+    counts: { ...minimum.counts, inapplicable: inapplicable.length },
+  };
+}
+
 function summarize(findings: Finding[]) {
   const members = findings.map((finding) => ({
     item: String(finding.variant),
@@ -19,24 +48,6 @@ function summarize(findings: Finding[]) {
       reasons.get(status)?.add(item);
     }
   }
-  const inapplicable = members
-    .filter(
-      ({ finding }) =>
-        "minimum" in finding && finding.minimum?.status === "inapplicable",
-    )
-    .map((m) => m.item);
-  const applicable = members.filter((m) => !inapplicable.includes(m.item));
-  const minimum = inventoryOutcome(
-    applicable,
-    true,
-    ({ finding }) =>
-      "materials" in finding &&
-      !!finding.materials &&
-      Object.values(finding.materials).every(
-        ({ minimum }) =>
-          minimum.status === "confirmed" || minimum.status === "absent",
-      ),
-  );
   return {
     expected: members.length,
     examined: inventoryOutcome(members, true, ({ finding }) =>
@@ -47,12 +58,7 @@ function summarize(findings: Finding[]) {
       true,
       ({ finding }) => finding.status === "settled",
     ),
-    minimum: {
-      ...minimum,
-      expected: applicable.length,
-      inapplicable,
-      counts: { ...minimum.counts, inapplicable: inapplicable.length },
-    },
+    minimum: minimumOutcome(members, "settled"),
     reasons: Object.fromEntries(
       [...reasons].map(([key, ids]) => [key, [...ids]]),
     ),
