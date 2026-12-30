@@ -5,17 +5,20 @@ import {
   variantFile,
   observationFile,
   materialReviewFile,
+  durationClaimFile,
+  durationReviewFile,
   propertyFiles,
 } from "./source-file.ts";
 import { checkProperties } from "./properties.ts";
 import { checkMaterialReview } from "./material-review.ts";
+import { checkDurationReview } from "./duration-review.ts";
 import {
   materialObservations,
   type MaterialObservation,
 } from "./material-observations.ts";
 import type { Fields } from "./record.ts";
 import { checkVariants } from "./variants.ts";
-import { checkDurations, directory } from "./duration-files.ts";
+import { checkDurations, directory, loadDuration } from "./duration-files.ts";
 import { readDrafts } from "./draft-files.ts";
 import { checkDrafts } from "./drafts.ts";
 import { resumeWording, wordingRange } from "./wording.ts";
@@ -43,6 +46,7 @@ function check([use, scope, ...requested]: string[]) {
     use === "observation" ||
     use === "variant" ||
     use === "duration" ||
+    use === "duration-review" ||
     use === "requirements" ||
     use === "material-review" ||
     use === "weight"
@@ -62,6 +66,42 @@ function check([use, scope, ...requested]: string[]) {
         console.error(variantFile + ":" + finding);
       process.exitCode = 1;
       return;
+    }
+    if (!use || use === "duration-review") {
+      if (use && (!scope || requested.length))
+        return reject("expected duration-review <id>");
+      const review = readEditorialFile(durationReviewFile);
+      const claim = readEditorialFile(durationClaimFile);
+      for (const [path, record] of [
+        [durationReviewFile, review],
+        [durationClaimFile, claim],
+      ] as const)
+        for (const issue of record.findings) {
+          console.error(path + ": " + issue);
+          process.exitCode = 1;
+        }
+      if (process.exitCode) return;
+      if (use || review.value !== undefined || claim.value !== undefined) {
+        const result = checkDurationReview(
+          review.value,
+          claim.value,
+          { variants, reports, drafts },
+          (variant) => ({
+            path: directory + "/" + variant + ".json",
+            ...loadDuration(variant),
+          }),
+          scope,
+        );
+        if (typeof result === "string") {
+          console.error(durationReviewFile + ": " + result);
+          process.exitCode = 1;
+          return;
+        }
+        if (use) {
+          console.log(JSON.stringify(result, null, 2));
+          return;
+        }
+      }
     }
     let observations: MaterialObservation[] = [];
     if (
@@ -295,7 +335,7 @@ function check([use, scope, ...requested]: string[]) {
   }
   if (use !== "excerpt")
     return reject(
-      "expected identity <scope> <item>, assignment <scope> <item>, variant <id>, question <id>, observation <id>, duration <variant>, requirements <variant> [en|de], material-review <id>, weight <variant>, draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
+      "expected identity <scope> <item>, assignment <scope> <item>, variant <id>, question <id>, observation <id>, duration <variant>, duration-review <id>, requirements <variant> [en|de], material-review <id>, weight <variant>, draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
     );
   if (!report) return reject("excerpt: missing or unknown scope");
   if (!requested.length)

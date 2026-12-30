@@ -84,6 +84,42 @@ test("reopens the corrected duration with its column, row and note in fresh proc
   assert.doesNotMatch(first.stdout, /3\*|Indoors only|Steady light/);
 });
 
+for (const missing of [false, true]) {
+  test(
+    "locates a " +
+      (missing ? "missing" : "stale") +
+      " duration behind the separate quality review",
+    (t) => {
+      const w = workspace(t);
+      for (const name of ["duration-claim.yaml", "duration-review.yaml"])
+        cpSync(
+          new URL("../../editorial/" + name, import.meta.url),
+          join(w.directory, name),
+        );
+      const read = () => w.check("duration-review", "indoor-timing");
+      const initial = read();
+      assert.equal(initial.status, 0, initial.stderr);
+      const saved = w.saved();
+      saved.fact.amount = 7139;
+      if (missing) rmSync(join(w.directory, "durations", variant + ".json"));
+      else w.replace(saved);
+      for (const result of [read(), w.check()]) {
+        assert.equal(result.status, 1);
+        assert.equal(result.stdout, "");
+        assert.match(
+          result.stderr,
+          /duration-review\.yaml: .*durations\/v-lantern-ward\.json: /,
+        );
+        assert.match(
+          result.stderr,
+          missing ? /missing duration evidence/ : /duration\.basis/,
+        );
+        assert.doesNotMatch(result.stderr, /7139/);
+      }
+    },
+  );
+}
+
 test("rejects a translation as the governing occurrence before checking its table", (t) => {
   const w = workspace(t);
   cpSync(

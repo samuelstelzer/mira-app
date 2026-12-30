@@ -1,0 +1,13 @@
+id: indoor-timing
+question: Does the summary give the correct duration for steady light indoors?
+revision: ward-summary-1
+subject: ward-summary
+ref: Simulated review Q1 against copy 17, chapter 2, pages 8–9 with E1
+occurrence: o-ward-first
+table: progression
+cell: r1c2
+correction: e1
+decision: record-duration
+crossCheck: outdoors
+verdict: defect
+basis: 0b33d8995e0e1ead5ea8ab03f90e003443324934ff60d173a9486bc9cfdc9760

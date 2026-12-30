@@ -6,17 +6,17 @@ Run from the root with [project tools](tools.md) and `mise run dependencies`. Be
 
 `mise run check` covers these tasks. Follow the [testing guide](testing.md) and record actual results and missing evidence for each decision and integration risk.
 
-| Task                                                    | Coverage                                                                                                                                                    |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `editorial:check` and `editorial:test`                  | [Editorial checks](../../editorial/README.md), permissions, inventory, drafts, wording, variants, durations, requirements, weight, isolation and formatting |
-| `frontend:check`                                        | Vue type checks, ESLint, import boundaries, probes, Prettier, promises and non-null assertions                                                              |
-| `frontend:build` and `storybook:build`                  | Production Vue and isolated components and stories with shared assets                                                                                       |
-| `test:unit`                                             | Vitest and Vue Test Utils, controlled ports, mapper contracts and adapter errors                                                                            |
-| `backend:check`                                         | Strict TypeScript for own code, ESLint, probes and Prettier. Optional Drizzle drivers require `skipLibCheck` for declarations.                              |
-| `backend:test`                                          | Domain and fake-port cases, artifact errors, Homebrew metadata, indirect requirements, ambiguous IDs, HTTP mapping, method rejection and OpenAPI comparison |
-| `schema:check` and `builder:check`                      | TypeScript, lint, dependency probes and formatting per package                                                                                              |
-| `schema:test` and `builder:test`                        | Public schemas, extraction, manifest, sources, target validation, reproducible bytes and fixed reference hashes                                             |
-| `character:test`, `creature:test` and `mechanics:check` | Calculations, sources, immutable inputs, production type checks, forbidden globals and package boundaries                                                   |
+| Task                                                    | Coverage                                                                                                                                                      |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `editorial:check` and `editorial:test`                  | [Editorial checks](../../editorial/README.md), permissions, inventory, drafts, wording, variants, durations, reviews, requirements, weight, isolation, format |
+| `frontend:check`                                        | Vue type checks, ESLint, import boundaries, probes, Prettier, promises and non-null assertions                                                                |
+| `frontend:build` and `storybook:build`                  | Production Vue and isolated components and stories with shared assets                                                                                         |
+| `test:unit`                                             | Vitest and Vue Test Utils, controlled ports, mapper contracts and adapter errors                                                                              |
+| `backend:check`                                         | Strict TypeScript for own code, ESLint, probes and Prettier. Optional Drizzle drivers require `skipLibCheck` for declarations.                                |
+| `backend:test`                                          | Domain and fake-port cases, artifact errors, Homebrew metadata, indirect requirements, ambiguous IDs, HTTP mapping, method rejection and OpenAPI comparison   |
+| `schema:check` and `builder:check`                      | TypeScript, lint, dependency probes and formatting per package                                                                                                |
+| `schema:test` and `builder:test`                        | Public schemas, extraction, manifest, sources, target validation, reproducible bytes and fixed reference hashes                                               |
+| `character:test`, `creature:test` and `mechanics:check` | Calculations, sources, immutable inputs, production type checks, forbidden globals and package boundaries                                                     |
 
 ## Local startup checks
 

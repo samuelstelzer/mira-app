@@ -1,0 +1,8 @@
+# Synthetic editorial assertion, not a source observation.
+id: ward-summary
+revision: ward-summary-1
+variant: v-lantern-ward
+signal: steady-light
+environment: indoors
+amount: 8
+unit: round

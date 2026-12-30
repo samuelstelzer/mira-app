@@ -283,6 +283,14 @@ export function reviewDuration(
   };
 }
 
+export function durationApplies(
+  fact: Fields,
+  signal: unknown,
+  environment: unknown,
+) {
+  return signal === fact.signal && environment === fact.environment;
+}
+
 export function readDuration(
   context: DurationContext,
   variant: string,
@@ -316,8 +324,7 @@ export function readDuration(
   if (
     circumstances.length &&
     (circumstances.length !== 2 ||
-      circumstances[0] !== fact.signal ||
-      circumstances[1] !== fact.environment)
+      !durationApplies(fact, circumstances[0], circumstances[1]))
   )
     return "no duration established for these circumstances";
   return { status: "confirmed", variant, fact, review, evidence };
