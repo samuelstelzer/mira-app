@@ -109,6 +109,19 @@ const returnLabel = computed(() =>
       : "start",
 );
 const navigation = ref<HTMLElement>();
+const switchError = ref<HTMLElement>();
+const retrySwitch = ref<HTMLButtonElement>();
+watch(
+  switchError,
+  (message) => {
+    if (!message) return;
+    // A disabled choice can drop focus to the body while loading.
+    const active = document.activeElement;
+    if (active !== document.body && !navigation.value?.contains(active)) return;
+    (retrySwitch.value ?? message).focus();
+  },
+  { flush: "post" },
+);
 watch(
   [data, isLoading],
   ([rule, loading]) => {
@@ -188,7 +201,7 @@ watch(
         </button>
         <p v-if="switching && isLoading" role="status">{{ t("loading") }}</p>
         <template v-else-if="error && candidate">
-          <p role="alert">
+          <p ref="switchError" role="alert" tabindex="-1">
             {{
               t("changeFailed", {
                 name: candidate[language] ?? candidate.de ?? candidate.en,
@@ -197,7 +210,12 @@ watch(
             }}
             {{ t(failure) }}
           </p>
-          <button v-if="failure !== 'unavailable'" type="button" @click="retry">
+          <button
+            v-if="failure !== 'unavailable'"
+            ref="retrySwitch"
+            type="button"
+            @click="retry"
+          >
             {{ t("retry") }}
           </button>
         </template>

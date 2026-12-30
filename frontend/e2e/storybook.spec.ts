@@ -1,10 +1,15 @@
+import {
+  checkInterruptedSwitch,
+  checkRelatedNames,
+  checkBrokenSwitch,
+} from "./catalogueVariant";
 import { checkCatalogueReading } from "./catalogueReading";
 import {
   checkCatalogueChoices,
   checkEvidence,
   checkLostChoice,
 } from "./catalogueChoices";
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { checkPresentation } from "./presentation";
 import {
   checkDirectReturn,
@@ -179,6 +184,18 @@ for (const [id, message] of [
   });
 }
 test.describe("catalogue choices", () => {
+  for (const [story, check] of [
+    ["variantenwechsel", (page: Page) => checkInterruptedSwitch(page, false)],
+    ["variantenfehler", checkBrokenSwitch],
+    ["kategorien", checkRelatedNames],
+  ] as const) {
+    test("catalogue variant " + story, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 540 });
+      await page.goto("/iframe.html?id=katalog--" + story + "&viewMode=story");
+      await page.getByRole("button", { name: "Zauber 9" }).tap();
+      await check(page);
+    });
+  }
   for (const [story, expected] of [
     ["entzogen", "nicht verfügbar"],
     ["verweisfehler", "Regelverweis ist ungültig"],

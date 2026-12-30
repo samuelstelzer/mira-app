@@ -37,8 +37,10 @@ function setup(
   pinia = createPinia(),
   readingId?: string,
   catalogue = false,
+  attachTo?: HTMLElement,
 ) {
   return mount(AsyncPublishedRule, {
+    attachTo,
     props: { id: "ward", readingId, catalogue },
     global: {
       plugins: [
@@ -220,6 +222,97 @@ describe("AsyncPublishedRule", () => {
       }
     },
   );
+  it.each(["network", "integrity", "unavailable"] as const)(
+    "directs keyboard focus to the failed catalogue switch on %s",
+    async (reason) => {
+      const read = vi
+        .fn<CatalogueSource["read"]>()
+        .mockResolvedValueOnce({
+          kind: "rule",
+          rule: {
+            ...rule,
+            related: [
+              {
+                id: "new",
+                edition: "2024",
+                de: "Neuer Schutz",
+                en: "New Ward",
+                source: "Hill Almanac",
+              },
+            ],
+          },
+        })
+        .mockRejectedValueOnce(new CatalogueReadError(reason));
+      const wrapper = setup(read, createPinia(), "first", true, document.body);
+      try {
+        await vi.waitFor(() => wrapper.get("article"));
+        const variant = wrapper.get<HTMLButtonElement>("nav button");
+        variant.element.focus();
+        await variant.trigger("click");
+        await vi.waitFor(() => wrapper.get("[role=alert]"));
+        expect(wrapper.get("h1").text()).toBe("Mondschutz");
+        expect(wrapper.get("[role=alert]").text()).toContain(
+          "Neuer Schutz (2024)",
+        );
+        expect(wrapper.emitted("variant")).toBeUndefined();
+        expect(read.mock.calls.map(([target]) => target)).toEqual([
+          { id: "ward", from: "catalogue" },
+          { id: "new", from: "catalogue" },
+        ]);
+        if (reason === "unavailable") {
+          expect(wrapper.find("[role=alert] + button").exists()).toBe(false);
+          expect(document.activeElement).toBe(
+            wrapper.get("[role=alert]").element,
+          );
+        } else {
+          expect(document.activeElement).toBe(
+            wrapper.get("[role=alert] + button").element,
+          );
+        }
+      } finally {
+        wrapper.unmount();
+      }
+    },
+  );
+  it("leaves focus with the reader who moved away while a switch was pending", async () => {
+    let fail: () => void = () => {
+      throw new Error("Missing request");
+    };
+    const pending = new Promise<never>((_, reject) => {
+      fail = () => reject(new CatalogueReadError("network"));
+    });
+    const read = vi
+      .fn<CatalogueSource["read"]>()
+      .mockResolvedValueOnce({
+        kind: "rule",
+        rule: {
+          ...rule,
+          related: [
+            {
+              id: "new",
+              edition: "2024",
+              de: "Neuer Schutz",
+              en: "New Ward",
+              source: null,
+            },
+          ],
+        },
+      })
+      .mockReturnValueOnce(pending);
+    const wrapper = setup(read, createPinia(), "first", true, document.body);
+    try {
+      await vi.waitFor(() => wrapper.get("article"));
+      await wrapper.get("nav button").trigger("click");
+      await vi.waitFor(() => wrapper.get("nav [role=status]"));
+      const back = wrapper.get<HTMLButtonElement>(".back");
+      back.element.focus();
+      fail();
+      await vi.waitFor(() => wrapper.get("[role=alert]"));
+      expect(document.activeElement).toBe(back.element);
+    } finally {
+      wrapper.unmount();
+    }
+  });
   it("keeps the chosen language and current rule until the selected variant succeeds", async () => {
     const next = { ...rule, id: "new", edition: "2024", en: "New Ward" };
     const read = vi

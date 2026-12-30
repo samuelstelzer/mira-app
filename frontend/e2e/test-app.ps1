@@ -58,10 +58,12 @@ foreach ($scenario in $cases) {
             if ($scenario -eq 'Spells') {
                 $removed = docker @compose exec -T db sh /migrator-psql.sh -qAt -c 'SET ROLE mira_owner' -c @'
 DELETE FROM compendium.entry_references WHERE namespace='lantern' AND version='J'
-AND source_id='lantern:spell:moon-ward:2014' AND relationship='citation'
-AND target_id='lantern:publication:hill' RETURNING target_id
+AND relationship='citation' AND (
+    (source_id='lantern:spell:moon-ward:2014' AND target_id='lantern:publication:hill')
+    OR (source_id='lantern:spell:bless:2024' AND target_id='lantern:publication:sea')
+) RETURNING target_id
 '@
-                if ($LASTEXITCODE -or $removed -cne 'lantern:publication:hill') { throw 'Expected one missing citation' }
+                if ($LASTEXITCODE -or ($removed | Sort-Object) -join ',' -cne 'lantern:publication:hill,lantern:publication:sea') { throw 'Expected both missing citations' }
             }
             if (@(Get-SeedSnapshot).Count) { throw 'Expected no character or private context' }
         } elseif ($scenario -in 'Nera','invalidSpell') {

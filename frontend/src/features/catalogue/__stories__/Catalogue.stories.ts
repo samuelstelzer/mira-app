@@ -250,6 +250,8 @@ function scene(
     | "retry"
     | "single"
     | "withdrawn"
+    | "switch"
+    | "invalidSwitch"
     | "broken"
     | "detail",
 ): StoryObj<typeof meta> {
@@ -260,7 +262,7 @@ function scene(
         const restore = ref<{ category: Category; top: number }>();
         let failed = false;
         const choice = ref<{ id: string; top: number }>();
-        const active = ref<string[]>([]);
+        const active = ref<{ id: string; top?: number }[]>([]);
         let withdrawn: string | undefined;
         const source: CatalogueSource = {
           async read(target) {
@@ -287,6 +289,14 @@ function scene(
                 target.from !== "catalogue"
               )
                 throw new CatalogueReadError("unavailable");
+              if (active.value.at(-1)?.id !== target.id) {
+                if (mode === "invalidSwitch")
+                  throw new CatalogueReadError("integrity");
+                if (mode === "switch" && !failed) {
+                  failed = true;
+                  throw new CatalogueReadError("network");
+                }
+              }
               if (mode === "broken") throw new CatalogueReadError("integrity");
               if (mode === "detail" && !failed) {
                 failed = true;
@@ -309,10 +319,11 @@ function scene(
         };
         provide(catalogueSourceKey, source);
         return () => {
-          const id = active.value.at(-1);
-          return id
+          const current = active.value.at(-1);
+          return current
             ? h(AsyncPublishedRule, {
-                id,
+                id: current.id,
+                readingTop: current.top,
                 catalogue: true,
                 fromCategory: true,
                 previousVariant: active.value.length > 1,
@@ -322,8 +333,9 @@ function scene(
                 onResults: () => {
                   active.value = [];
                 },
-                onVariant: (id: string) => {
-                  active.value.push(id);
+                onVariant: (id: string, top: number) => {
+                  current.top = top;
+                  active.value.push({ id });
                   scrollTo(0, 0);
                 },
               })
@@ -331,7 +343,7 @@ function scene(
                 choice: choice.value,
                 onRead: (id: string) => {
                   choice.value = { id, top: scrollY };
-                  active.value = [id];
+                  active.value = [{ id }];
                   scrollTo(0, 0);
                 },
                 key: category.value ?? "overview",
@@ -351,6 +363,8 @@ function scene(
     }),
   };
 }
+export const Variantenwechsel = scene("switch");
+export const Variantenfehler = scene("invalidSwitch");
 export const Entzogen = scene("withdrawn");
 export const Verweisfehler = scene("broken");
 export const Lesefehler = scene("detail");
