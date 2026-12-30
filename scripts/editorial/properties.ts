@@ -1,5 +1,8 @@
 import type { Report } from "./drafts.ts";
-import type { MaterialObservation } from "./material-observations.ts";
+import type {
+  ComparisonLimits,
+  MaterialObservation,
+} from "./material-observations.ts";
 import type { WordingRecords } from "./identity-evidence.ts";
 import { fields, isIdentifier } from "./record.ts";
 import { reviewRequirements } from "./requirements.ts";
@@ -7,6 +10,7 @@ import type { Selection } from "./variants.ts";
 import { reviewWeight } from "./weight.ts";
 
 export type Context = {
+  limits?: ComparisonLimits;
   observations: MaterialObservation[];
   materialOnly?: boolean;
   language?: string;
@@ -16,6 +20,7 @@ export type Context = {
 };
 
 export type PropertyContext = {
+  limits?: ComparisonLimits;
   observations: MaterialObservation[];
   selection: Selection;
   original: Selection["occurrences"][number];
@@ -82,7 +87,8 @@ export function checkProperties(
       continue;
     }
     const permission = source.permissions[property];
-    const at = path + " (" + source.origin + ")";
+    // Coverage can depend on an original outside the requested ranges.
+    const at = context.limits ? path : path + " (" + source.origin + ")";
     if (permission.result !== "usable" || decision !== permission.id) {
       issues.push(
         at +
@@ -103,6 +109,7 @@ export function checkProperties(
       {
         selection,
         observations: context.observations,
+        limits: context.limits,
         original,
         source,
         inventory: source.inventory,

@@ -1,4 +1,5 @@
 import type { Report } from "./drafts.ts";
+import type { AssignmentPermissions } from "./permissions.ts";
 import { digest } from "./evidence-digest.ts";
 import { identityEvidence, type WordingRecords } from "./identity-evidence.ts";
 import { fields, identity, type Fields } from "./record.ts";
@@ -26,12 +27,44 @@ export type PrintingSelection = Assignments & {
 };
 export type Selection = ReturnType<typeof compareOptions>[number];
 
+type AssignmentBases = { current?: string; previous?: string };
+
+function assignmentBasis(
+  {
+    id,
+    comparison,
+    observations,
+    printing,
+  }: Pick<Occurrence, "id" | "comparison" | "observations" | "printing">,
+  variant: unknown,
+  questions: Map<string, Fields>,
+) {
+  if (!printing) return digest({ id, comparison, observations, variant });
+  const { fidelity, reason, correction, observed, change } = printing;
+  return digest({
+    id,
+    variant,
+    comparison,
+    observations,
+    fidelity,
+    reason,
+    question:
+      fidelity === "revision"
+        ? questions.get(String(printing.question))
+        : undefined,
+    correction,
+    observed,
+    change,
+  });
+}
+
 function comparePrintings(
   assignments: Assignments,
   questions: Map<string, Fields>,
   paths: Map<string, string>,
   findings: string[],
   withheld: string[],
+  invalidAssignments?: Set<string>,
 ) {
   const { occurrences, variant } = assignments;
   const originals = occurrences.filter((o) => !o.evidence.originalScope);
@@ -43,13 +76,8 @@ function comparePrintings(
     return;
   }
   const [original] = originals;
-  const { id, comparison, observations } = original;
-  const originalBasis = digest({
-    id,
-    comparison,
-    observations,
-    variant: variant.id,
-  });
+  const { id } = original;
+  const originalBasis = assignmentBasis(original, variant.id, questions);
   occurrences.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const selection: PrintingSelection = {
     concept: assignments.concept,
@@ -67,15 +95,17 @@ function comparePrintings(
       continue;
     }
     const at = paths.get(occurrence.id) + " (" + evidence.origin + ").printing";
+    const reject = (message: string) => {
+      if (invalidAssignments) invalidAssignments.add(evidence.origin);
+      else findings.push(at + message);
+    };
     if (printing.scope !== evidence.origin)
-      findings.push(at + ".scope: expected this printing");
+      reject(".scope: expected this printing");
     if (
       printing.original !== id ||
       evidence.originalScope !== original.evidence.origin
     )
-      findings.push(
-        at + ".original: expected the governing occurrence and scope",
-      );
+      reject(".original: expected the governing occurrence and scope");
     if (printing.originalBasis !== selection.originalBasis) {
       withheld.push(
         at + ".originalBasis: repeat comparison against the current original",
@@ -89,30 +119,18 @@ function comparePrintings(
       printing.fidelity !== "earlier" &&
       printing.fidelity !== "matches"
     ) {
-      findings.push(at + ".fidelity: expected matches, earlier or revision");
+      reject(".fidelity: expected matches, earlier or revision");
       continue;
     }
     if (
       printing.fidelity === "earlier" &&
       !original.evidence.errata.some((e) => e.id === correction)
     )
-      findings.push(
-        at + ".correction: expected an applicable erratum of the original",
-      );
+      reject(".correction: expected an applicable erratum of the original");
     if (revision && !evidence.errata.some((e) => e.id === correction))
-      findings.push(at + ".correction: expected an erratum for this printing");
-    const localBasis = digest({
-      id: occurrence.id,
-      variant: variant.id,
-      comparison: occurrence.comparison,
-      observations: occurrence.observations,
-      fidelity: printing.fidelity,
-      reason: printing.reason,
-      question: revision ? questions.get(String(printing.question)) : undefined,
-      correction,
-      observed,
-      change,
-    });
+      reject(".correction: expected an erratum for this printing");
+    if (invalidAssignments?.has(evidence.origin)) continue;
+    const localBasis = assignmentBasis(occurrence, variant.id, questions);
     if (printing.localBasis !== localBasis) {
       withheld.push(
         at +
@@ -139,12 +157,42 @@ export function checkVariants(
   value: unknown,
   reports: Report[],
   drafts: () => WordingRecords,
+  coverage?: {
+    previousAssignments?: ReadonlyMap<string, AssignmentPermissions>;
+  },
 ) {
   const findings: string[] = [];
   const withheld: string[] = [];
+  const bases = new Map<string, AssignmentBases>();
+  const previousOriginals = new Map<string, string>();
+  const invalidAssignments = new Set<string>();
+  // Keep only the links needed to distinguish a restricted printing from
+  // a dangling reference. They are never confirmed occurrences.
+  const restrictedPrintings = new Map<
+    string,
+    {
+      origin: string;
+      item: string;
+      language: "en" | "de";
+      originalScope: string;
+      variant: string;
+      original: string;
+      status: "restricted" | "unverified";
+      reason: string;
+      needed: string;
+    }
+  >();
   const selections: PrintingSelection[] = [];
   if (value === undefined)
-    return { findings, withheld, variants: [], questions: [] };
+    return {
+      findings,
+      withheld,
+      restrictedPrintings,
+      invalidAssignments,
+      previousOriginals,
+      variants: [],
+      questions: [],
+    };
 
   const ids = new Map<string, string>();
   const groups = fields(
@@ -238,6 +286,16 @@ export function checkVariants(
       continue;
     }
     const at = path + " (" + report.origin + ")";
+    // Catalogue structure and ambiguous identities always fail globally.
+    // A reference tied to one known copy invalidates only its consumers in
+    // coverage. Direct checks and the audit still report the full error.
+    const rejectReference = (issue: string) => {
+      if (!coverage) findings.push(at + issue);
+      else {
+        invalidAssignments.add(report.origin);
+        if (selection && !report.originalScope) unavailable.add(selection);
+      }
+    };
     const observations = fields(
       record.observations,
       at + ".observations",
@@ -273,8 +331,8 @@ export function checkVariants(
           question.scope !== record.scope ||
           question.item !== record.item
         )
-          findings.push(
-            at + ".printing.question: expected a question about this printing",
+          rejectReference(
+            ".printing.question: expected a question about this printing",
           );
       }
     } else if ("printing" in record)
@@ -295,6 +353,16 @@ export function checkVariants(
       ["corrections", "wordingRef"],
       findings,
     );
+    const corrections = comparison.corrections;
+    if (
+      !Array.isArray(corrections) ||
+      !corrections.every((entry) => typeof entry === "string" && entry.trim())
+    ) {
+      findings.push(
+        path + ".comparison.corrections: expected a list of references",
+      );
+      continue;
+    }
     if (typeof record.item !== "string") continue;
     const withhold = (issue: string) => {
       if (selection && !report.originalScope) unavailable.add(selection);
@@ -308,7 +376,7 @@ export function checkVariants(
     if (typeof evidence === "string") {
       const wrongItem =
         report.inventory && report.inventory.item !== record.item;
-      if (wrongItem) findings.push(at + ".item: " + evidence);
+      if (wrongItem) rejectReference(".item: " + evidence);
       else withhold(".item: " + evidence);
       continue;
     }
@@ -324,11 +392,66 @@ export function checkVariants(
     else assigned.set(key, path);
     if (!selection) continue;
     const { variant } = selection;
+    const current =
+      comparison.decision === evidence.permission.id &&
+      comparison.basis === evidence.basis;
+    const occurrence = { id, comparison, observations, printing };
+    const checked: AssignmentBases = {};
+    if (current)
+      checked.current = assignmentBasis(occurrence, variant.id, questionsById);
+    // Replay the exact preceding permission pair against this same copy,
+    // evidence and assessment. Never infer a renewal from a digest's shape.
+    const priorPermissions = coverage?.previousAssignments?.get(report.origin);
+    if (priorPermissions && comparison.copyRef === report.copy.copyRef) {
+      const prior = identityEvidence(
+        {
+          ...report,
+          permissions: { ...report.permissions, ...priorPermissions },
+        },
+        record.item,
+        "wordingRef" in comparison ? drafts() : undefined,
+      );
+      if (
+        typeof prior !== "string" &&
+        (current ||
+          (comparison.decision === prior.permission.id &&
+            comparison.basis === prior.basis))
+      ) {
+        checked.previous = assignmentBasis(
+          {
+            ...occurrence,
+            comparison: {
+              ...comparison,
+              decision: prior.permission.id,
+              basis: prior.basis,
+            },
+          },
+          variant.id,
+          questionsById,
+        );
+      }
+    }
+    if (current || checked.previous) {
+      if (variant.kind !== evidence.item.kind)
+        rejectReference(".variant: incompatible rule kind");
+      if (variant.rulesEdition !== evidence.source.rulesEdition)
+        rejectReference(".variant: different rules edition");
+      if (comparison.copyRef !== evidence.copy.copyRef)
+        rejectReference(".comparison.copyRef: different original");
+      if (comparison.wordingRef !== evidence.wording?.ref)
+        rejectReference(".comparison.wordingRef: different wording review");
+      if (
+        corrections.length !== evidence.errata.length ||
+        !evidence.errata.every((e) => corrections.includes(e.id))
+      )
+        rejectReference(".comparison.corrections: expected applicable errata");
+    }
+    if (invalidAssignments.has(report.origin)) continue;
+    if (current && !printing && checked.previous)
+      previousOriginals.set(id, checked.previous);
+    bases.set(id, checked);
     // Reassess a changed copy before comparing its old references to current errata.
-    if (
-      comparison.decision !== evidence.permission.id ||
-      comparison.basis !== evidence.basis
-    ) {
+    if (!current) {
       const reason =
         comparison.decision !== evidence.permission.id
           ? "decision: expected current identity decision"
@@ -336,21 +459,6 @@ export function checkVariants(
       withhold(".comparison." + reason);
       continue;
     }
-    if (variant.kind !== evidence.item.kind)
-      findings.push(at + ".variant: incompatible rule kind");
-    if (variant.rulesEdition !== evidence.source.rulesEdition)
-      findings.push(at + ".variant: different rules edition");
-    if (comparison.copyRef !== evidence.copy.copyRef)
-      findings.push(at + ".comparison.copyRef: different original");
-    if (comparison.wordingRef !== evidence.wording?.ref)
-      findings.push(at + ".comparison.wordingRef: different wording review");
-    const corrections = comparison.corrections;
-    if (
-      !Array.isArray(corrections) ||
-      corrections.length !== evidence.errata.length ||
-      !evidence.errata.every((e) => corrections.includes(e.id))
-    )
-      findings.push(at + ".comparison.corrections: expected applicable errata");
     selection.occurrences.push({
       id,
       name: String(record.name),
@@ -368,6 +476,7 @@ export function checkVariants(
       ids,
       findings,
       withheld,
+      coverage ? invalidAssignments : undefined,
     );
     if (selection) selections.push(selection);
   }
@@ -388,6 +497,7 @@ export function checkVariants(
     reports,
     findings,
     withheld,
+    invalidAssignments,
   );
   const variants = compareOptions(
     groupsByVariant,
@@ -403,12 +513,162 @@ export function checkVariants(
       q.candidates.includes(selection.variant.id),
     ),
   }));
+  // Only an intact link can explain a missing assignment. A withheld original
+  // also prevents confirmation of the printings that depend on it.
+  const confirmed = new Set(
+    variants.flatMap((v) => v.occurrences.map((o) => o.id)),
+  );
+  const byId = new Map(occurrences.map((o) => [o.id, o.record]));
+  for (const { id, record } of occurrences) {
+    if (confirmed.has(id)) continue;
+    const local = reports.find((r) => r.origin === record.scope);
+    if (local && invalidAssignments.has(local.origin)) continue;
+    const link = record.printing as Fields | undefined;
+    const originalId = local?.originalScope ? link?.original : id;
+    if (
+      !local ||
+      (local.copy.language !== "de" && local.copy.language !== "en") ||
+      typeof originalId !== "string" ||
+      (local.originalScope && link?.scope !== local.origin) ||
+      typeof record.variant !== "string" ||
+      typeof record.item !== "string"
+    )
+      continue;
+    const original = byId.get(originalId);
+    if (
+      !original ||
+      original.scope !== (local.originalScope ?? local.origin) ||
+      original.variant !== record.variant
+    )
+      continue;
+    const parent = reports.find((r) => r.origin === original.scope);
+    if (!parent) continue;
+    if (invalidAssignments.has(parent.origin)) {
+      invalidAssignments.add(local.origin);
+      continue;
+    }
+    const comparison = record.comparison as Fields | undefined;
+    if (
+      comparison?.copyRef !== local.copy.copyRef ||
+      !hasDigest(comparison?.basis) ||
+      (local.inventoryScope && local.inventoryScope.item !== record.item)
+    )
+      continue;
+    if (
+      link &&
+      (!hasDigest(link.originalBasis) ||
+        !hasDigest(link.localBasis) ||
+        variants.some(
+          (v) =>
+            v.original !== originalId && v.originalBasis === link.originalBasis,
+        ))
+    )
+      continue;
+    const pending = assignmentLimit(
+      parent,
+      local,
+      bases.get(originalId),
+      bases.get(id),
+      link,
+    );
+    if (!pending) continue;
+    restrictedPrintings.set(id, {
+      origin: local.origin,
+      item: record.item,
+      language: local.copy.language,
+      originalScope: parent.origin,
+      variant: record.variant,
+      original: originalId,
+      ...pending,
+    });
+  }
+  // Keep failed links separate from permission gaps. The selected range can
+  // report the error even when its own inventory cannot supply a location.
+  for (const { id, record } of occurrences) {
+    if (confirmed.has(id) || restrictedPrintings.has(id)) continue;
+    const local = reports.find((r) => r.origin === record.scope);
+    if (!local?.originalScope) continue;
+    const parent = reports.find((r) => r.origin === local.originalScope);
+    if (
+      assignmentBlocker(local, "printing") ||
+      (parent && assignmentBlocker(parent, "original"))
+    )
+      invalidAssignments.add(local.origin);
+  }
   if (!variants.length && !questions.length)
     findings.push(...withheld.splice(0));
   return {
     findings,
     withheld,
+    restrictedPrintings,
+    invalidAssignments,
+    previousOriginals,
     questions: findings.length ? [] : questions,
     variants: findings.length ? [] : variants,
   };
+}
+
+function hasDigest(value: unknown) {
+  return typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
+}
+
+function assignmentBlocker(report: Report, role: "original" | "printing") {
+  for (const use of ["inventory", "identity"] as const) {
+    const decision = report.permissions[use];
+    if (decision.result !== "usable")
+      return {
+        status: "restricted" as const,
+        reason: role + " " + use + " permission " + decision.result,
+        needed: "Recheck the permission before comparing the assignment.",
+      };
+  }
+  if (report.inventoryBlocker)
+    return {
+      status: "unverified" as const,
+      reason: role + " inventory decision changed",
+      needed: "Recheck the inventory against the renewed permission.",
+    };
+}
+
+function matchesAssignment(value: unknown, bases?: AssignmentBases) {
+  return (
+    typeof value === "string" &&
+    (value === bases?.current || value === bases?.previous)
+  );
+}
+
+function assignmentLimit(
+  parent: Report,
+  local: Report,
+  original: AssignmentBases | undefined,
+  printing: AssignmentBases | undefined,
+  link?: Fields,
+) {
+  const parentBlocker = assignmentBlocker(parent, "original");
+  const localBlocker = link && assignmentBlocker(local, "printing");
+  // Each permission limits its own side only. Validate every accessible
+  // comparison before reporting a restriction on the other side.
+  if (link) {
+    if (!parentBlocker && !matchesAssignment(link.originalBasis, original))
+      return;
+    if (!localBlocker && !matchesAssignment(link.localBasis, printing)) return;
+  }
+  if (parentBlocker || localBlocker) return parentBlocker ?? localBlocker;
+  if (!original || (!original.current && !original.previous)) return;
+  if (!original.current)
+    return {
+      status: "unverified" as const,
+      reason: "original identity comparison needs renewal",
+      needed: "Recheck the identity of the governing original.",
+    };
+  if (
+    link &&
+    (link.originalBasis === original.previous ||
+      link.localBasis === printing?.previous)
+  )
+    return {
+      status: "unverified" as const,
+      reason: "printing identity comparison needs renewal",
+      needed: "Recheck the printing against the current original.",
+    };
 }

@@ -44,6 +44,8 @@ export type Decision = {
   terms?: Fields;
 };
 
+export type AssignmentPermissions = Record<"inventory" | "identity", Decision>;
+
 function list(value: unknown, path: string, findings: string[]): unknown[] {
   if (value === undefined) return [];
   if (Array.isArray(value)) return value;
@@ -139,6 +141,7 @@ export function permissionsFor(
     ]),
   ) as Record<Use, Decision>;
   const decisions = list(source.decisions, path + ".decisions", findings);
+  let previousAssignment: AssignmentPermissions | undefined;
   for (const [index, item] of decisions.entries()) {
     const at = path + ".decisions[" + index + "]";
     const record = fields(
@@ -179,6 +182,17 @@ export function permissionsFor(
       findings.push(
         at + ".termsRef: terms do not establish permission for " + use,
       );
+    // Keep the last pair that actually coexisted. Do not combine independent
+    // permission histories into an assignment that was never permitted.
+    if (
+      (use === "inventory" || use === "identity") &&
+      current.inventory.result === "usable" &&
+      current.identity.result === "usable"
+    )
+      previousAssignment = {
+        inventory: current.inventory,
+        identity: current.identity,
+      };
     if (typeof reason === "string")
       current[use] = {
         ...record,
@@ -198,5 +212,5 @@ export function permissionsFor(
     )
       findings.push(ids.get(id) + ": unreviewed restriction on usable " + use);
   }
-  return current;
+  return { current, previousAssignment };
 }

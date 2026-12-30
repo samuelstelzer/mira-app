@@ -800,6 +800,989 @@ test("tracks storage and approval separately for the German printing", (t) => {
   assert.doesNotMatch(JSON.stringify(printing), /redistribution|presentation/);
 });
 
+for (const [id, scope, index] of [
+  ["open-chapter", "guide-v1-en-chapter-two", 1],
+  ["expected-tables", "guide-v1-en-chapter-five", 0],
+  ["ward-materials", "guide-v1-de-wacht", 1],
+] as const) {
+  test("isolates a withdrawn inventory in " + id, (t) => {
+    const w = propertyWorkspace(t, "coverage", id);
+    const before = JSON.parse(w.read().stdout);
+    const sources = w.load("sources");
+    const source = sources.find((s: { id: string }) => s.id === scope);
+    source.decisions.push({
+      id: "withdrawn",
+      use: "inventory",
+      supersedes: source.inventory.decision,
+      result: "excluded",
+      reason: "SENTINEL",
+    });
+    w.save(sources, "sources");
+    const run = w.read();
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(run.stderr, "");
+    assert.ok(!run.stdout.includes(scope));
+    assert.doesNotMatch(run.stdout, /SENTINEL|german-lens|FG-1-DE-A p\. 12/);
+    const after = JSON.parse(run.stdout);
+    for (const [i, range] of after.ranges.entries()) {
+      if (i === index)
+        assert.deepEqual(range, {
+          expected: null,
+          reason: "inventory excluded",
+        });
+      else assert.deepEqual(range, before.ranges[i]);
+    }
+    if (id === "expected-tables") return;
+    assert.equal(after.combined.expected, null);
+    if (id === "open-chapter") {
+      assert.deepEqual(after.members, before.members.slice(0, 1));
+      assert.deepEqual(after.combined.inventory.met, ["ward"]);
+      assert.equal(after.combined.inventory.complete, undefined);
+    } else {
+      assert.deepEqual(after.languages, { en: before.languages.en });
+      assert.deepEqual(
+        after.combined.material.open,
+        before.combined.material.open,
+      );
+      assert.equal(after.combined.material.complete, undefined);
+    }
+  });
+}
+
+test("keeps the language total open when one of two English inventories is restricted", (t) => {
+  const w = propertyWorkspace(t, "coverage", "ward-materials");
+  const saved = w.load().find((s: { id: string }) => s.id === "ward-materials");
+  const legacy = saved.ranges[3];
+  saved.ranges = [
+    legacy,
+    {
+      scope: "optics-v1-en-flare",
+      item: "flare",
+      rulesEdition: "2024",
+      revision: "First printing",
+    },
+  ];
+  w.save([saved]);
+  const before = JSON.parse(w.read().stdout);
+  assert.equal(before.languages.en.expected, 2);
+  assert.equal(before.languages.en.material.counts.met, 1);
+  const sources = w.load("sources");
+  const source = sources.find((s: { id: string }) => s.id === legacy.scope);
+  source.decisions.push({
+    id: "withdrawn",
+    use: "inventory",
+    supersedes: source.inventory.decision,
+    result: "excluded",
+    reason: "SENTINEL",
+  });
+  w.save(sources, "sources");
+  const run = w.read();
+  assert.equal(run.status, 0, run.stderr);
+  assert.doesNotMatch(
+    run.stdout + run.stderr,
+    /SENTINEL|threshold-v1-en-ward|v-ward-legacy|old-ward/,
+  );
+  const after = JSON.parse(run.stdout);
+  assert.deepEqual(after.ranges[1], before.ranges[1]);
+  assert.equal(after.ranges[1].material.complete, true);
+  for (const group of [after.combined, after.languages.en]) {
+    assert.deepEqual(group.material.met, ["v-coastal-flare"]);
+    assert.equal(group.expected, null);
+    assert.equal(group.material.complete, undefined);
+  }
+});
+
+test("preserves the independent legacy spell when the governing inventory is restricted", (t) => {
+  const w = propertyWorkspace(t, "coverage", "ward-materials");
+  const before = JSON.parse(w.read().stdout);
+  const sources = w.load("sources");
+  const [source] = sources;
+  source.decisions.push({
+    id: "withdrawn",
+    use: "inventory",
+    supersedes: source.inventory.decision,
+    result: "excluded",
+    reason: "SENTINEL",
+  });
+  w.save(sources, "sources");
+  const run = w.read();
+  assert.equal(run.status, 0, run.stderr);
+  assert.doesNotMatch(
+    run.stdout + run.stderr,
+    /SENTINEL|guide-v1-en-lantern|v-lantern-ward|o-ward-first/,
+  );
+  const after = JSON.parse(run.stdout);
+  assert.deepEqual(after.ranges[0], {
+    expected: null,
+    reason: "inventory excluded",
+  });
+  assert.deepEqual(after.ranges[3], before.ranges[3]);
+  assert.deepEqual(after.findings, [before.findings[1]]);
+  for (const index of [1, 2]) {
+    const range = after.ranges[index];
+    assert.equal(range.scope, before.ranges[index].scope);
+    assert.equal(range.assignment.status, "restricted");
+    assert.equal(range.expected, null);
+    assert.deepEqual(range.variants, []);
+  }
+  assert.deepEqual(after.combined.variants, ["v-ward-legacy"]);
+  for (const group of [
+    after.combined,
+    after.languages.de,
+    after.languages.en,
+  ]) {
+    assert.equal(group.expected, null);
+    assert.equal(group.material.complete, undefined);
+  }
+  const catalogue = w.load("variants");
+  catalogue.occurrences.find(
+    (o: { id: string }) => o.id === "o-ward-reprint",
+  ).printing.original = "unknown";
+  w.save(catalogue, "variants");
+  const broken = w.read();
+  assert.equal(broken.status, 1);
+  assert.equal(broken.stdout, "");
+  assert.doesNotMatch(broken.stderr, /SENTINEL|guide-v1-en-lantern/);
+});
+
+for (const use of ["inventory", "identity"] as const) {
+  test(
+    "keeps all independent ranges through renewal of the original " + use,
+    (t) => {
+      const w = propertyWorkspace(t, "coverage", "ward-materials");
+      const before = JSON.parse(w.read().stdout);
+      const sources = w.load("sources");
+      const [original] = sources;
+      const previous = original.decisions.find(
+        (d: { use: string }) => d.use === use,
+      );
+      const catalogue = w.load("variants");
+      const [first, german, reprint] = catalogue.occurrences;
+      function read() {
+        const run = w.read();
+        assert.equal(run.status, 0, run.stderr);
+        assert.equal(run.stderr, "");
+        assert.doesNotMatch(run.stdout, /SENTINEL/);
+        const result = JSON.parse(run.stdout);
+        assert.equal(result.ranges.length, 4);
+        assert.deepEqual(result.ranges[3], before.ranges[3]);
+        assert.deepEqual(result.findings.at(-1), before.findings[1]);
+        return result;
+      }
+      function pending(status: "restricted" | "unverified", cause: RegExp) {
+        const result = read();
+        assert.deepEqual(result.combined.variants, ["v-ward-legacy"]);
+        assert.deepEqual(result.findings, [before.findings[1]]);
+        for (const group of [
+          result.combined,
+          result.languages.en,
+          result.languages.de,
+        ]) {
+          assert.equal(group.expected, null);
+          assert.equal(group.material.complete, undefined);
+        }
+        for (const range of result.ranges.slice(0, 3)) {
+          assert.equal(range.expected, null);
+          if (!range.scope) continue;
+          assert.equal(range.assignment.status, status);
+          assert.match(range.assignment.reason, cause);
+          assert.match(range.assignment.needed, /recheck/i);
+          assert.deepEqual(range.variants, []);
+        }
+        assert.doesNotMatch(
+          JSON.stringify(result),
+          /v-lantern-ward|o-ward-first|german-lens/,
+        );
+        return result.ranges[0];
+      }
+      original.decisions.push({
+        id: "withdrawn",
+        use,
+        supersedes: previous.id,
+        result: "excluded",
+        reason: "SENTINEL",
+      });
+      w.save(sources, "sources");
+      const withdrawn = pending("restricted", new RegExp(use));
+      if (use === "inventory")
+        assert.deepEqual(withdrawn, {
+          expected: null,
+          reason: "inventory excluded",
+        });
+      else assert.equal(withdrawn.assignment.status, "restricted");
+      original.decisions.push({
+        ...previous,
+        id: "renewed",
+        supersedes: "withdrawn",
+      });
+      w.save(sources, "sources");
+      if (use === "inventory") {
+        assert.deepEqual(pending("unverified", /inventory/), {
+          expected: null,
+          reason: "recheck inventory",
+        });
+        original.inventory.decision = "renewed";
+        w.save(sources, "sources");
+      }
+      const unverified = pending("unverified", /identity/);
+      assert.equal(unverified.assignment.status, "unverified");
+      if (use === "inventory") {
+        for (const change of ["missing", "foreign", "unlinked"]) {
+          const invalid = structuredClone(catalogue);
+          const [origin, , dependent] = invalid.occurrences;
+          if (change === "missing") invalid.occurrences.splice(2, 1);
+          if (change === "foreign")
+            origin.comparison.copyRef = dependent.comparison.copyRef;
+          if (change === "unlinked")
+            dependent.printing.original = "o-ward-legacy";
+          w.save(invalid, "variants");
+          const bad = w.read();
+          assert.equal(bad.status, 1, change);
+          assert.equal(bad.stdout, "");
+          assert.doesNotMatch(bad.stderr, /SENTINEL/);
+        }
+        w.save(catalogue, "variants");
+      }
+      const identity = w.check("identity", original.id, first.item);
+      assert.equal(identity.status, 0, identity.stderr);
+      first.comparison.basis = JSON.parse(identity.stdout).basis;
+      if (use === "identity") first.comparison.decision = "renewed";
+      w.save(catalogue, "variants");
+      const confirmed = w.check("variant", first.variant);
+      assert.equal(confirmed.status, 0, confirmed.stderr);
+      const { originalBasis } = JSON.parse(confirmed.stdout);
+      for (const [index, relation] of catalogue.relationships.entries()) {
+        const line = confirmed.stderr
+          .split("\n")
+          .find((s) =>
+            s.includes(
+              "relationships[" + index + "].basis: repeat option comparison",
+            ),
+          );
+        if (line) relation.basis = line.match(/[a-f0-9]{64}/)?.[0];
+      }
+      const resuming = read();
+      assert.equal(resuming.ranges[0].assignment.occurrence, first.id);
+      assert.deepEqual(resuming.combined.unresolved, [
+        german.scope,
+        reprint.scope,
+      ]);
+      assert.equal(resuming.findings[0].status, "open");
+      assert.equal(resuming.findings[0].materials, undefined);
+      assert.match(resuming.findings[0].gaps[0].needed, /recheck/i);
+      german.printing.originalBasis = originalBasis;
+      w.save(catalogue, "variants");
+      const one = read();
+      assert.equal(one.languages.de.expected, 1);
+      assert.equal(one.languages.en.expected, null);
+      assert.deepEqual(one.combined.unresolved, [reprint.scope]);
+      reprint.printing.originalBasis = originalBasis;
+      w.save(catalogue, "variants");
+      const all = read();
+      assert.equal(all.combined.expected, 2);
+      assert.deepEqual(all.combined.unresolved, []);
+      assert.deepEqual(all.combined.material.met, []);
+      const records = w.load("requirements");
+      const { material, materials } = records[0].components;
+      if (use === "inventory") {
+        const bad = structuredClone(records);
+        bad[0].components.materials.lens.minimum.comparison.evidence =
+          "unrelated";
+        w.save(bad, "requirements");
+        const mismatched = w.read();
+        assert.equal(mismatched.status, 1);
+        assert.equal(mismatched.stdout, "");
+        assert.match(
+          mismatched.stderr,
+          /lens\.minimum\.comparison\.decision: expected current schedule permission/,
+        );
+        w.save(records, "requirements");
+      }
+      // Simulate fresh comparisons in the order required by the original:
+      // material list, its individual facts, schedule and optional translation.
+      for (const step of ["list", "facts", "schedule", "translation"]) {
+        const check = w.check("requirements", first.variant);
+        assert.equal(check.status, 1, check.stderr);
+        function basis(key: string) {
+          const line = check.stderr
+            .split("\n")
+            .find((s) => s.includes("." + key + ".basis: repeat comparison"));
+          const match = line?.match(/[a-f0-9]{64}/);
+          assert.ok(match, key + " " + check.stderr);
+          return match[0];
+        }
+        const supplement = materials.lens.minimum.comparison;
+        if (step === "list") material.basis = basis("material");
+        if (step === "facts")
+          for (const item of Object.keys(materials))
+            for (const key of Object.keys(materials[item]))
+              materials[item][key].basis = basis(item + "." + key);
+        if (step === "schedule")
+          supplement.basis = basis("lens.minimum.comparison");
+        if (step === "translation")
+          supplement.translation.basis = basis(
+            "lens.minimum.comparison.translation",
+          );
+        w.save(records, "requirements");
+        const resumed = read();
+        assert.equal(resumed.combined.expected, 2);
+        if (step === "list" || step === "facts") {
+          assert.equal(resumed.findings[0].materials, undefined);
+          assert.equal(resumed.findings[0].gaps[0].status, "unverified");
+        }
+      }
+      const restored = read();
+      assert.deepEqual(restored.combined, before.combined);
+      assert.deepEqual(restored.findings, before.findings);
+      assert.deepEqual(read(), restored);
+      // Renewal must not hide a different defect in a fully restored selection.
+      function rejectDamage(part: string, diagnostic: RegExp) {
+        const run = w.read();
+        assert.equal(run.status, 1, part);
+        assert.equal(run.stdout, "");
+        assert.match(run.stderr, diagnostic);
+        assert.doesNotMatch(run.stderr, /SENTINEL|missing-id/);
+      }
+      const wrongDecisions = [original.inventory.decision, "missing-id"];
+      if (use === "identity") wrongDecisions.push(previous.id);
+      for (const decision of wrongDecisions) {
+        const broken = structuredClone(catalogue);
+        broken.occurrences[0].comparison.decision = decision;
+        w.save(broken, "variants");
+        rejectDamage("identity decision " + decision, /ranges\[0\]\.scope/);
+      }
+      w.save(catalogue, "variants");
+      const predecessor = records.find(
+        (r: { variant: string }) => r.variant === "v-ward-legacy",
+      );
+      for (const part of [
+        "material",
+        "lens.quantity",
+        "lens.minimum.comparison",
+      ] as const) {
+        const broken = structuredClone(records);
+        const { material, materials } = broken[0].components;
+        const target = {
+          material,
+          "lens.quantity": materials.lens.quantity,
+          "lens.minimum.comparison": materials.lens.minimum.comparison,
+        }[part];
+        target.basis = predecessor.components.material.basis;
+        w.save(broken, "requirements");
+        rejectDamage("foreign basis in " + part, /\.basis: repeat comparison/);
+      }
+      w.save(records, "requirements");
+      if (use === "inventory") {
+        reprint.printing.reason = "SENTINEL";
+        w.save(catalogue, "variants");
+        rejectDamage("changed reprint", /ranges\[2\]\.scope/);
+      }
+    },
+  );
+}
+
+function renewedReprint(t: TestContext) {
+  const w = propertyWorkspace(t, "coverage", "ward-materials");
+  const catalogue = w.load("variants");
+  const [, german, reprint] = catalogue.occurrences;
+  const sources = w.load("sources");
+  const source = sources.find((s: { id: string }) => s.id === reprint.scope);
+  const decision = source.decisions.find(
+    (d: { use: string }) => d.use === "identity",
+  );
+  source.decisions.push({
+    id: "withdrawn",
+    use: "identity",
+    result: "excluded",
+    reason: "SENTINEL",
+    supersedes: decision.id,
+  });
+  w.save(sources, "sources");
+  function assignment() {
+    const run = w.read();
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(run.stderr, "");
+    assert.doesNotMatch(run.stdout, /SENTINEL/);
+    const report = JSON.parse(run.stdout);
+    assert.deepEqual(report.combined.variants, [
+      "v-lantern-ward",
+      "v-ward-legacy",
+    ]);
+    return report.ranges[2].assignment;
+  }
+  assert.equal(assignment().status, "restricted");
+  source.decisions.push({
+    ...decision,
+    id: "renewed",
+    supersedes: "withdrawn",
+  });
+  w.save(sources, "sources");
+  assert.equal(assignment().status, "unverified");
+  reprint.comparison.decision = "renewed";
+  reprint.comparison.basis = JSON.parse(
+    w.check("identity", source.id, reprint.item).stdout,
+  ).basis;
+  w.save(catalogue, "variants");
+  assert.equal(assignment().status, "unverified");
+  const match = w
+    .check("variant", reprint.variant)
+    .stderr.match(/localBasis: .* ([a-f0-9]{64})/);
+  assert.ok(match);
+  const previousLocal = reprint.printing.localBasis;
+  reprint.printing.localBasis = match[1];
+  w.save(catalogue, "variants");
+  assert.equal(assignment().occurrence, reprint.id);
+  return { w, catalogue, sources, german, previousLocal };
+}
+
+test("rejects a damaged reprint after its own identity comparison was renewed", (t) => {
+  const { w, catalogue, german } = renewedReprint(t);
+  for (const field of ["reason", "localBasis"]) {
+    const damaged = structuredClone(catalogue);
+    damaged.occurrences[2].printing[field] =
+      field === "reason" ? "SENTINEL" : german.printing.localBasis;
+    w.save(damaged, "variants");
+    const run = w.read();
+    assert.equal(run.status, 1, field);
+    assert.equal(run.stdout, "");
+    assert.match(run.stderr, /ranges\[2\]\.scope/);
+    assert.doesNotMatch(run.stderr, /SENTINEL/);
+  }
+});
+
+for (const blocked of ["original", "reprint"] as const) {
+  test(
+    "checks the accessible comparison when blocked on the " + blocked,
+    (t) => {
+      const { w, catalogue, sources, german, previousLocal } =
+        renewedReprint(t);
+      const saved = w.load();
+      const selection = saved.find(
+        (s: { id: string }) => s.id === "ward-materials",
+      );
+      const separate = "predecessor-only";
+      w.save([
+        ...saved,
+        { ...selection, id: separate, ranges: [selection.ranges[3]] },
+      ]);
+      const predecessor = w.read(separate);
+      assert.equal(predecessor.status, 0, predecessor.stderr);
+      const baseline = JSON.parse(w.read().stdout);
+      const index = blocked === "original" ? 0 : 2;
+      const { scope } = catalogue.occurrences[index];
+      for (const step of ["inventory", "recheck", "identity"]) {
+        const current = structuredClone(sources);
+        const source = current.find((s: { id: string }) => s.id === scope);
+        const use = step === "recheck" ? "inventory" : step;
+        const prior = source.decisions.findLast(
+          (d: { use: string }) => d.use === use,
+        );
+        source.decisions.push({
+          id: "suspended",
+          use,
+          supersedes: prior.id,
+          result: "excluded",
+          reason: "SENTINEL",
+        });
+        if (step === "recheck")
+          source.decisions.push({
+            ...prior,
+            id: "restored",
+            supersedes: "suspended",
+          });
+        w.save(current, "sources");
+        w.save(catalogue, "variants");
+        const intact = w.read();
+        assert.equal(intact.status, 0, intact.stderr);
+        assert.equal(intact.stderr, "");
+        assert.doesNotMatch(intact.stdout, /SENTINEL/);
+        const report = JSON.parse(intact.stdout);
+        assert.equal(report.combined.expected, null);
+        assert.equal(report.languages.en.expected, null);
+        assert.deepEqual(report.ranges[3], baseline.ranges[3]);
+        assert.deepEqual(report.findings.at(-1), baseline.findings[1]);
+        if (use === "inventory") {
+          assert.ok(!intact.stdout.includes(scope));
+          assert.deepEqual(report.ranges[index], {
+            expected: null,
+            reason:
+              step === "recheck" ? "recheck inventory" : "inventory excluded",
+          });
+        } else
+          assert.equal(report.ranges[index].assignment.status, "restricted");
+        if (blocked === "original") {
+          assert.equal(
+            report.ranges[2].assignment.status,
+            step === "recheck" ? "unverified" : "restricted",
+          );
+          assert.deepEqual(report.combined.variants, ["v-ward-legacy"]);
+        } else {
+          assert.deepEqual(report.ranges[0], baseline.ranges[0]);
+          assert.deepEqual(report.findings, baseline.findings);
+        }
+
+        const defects =
+          blocked === "original"
+            ? ["localBasis", "reason", "decision", "copyRef", "corrections"]
+            : ["originalBasis", "copyRef", "corrections"];
+        for (const defect of defects) {
+          const broken = structuredClone(catalogue);
+          const reprint = broken.occurrences[2];
+          const accessible = broken.occurrences[blocked === "original" ? 2 : 0];
+          if (defect === "copyRef")
+            accessible.comparison.copyRef = german.comparison.copyRef;
+          else if (defect === "corrections")
+            accessible.comparison.corrections =
+              blocked === "original" ? ["e1"] : [];
+          else if (defect === "decision")
+            reprint.comparison.decision = "unknown-id";
+          else
+            reprint.printing[defect] =
+              defect === "reason" ? "SENTINEL" : german.printing.localBasis;
+          w.save(broken, "variants");
+          const run = w.read();
+          assert.equal(run.status, 1, step + " " + defect);
+          assert.equal(run.stdout, "");
+          const other = w.read(separate);
+          assert.equal(
+            other.status,
+            0,
+            step + " " + defect + " " + other.stderr,
+          );
+          assert.equal(other.stderr, "");
+          assert.equal(other.stdout, predecessor.stdout);
+          assert.match(
+            run.stderr,
+            /ranges\[2\]\.scope: invalid printing comparison/,
+          );
+          if (blocked === "reprint" && defect !== "originalBasis") {
+            assert.match(
+              run.stderr,
+              /ranges\[0\]\.scope: invalid printing comparison/,
+            );
+            assert.match(
+              run.stderr,
+              /ranges\[1\]\.scope: invalid printing comparison/,
+            );
+          }
+          assert.doesNotMatch(run.stderr, /SENTINEL|unknown-id/);
+          assert.ok(!run.stderr.includes(scope));
+        }
+        if (step !== "identity") continue;
+
+        // A comparison that matches the actual previous decision is still valid
+        // evidence for an open review, even with its counterpart restricted.
+        if (blocked === "original") {
+          catalogue.occurrences[2].printing.localBasis = previousLocal;
+        } else {
+          const [original] = current;
+          const identity = original.decisions.find(
+            (d: { use: string }) => d.use === "identity",
+          );
+          original.decisions.push({
+            ...identity,
+            id: "new-identity",
+            supersedes: identity.id,
+          });
+          w.save(current, "sources");
+        }
+        w.save(catalogue, "variants");
+        const pending = w.read();
+        assert.equal(pending.status, 0, pending.stderr);
+        assert.equal(pending.stderr, "");
+        const result = JSON.parse(pending.stdout);
+        assert.equal(result.ranges[2].assignment.status, "restricted");
+        assert.equal(result.combined.expected, null);
+        assert.deepEqual(result.findings, [baseline.findings[1]]);
+      }
+    },
+  );
+}
+
+test("isolates occurrence references across coverage readers and keeps strict audits", (t) => {
+  const w = displayWorkspace(t);
+  w.permit("targets");
+  w.saveSelection();
+  const catalogue = w.load("variants");
+  for (const [occurrence, dependent, independent] of [
+    [
+      "o-ward-first",
+      [
+        "ward-materials",
+        "ward-reading",
+        "ward-effects",
+        "use-limits",
+        "signal-kit",
+      ],
+      ["property-gaps", "ward-reassessment"],
+    ],
+    [
+      "o-ward-german",
+      ["ward-reading", "ward-materials"],
+      ["ward-effects", "use-limits"],
+    ],
+    [
+      "o-ward-reprint",
+      ["ward-materials"],
+      [
+        "ward-reading",
+        "ward-effects",
+        "use-limits",
+        "signal-kit",
+        "property-gaps",
+        "ward-reassessment",
+      ],
+    ],
+    [
+      "o-rods",
+      ["ward-reassessment", "property-gaps"],
+      ["ward-materials", "signal-kit", "ward-reading"],
+    ],
+  ] as const) {
+    const damaged = structuredClone(catalogue);
+    const record = damaged.occurrences.find(
+      (o: { id: string }) => o.id === occurrence,
+    );
+    assert.ok(record, occurrence);
+    record.comparison.copyRef = "SENTINEL";
+    w.save(damaged, "variants");
+    for (const id of [...independent, ...dependent]) {
+      const run = w.read(id);
+      const invalid = dependent.some((target) => target === id);
+      assert.equal(
+        run.status,
+        invalid ? 1 : 0,
+        occurrence + " " + id + " " + run.stderr,
+      );
+      if (invalid) {
+        assert.equal(run.stdout, "");
+        assert.match(run.stderr, /coverage|review/);
+      } else {
+        assert.equal(run.stderr, "");
+        assert.equal(JSON.parse(run.stdout).id, id);
+      }
+      assert.doesNotMatch(run.stdout + run.stderr, /SENTINEL/);
+    }
+    if (occurrence === "o-ward-reprint") {
+      for (const strict of [w.check("variant", record.variant), w.check()]) {
+        assert.equal(strict.status, 1);
+        assert.equal(strict.stdout, "");
+        assert.match(strict.stderr, /comparison\.copyRef/);
+      }
+    }
+  }
+});
+
+test("isolates dependent printings even when their governing original is outside the selection", (t) => {
+  const w = propertyWorkspace(t, "coverage", "ward-materials");
+  const selections = w.load();
+  const materials = selections.find(
+    (s: { id: string }) => s.id === "ward-materials",
+  );
+  const ids = [
+    "original-only",
+    "german-only",
+    "reprint-only",
+    "predecessor-only",
+  ];
+  w.save([
+    ...selections,
+    ...ids.map((id, index) => ({
+      ...materials,
+      id,
+      ranges: [materials.ranges[index]],
+    })),
+  ]);
+  const catalogue = w.load("variants");
+  const predecessor = w.read("predecessor-only");
+  assert.equal(predecessor.status, 0, predecessor.stderr);
+  for (const defect of ["corrections", "scope", "original", "correction"]) {
+    const broken = structuredClone(catalogue);
+    const [original, german, reprint] = broken.occurrences;
+    if (defect === "corrections") original.comparison.corrections = [];
+    if (defect === "scope") reprint.printing.scope = german.scope;
+    if (defect === "original") reprint.printing.original = "o-ward-legacy";
+    if (defect === "correction") german.printing.correction = "unrelated";
+    w.save(broken, "variants");
+    const independent = w.read("predecessor-only");
+    assert.equal(independent.status, 0, independent.stderr);
+    assert.equal(independent.stderr, "");
+    assert.equal(independent.stdout, predecessor.stdout);
+    for (const id of ["german-only", "reprint-only"]) {
+      // Both material answers also cite the German observation.
+      const affected =
+        defect === "corrections" ||
+        defect === "correction" ||
+        id === "reprint-only";
+      const run = w.read(id);
+      assert.equal(
+        run.status,
+        affected ? 1 : 0,
+        defect + " " + id + " " + run.stderr,
+      );
+      if (affected) {
+        assert.equal(run.stdout, "");
+        assert.match(
+          run.stderr,
+          /invalid printing comparison|minimum\.comparison\.translation/,
+        );
+        assert.doesNotMatch(run.stderr, /unrelated|guide-v1|beacon-v1/);
+      } else assert.equal(run.stderr, "");
+    }
+  }
+});
+
+test("rejects ambiguous catalogue structure even in a separate coverage selection", (t) => {
+  const w = propertyWorkspace(t, "coverage", "ward-materials");
+  const catalogue = w.load("variants");
+  for (const flaw of ["duplicate", "not a list", "not a reference"]) {
+    const broken = structuredClone(catalogue);
+    const reprint = broken.occurrences[2];
+    if (flaw === "duplicate") reprint.id = broken.occurrences[1].id;
+    else reprint.comparison.corrections = flaw === "not a list" ? "e1" : [42];
+    w.save(broken, "variants");
+    for (const selection of [
+      "property-gaps",
+      "ward-materials",
+      "ward-reading",
+      "ward-reassessment",
+    ]) {
+      const run = w.read(selection);
+      assert.equal(run.status, 1, flaw + " " + selection);
+      assert.equal(run.stdout, "");
+      assert.match(
+        run.stderr,
+        /duplicate|comparison\.corrections|invalid assignment/,
+      );
+    }
+  }
+});
+
+for (const stage of ["identity", "inventory", "recheck", "stale"]) {
+  test(
+    "checks correction list structure before assignment availability at " +
+      stage,
+    (t) => {
+      const w = propertyWorkspace(t, "coverage", "ward-materials");
+      const saved = w.load();
+      const selection = saved.find(
+        (s: { id: string }) => s.id === "ward-materials",
+      );
+      const separate = "predecessor-only";
+      w.save([
+        ...saved,
+        { ...selection, id: separate, ranges: [selection.ranges[3]] },
+      ]);
+      const catalogue = w.load("variants");
+      const [original, , reprint] = catalogue.occurrences;
+      if (stage === "stale") reprint.comparison.decision = "unknown-id";
+      else {
+        const sources = w.load("sources");
+        const source = sources.find(
+          (s: { id: string }) => s.id === reprint.scope,
+        );
+        const use = stage === "recheck" ? "inventory" : stage;
+        const prior = source.decisions.findLast(
+          (d: { use: string }) => d.use === use,
+        );
+        source.decisions.push({
+          id: "withdrawn",
+          use,
+          result: "excluded",
+          reason: "SENTINEL",
+          supersedes: prior.id,
+        });
+        if (stage === "recheck")
+          source.decisions.push({
+            ...prior,
+            id: "renewed",
+            supersedes: "withdrawn",
+          });
+        w.save(sources, "sources");
+      }
+      w.save(catalogue, "variants");
+      assert.equal(w.read(separate).status, 0);
+      for (const corrections of ["e1", [42], ["SENTINEL", "  "]]) {
+        reprint.comparison.corrections = corrections;
+        w.save(catalogue, "variants");
+        const selections =
+          stage === "identity"
+            ? [
+                separate,
+                "ward-materials",
+                "property-gaps",
+                "ward-reading",
+                "ward-reassessment",
+              ]
+            : [separate];
+        for (const id of selections) {
+          const run = w.read(id);
+          assert.equal(run.status, 1, id + " " + stage);
+          assert.equal(run.stdout, "");
+          assert.match(
+            run.stderr,
+            /comparison\.corrections|invalid assignment/,
+          );
+          assert.doesNotMatch(
+            run.stderr,
+            /SENTINEL|unknown-id|beacon-v1-en-guard/,
+          );
+        }
+        for (const run of [
+          w.check("variant", original.variant),
+          w.check("assignment", original.scope, original.item),
+          w.check(),
+        ]) {
+          assert.equal(run.status, 1);
+          assert.equal(run.stdout, "");
+          assert.match(run.stderr, /occurrences\[2\]\.comparison\.corrections/);
+          assert.doesNotMatch(
+            run.stderr,
+            /SENTINEL|unknown-id|beacon-v1-en-guard/,
+          );
+        }
+      }
+    },
+  );
+}
+
+for (const use of ["identity", "inventory", "requirements"] as const) {
+  test(
+    "keeps English findings through withdrawal and renewal of an optional comparison for " +
+      use,
+    (t) => {
+      const w = propertyWorkspace(t, "coverage", "ward-materials");
+      const saved = w
+        .load()
+        .find((s: { id: string }) => s.id === "ward-materials");
+      const [{ scope }] = saved.ranges.splice(1, 1);
+      w.save([saved]);
+      const before = JSON.parse(w.read().stdout);
+      const sources = w.load("sources");
+      const source = sources.find((s: { id: string }) => s.id === scope);
+      const initial = source.decisions.find(
+        (d: { use: string }) => d.use === use,
+      );
+      source.decisions.push({
+        id: "withdrawn",
+        use,
+        supersedes: initial.id,
+        result: "excluded",
+        reason: "SENTINEL",
+      });
+      w.save(sources, "sources");
+      function checkIndependent(
+        status: "restricted" | "unverified" = "unverified",
+      ) {
+        const run = w.read();
+        assert.equal(run.status, 0, run.stderr);
+        assert.equal(run.stderr, "");
+        assert.doesNotMatch(
+          run.stdout,
+          /SENTINEL|german-lens|FG-1-DE-A p\. 12|o-ward-german/,
+        );
+        const current = JSON.parse(run.stdout);
+        assert.deepEqual(current.combined, before.combined);
+        assert.deepEqual(current.ranges, before.ranges);
+        assert.deepEqual(current.findings[1], before.findings[1]);
+        const minimum = current.findings[0].materials.lens.minimum;
+        assert.equal(minimum.value.amount, 7);
+        assert.equal(minimum.discrepancy, undefined);
+        assert.equal(minimum.translationGap.status, status);
+        assert.match(minimum.translationGap.needed, /recheck/i);
+      }
+      checkIndependent("restricted");
+      const requirements = w.load("requirements");
+      const { translation } =
+        requirements[0].components.materials.lens.minimum.comparison;
+      const observation = translation.observation;
+      translation.observation = "unrelated";
+      w.save(requirements, "requirements");
+      const broken = w.read();
+      assert.equal(broken.status, 1);
+      assert.equal(broken.stdout, "");
+      assert.match(broken.stderr, /translation/);
+      assert.doesNotMatch(
+        broken.stderr,
+        /SENTINEL|german-lens|guide-v1-de-wacht/,
+      );
+      translation.observation = observation;
+      const occurrence = translation.occurrence;
+      translation.occurrence = "o-ward-reprint";
+      w.save(requirements, "requirements");
+      const unrelated = w.read();
+      assert.equal(unrelated.status, 1);
+      assert.equal(unrelated.stdout, "");
+      assert.match(unrelated.stderr, /translation/);
+      assert.doesNotMatch(
+        unrelated.stderr,
+        /SENTINEL|german-lens|guide-v1-de-wacht/,
+      );
+      translation.occurrence = occurrence;
+      w.save(requirements, "requirements");
+      source.decisions.push({
+        ...initial,
+        id: "renewed",
+        supersedes: "withdrawn",
+      });
+      if (use === "inventory") source.inventory.decision = "renewed";
+      w.save(sources, "sources");
+      checkIndependent();
+      const digest = (error: string) => {
+        const match = error.match(/[a-f0-9]{64}/);
+        assert.ok(match, error);
+        return match[0];
+      };
+      if (use !== "identity") {
+        const observations = w.load("material-observations");
+        const local = observations.find(
+          (o: { id: string }) => o.id === observation,
+        );
+        if (use === "requirements") {
+          local.decision = "renewed";
+          w.save(observations, "material-observations");
+          checkIndependent();
+        }
+        local.basis = digest(w.check("observation", observation).stderr);
+        w.save(observations, "material-observations");
+        checkIndependent();
+      }
+      if (use !== "requirements") {
+        const catalogue = w.load("variants");
+        const printing = catalogue.occurrences.find(
+          (o: { id: string }) => o.id === occurrence,
+        );
+        const identity = w.check("identity", scope, printing.item);
+        assert.equal(identity.status, 0, identity.stderr);
+        if (use === "identity") printing.comparison.decision = "renewed";
+        printing.comparison.basis = JSON.parse(identity.stdout).basis;
+        w.save(catalogue, "variants");
+        checkIndependent();
+        printing.printing.localBasis = digest(
+          w.check("variant", printing.variant).stderr,
+        );
+        w.save(catalogue, "variants");
+        checkIndependent();
+      }
+      translation.basis = digest(
+        w.check("requirements", "v-lantern-ward").stderr,
+      );
+      w.save(requirements, "requirements");
+      const restored = w.read();
+      assert.equal(restored.status, 0, restored.stderr);
+      const after = JSON.parse(restored.stdout);
+      const restoredObservation =
+        after.findings[0].materials.lens.minimum.discrepancy.observation;
+      assert.equal(restoredObservation.id, observation);
+      assert.equal(
+        restoredObservation.permission.id,
+        use === "requirements" ? "renewed" : "record-components",
+      );
+      assert.deepEqual(after.combined, before.combined);
+    },
+  );
+}
+
 test("counts each material question once across printings and languages", (t) => {
   const w = propertyWorkspace(t, "coverage", "ward-materials");
   const run = w.read();
@@ -1253,13 +2236,15 @@ for (const [index, part] of ["end", "continuation"].entries()) {
     const { issues, result } = check();
     assert.deepEqual(issues, []);
     const range = result?.ranges[index];
-    assert.ok(range?.inventory);
+    const previous = before?.[index];
+    assert.ok(previous && "members" in previous);
+    assert.ok(range && "inventory" in range);
     assert.equal(range.expected, null);
     assert.equal("complete" in range.inventory, false);
     assert.equal(range.gaps[0].part, part);
     assert.equal(range.gaps[0].locator, "Next chapter marker");
     assert.match(range.gaps[0].needed, /original/);
-    assert.deepEqual(range.members, before?.[index]?.members);
+    assert.deepEqual(range.members, previous.members);
     assert.deepEqual(result?.ranges[1 - index], before?.[1 - index]);
   });
 }
@@ -1284,7 +2269,7 @@ test("keeps all reasons for the same table without adding another open member", 
   const { issues, result } = check();
   assert.deepEqual(issues, []);
   const chapter = result?.ranges[0];
-  assert.ok(chapter?.members);
+  assert.ok(chapter && "members" in chapter);
   assert.deepEqual(chapter.inventory.open, ["dusk"]);
   assert.deepEqual(
     chapter.members[2].gaps.map((g) => g.status),
@@ -1308,7 +2293,7 @@ for (const status of ["missing", "restricted", "deferred"]) {
       const { issues, result } = check();
       assert.deepEqual(issues, []);
       const chapter = result?.ranges[0];
-      assert.ok(chapter?.members);
+      assert.ok(chapter && "members" in chapter);
       assert.equal(chapter.expected, 3);
       assert.deepEqual(chapter.inventory.open, ["dawn", "dusk"]);
       assert.equal(chapter.members[0].gaps[0].status, status);
@@ -1586,6 +2571,25 @@ test("resolves only the legacy reprint assignment and retains independent materi
   assert.deepEqual(after.ranges[4].assignment.corrections, ["e4"]);
   assert.equal(third(), unchanged);
   assert.deepEqual(read(), after);
+
+  // A wrong link back to the resolved question belongs to this reprint.
+  const independent = w.read("ward-reading");
+  assert.equal(independent.status, 0, independent.stderr);
+  revision.printing.question = "q-ward-third";
+  w.save(catalogue, "variants");
+  const other = w.read("ward-reading");
+  assert.equal(other.status, 0, other.stderr);
+  assert.equal(other.stderr, "");
+  assert.equal(other.stdout, independent.stdout);
+  const broken = w.read();
+  assert.equal(broken.status, 1);
+  assert.equal(broken.stdout, "");
+  assert.match(
+    broken.stderr,
+    /ranges\[4\]\.scope: invalid printing comparison/,
+  );
+  assert.doesNotMatch(broken.stderr, /q-ward-third|threshold-v1/);
+  assert.equal(w.check().status, 1);
 });
 
 for (const [field, expected] of [
@@ -1609,6 +2613,21 @@ for (const [field, expected] of [
     assert.doesNotMatch(run.stderr, /PRIVATE SENTINEL/);
   });
 }
+
+test("rejects a reprint linked to the comparison basis of a different original", (t) => {
+  const w = propertyWorkspace(t, "coverage", "ward-materials");
+  const catalogue = w.load("variants");
+  const other = JSON.parse(w.check("variant", "v-ward-legacy").stdout);
+  const reprint = catalogue.occurrences.find(
+    (o: { id: string }) => o.id === "o-ward-reprint",
+  );
+  reprint.printing.originalBasis = other.originalBasis;
+  w.save(catalogue, "variants");
+  const broken = w.read();
+  assert.equal(broken.status, 1);
+  assert.equal(broken.stdout, "");
+  assert.match(broken.stderr, /ranges\[2\]\.scope/);
+});
 
 test("withholds variant coverage when a selected printing loses its comparison", (t) => {
   const w = propertyWorkspace(t, "coverage", "ward-materials");

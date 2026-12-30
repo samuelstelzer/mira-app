@@ -8,7 +8,7 @@ import {
   checkReadingCoverage,
   isReadingSelection,
 } from "./reading-coverage.ts";
-import { inventoryOutcome } from "./inventory-outcome.ts";
+import { inventoryLimit, inventoryOutcome } from "./inventory-outcome.ts";
 import {
   checkDisplayCoverage,
   isDisplaySelection,
@@ -45,6 +45,8 @@ function selectRange(
     issues.push(path + ".scope: unknown source");
     return;
   }
+  const limit = inventoryLimit(report);
+  if (limit) return limit;
   for (const key of copyFields) {
     if (selection[key] !== report.copy[key])
       issues.push("coverage." + key + ": does not match " + path);
@@ -72,16 +74,17 @@ function selectRange(
   return { report, inventory, entry };
 }
 
-type Range = NonNullable<ReturnType<typeof selectRange>>;
+type Range = Extract<ReturnType<typeof selectRange>, { report: Report }>;
 
 function wording(report: Report, item: string, saved: WordingRecords) {
   const storage = report.permissions.storage;
   const review = saved.reviews.get(report.origin);
   const state = resumeWording(report, item, saved.drafts, review);
-  if (typeof state === "string") return state;
+  if (typeof state === "string")
+    return "coverage.spell: recheck wording evidence";
   return {
-    storage,
-    approval: report.approval,
+    storage: { id: storage.id, result: storage.result },
+    approval: report.approval && { id: report.approval.id },
     hasDrafts: saved.drafts.some((d) => d.scope === report.origin),
     verified: state.completeness === "verified",
     parts: state.entries
@@ -92,9 +95,15 @@ function wording(report: Report, item: string, saved: WordingRecords) {
         page,
         locator,
         status,
-        reason,
-        reviewRef,
-        gap,
+        reason:
+          status === "blocked"
+            ? storage.result !== "usable"
+              ? "storage " + storage.result
+              : "check excerpt approval"
+            : reason,
+        reviewRef:
+          status === "verified" || status === "gap" ? reviewRef : undefined,
+        gap: status === "gap" ? gap : undefined,
       })),
     needed:
       state.completeness === "verified"
@@ -162,9 +171,24 @@ export function checkCoverage(
   const spell = selectRange(selection, "spell", reports, issues);
   const chapter = selectRange(selection, "chapter", reports, issues);
   if (!spell || !chapter || issues.length) return { issues };
-  const { inventory, report } = chapter;
+  const active =
+    "report" in chapter ? chapter : "report" in spell ? spell : undefined;
+  const header = { id, kind, outcomes, unit: "spell" };
+  if (!active)
+    return {
+      issues,
+      result: {
+        ...header,
+        ranges: [spell, chapter],
+        members: [],
+        combined: summarize([], false),
+      },
+    };
+  const { inventory, report } = active;
   const retained = inventory.extension?.retained ?? [];
   if (
+    "report" in chapter &&
+    "report" in spell &&
     !retained.some(
       (r) => r.scope === spell.report.origin && r.item === spell.entry.id,
     )
@@ -174,8 +198,12 @@ export function checkCoverage(
         "coverage.chapter.scope: expected the selected spell in the chapter inventory",
       ],
     };
-  if (drafts.findings.length) return { issues: drafts.findings };
-  const known = inventory.completeness === "complete";
+  if (drafts.findings.length)
+    return { issues: ["coverage: invalid draft or comparison file"] };
+  const known =
+    "report" in chapter &&
+    "report" in spell &&
+    inventory.completeness === "complete";
   const members = [];
   // Only top-level spells contribute. A retained spell has one evidence record
   // shared by both ranges, even when it also appears in the chapter comparison.
@@ -192,7 +220,8 @@ export function checkCoverage(
             "]: recheck inventory evidence",
         ],
       };
-    const text = link ? wording(source, item, drafts) : undefined;
+    const text =
+      link || active === spell ? wording(source, item, drafts) : undefined;
     if (typeof text === "string") return { issues: [text] };
     members.push({
       item,
@@ -209,35 +238,38 @@ export function checkCoverage(
       },
     });
   }
-  const selected = members.filter((m) => m.item === spell.entry.id);
+  const selected = members.filter(
+    (m) => "report" in spell && m.item === spell.entry.id,
+  );
   const ranges = [
-    {
-      ...rangeEvidence(spell),
-      ...summarize(selected, true),
-      parts: spell.inventory.entries.slice(1).map(structuralFacts),
-    },
-    {
-      ...rangeEvidence(chapter),
-      ...summarize(members, known),
-      continuation: known
-        ? undefined
-        : {
-            locator: report.sourceDetails.location,
-            reason:
-              "The chapter comparison does not establish the full extent beyond the checked spell.",
-            needed:
-              "Compare the remaining positions and intervening material through the next chapter marker with the original.",
-          },
-    },
+    "report" in spell
+      ? {
+          ...rangeEvidence(spell),
+          ...summarize(selected, true),
+          parts: spell.inventory.entries.slice(1).map(structuralFacts),
+        }
+      : spell,
+    "report" in chapter
+      ? {
+          ...rangeEvidence(chapter),
+          ...summarize(members, known),
+          continuation: known
+            ? undefined
+            : {
+                locator: report.sourceDetails.location,
+                reason:
+                  "The chapter comparison does not establish the full extent beyond the checked spell.",
+                needed:
+                  "Compare the remaining positions and intervening material through the next chapter marker with the original.",
+              },
+        }
+      : chapter,
   ];
   return {
     issues,
     result: {
-      id,
+      ...header,
       copy: report.copy,
-      kind,
-      outcomes,
-      unit: "spell",
       publicationCompleteness: inventory.publicationCompleteness,
       ranges,
       members,
@@ -283,6 +315,7 @@ export function checkSelections(
         reports,
         drafts,
         evidence?.variants,
+        evidence?.invalidAssignments,
       );
     if (isDisplaySelection(selection))
       return checkDisplayCoverage(selection, reports, drafts, evidence);

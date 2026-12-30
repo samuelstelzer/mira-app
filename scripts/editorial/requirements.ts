@@ -1,5 +1,6 @@
 import { findingStatus, positive } from "./requirement-finding.ts";
 import { compareMinimum } from "./minimum.ts";
+import { pendingMaterialComparison } from "./material-observations.ts";
 import { digest } from "./evidence-digest.ts";
 import { verifiedWording } from "./identity-evidence.ts";
 import { fields, type Fields } from "./record.ts";
@@ -115,15 +116,22 @@ export function reviewRequirements(
     if (issues.length !== start) return { status: "unverified" };
     // Only applicable observations participate in a consumption comparison.
     if (status === "confirmed") consumptionReview?.outcomes.add(claim.value);
-    const expected = digest({
-      original: originalBasis,
-      evidence,
-      part,
-      item,
-      claim,
-      supplement,
-    });
-    if (basis !== expected) {
+    const basisFor = (original: string) =>
+      digest({
+        original,
+        evidence,
+        part,
+        item,
+        claim,
+        supplement,
+      });
+    const expected = basisFor(originalBasis);
+    const prior = context.limits?.materialRecheck?.previousOriginal;
+    const previousBasis = prior && basisFor(prior);
+    if (
+      basis !== expected &&
+      !pendingMaterialComparison(context.limits, basis, previousBasis)
+    ) {
       (consumptionReview?.renewals ?? issues).push(
         where +
           ".basis: repeat comparison " +
@@ -146,7 +154,7 @@ export function reviewRequirements(
           comparison,
           item,
           context,
-          expected,
+          { current: expected, previous: previousBasis },
           where + ".comparison",
           issues,
         )
@@ -287,6 +295,7 @@ export function reviewRequirements(
   }
   const components =
     "components" in record ? checkComponents(record.components) : undefined;
+  const pending = context.limits?.materialRecheck?.pending;
   if (!("targets" in record || "components" in record))
     issues.push(at + ": expected targets or components");
   return {
@@ -294,8 +303,10 @@ export function reviewRequirements(
     occurrence,
     evidence,
     targets,
-    components,
+    components: pending ? undefined : components,
     status:
-      issues.length === initial && !incomplete ? "complete" : "incomplete",
+      issues.length === initial && !incomplete && !pending
+        ? "complete"
+        : "incomplete",
   };
 }

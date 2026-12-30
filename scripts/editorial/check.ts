@@ -12,6 +12,7 @@ import { checkProperties } from "./properties.ts";
 import { checkMaterialReview } from "./material-review.ts";
 import {
   materialObservations,
+  type ComparisonLimits,
   type MaterialObservation,
 } from "./material-observations.ts";
 import type { Fields } from "./record.ts";
@@ -33,7 +34,7 @@ function reject(reason: string) {
 }
 
 function check([use, scope, ...requested]: string[]) {
-  const { findings, reports } = readSources(
+  const { findings, reports, previousAssignments } = readSources(
     use === "coverage" ? "coverage" : "audit",
   );
   if (findings.length) {
@@ -106,7 +107,9 @@ function check([use, scope, ...requested]: string[]) {
         reading || reassess
           ? undefined
           : readEditorialFile(propertyFiles.requirements);
-      const checked = checkVariants(records.value, reports, drafts);
+      const checked = checkVariants(records.value, reports, drafts, {
+        previousAssignments,
+      });
       // Variant diagnostics may contain a withheld scope or a comparison location.
       if (
         records.findings.length ||
@@ -117,6 +120,7 @@ function check([use, scope, ...requested]: string[]) {
       return coverage({
         variants: checked.variants,
         questions: checked.questions,
+        invalidAssignments: checked.invalidAssignments,
         reports,
         drafts,
         observations: [],
@@ -139,21 +143,32 @@ function check([use, scope, ...requested]: string[]) {
     use === "weight"
   ) {
     const records = readEditorialFile(variantFile);
-    const { findings, withheld, variants, questions } = checkVariants(
+    const {
+      findings,
+      withheld,
+      variants,
+      questions,
+      restrictedPrintings,
+      invalidAssignments,
+      previousOriginals,
+    } = checkVariants(
       records.value,
       reports,
       drafts,
+      use === "coverage" ? { previousAssignments } : undefined,
     );
     findings.push(...records.findings);
-    const restrictedInventory =
+    const restrictedAssignments =
       use === "coverage" &&
-      reports.some((r) => r.permissions.inventory.result !== "usable");
+      (restrictedPrintings.size > 0 ||
+        invalidAssignments.size > 0 ||
+        reports.some((r) => r.permissions.inventory.result !== "usable"));
     // Withheld evidence fails the audit, but cannot veto an independent lookup.
     if (use === undefined) findings.push(...withheld);
-    else if (!restrictedInventory)
+    else if (!restrictedAssignments)
       for (const issue of withheld) console.error(variantFile + ":" + issue);
     if (findings.length) {
-      if (restrictedInventory)
+      if (restrictedAssignments)
         return reject("coverage: invalid assignment evidence");
       for (const finding of findings)
         console.error(variantFile + ":" + finding);
@@ -161,6 +176,14 @@ function check([use, scope, ...requested]: string[]) {
       return;
     }
     let observations: MaterialObservation[] = [];
+    const limits: ComparisonLimits | undefined =
+      use === "coverage"
+        ? {
+            printings: restrictedPrintings,
+            previousOriginals,
+            observations: new Map(),
+          }
+        : undefined;
     if (
       !use ||
       use === "coverage" ||
@@ -169,8 +192,13 @@ function check([use, scope, ...requested]: string[]) {
       use === "material-review"
     ) {
       const saved = readEditorialFile(observationFile);
-      observations = materialObservations(saved.value, reports, saved.findings);
-      if (saved.findings.length && !restrictedInventory) {
+      observations = materialObservations(
+        saved.value,
+        reports,
+        saved.findings,
+        limits,
+      );
+      if (saved.findings.length && !restrictedAssignments) {
         for (const issue of saved.findings)
           console.error(observationFile + ":" + issue);
         if (!use) {
@@ -217,7 +245,7 @@ function check([use, scope, ...requested]: string[]) {
         const { issues, result } = checkMaterialReview(
           review.value,
           requirements.value,
-          { variants, reports, drafts, observations },
+          { variants, reports, drafts, observations, limits },
           use === "material-review" ? scope : undefined,
         );
         for (const issue of [...review.findings, ...issues]) {
@@ -249,9 +277,11 @@ function check([use, scope, ...requested]: string[]) {
       coverage({
         variants,
         questions,
+        invalidAssignments,
         reports,
         drafts,
         observations,
+        limits,
         materialReview,
         requirements: requirements.value,
         weights: weights?.value,

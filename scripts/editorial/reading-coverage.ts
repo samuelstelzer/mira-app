@@ -118,6 +118,7 @@ export function checkReadingCoverage(
   reports: Report[],
   records: WordingRecords,
   variants?: Selection[],
+  invalidAssignments?: ReadonlySet<string>,
 ) {
   const issues: string[] = [];
   const { id, unit, kind, variant, scope, evidenceLanguage, readingLanguage } =
@@ -174,6 +175,16 @@ export function checkReadingCoverage(
         "coverage.variant: expected a confirmed spell and its governing English occurrence",
       ],
     };
+  if (
+    readingLanguage === "de" &&
+    reports.some(
+      (r) =>
+        r.originalScope === source.origin &&
+        r.copy.language === "de" &&
+        invalidAssignments?.has(r.origin),
+    )
+  )
+    return { issues: ["coverage.official: invalid printing comparison"] };
   if (records.findings.length)
     return { issues: ["coverage: invalid draft or comparison file"] };
   const item = String(original.evidence.item.id);

@@ -1,6 +1,7 @@
 import { fields, isIdentifier, type Fields } from "./record.ts";
 import { checkProperties, type Context } from "./properties.ts";
 import type { reviewRequirements } from "./requirements.ts";
+import type { Decision } from "./permissions.ts";
 
 type Answer = NonNullable<ReturnType<typeof reviewRequirements>>;
 
@@ -44,12 +45,14 @@ function materialAnswer(answer: Answer) {
         reason: "The spell requires no material.",
       },
     }),
-    status: gaps.length ? "open" : "settled",
+    status: gaps.length ? ("open" as const) : ("settled" as const),
     gaps,
   };
 }
 
-export function examined({ status }: { status: string }) {
+type MaterialStatus = "open" | "settled" | "unexamined" | "deferred";
+
+export function examined({ status }: { status: MaterialStatus }) {
   return status !== "deferred" && status !== "unexamined";
 }
 
@@ -63,7 +66,7 @@ function materialUse(selection: Context["variants"][number], context: Context) {
   return { origin, permission };
 }
 
-function restriction(result: string) {
+function restriction(result: Decision["result"]) {
   return {
     part: "material",
     status: "restricted",
@@ -129,7 +132,7 @@ export function checkMaterialReview(
         : note;
       answers.push({
         variant,
-        status: "deferred",
+        status: "deferred" as const,
         reason,
         needed,
         gaps: [
@@ -168,12 +171,13 @@ export function materialFinding(
     return;
   }
   const { origin, permission } = materialUse(selection, context);
+  const { original } = selection;
   if (permission?.id && permission.result !== "usable") {
     return {
       variant,
       origin,
       decision: permission.id,
-      status: "open",
+      status: "open" as const,
       gaps: [restriction(permission.result)],
     };
   }
@@ -181,8 +185,8 @@ export function materialFinding(
     return {
       variant,
       origin,
-      occurrence: selection.original,
-      status: "unexamined",
+      occurrence: original,
+      status: "unexamined" as const,
       gaps: [
         {
           part: "material",

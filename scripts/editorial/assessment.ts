@@ -1,5 +1,5 @@
 import { fields, identity, isIdentifier } from "./record.ts";
-import { permissionsFor } from "./permissions.ts";
+import { permissionsFor, type AssignmentPermissions } from "./permissions.ts";
 import { excerptsFor } from "./excerpts.ts";
 import { inventoriesFor } from "./inventory.ts";
 
@@ -203,8 +203,14 @@ export function assess(
   diagnostics: "audit" | "coverage" = "audit",
 ) {
   const findings: string[] = [];
+  // Earlier permissions are comparison inputs only. They never enter reports.
+  const previousAssignments = new Map<string, AssignmentPermissions>();
   if (!Array.isArray(records) || !records.length)
-    return { findings: ["sources: expected at least one source"], reports: [] };
+    return {
+      findings: ["sources: expected at least one source"],
+      reports: [],
+      previousAssignments,
+    };
   const sources = new Map<string, string>();
   const assessments = records.map((item, index) => {
     const path = "sources[" + index + "]";
@@ -254,7 +260,19 @@ export function assess(
       .map((e) => e.id);
     const approval = source.excerptApproval as
       { id: string; ref: string } | undefined;
-    const permissions = permissionsFor(source, path, ids, findings);
+    const { current: permissions, previousAssignment } = permissionsFor(
+      source,
+      path,
+      ids,
+      findings,
+    );
+    if (
+      diagnostics === "coverage" &&
+      previousAssignment &&
+      permissions.inventory.result === "usable" &&
+      permissions.identity.result === "usable"
+    )
+      previousAssignments.set(origin, previousAssignment);
     const supplements = permissions.requirements.terms?.supplements;
     const report = {
       purpose: "locate-and-assess",
@@ -343,9 +361,18 @@ export function assess(
       ),
     }),
   );
+  if (findings.length) previousAssignments.clear();
   if (restrictDiagnostics && findings.length) {
     const source = findings[0].match(/^sources\[\d+\]/)?.[0] ?? "sources";
-    return { findings: [source + ": invalid source assessment"], reports: [] };
+    return {
+      findings: [source + ": invalid source assessment"],
+      reports: [],
+      previousAssignments,
+    };
   }
-  return { findings, reports: findings.length ? [] : reports };
+  return {
+    findings,
+    reports: findings.length ? [] : reports,
+    previousAssignments,
+  };
 }

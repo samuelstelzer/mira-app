@@ -1,3 +1,14 @@
+import type { Report } from "./drafts.ts";
+
+// A withheld range contributes no identifying facts or known extent.
+export function inventoryLimit(report: Report) {
+  const { result } = report.permissions.inventory;
+  if (result !== "usable")
+    return { expected: null, reason: "inventory " + result };
+  if (report.inventoryBlocker)
+    return { expected: null, reason: "recheck inventory" };
+}
+
 export function inventoryOutcome<T extends { item: string }>(
   members: T[],
   known: boolean,

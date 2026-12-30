@@ -14,6 +14,7 @@ export function assignmentQuestions(
   reports: Report[],
   findings: string[],
   withheld: string[],
+  invalidAssignments: ReadonlySet<string>,
 ) {
   const seen = new Set<string>();
   const questions = [];
@@ -44,9 +45,11 @@ export function assignmentQuestions(
     );
     if (assigned) {
       const printing = assigned.record.printing as Fields | undefined;
+      // Coverage already rejects a broken question link at the printing.
+      // Conflicting assignments and duplicate questions remain global errors.
       if (
         printing?.fidelity !== "revision" ||
-        printing.question !== id ||
+        (printing.question !== id && !invalidAssignments.has(report.origin)) ||
         !candidates.includes(assigned.record.variant)
       )
         findings.push(

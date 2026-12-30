@@ -109,6 +109,10 @@ export function checkMaterialCoverage(
         issues: ["coverage.review: missing governing spell occurrence"],
       };
     const { origin, copy, item } = original.evidence;
+    if (copy.language !== "en" && copy.language !== "de")
+      return {
+        issues: ["coverage.review: expected a supported source language"],
+      };
     const group = groups.get(copy.language) ?? [];
     group.push(finding);
     groups.set(copy.language, group);

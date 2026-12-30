@@ -220,6 +220,7 @@ function inspectTargets(
         ? evidence.requirements.filter((r) => r?.variant === variant)
         : [];
     if (
+      evidence?.invalidAssignments?.has(report.origin) ||
       records.length > 1 ||
       (evidence?.requirements !== undefined &&
         !Array.isArray(evidence.requirements))

@@ -825,6 +825,65 @@ test("requires a credited presentation even after full wording verification", ()
   assert.deepEqual(read().open, ["ward"]);
 });
 
+function saveWording(directory: string, drafts: DraftFile[], review: unknown) {
+  const dir = join(directory, "drafts");
+  mkdirSync(dir);
+  for (const draft of drafts)
+    writeFileSync(
+      join(dir, scope + "." + draft.part + ".json"),
+      JSON.stringify(draft.value),
+    );
+  writeFileSync(join(dir, scope + ".json"), JSON.stringify(review));
+}
+
+test("withholds gap notes and free decisions on both channels after storage withdrawal", (t) => {
+  const w = workspace(t);
+  const r = report(w.source);
+  const drafts = captured(r).filter((d) => d.part !== "duration");
+  const review = compareWording(r, "ward", drafts, {
+    ...partial,
+    ref: "REF-SENTINEL",
+    gaps: [
+      { part: "duration", reason: "WHY-SENTINEL", needed: "NEXT-SENTINEL" },
+    ],
+  });
+  assert.ok(typeof review !== "string");
+  saveWording(w.directory, drafts, review);
+  cpSync(coverageFile, join(w.directory, "coverage.yaml"));
+  const chapter = parse(fixture)[1];
+  function read() {
+    writeFileSync(
+      join(w.directory, "sources.yaml"),
+      stringify([w.source, chapter]),
+    );
+    const result = w.check("coverage", "open-chapter");
+    assert.equal(result.status, 0, result.stderr);
+    return result;
+  }
+  assert.match(read().stdout, /WHY-SENTINEL/);
+  w.source.decisions.push({
+    id: "withdrawn",
+    use: "storage",
+    supersedes: "resolved",
+    result: "excluded",
+    reason: "DECISION-SENTINEL",
+  });
+  const result = read();
+  assert.doesNotMatch(
+    result.stdout + result.stderr,
+    /SENTINEL|Indoors only|Lantern Ward/,
+  );
+  const { members, combined } = JSON.parse(result.stdout);
+  assert.deepEqual(combined.inventory.met, ["ward"]);
+  const text = members[0].wording;
+  assert.equal(text.storage.result, "excluded");
+  assert.equal(
+    text.parts.find((p: { part: string }) => p.part === "duration").status,
+    "blocked",
+  );
+  assert.equal(text.verified, false);
+});
+
 function readingWorkspace(t: TestContext, selectionId = "ward-reading") {
   const w = workspace(t);
   const selection = parse(readFileSync(coverageFile, "utf8")).find(
@@ -841,14 +900,7 @@ function readingWorkspace(t: TestContext, selectionId = "ward-reading") {
   const drafts = captured(r);
   const review = compareWording(r, "ward", drafts, original);
   assert.ok(typeof review !== "string");
-  const dir = join(w.directory, "drafts");
-  mkdirSync(dir);
-  for (const draft of drafts)
-    writeFileSync(
-      join(dir, scope + "." + draft.part + ".json"),
-      JSON.stringify(draft.value),
-    );
-  writeFileSync(join(dir, scope + ".json"), JSON.stringify(review));
+  saveWording(w.directory, drafts, review);
   function run() {
     w.save();
     writeFileSync(

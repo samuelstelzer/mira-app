@@ -15,7 +15,7 @@ export const propertyFiles = {
 export function readSources(diagnostics: "audit" | "coverage" = "audit") {
   const { findings, value } = readEditorialFile(file);
   return findings.length
-    ? { findings, reports: [] }
+    ? { findings, reports: [], previousAssignments: undefined }
     : assess(value, diagnostics);
 }
 

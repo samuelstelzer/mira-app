@@ -2,7 +2,10 @@ import { digest } from "./evidence-digest.ts";
 import type { PropertyContext } from "./properties.ts";
 import { fields, type Fields } from "./record.ts";
 import { findingStatus } from "./requirement-finding.ts";
-import { compareTranslation } from "./material-observations.ts";
+import {
+  compareTranslation,
+  pendingMaterialComparison,
+} from "./material-observations.ts";
 
 function threshold(value: unknown, at: string, issues: string[]) {
   findingStatus("minimum", { value }, at, issues);
@@ -14,7 +17,7 @@ export function compareMinimum(
   raw: unknown,
   item: string,
   context: PropertyContext,
-  paragraphBasis: string,
+  paragraph: { current: string; previous?: string },
   at: string,
   issues: string[],
 ) {
@@ -119,21 +122,21 @@ export function compareMinimum(
   if (!disputed && "needed" in review)
     issues.push(at + ".needed: only disputed thresholds need clarification");
   if (issues.length !== start) return unverified;
-  const expected = digest({
-    paragraphBasis,
-    original,
-    entry,
-    permission,
-    review,
-    correction,
-  });
-  if (basis !== expected) {
+  const evidence = { original, entry, permission, review, correction };
+  const basisFor = (paragraphBasis: string) =>
+    digest({ paragraphBasis, ...evidence });
+  const expected = basisFor(paragraph.current);
+  const previous = paragraph.previous && basisFor(paragraph.previous);
+  if (
+    basis !== expected &&
+    !pendingMaterialComparison(context.limits, basis, previous)
+  ) {
     issues.push(at + ".basis: repeat comparison with schedule " + expected);
     return unverified;
   }
-  const { status, ...paragraph } = original;
+  const { status, ...observation } = original;
   const observations = [
-    { ...paragraph, condition: first },
+    { ...observation, condition: first },
     { value: review.value, condition: second, source: entry, ref: review.ref },
   ];
   const comparison = {
@@ -142,7 +145,7 @@ export function compareMinimum(
     reason: review.reason,
     decision: permission.id,
   };
-  let discrepancy;
+  let translationResult;
   if (translation !== undefined) {
     if (!correction || disputed || first !== "any" || second !== "any")
       issues.push(
@@ -150,7 +153,7 @@ export function compareMinimum(
           ".translation: expected a settled correction without location limits",
       );
     else
-      discrepancy = compareTranslation(
+      translationResult = compareTranslation(
         translation,
         context,
         item,
@@ -174,7 +177,7 @@ export function compareMinimum(
   return {
     status: "confirmed",
     ...comparison,
-    discrepancy,
+    ...translationResult,
     condition: first,
     value: original.value,
   };

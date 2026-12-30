@@ -1,6 +1,6 @@
 import type { Report } from "./drafts.ts";
 import { fields, identity, isIdentifier, type Fields } from "./record.ts";
-import { inventoryOutcome } from "./inventory-outcome.ts";
+import { inventoryLimit, inventoryOutcome } from "./inventory-outcome.ts";
 
 const copyFields = [
   "publication",
@@ -94,21 +94,14 @@ function checkRange(
     issues.push(path + ".scope: unknown source");
     return;
   }
+  const limit = inventoryLimit(report);
+  if (limit) return limit;
   for (const key of copyFields)
     if (range[key] !== report.copy[key])
       issues.push(path + "." + key + ": does not match the assessed copy");
   const { inventory, inventoryScope: bounds } = report;
   const decision = report.permissions.inventory;
   const scope = report.origin;
-  if (decision.result !== "usable" || report.inventoryBlocker) {
-    return {
-      scope,
-      expected: null,
-      reason:
-        report.inventoryBlocker ?? "inventory decision " + decision.result,
-      needed: "Recheck the inventory decision for this scope.",
-    };
-  }
   if (
     !bounds ||
     bounds.chapter !== range.item ||
@@ -148,8 +141,11 @@ function checkRange(
   const members = compareTables(survey?.tables ?? [], report, path, issues);
   const gaps = (comparison?.gaps ?? [])
     .filter((gap) => isBoundary(gap.part))
-    .map((gap) => ({
-      ...gap,
+    .map(({ part, locator, reason, status }) => ({
+      part,
+      locator,
+      reason,
+      status,
       needed:
         "Compare this chapter boundary and the intervening material with the original.",
     }));
@@ -249,10 +245,13 @@ function compareTables(
       return {
         entry,
         examined,
-        gaps: reasons.map((gap) => ({
-          ...gap,
+        gaps: reasons.map(({ part, locator, reason, status }) => ({
+          part,
+          locator,
+          reason,
+          status,
           needed:
-            gap.status === "restricted"
+            status === "restricted"
               ? "Resolve the restriction before comparing with the original."
               : "Locate this part and compare it in context with the original.",
         })),
@@ -292,9 +291,9 @@ export function checkTableCoverage(saved: unknown, reports: Report[]) {
   const ranges = selection.ranges.map((record, i) => {
     const path = "coverage.ranges[" + i + "]";
     const range = checkRange(record, reports, path, issues);
-    if (range && scopes.has(range.scope))
+    if (range && scopes.has(record.scope))
       issues.push(path + ".scope: duplicate range");
-    if (range) scopes.add(range.scope);
+    if (range) scopes.add(record.scope);
     return range;
   });
   if (issues.length) return { issues };
