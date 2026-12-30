@@ -26,13 +26,23 @@ export function saveName(
   input: unknown,
   recheck: boolean,
 ) {
-  const checked = reviewName(context, input);
-  if (typeof checked === "string") return checked;
+  const comparisons = recheck && Array.isArray(input) ? input : [input];
+  if (!comparisons.length) return "expected at least one name comparison";
   const previous = load();
   if (typeof previous === "string") return previous;
   const records = [...(previous ?? [])];
-  const { name } = checked.record;
-  if (recheck) {
+  const renewed = new Set<string>();
+  for (const comparison of comparisons) {
+    const checked = reviewName(context, comparison);
+    if (typeof checked === "string") return checked;
+    if (!recheck) {
+      records.push(checked.record);
+      continue;
+    }
+    const { name } = checked.record;
+    const { id } = checked.result;
+    if (renewed.has(id)) return "duplicate name in recheck";
+    renewed.add(id);
     const index = records.findIndex((r) => r?.name?.id === name.id);
     if (index < 0) return "expected an existing name for recheck";
     const old = records[index].name;
@@ -47,7 +57,8 @@ export function saveName(
     if (old.review?.ref === checked.result.review.ref)
       return "expected a fresh comparison reference";
     records[index] = checked.record;
-  } else records.push(checked.record);
+  }
+  // A shared original can invalidate both headings. Validate and save the set once.
   const { issues } = checkGlossary(context, records);
   if (issues.length) return issues.join("\n");
   return saveRecord("editorial", "glossary", records, previous, "glossary");

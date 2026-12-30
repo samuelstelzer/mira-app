@@ -126,6 +126,23 @@ mise run editorial:check names v-lantern-ward
 
 - **N5 · Recheck** Keep permitted history in version control. Reassess changed terms, approvals, assignments, errata and any cited transcription before repeating the comparison. Send the complete input with the same ID, target and occurrence and a fresh review reference to `mise run editorial:name --recheck`. The checker detects changed evidence and spelling. The editor judges their accuracy and any unresolved questions.
 
+## Follow a name to the other language
+
+- **N6 · Verify the German heading** In a temporary copy, use the [German simulation](../scripts/editorial/german-name.fixture.ts) alongside the English exercise. Follow the [printing comparison](#compare-printings) to `o-ward-german`. Check the first spell on page 12 of the German _Field Guide_ against its own inventory. The recorded identity decision alone cannot authorize copying the heading. Apply N2 and N3 separately to this printing. Cite its storage decision, approval and direct comparison. The German printing has no local erratum.
+- **N7 · Follow the variant** Start with either exact spelling. Use the returned `variant` in `names <variant> [en|de [edition [revision]]]`. The edition refers to the rules. The revision is the exact `copy.revision` of the requested printing. Omit the filters to see all verified names of the variant. Each result carries its own citation and review.
+
+```powershell
+'"Lantern Ward"' | mise run editorial:check term
+mise run editorial:check names v-lantern-ward de 2024 "First German printing"
+'"Laternenwacht"' | mise run editorial:check term
+mise run editorial:check names v-lantern-ward en 2024 "First printing"
+mise run editorial:check duration v-lantern-ward steady-light indoors
+```
+
+- **N8 · Read the difference** The German name is current in its printing. Its separate `discrepancy` records two rounds on page 12. Follow `original` and `correction` to the [duration review](#verify-a-qualified-duration). The English original with E1 on page 9 governs the three rounds for steady light indoors. Matching the names leaves the text comparison open.
+- **N9 · Check gaps** Both `names v-ward-legacy de 2014` and `names v-ward-expedition de 2024` lack a verified German name. An unsupported revision also returns no match and exits with status 1. The [checks](../scripts/editorial/glossary.test.ts) exercise these cases after saving both names. A faulty record fails the general check. Targeted queries report it on standard error and still return independent matches. Recheck the affected assignment and repeat N5 after an evidence change.
+- **N10 · Renew related names** A changed original can invalidate both names. Recheck the assignments first. Send the two complete comparisons as one JSON array to `mise run editorial:name --recheck`, each with its existing ID and a fresh review reference. The command replaces both records together only if the resulting glossary passes. A single comparison object still suffices for a local change.
+
 ## Compare printings
 
 These queries reopen one choice from the German translation and the renamed English reprint. The last query follows the variant to the [separately permitted duration](#verify-a-qualified-duration).

@@ -43,22 +43,20 @@ export function reviewName(context: GlossaryContext, input: unknown) {
   if (!selection) return "name.variant: expected a confirmed variant";
   if (selection.variant.concept !== name.concept)
     return "name.concept: expected the confirmed concept of this variant";
-  if (selection.original !== name.occurrence)
-    return "name.occurrence: expected the governing original of this variant";
   const occurrence = selection.occurrences.find(
     (o) => o.id === name.occurrence,
   );
   if (!occurrence) return "name.occurrence: missing confirmed assignment";
   const { evidence } = occurrence;
   const report = context.reports.find((r) => r.origin === name.scope);
-  if (
-    !report ||
-    report.origin !== evidence.origin ||
-    name.item !== evidence.item.id
-  )
-    return "name.scope: expected the assigned source and item";
-  if (name.language !== "en" || report.copy.language !== name.language)
-    return "name.language: expected the English original";
+  if (!report || report.origin !== evidence.origin)
+    return "name.scope: expected the assigned source";
+  if (name.item !== evidence.item.id)
+    return "name.item: expected the assigned inventory item";
+  if (report.copy.language !== name.language)
+    return "name.language: expected the language of the assigned printing";
+  if (selection.original !== occurrence.id && name.language !== "de")
+    return "name.occurrence: expected the original or its German printing";
   const storage = report.permissions.storage;
   if (storage.result !== "usable") {
     const conflict =
@@ -102,14 +100,20 @@ export function reviewName(context: GlossaryContext, input: unknown) {
     name,
     draft,
     assignment: selection.originalBasis,
+    ...(occurrence.printing && {
+      localAssignment: occurrence.printing.localBasis,
+    }),
     wording,
   });
   return {
     record: { name, basis },
     result: {
       ...name,
+      id: name.id,
+      occurrence: occurrence.id,
       spelling: name.spelling,
       variant: name.variant,
+      language: name.language,
       review,
       kind: selection.variant.kind,
       rulesEdition: selection.variant.rulesEdition,
@@ -122,6 +126,9 @@ export function reviewName(context: GlossaryContext, input: unknown) {
       terms: draft.terms,
       approval: draft.approval,
       assignmentRef: occurrence.comparison.ref,
+      discrepancy: selection.discrepancies.find(
+        (d) => d.occurrence === occurrence.id,
+      ),
       errata,
     },
   };
@@ -131,24 +138,36 @@ export function checkGlossary(context: GlossaryContext, records: unknown[]) {
   const issues: string[] = [];
   const ids = new Map<string, string>();
   const occurrences = new Set<string>();
+  const duplicateIds = new Set<string>();
+  const duplicateOccurrences = new Set<string>();
   const names = [];
   for (const [index, value] of records.entries()) {
     const path = "records[" + index + "]";
+    const before = issues.length;
     const record = fields(value, path, ["basis"], ["name"], issues);
+    if (issues.length !== before) continue;
     const checked = reviewName(context, record.name);
     if (typeof checked === "string") {
       issues.push(path + "." + checked);
       continue;
     }
-    const { name, basis } = checked.record;
-    identity(name.id, path + ".name", ids, issues);
-    const occurrence = String(name.occurrence);
-    if (occurrences.has(occurrence))
+    const { id, occurrence } = checked.result;
+    if (ids.has(id)) duplicateIds.add(id);
+    identity(id, path + ".name", ids, issues);
+    if (occurrences.has(occurrence)) {
+      duplicateOccurrences.add(occurrence);
       issues.push(path + ".name.occurrence: duplicate current heading");
+    }
     occurrences.add(occurrence);
-    if (basis !== record.basis)
+    if (checked.record.basis !== record.basis)
       issues.push(path + ".basis: evidence changed, repeat name comparison");
     else names.push(checked.result);
   }
-  return { issues, names: issues.length ? [] : names };
+  // Neither side of a collision wins by file order.
+  return {
+    issues,
+    names: names.filter(
+      (n) => !duplicateIds.has(n.id) && !duplicateOccurrences.has(n.occurrence),
+    ),
+  };
 }

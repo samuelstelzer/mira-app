@@ -40,8 +40,16 @@ function check([use, scope, ...requested]: string[]) {
     if (typeof term !== "string" || !term.trim())
       return reject("expected a spelling");
   }
-  if (use === "names" && (!scope || requested.length))
-    return reject("expected names <variant>");
+  const [nameLanguage, rulesEdition, revision] = requested;
+  if (
+    use === "names" &&
+    (!scope ||
+      requested.length > 3 ||
+      (nameLanguage !== undefined &&
+        nameLanguage !== "en" &&
+        nameLanguage !== "de"))
+  )
+    return reject("expected names <variant> [en|de [edition [revision]]]");
   const { findings, reports } = readSources();
   if (findings.length) {
     for (const finding of findings) console.error(file + ":" + finding);
@@ -82,17 +90,26 @@ function check([use, scope, ...requested]: string[]) {
     }
     if (!use || use === "term" || use === "names") {
       const { issues, names } = readGlossary({ reports, variants, drafts });
-      if (issues.length) {
-        for (const issue of issues) console.error(glossaryFile + ":" + issue);
+      for (const issue of issues) console.error(glossaryFile + ":" + issue);
+      if (!use && issues.length) {
         process.exitCode = 1;
         return;
       }
       if (use) {
         const matches = names.filter((n) =>
-          use === "term" ? n.spelling === term : n.variant === scope,
+          use === "term"
+            ? n.spelling === term
+            : n.variant === scope &&
+              (nameLanguage === undefined || n.language === nameLanguage) &&
+              (rulesEdition === undefined || n.rulesEdition === rulesEdition) &&
+              (revision === undefined || n.copy.revision === revision),
         );
         if (!matches.length)
-          return reject("no verified name for this selection");
+          return reject(
+            nameLanguage
+              ? `no verified ${nameLanguage} name for this selection`
+              : "no verified name for this selection",
+          );
         console.log(JSON.stringify(matches, null, 2));
         return;
       }
@@ -329,7 +346,7 @@ function check([use, scope, ...requested]: string[]) {
   }
   if (use !== "excerpt")
     return reject(
-      "expected term, names <variant>, identity <scope> <item>, assignment <scope> <item>, variant <id>, question <id>, observation <id>, duration <variant>, requirements <variant> [en|de], material-review <id>, weight <variant>, draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
+      "expected term, names <variant> [en|de [edition [revision]]], identity <scope> <item>, assignment <scope> <item>, variant <id>, question <id>, observation <id>, duration <variant>, requirements <variant> [en|de], material-review <id>, weight <variant>, draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
     );
   if (!report) return reject("excerpt: missing or unknown scope");
   if (!requested.length)
