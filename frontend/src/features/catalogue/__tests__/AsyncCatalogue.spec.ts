@@ -13,14 +13,20 @@ import {
 describe("AsyncCatalogue", () => {
   it("retries the same failed category and keeps the selected identity when names change", async () => {
     const i18n = createI18n({ legacy: false, locale: "de" });
+    const spell = {
+      category: "spell",
+      edition: "2024",
+      conceptId: null,
+      source: null,
+    } as const;
     const read = vi
       .fn<CatalogueSource["read"]>()
       .mockRejectedValueOnce(new CatalogueReadError("network"))
       .mockResolvedValue({
         kind: "entries",
         entries: [
-          { id: "b", de: "Segnen", en: "Bless" },
-          { id: "c", de: null, en: "Cloud" },
+          { ...spell, id: "b", de: "Segnen", en: "Bless" },
+          { ...spell, id: "c", de: null, en: "Cloud" },
         ],
       });
     const wrapper = mount(AsyncCatalogue, {
@@ -46,6 +52,10 @@ describe("AsyncCatalogue", () => {
         expect(wrapper.get("[aria-pressed=true]").text()).toContain("Bless"),
       );
       expect(wrapper.get("li").text()).toContain("Bless");
+      const selected = wrapper.get("[aria-pressed=true]");
+      expect(selected.attributes("value")).toBe("b");
+      await selected.trigger("click");
+      expect(wrapper.find("[aria-pressed=true]").exists()).toBe(false);
     } finally {
       wrapper.unmount();
     }

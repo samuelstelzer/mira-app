@@ -17,6 +17,20 @@ describe("buildDirectory", () => {
     const { entries } = JSON.parse(artifact);
     expect(entries).toEqual(
       expect.arrayContaining([
+        expect.objectContaining({
+          id: "lantern:spell:bless:2014",
+          data: expect.objectContaining({
+            conceptId: "lantern:concept:bless",
+            sources: [
+              expect.objectContaining({
+                publicationId: "lantern:publication:sea",
+              }),
+              expect.objectContaining({
+                publicationId: "lantern:publication:hill",
+              }),
+            ],
+          }),
+        }),
         ...["2014", "2024"].map((edition) =>
           expect.objectContaining({
             id: "lantern:spell:moon-ward:" + edition,

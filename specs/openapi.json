@@ -1217,6 +1217,10 @@
                         "type": "object",
                         "required": [
                           "id",
+                          "category",
+                          "edition",
+                          "conceptId",
+                          "source",
                           "de",
                           "en"
                         ],
@@ -1224,6 +1228,44 @@
                           "id": {
                             "type": "string",
                             "pattern": "\\S"
+                          },
+                          "category": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "const": "spell"
+                              },
+                              {
+                                "type": "string",
+                                "const": "class"
+                              }
+                            ]
+                          },
+                          "edition": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "conceptId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "source": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "de": {
                             "type": "string",
@@ -1247,6 +1289,10 @@
                         "type": "object",
                         "required": [
                           "id",
+                          "category",
+                          "edition",
+                          "conceptId",
+                          "source",
                           "de",
                           "en"
                         ],
@@ -1254,6 +1300,44 @@
                           "id": {
                             "type": "string",
                             "pattern": "\\S"
+                          },
+                          "category": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "const": "spell"
+                              },
+                              {
+                                "type": "string",
+                                "const": "class"
+                              }
+                            ]
+                          },
+                          "edition": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "conceptId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "source": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "de": {
                             "type": "null"
@@ -1330,6 +1414,10 @@
                         "type": "object",
                         "required": [
                           "id",
+                          "category",
+                          "edition",
+                          "conceptId",
+                          "source",
                           "de",
                           "en"
                         ],
@@ -1337,6 +1425,44 @@
                           "id": {
                             "type": "string",
                             "pattern": "\\S"
+                          },
+                          "category": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "const": "spell"
+                              },
+                              {
+                                "type": "string",
+                                "const": "class"
+                              }
+                            ]
+                          },
+                          "edition": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "conceptId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "source": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "de": {
                             "type": "string",
@@ -1360,6 +1486,10 @@
                         "type": "object",
                         "required": [
                           "id",
+                          "category",
+                          "edition",
+                          "conceptId",
+                          "source",
                           "de",
                           "en"
                         ],
@@ -1367,6 +1497,44 @@
                           "id": {
                             "type": "string",
                             "pattern": "\\S"
+                          },
+                          "category": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "const": "spell"
+                              },
+                              {
+                                "type": "string",
+                                "const": "class"
+                              }
+                            ]
+                          },
+                          "edition": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "conceptId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "source": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "de": {
                             "type": "null"

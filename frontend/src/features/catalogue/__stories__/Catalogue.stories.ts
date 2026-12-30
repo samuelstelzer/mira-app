@@ -17,10 +17,41 @@ const meta = { title: "Katalog", component: AsyncCatalogue } satisfies Meta<
   typeof AsyncCatalogue
 >;
 export default meta;
+const spell = {
+  category: "spell",
+  edition: "2024",
+  conceptId: null,
+  source: "Salt Atlas",
+} as const;
+const bless = { ...spell, conceptId: "bless", de: "Segnen", en: "Bless" };
 const spells = [
-  { id: "bless", de: "Segnen", en: "Bless" },
-  { id: "beacon", de: null, en: "Beacon" },
+  { ...bless, id: "lantern:spell:bless:2024" },
+  { ...bless, id: "lantern:spell:bless:2014", edition: "2014" },
   {
+    ...bless,
+    id: "lantern:spell:hill-bless:2024",
+    conceptId: null,
+    source: "Hill Almanac",
+  },
+  {
+    ...spell,
+    id: "lantern:spell:mist:2024",
+    conceptId: "mist",
+    de: "Nebel",
+    en: "Mist",
+  },
+  {
+    ...spell,
+    id: "lantern:spell:mist-veil:2014",
+    conceptId: "mist",
+    edition: "2014",
+    de: "Abendnebel",
+    en: "Mist Veil",
+    source: "Hill Almanac",
+  },
+  { ...spell, id: "beacon", de: null, en: "Beacon" },
+  {
+    ...spell,
     id: "oath",
     de: "Schwur der Wächterinnen des versunkenen Sternenobservatoriums",
     en: "Oath of the Keepers of the Sunken Astronomical Observatory",
@@ -45,9 +76,9 @@ function scene(
                   mode === "empty"
                     ? []
                     : mode === "single"
-                      ? [{ id: "spell", count: 3 }]
+                      ? [{ id: "spell", count: spells.length }]
                       : [
-                          { id: "spell", count: 3 },
+                          { id: "spell", count: spells.length },
                           { id: "class", count: 0 },
                         ],
               };

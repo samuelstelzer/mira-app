@@ -78,7 +78,7 @@ if ($Mode -eq 'setup') {
     if ($endpoint -ne "127.0.0.1:$port") { throw 'Unexpected database endpoint.' }
     Start-MiraTask db:migrate $owner
     Start-MiraTask import-compendium $roles[1] 'compendium/dist/core-C.json'
-    Start-MiraTask import-compendium $roles[1] 'compendium/dist/lantern-G.json'
+    Start-MiraTask import-compendium $roles[1] 'compendium/dist/lantern-H.json'
     $container = docker @compose ps -q db
     Write-Output "Ready. Stop the database with docker stop $container"
     exit

@@ -3,6 +3,7 @@ import { checkPresentation } from "./presentation";
 import { checkWarning, pauseClock } from "./recovery";
 import { checkConnection } from "./connection";
 import { presentation } from "./damage";
+import { checkCatalogueChoices } from "./catalogueChoices";
 import {
   checkDirectReturn,
   checkPublishedDetail,
@@ -175,24 +176,38 @@ for (const [id, message] of [
     await page.screenshot({ path: test.info().outputPath(id + ".png") });
   });
 }
+test.describe("catalogue choices", () => {
+  test.use({ hasTouch: true });
+  test("keeps every variant addressable by keyboard and touch", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto("/iframe.html?id=katalog--kategorien&viewMode=story");
+    await page.getByRole("button", { name: "Zauber 7" }).tap();
+    await checkCatalogueChoices(page);
+    await page.screenshot({
+      path: test.info().outputPath("choices.png"),
+      fullPage: true,
+    });
+  });
+});
 test("returns to the same category after retry or an empty list", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 600 });
   await page.goto("/iframe.html?id=katalog--wiederholen&viewMode=story");
-  const spells = page.getByRole("button", { name: "Zauber 3" });
+  const spells = page.getByRole("button", { name: "Zauber 7" });
   await spells.press("Enter");
   await expect(page.getByRole("alert")).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("retry.png") });
   await page.getByRole("button", { name: "Erneut versuchen" }).press("Enter");
-  await page.getByRole("button", { name: "Segnen" }).press("Space");
+  await page.getByRole("button", { name: /Segnen.*2014/ }).press("Space");
   await page.getByRole("button", { name: "English" }).click();
-  await expect(page.getByRole("button", { name: "Bless" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(
+    page.getByRole("button", { name: /Bless.*2014/ }),
+  ).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "All categories" }).click();
-  await expect(page.getByRole("button", { name: "Spells 3" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Spells 7" })).toBeFocused();
   await page.getByRole("button", { name: "Classes 0" }).click();
   await expect(page.getByRole("status")).toHaveText(
     "No entries available in this category.",

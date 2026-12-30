@@ -7,27 +7,26 @@ export const categories = Type.Array(
     { additionalProperties: false },
   ),
 );
-export const entries = Type.Array(
-  Type.Union([
-    Type.Object(
-      { id: text, de: text, en: Type.Union([text, Type.Null()]) },
-      { additionalProperties: false },
-    ),
-    Type.Object(
-      { id: text, de: Type.Null(), en: text },
-      { additionalProperties: false },
-    ),
-  ]),
-);
 const optionalName = Type.Union([text, Type.Null()]);
-const result = {
-  id: text,
-  category,
-  exact: Type.Boolean(),
+const variant = {
   edition: text,
   conceptId: optionalName,
   source: optionalName,
 };
+const choice = { id: text, category, ...variant };
+export const entries = Type.Array(
+  Type.Union([
+    Type.Object(
+      { ...choice, de: text, en: optionalName },
+      { additionalProperties: false },
+    ),
+    Type.Object(
+      { ...choice, de: Type.Null(), en: text },
+      { additionalProperties: false },
+    ),
+  ]),
+);
+const result = { id: text, category, exact: Type.Boolean(), ...variant };
 const recordedName = Type.Object(
   {
     name: text,

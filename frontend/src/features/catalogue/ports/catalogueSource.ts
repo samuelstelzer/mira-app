@@ -47,18 +47,20 @@ interface PublishedRuleData {
 }
 
 export type Category = "spell" | "class";
+interface CatalogueChoice {
+  id: string;
+  category: Category;
+  edition: string;
+  conceptId: string | null;
+  source: string | null;
+  de: string | null;
+  en: string | null;
+}
 export type CatalogueData =
   | { kind: "rule"; rule: PublishedRuleData }
   | {
       kind: "matches";
-      entries: {
-        id: string;
-        category: Category;
-        edition: string;
-        conceptId: string | null;
-        source: string | null;
-        de: string | null;
-        en: string | null;
+      entries: (CatalogueChoice & {
         matched:
           | "de"
           | "en"
@@ -69,12 +71,12 @@ export type CatalogueData =
               kind: "alternative" | "historical";
             };
         exact: boolean;
-      }[];
+      })[];
     }
   | { kind: "categories"; categories: { id: Category; count: number }[] }
   | {
       kind: "entries";
-      entries: { id: string; de: string | null; en: string | null }[];
+      entries: CatalogueChoice[];
     };
 export interface CatalogueSource {
   read(

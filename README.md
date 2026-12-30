@@ -6,7 +6,7 @@ Mira is a mobile character manager for private D&D groups. The [product vision](
 
 ## Features
 
-Choose **Nachschlagewerk → Zauber** to browse the synthetic spell catalogue without loading a character. Select a name, change the language or return to the categories. The Mira wordmark returns to the start page.
+Choose **Nachschlagewerk → Zauber** to browse the synthetic spell catalogue without loading a character. Under **Segnen**, choose 2014 or 2024 from Salt Atlas. A separate 2024 spell has the same name in Hill Almanac. Switch to English to see the same selection under **Bless** or return to the categories. The Mira wordmark returns to the start page.
 
 Choose **Namenssuche** to [search the sample publications](docs/development/database.md#name-search) directly by German or English name. Try **Moon Ward** to choose between 2014 and 2024. Its alternative name **Lunar Guard** and former name **Silver Shelter** find only the 2014 variant. **Echo** shows two unrelated spells from different sources. **Bless** finds two exact matches before **A Blessing**. Switching languages keeps your query and selection. Open **Segnen** to read the published material requirement and its source.
 

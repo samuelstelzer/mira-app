@@ -53,12 +53,19 @@ describe("catalogueAdapter", () => {
       catalogueAdapter.read({ id: "opaque" }, signal),
     ).rejects.toMatchObject({ reason });
   });
-  it("retains the English-only name and targets the requested kind", async () => {
-    const fetch = vi.fn(async () => Response.json([entry]));
+  const choice = {
+    ...entry,
+    category: "spell",
+    edition: "2014",
+    conceptId: "ward",
+    source: "Salt Atlas",
+  };
+  it("retains variant metadata and the English-only name for the requested kind", async () => {
+    const fetch = vi.fn(async () => Response.json([choice]));
     vi.stubGlobal("fetch", fetch);
     expect(await catalogueAdapter.read("spell", signal)).toEqual({
       kind: "entries",
-      entries: [entry],
+      entries: [choice],
     });
     expect(fetch).toHaveBeenCalledWith("/api/catalogue/spell", {
       signal,
@@ -66,9 +73,13 @@ describe("catalogueAdapter", () => {
     });
   });
   it.each([
-    [entry, entry],
-    [{ ...entry, en: null }],
-    [{ ...entry, character: "private" }],
+    [choice, choice],
+    [{ ...choice, en: null }],
+    [{ ...choice, category: "class" }],
+    [{ ...choice, edition: " " }],
+    [{ ...choice, conceptId: "" }],
+    [{ ...choice, source: false }],
+    [{ ...choice, character: "private" }],
   ])("rejects malformed or duplicate entries %#", async (...rows) => {
     vi.stubGlobal("fetch", async () => Response.json(rows));
     await expect(catalogueAdapter.read("spell", signal)).rejects.toMatchObject({
