@@ -27,6 +27,23 @@ describe("personalAccess", () => {
     });
     expect(first.state.value).toBe("denied");
   });
+  it("hides the sheet in both tabs until a passive read settles a stale denial", async () => {
+    const deadline = Date.now() + 10000;
+    const read = first.bind("sam");
+    for (const binding of [read, peer.bind("sam")])
+      binding.notify({ kind: "sheet", reference: "nera", deadline });
+    const delivered = new Promise<void>((resolve) =>
+      channel.addEventListener("message", () => resolve(), { once: true }),
+    );
+    await peer.interact(async () => "recheck");
+    await delivered;
+    read.notify({ kind: "sheet", reference: "nera", deadline });
+    for (const tab of [first, peer]) {
+      expect(tab.loaded.value).toBe(false);
+      expect(tab.revision.value).toBe(1);
+      expect(tab.bind("sam").target).toBe("nera");
+    }
+  });
   it("keeps a different session independent", () => {
     const previous = first.bind("sam");
     const next = first.bind("jo");
@@ -69,6 +86,19 @@ describe("personalAccess", () => {
     } finally {
       sender.close();
     }
+  });
+  it("requests a session check after locking on a current unauthorized read", () => {
+    let checks = 0;
+    const check = () => {
+      expect(peer.state.value).toBe("expired");
+      checks++;
+    };
+    const old = peer.bind("sam", check);
+    const current = peer.bind("sam", check);
+    old.notify({ kind: "expired" });
+    expect(checks).toBe(0);
+    current.notify({ kind: "expired" });
+    expect(checks).toBe(1);
   });
   it("restores only a verified predecessor and ignores its delayed reads", () => {
     const read = peer.bind("old");

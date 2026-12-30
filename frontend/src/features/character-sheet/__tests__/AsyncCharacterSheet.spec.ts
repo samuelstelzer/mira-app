@@ -208,7 +208,7 @@ describe("AsyncCharacterSheet", () => {
         await vi.waitFor(() => expect(sheet.text()).toContain("Nera Westwind"));
       }
       it("marks the visible state but never translated labels", async () => {
-        await sheet.get("main button").trigger("click");
+        await sheet.get("main .spell-entry").trigger("click");
         await prepareSpell();
         expect(sheet.findAll("mark").map((mark) => mark.text())).toEqual([
           "Nera Westwind",
@@ -219,11 +219,11 @@ describe("AsyncCharacterSheet", () => {
       });
       it("leaves later opened rows unmarked", async () => {
         await prepareSpell();
-        await sheet.get("main button").trigger("click");
+        await sheet.get("main .spell-entry").trigger("click");
         expect(sheet.findAll("mark")).toHaveLength(0);
       });
       it("leaves previously filtered rows unmarked when they become visible", async () => {
-        await sheet.get("main button").trigger("click");
+        await sheet.get("main .spell-entry").trigger("click");
         await sheet.get('input[type="checkbox"]').setValue(true);
         expect(sheet.findAll("li")).toHaveLength(1);
         await prepareSpell();
@@ -231,7 +231,7 @@ describe("AsyncCharacterSheet", () => {
         expect(sheet.find("li mark").exists()).toBe(false);
       });
       it("leaves later revealed overview values unmarked", async () => {
-        await sheet.get("main button").trigger("click");
+        await sheet.get("main .spell-entry").trigger("click");
         window.dispatchEvent(new Event("online"));
         second.resolve({
           ...nera,
@@ -248,7 +248,7 @@ describe("AsyncCharacterSheet", () => {
     it("reuses the snapshot and calculation across selection, filtering and return", async () => {
       first.resolve(nera);
       await waitFor("h1");
-      await sheet.get("main button").trigger("click");
+      await sheet.get("main .spell-entry").trigger("click");
       await sheet.get('input[type="search"]').setValue(" STERN ");
       await sheet.get('input[type="checkbox"]').setValue(true);
       const selected = sheet.get("li button");
@@ -258,7 +258,7 @@ describe("AsyncCharacterSheet", () => {
       expect(selected.attributes("aria-pressed")).toBe("true");
       await sheet.get("main nav button").trigger("click");
       expect(sheet.get("h1").text()).toBe("Nera");
-      await sheet.get("main button").trigger("click");
+      await sheet.get("main .spell-entry").trigger("click");
       expect(sheet.get("li button").attributes("aria-pressed")).toBe("true");
       expect(attempts).toBe(1);
       expect(calculateCharacter).toHaveBeenCalledTimes(1);

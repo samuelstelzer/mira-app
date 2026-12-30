@@ -5,6 +5,7 @@ import { characterResponse } from "./characterResponse";
 
 const session = "a".repeat(64);
 const headers = {
+  "X-Mira-Damage-Key": "c".repeat(64),
   "X-Mira-Remaining-Ms": "1000",
   "X-Mira-Character": "b".repeat(64),
 };
@@ -19,8 +20,81 @@ describe("characterAdapter", () => {
     characterAdapter = personalCharacter({ session, notify: () => {} });
   });
   afterEach(() => {
+    localStorage.clear();
     vi.unstubAllGlobals();
     vi.useRealTimers();
+  });
+  it.each([204, 404])(
+    "rejects a late %s that predates a new draft for this sheet",
+    async (status) => {
+      const target = "d".repeat(64);
+      const key = "mira:personal:" + session + ":damage:" + target + ":tab";
+      localStorage.setItem("mira:access", session);
+      localStorage.setItem(key, crypto.randomUUID() + ":first");
+      const newer = crypto.randomUUID() + ":second";
+      const notify = vi.fn();
+      const source = personalCharacter({
+        session,
+        target: status === 404 ? target : undefined,
+        notify,
+      });
+      vi.stubGlobal("fetch", async () => {
+        localStorage.setItem(key, newer);
+        return status === 204
+          ? new Response(null, { status, headers })
+          : Response.json({ code: "character_missing" }, { status });
+      });
+      await expect(
+        source.read(new AbortController().signal),
+      ).rejects.toMatchObject({ reason: "unavailable" });
+      expect(localStorage.getItem(key)).toBe(newer);
+      expect(notify).not.toHaveBeenCalled();
+    },
+  );
+  it.each([204, 200, 409])(
+    "removes only excluded targets on untargeted entry %s",
+    async (status) => {
+      const notify = vi.fn();
+      const source = personalCharacter({ session, notify });
+      const prefix = "mira:personal:" + session + ":damage:";
+      localStorage.setItem("mira:access", session);
+      const first = prefix + headers["X-Mira-Character"] + ":tab";
+      const second = prefix + "d".repeat(64) + ":peer";
+      localStorage.setItem(first, "protected");
+      localStorage.setItem(second, "protected");
+      vi.stubGlobal("fetch", async () =>
+        status === 204
+          ? new Response(null, { status, headers })
+          : Response.json(
+              status === 200
+                ? characterResponse()
+                : { code: "selection_unavailable" },
+              { status, headers },
+            ),
+      );
+      const request = source.read(new AbortController().signal);
+      if (status === 200) await request;
+      else await expect(request).rejects.toMatchObject({ reason: "missing" });
+      expect(localStorage.getItem(first)).toBe(
+        status === 204 ? null : "protected",
+      );
+      expect(localStorage.getItem(second)).toBe(
+        status === 409 ? "protected" : null,
+      );
+    },
+  );
+  it("rejects a successful sheet response without its protected draft key", async () => {
+    vi.stubGlobal("fetch", async () =>
+      Response.json(characterResponse(), {
+        headers: {
+          "X-Mira-Remaining-Ms": "1000",
+          "X-Mira-Character": "b".repeat(64),
+        },
+      }),
+    );
+    await expect(
+      characterAdapter.read(new AbortController().signal),
+    ).rejects.toMatchObject({ reason: "contract" });
   });
   it("preserves confirmed zero, expiry and explicitly unknown level gains", async () => {
     const dto = characterResponse();

@@ -13,6 +13,7 @@ export function personalAccess(
   const revision = ref(0);
   const denied = new Set<string>();
   let session: string | undefined;
+  let verifyDenial: (() => void) | undefined;
   let target = destination;
   let generation = 0;
   let deadline = 0;
@@ -33,10 +34,19 @@ export function personalAccess(
   function revoke(reason: "expired" | "denied") {
     channel.postMessage({ reason, session, target });
     protect(reason);
+    // A 401 alone cannot distinguish timeout from revocation.
+    if (reason === "expired") verifyDenial?.();
   }
   function timeout() {
     channel.postMessage({ reason: "timeout", session, deadline });
     protect("expired");
+  }
+  function recheckSheet() {
+    if (Date.now() >= deadline) return timeout();
+    // Remount the bound account without reusing its snapshot or posting activity.
+    generation++;
+    loaded.value = false;
+    revision.value++;
   }
   function schedule(until: number) {
     // Older reads may have started before activity in another tab.
@@ -55,6 +65,8 @@ export function personalAccess(
     if (session !== data?.session) return;
     if (data.reason === "expired") protect("expired");
     if (state.value === "expired") return;
+    if (data.reason === "recheck" && target && data.target === target)
+      return recheckSheet();
     if (data.reason === "timeout" && data.deadline >= deadline)
       return protect("expired");
     if (
@@ -112,7 +124,8 @@ export function personalAccess(
     }
     if (until) schedule(until);
   }
-  function bind(id: string) {
+  function bind(id: string, verify?: () => void) {
+    verifyDenial = verify;
     const confirmed = replacement?.id === id ? replacement : undefined;
     select(id, confirmed?.from);
     replacement = undefined;
@@ -128,6 +141,7 @@ export function personalAccess(
         kind: EntryState | "sheet";
         deadline?: number;
         reference?: string;
+        excluded?: string[];
       }) {
         if (
           bound !== generation ||
@@ -135,9 +149,13 @@ export function personalAccess(
           state.value === "expired"
         )
           return;
+        if (result.kind === "denied" && result.reference)
+          target = result.reference;
         if (result.kind === "denied" || result.kind === "expired")
           return revoke(result.kind);
         if (!result.deadline || result.deadline <= Date.now()) return;
+        for (const removed of result.excluded ?? [])
+          channel.postMessage({ reason: "denied", session, target: removed });
         schedule(result.deadline);
         if (result.kind === "sheet" && result.reference) {
           if (denied.has(result.reference)) return protect("denied");
@@ -153,7 +171,7 @@ export function personalAccess(
     record: (
       id: string,
       ref?: string,
-    ) => Promise<number | "denied" | "expired">,
+    ) => Promise<number | "denied" | "expired" | "recheck">,
   ) {
     if (
       !session ||
@@ -169,6 +187,10 @@ export function personalAccess(
     try {
       const result = await record(session, target);
       if (bound !== generation) return;
+      if (result === "recheck") {
+        channel.postMessage({ reason: "recheck", session, target });
+        return recheckSheet();
+      }
       if (typeof result !== "number") return revoke(result);
       if (Date.now() >= deadline) return timeout();
       interrupted.value = false;

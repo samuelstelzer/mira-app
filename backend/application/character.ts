@@ -200,6 +200,7 @@ export type CharacterRead = (request: {
   | {
       kind: "sheet";
       reference: string;
+      damageKey: string;
       remainingMs: number;
       snapshot: NonNullable<Awaited<ReturnType<typeof readCharacter>>>;
     }

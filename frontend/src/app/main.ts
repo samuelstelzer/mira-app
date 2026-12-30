@@ -11,7 +11,7 @@ import {
 } from "vue";
 import PlayFrame from "./PlayFrame.vue";
 import AccountEntry from "./AccountEntry.vue";
-import { personalCharacter } from "./characterAdapter";
+import { createSheetTab } from "./characterAdapter";
 import { personalAccess } from "./personalAccess";
 import {
   AsyncCharacterSheet,
@@ -72,6 +72,7 @@ function start() {
         : "invalid"
       : undefined,
   );
+  const tab = createSheetTab();
   const Account = {
     props: {
       covered: Boolean,
@@ -81,7 +82,11 @@ function start() {
     setup(props: { covered: boolean; session: string; recheck: () => void }) {
       provide(
         characterSourceKey,
-        personalCharacter(access.bind(props.session)),
+        tab.character(
+          access.bind(props.session, () => {
+            if (sessions.exit.hasWork(props.session)) props.recheck();
+          }),
+        ),
       );
       watch(
         () => props.covered,
@@ -91,6 +96,12 @@ function start() {
       );
       function navigation(e: Event) {
         if (props.covered || !e.isTrusted || !access.loaded.value) return;
+        // Local previews and sign-out decisions must not renew the session.
+        if (
+          e.target instanceof Element &&
+          e.target.closest("[data-damage], [data-session-entry]")
+        )
+          return;
         if (
           e.type === "input" &&
           !(e.target instanceof HTMLInputElement && e.target.closest("main"))
@@ -171,9 +182,11 @@ function start() {
             ];
     },
   };
+  const sessions = createSessionAdapter(access.checked);
   app = createApp({
     setup() {
       onUnmounted(access.dispose);
+      onUnmounted(tab.release);
       return () =>
         h(PlayFrame, null, () =>
           h(
@@ -210,7 +223,7 @@ function start() {
     .use(i18n)
     .use(createPinia())
     .use(PiniaColada)
-    .provide(sessionSourceKey, createSessionAdapter(access.checked));
+    .provide(sessionSourceKey, sessions);
   app.mount("#app");
 }
 addEventListener("hashchange", () => {

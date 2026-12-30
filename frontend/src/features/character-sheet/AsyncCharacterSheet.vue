@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 import CharacterSheet from "./CharacterSheet.vue";
+import DamagePreview from "./DamagePreview.vue";
+import { useDamageDraft } from "@/features/character-sheet/composables/useDamageDraft";
 import ConnectionStatus from "./ConnectionStatus.vue";
 import { useCharacterSheet } from "@/features/character-sheet/composables/useCharacterSheet";
 const props = defineProps<{ covered?: boolean }>();
-const { character, loadedAt, problem, isLoading, retry } = useCharacterSheet(
-  () => props.covered,
-);
+const { character, loadedAt, problem, isLoading, retry, source } =
+  useCharacterSheet(() => props.covered);
 const { t, locale } = useI18n();
+const { draft, restoring, failed, reserve, update } = useDamageDraft(
+  source,
+  () => !props.covered && !!character.value,
+);
 </script>
 
 <template>
@@ -18,7 +23,9 @@ const { t, locale } = useI18n();
   >
     <p v-if="problem && (character || !isLoading)" role="alert">
       {{ t(problem) }}
-      <span v-if="loadedAt && problem === 'network'">{{ t("noPending") }}</span>
+      <span v-if="loadedAt && problem === 'network'">{{
+        t(draft ? "draft" : "noPending")
+      }}</span>
       <span v-if="loadedAt">
         {{ t("stale") }}
         <time :datetime="loadedAt.toISOString()">{{
@@ -40,6 +47,7 @@ const { t, locale } = useI18n();
     v-if="!covered && character && loadedAt"
     :loaded-at="loadedAt"
     :refreshing="isLoading"
+    :has-draft="!!draft"
     :connection="
       problem === 'network'
         ? 'disconnected'
@@ -50,7 +58,23 @@ const { t, locale } = useI18n();
     @refresh="retry"
   />
   <KeepAlive v-if="problem !== 'missing'">
-    <CharacterSheet v-if="!covered && character" :character="character" />
+    <CharacterSheet v-if="!covered && character" :character="character">
+      <template #damage>
+        <DamagePreview
+          v-if="character && !covered"
+          :basis="{
+            current: character.currentHitPoints,
+            temporary: character.temporaryHitPoints,
+            maximum: character.maxHitPoints,
+          }"
+          :draft="draft"
+          :failed="failed"
+          :locked="!!problem || isLoading || restoring"
+          @reserve="reserve"
+          @update="update"
+        />
+      </template>
+    </CharacterSheet>
   </KeepAlive>
 </template>
 

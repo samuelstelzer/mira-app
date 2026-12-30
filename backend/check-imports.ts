@@ -5,6 +5,18 @@ import { checkImport } from "./check-import.ts";
 const eslint = new ESLint();
 await checkImport(
   eslint,
+  "infrastructure/__tests__/damage-key.spec.ts",
+  'import {damageKey} from "../session-secrets.ts"; import {it} from "vitest"',
+  [],
+);
+await checkImport(
+  eslint,
+  "infrastructure/__tests__/damage-key.spec.ts",
+  'import "../database/character.ts"',
+  ["boundaries/dependencies"],
+);
+await checkImport(
+  eslint,
   "app/__tests__/session-clock.ts",
   'import {startServer} from "../server.ts"',
   [],

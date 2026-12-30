@@ -32,6 +32,19 @@ function scene(source: () => CharacterSource): StoryObj<typeof meta> {
   };
 }
 
+export const Schaden = scene(() => ({
+  async read() {
+    return {
+      ...mira,
+      name: "Araminta von der unvergänglichen Dämmerwacht",
+      input: {
+        ...mira.input,
+        health: { current: 35, temporary: 5 },
+        hitPointBonus: { once: 8, perLevel: 2 },
+      },
+    };
+  },
+}));
 export const Trefferpunkte = scene(() => ({
   async read() {
     return {

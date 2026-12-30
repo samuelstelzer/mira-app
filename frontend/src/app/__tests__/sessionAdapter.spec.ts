@@ -31,6 +31,17 @@ describe("sessionAdapter", () => {
   describe("activity", () => {
     const id = "a".repeat(64);
     beforeEach(() => localStorage.setItem("mira:access", id));
+    it("rechecks a denial which predates the first draft without recording activity twice", async () => {
+      const target = "d".repeat(64);
+      const key = "mira:personal:" + id + ":damage:" + target + ":tab";
+      request.mockImplementationOnce(async () => {
+        localStorage.setItem(key, crypto.randomUUID() + ":new");
+        return Response.json({ code: "character_missing" }, { status: 404 });
+      });
+      await expect(recordActivity(id, target)).resolves.toBe("recheck");
+      expect(localStorage.getItem(key)).toBeTruthy();
+      expect(request).toHaveBeenCalledTimes(1);
+    });
     it("never sends an event from an older tab", async () => {
       await expect(recordActivity("b".repeat(64))).resolves.toBe("expired");
       expect(request).not.toHaveBeenCalled();

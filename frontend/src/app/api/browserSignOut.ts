@@ -31,7 +31,31 @@ export function requireCurrent(nonce: string | null) {
     throw Error("Session changed");
 }
 
-export async function clearPersonal(id: string) {
+export function reservation(record: string | null) {
+  return record?.match(/^[a-f0-9-]{36}:/)?.[0];
+}
+
+// A late denial cannot revoke work started after the request. Recheck access
+// if a reservation changed, including a replacement under the same name.
+export function damageAtRequest(id: string) {
+  const start = prefix(id) + "damage:";
+  const keys = () => personalKeys(id).filter((key) => key.startsWith(start));
+  const token = (key: string) => reservation(localStorage.getItem(key));
+  const before = new Map(keys().map((key) => [key, token(key)]));
+  return function forget(excluded: (target: string) => boolean) {
+    const removed = new Map<string, string>();
+    for (const key of keys()) {
+      const [target] = key.slice(start.length).split(":");
+      if (!target || !excluded(target)) continue;
+      if (!before.has(key) || before.get(key) !== token(key)) return;
+      removed.set(key, target);
+    }
+    for (const key of removed.keys()) localStorage.removeItem(key);
+    return [...new Set(removed.values())];
+  };
+}
+
+export async function clearPersonal(id: string, returning?: string) {
   try {
     if (!("caches" in window)) return;
     const names = await caches.keys();
@@ -41,7 +65,30 @@ export async function clearPersonal(id: string) {
         .map((name) => caches.delete(name)),
     );
   } finally {
-    for (const key of personalKeys(id)) localStorage.removeItem(key);
+    for (const key of personalKeys(id)) {
+      // Only a verified timeout return may carry protected drafts forward.
+      if (returning && key.startsWith(prefix(id) + "damage:")) continue;
+      localStorage.removeItem(key);
+    }
+  }
+}
+
+export function transferDamage(id: string, returning: string) {
+  for (const key of personalKeys(id)) {
+    const value = localStorage.getItem(key);
+    if (!value || !key.startsWith(prefix(id) + "damage:")) continue;
+    // Both session references have equal length. Don't require space for a
+    // second copy of the ciphertext when returning with storage at quota.
+    localStorage.removeItem(key);
+    try {
+      localStorage.setItem(
+        prefix(returning) + key.slice(prefix(id).length),
+        value,
+      );
+    } catch (error) {
+      localStorage.setItem(key, value);
+      throw error;
+    }
   }
 }
 export const browserSignOut = {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch, onUnmounted } from "vue";
+import { computed, nextTick, ref, watch, onUnmounted } from "vue";
 import { useI18n } from "vue-i18n";
 import type { RegistrationLink } from "@/features/auth/registrationPreview";
 import RegistrationPreview from "./RegistrationPreview.vue";
@@ -181,7 +181,6 @@ const accountSession = computed(
     !props.registration &&
     !storageError.value &&
     !pending.value &&
-    !warning.value &&
     authenticated.value,
 );
 // A reconnect alone must not tear down the current sheet. A background
@@ -198,8 +197,9 @@ onUnmounted(() => document.removeEventListener("visibilitychange", visibility));
 const cancel = ref<HTMLButtonElement>();
 const leave = ref<HTMLButtonElement>();
 const retryButton = ref<HTMLButtonElement>();
-watch(warning, (value) => (value ? cancel : leave).value?.focus(), {
-  flush: "post",
+watch(warning, async (value) => {
+  await nextTick();
+  (value ? cancel : leave).value?.focus();
 });
 watch(
   ending,
@@ -231,7 +231,7 @@ function signIn(e: SubmitEvent) {
 }
 </script>
 <template>
-  <template v-if="$slots.account && accountSession">
+  <div v-if="$slots.account && accountSession" v-show="!warning">
     <aside v-if="error && !covered" class="check-failed">
       <p role="alert">{{ failureMessage }}</p>
       <button type="button" class="leave" :disabled="busy" @click="retry">
@@ -254,8 +254,11 @@ function signIn(e: SubmitEvent) {
         {{ t("leave") }}
       </button>
     </footer>
-  </template>
-  <main v-if="!$slots.account || !accountSession || covered">
+  </div>
+  <main
+    v-if="!$slots.account || !accountSession || covered || warning"
+    data-session-entry
+  >
     <section :aria-busy="busy">
       <svg
         class="sky"

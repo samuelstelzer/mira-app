@@ -46,6 +46,7 @@ export function characterApi(
         case "sheet":
           validateOverviewSchema(result.snapshot);
           reply.header("X-Mira-Character", result.reference);
+          reply.header("X-Mira-Damage-Key", result.damageKey);
           return result.snapshot;
       }
     } catch (error) {

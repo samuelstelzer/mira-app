@@ -358,6 +358,10 @@ export const openapi = {
                 required: true,
                 schema: { type: "string", pattern: "^[a-f0-9]{64}$" },
               },
+              "X-Mira-Damage-Key": {
+                required: true,
+                schema: { type: "string", pattern: "^[a-f0-9]{64}$" },
+              },
             },
           },
           204: { description: "No owned characters", headers: deadline },
