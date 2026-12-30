@@ -76,3 +76,9 @@
       item: old-ward
       rulesEdition: "2014"
       revision: First printing
+
+- id: signal-kit
+  kind: spell
+  unit: variant
+  review: signal-kit
+  outcomes: [examined, material, minimum]

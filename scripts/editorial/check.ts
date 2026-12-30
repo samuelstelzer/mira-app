@@ -139,19 +139,13 @@ function check([use, scope, ...requested]: string[]) {
       process.exitCode = 1;
       return;
     }
-    if (requirements && (!use || use === "coverage")) {
-      coverage({
-        variants,
-        questions,
-        reports,
-        drafts,
-        observations,
-        requirements: requirements.value,
-      });
-      if (use || process.exitCode) return;
-    }
-    if (requirements && (!use || use === "material-review")) {
-      if (use && (!scope || requested.length))
+    let materialReview;
+    const needsReview =
+      use === "coverage" &&
+      Array.isArray(saved?.value) &&
+      saved.value.some((s) => s?.id === scope && s.review !== undefined);
+    if (requirements && (!use || use === "material-review" || needsReview)) {
+      if (use === "material-review" && (!scope || requested.length))
         return reject("expected material-review <id>");
       const review = readEditorialFile(materialReviewFile);
       if (use || review.value !== undefined || review.findings.length) {
@@ -159,15 +153,31 @@ function check([use, scope, ...requested]: string[]) {
           review.value,
           requirements.value,
           { variants, reports, drafts, observations },
-          scope,
+          use === "material-review" ? scope : undefined,
         );
         for (const issue of [...review.findings, ...issues]) {
           console.error(materialReviewFile + ":" + issue);
           process.exitCode = 1;
         }
-        if (use && result) console.log(JSON.stringify(result, null, 2));
-        if (use || process.exitCode) return;
+        if (process.exitCode) return;
+        if (use === "material-review") {
+          if (result) console.log(JSON.stringify(result, null, 2));
+          return;
+        }
+        materialReview = result;
       }
+    }
+    if (requirements && (!use || use === "coverage")) {
+      coverage({
+        variants,
+        questions,
+        reports,
+        drafts,
+        observations,
+        materialReview,
+        requirements: requirements.value,
+      });
+      if (use || process.exitCode) return;
     }
     for (const property of ["requirements", "weight"] as const) {
       if (use !== undefined && use !== property) continue;

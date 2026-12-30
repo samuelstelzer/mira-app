@@ -988,6 +988,9 @@ test("keeps all assessed printings outside package A", (t) => {
   const review = w.check("material-review", "signal-kit");
   assert.equal(review.status, 0, review.stderr);
   assert.equal(JSON.parse(review.stdout).counts.settled, 2);
+  const materials = w.check("coverage", "signal-kit");
+  assert.equal(materials.status, 0, materials.stderr);
+  assert.equal(JSON.parse(materials.stdout).combined.minimum.expected, 3);
   const coverage = w.check("coverage", "open-chapter");
   assert.equal(coverage.status, 0, coverage.stderr);
   assert.equal(JSON.parse(coverage.stdout).combined.inventory.counts.met, 1);

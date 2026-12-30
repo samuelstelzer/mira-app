@@ -1,12 +1,17 @@
 import type { Context } from "./properties.ts";
 import { fields, type Fields } from "./record.ts";
 import { inventoryOutcome } from "./inventory-outcome.ts";
-import { materialFinding } from "./material-review.ts";
+import {
+  materialFinding,
+  type checkMaterialReview,
+} from "./material-review.ts";
+import { checkMaterialCoverage } from "./material-coverage.ts";
 import type { checkVariants } from "./variants.ts";
 
 export type VariantEvidence = Context & {
   questions: ReturnType<typeof checkVariants>["questions"];
   requirements: unknown;
+  materialReview?: ReturnType<typeof checkMaterialReview>["result"];
 };
 
 function printing(
@@ -110,6 +115,7 @@ export function checkVariantCoverage(
   saved: Fields,
   evidence?: VariantEvidence,
 ) {
+  if ("review" in saved) return checkMaterialCoverage(saved, evidence);
   const issues: string[] = [];
   const { id, kind, unit, outcomes, ranges } = fields(
     saved,

@@ -38,8 +38,37 @@ function materialAnswer(answer: Answer) {
     occurrence: answer.occurrence,
     evidence: answer.evidence,
     ...materials,
+    ...(materials.material.status === "absent" && {
+      minimum: {
+        status: "inapplicable",
+        reason: "The spell requires no material.",
+      },
+    }),
     status: gaps.length ? "open" : "settled",
     gaps,
+  };
+}
+
+export function examined({ status }: { status: string }) {
+  return status !== "deferred" && status !== "unexamined";
+}
+
+function materialUse(selection: Context["variants"][number], context: Context) {
+  const original = selection.occurrences.find(
+    (o) => o.id === selection.original,
+  );
+  const origin = original?.evidence.origin;
+  const permission = context.reports.find((r) => r.origin === origin)
+    ?.permissions.requirements;
+  return { origin, permission };
+}
+
+function restriction(result: string) {
+  return {
+    part: "material",
+    status: "restricted",
+    reason: "Requirements permission " + result,
+    needed: "Obtain permission and recheck the material requirements.",
   };
 }
 
@@ -82,25 +111,45 @@ export function checkMaterialReview(
     }
     seen.add(variant);
     if ("deferred" in entry) {
-      const { reason, needed } = fields(
+      const note = fields(
         entry.deferred,
         at + ".deferred",
         ["reason", "needed"],
         [],
         issues,
       );
-      answers.push({ variant, status: "deferred", reason, needed });
+      // The note itself may name materials from a now restricted source.
+      const { permission } = materialUse(selection, context);
+      const blocked = permission?.result !== "usable";
+      const { reason, needed } = blocked
+        ? {
+            reason: "Examination deferred. Material notes withheld.",
+            needed: "Check permission before resuming the material review.",
+          }
+        : note;
+      answers.push({
+        variant,
+        status: "deferred",
+        reason,
+        needed,
+        gaps: [
+          { part: "material", status: "deferred", reason, needed },
+          ...(blocked && permission?.id
+            ? [restriction(permission.result)]
+            : []),
+        ],
+      });
       continue;
     }
     const answer = materialFinding(variant, requirements, context, at, issues);
-    if (answer?.status === "unexamined")
+    if (status === "closed" && answer?.status === "unexamined")
       issues.push(at + ": missing requirements for this variant");
     else if (answer) answers.push(answer);
   }
   if (issues.length) return { issues };
   const counts = {
     selected: answers.length,
-    examined: answers.filter((a) => a.status !== "deferred").length,
+    examined: answers.filter(examined).length,
     settled: answers.filter((a) => a.status === "settled").length,
   };
   return { issues, result: { id, status, counts, entries: answers } };
@@ -118,26 +167,14 @@ export function materialFinding(
     issues.push(at + ": expected a confirmed spell variant");
     return;
   }
-  const original = selection.occurrences.find(
-    (o) => o.id === selection.original,
-  );
-  const origin = original?.evidence.origin;
-  const permission = context.reports.find((r) => r.origin === origin)
-    ?.permissions.requirements;
+  const { origin, permission } = materialUse(selection, context);
   if (permission?.id && permission.result !== "usable") {
     return {
       variant,
       origin,
       decision: permission.id,
       status: "open",
-      gaps: [
-        {
-          part: "material",
-          status: "restricted",
-          reason: "Requirements permission " + permission.result,
-          needed: "Obtain permission and recheck the material requirements.",
-        },
-      ],
+      gaps: [restriction(permission.result)],
     };
   }
   function unexamined() {

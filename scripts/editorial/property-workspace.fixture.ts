@@ -26,7 +26,8 @@ export function propertyWorkspace(
     spawnSync(
       process.execPath,
       [join(import.meta.dirname, "check.ts"), ...args],
-      { cwd, encoding: "utf8" },
+      // The 300-spell pass includes the evidence behind every result.
+      { cwd, encoding: "utf8", maxBuffer: 8 * 1024 * 1024 },
     );
   return {
     check,

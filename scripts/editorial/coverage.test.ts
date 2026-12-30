@@ -1,10 +1,250 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { propertyWorkspace } from "./property-workspace.fixture.ts";
+import { saveMaterialPass } from "./material-pass.fixture.ts";
 import { assess } from "./assessment.ts";
 import { checkCoverage } from "./coverage.ts";
 import { checkTableCoverage } from "./table-coverage.ts";
 import { readEditorialFile, coverageFile, file } from "./source-file.ts";
+
+test("reopens the closed pass and traces each count to its governing spell", (t) => {
+  const w = propertyWorkspace(t, "coverage", "signal-kit");
+  const run = w.read();
+  assert.equal(run.status, 0, run.stderr);
+  const { unit, kind, review, combined, languages, ranges, findings } =
+    JSON.parse(run.stdout);
+  assert.equal(unit, "variant");
+  assert.equal(kind, "spell");
+  assert.deepEqual(review, { id: "signal-kit", status: "closed" });
+  const flare = "v-coastal-flare",
+    signal = "v-harbour-signal",
+    hook = "v-ward-expedition",
+    ward = "v-lantern-ward";
+  assert.equal(combined.expected, 4);
+  assert.deepEqual(combined.examined.met, [flare, signal, hook]);
+  assert.deepEqual(combined.examined.open, [ward]);
+  assert.deepEqual(combined.material.met, [flare, signal]);
+  assert.deepEqual(combined.material.open, [hook, ward]);
+  assert.deepEqual(combined.minimum.met, [flare]);
+  assert.deepEqual(combined.minimum.open, [hook, ward]);
+  assert.deepEqual(combined.minimum.inapplicable, [signal]);
+  assert.equal(combined.minimum.expected, 3);
+  assert.deepEqual(combined.reasons, { disputed: [hook], deferred: [ward] });
+  assert.deepEqual(languages.en, combined);
+  assert.equal(ranges[2].scope, "expedition-v1-en-ward");
+  assert.deepEqual(ranges[2].material.open, [hook]);
+  assert.equal(ranges[2].page, "24");
+  assert.equal(ranges[3].page, "8");
+  assert.equal(ranges[3].occurrence, "o-ward-first");
+  assert.equal(findings[1].material.statement, "no-material");
+  assert.match(findings[1].minimum.reason, /no material/i);
+  assert.equal(findings[2].gaps[0].part, "brass-hook.minimum");
+  assert.match(findings[2].gaps[0].needed, /publisher/i);
+  assert.equal(findings[2].materials["brass-hook"].quantity.value.amount, 1);
+  assert.equal(findings[3].gaps[0].part, "material");
+  assert.match(findings[3].gaps[0].reason, /star sand/);
+  assert.match(findings[3].gaps[0].needed, /page 8/);
+  assert.equal(findings[3].materials, undefined);
+  assert.equal(w.read().stdout, run.stdout);
+});
+
+test("review coverage separates unexamined, restricted and deferred questions", (t) => {
+  const w = propertyWorkspace(t, "coverage", "signal-kit");
+  const review = w.load("material-review");
+  review.status = "open";
+  w.save(review, "material-review");
+  const sources = w.load("sources");
+  sources
+    .find((s: { id: string }) => s.id === "optics-v1-en-flare")
+    .decisions.push({
+      id: "withdraw",
+      use: "requirements",
+      supersedes: "record-components",
+      result: "excluded",
+      reason: "PRIVATE SENTINEL",
+    });
+  w.save(sources, "sources");
+  w.save(
+    w
+      .load("requirements")
+      .filter(
+        (r: { variant: string }) =>
+          !["v-harbour-signal", "v-coastal-flare"].includes(r.variant),
+      ),
+    "requirements",
+  );
+  const run = w.read();
+  assert.equal(run.status, 0, run.stderr);
+  assert.doesNotMatch(run.stdout + run.stderr, /PRIVATE SENTINEL|lens/i);
+  const { combined, findings } = JSON.parse(run.stdout);
+  assert.deepEqual(combined.examined.met, [
+    "v-coastal-flare",
+    "v-ward-expedition",
+  ]);
+  assert.deepEqual(combined.examined.open, [
+    "v-harbour-signal",
+    "v-lantern-ward",
+  ]);
+  assert.deepEqual(combined.reasons, {
+    restricted: ["v-coastal-flare"],
+    unexamined: ["v-harbour-signal"],
+    disputed: ["v-ward-expedition"],
+    deferred: ["v-lantern-ward"],
+  });
+  assert.match(findings[0].gaps[0].needed, /permission/);
+  assert.equal(combined.material.counts.open, 4);
+  assert.equal(combined.minimum.expected, 4);
+  assert.deepEqual(combined.minimum.counts, {
+    met: 0,
+    open: 4,
+    inapplicable: 0,
+  });
+  const direct = w.check("material-review", "signal-kit");
+  assert.deepEqual(JSON.parse(direct.stdout).counts, {
+    selected: 4,
+    examined: 2,
+    settled: 0,
+  });
+  review.status = "closed";
+  w.save(review, "material-review");
+  const invalid = w.read();
+  assert.equal(invalid.status, 1);
+  assert.equal(invalid.stdout, "");
+  assert.match(invalid.stderr, /entries\[1\].*missing requirements/);
+});
+
+test("review coverage withholds deferred notes after a permission withdrawal", (t) => {
+  const w = propertyWorkspace(t, "coverage", "signal-kit");
+  const sources = w.load("sources");
+  const ward = sources.find(
+    (s: { id: string }) => s.id === "guide-v1-en-lantern",
+  );
+  ward.decisions.push({
+    id: "withdraw",
+    use: "requirements",
+    supersedes: "record-requirements",
+    result: "excluded",
+    reason: "PRIVATE SENTINEL",
+  });
+  w.save(sources, "sources");
+  w.save(
+    w
+      .load("requirements")
+      .filter((r: { variant: string }) => r.variant !== "v-lantern-ward"),
+    "requirements",
+  );
+  const run = w.read();
+  assert.equal(run.status, 0, run.stderr);
+  const { combined, findings } = JSON.parse(run.stdout);
+  assert.doesNotMatch(
+    JSON.stringify(findings[3]),
+    /star sand|PRIVATE SENTINEL|legible view/i,
+  );
+  assert.match(findings[3].needed, /permission/i);
+  assert.deepEqual(combined.examined.open, ["v-lantern-ward"]);
+  assert.deepEqual(combined.reasons.deferred, ["v-lantern-ward"]);
+  assert.deepEqual(combined.reasons.restricted, ["v-lantern-ward"]);
+  const direct = w.check("material-review", "signal-kit");
+  assert.equal(direct.status, 0, direct.stderr);
+  assert.doesNotMatch(
+    direct.stdout + direct.stderr + run.stdout + run.stderr,
+    /star sand|PRIVATE SENTINEL|legible view/i,
+  );
+});
+
+test("review coverage retains both open parts when the deferred spell is examined", (t) => {
+  const w = propertyWorkspace(t, "coverage", "signal-kit");
+  const before = JSON.parse(w.read().stdout);
+  const review = w.load("material-review");
+  delete review.entries[3].deferred;
+  w.save(review, "material-review");
+  const run = w.read();
+  assert.equal(run.status, 0, run.stderr);
+  const { combined, findings, ranges } = JSON.parse(run.stdout);
+  assert.deepEqual(findings.slice(0, 3), before.findings.slice(0, 3));
+  assert.deepEqual(ranges.slice(0, 3), before.ranges.slice(0, 3));
+  assert.equal(combined.examined.complete, true);
+  assert.deepEqual(combined.material, before.combined.material);
+  assert.deepEqual(combined.minimum, before.combined.minimum);
+  assert.deepEqual(combined.reasons, {
+    disputed: ["v-ward-expedition"],
+    unknown: ["v-lantern-ward"],
+    silent: ["v-lantern-ward"],
+  });
+  assert.deepEqual(
+    findings[3].gaps.map((g: { part: string }) => g.part),
+    ["lens.consumption", "star-sand.minimum"],
+  );
+  assert.equal(
+    findings[3].materials["star-sand"].consumption.value,
+    "consumed",
+  );
+});
+
+test("review coverage keeps a verified minimum when only consumption is open", (t) => {
+  const w = propertyWorkspace(t, "coverage", "signal-kit");
+  const pass = w.load("material-review");
+  pass.entries = [{ variant: "v-ward-legacy" }];
+  w.save(pass, "material-review");
+  const result = w.read();
+  assert.equal(result.status, 0, result.stderr);
+  const { combined } = JSON.parse(result.stdout);
+  assert.deepEqual(combined.minimum.met, ["v-ward-legacy"]);
+  assert.deepEqual(combined.material.open, ["v-ward-legacy"]);
+  assert.deepEqual(combined.reasons, { silent: ["v-ward-legacy"] });
+});
+
+test("review coverage rejects an unrelated selection without leaking its contents", (t) => {
+  const w = propertyWorkspace(t, "coverage", "signal-kit");
+  const saved = w.load();
+  saved.find((s: { id: string }) => s.id === "signal-kit").review =
+    "PRIVATE SENTINEL";
+  w.save(saved);
+  const run = w.read();
+  assert.equal(run.status, 1);
+  assert.equal(run.stdout, "");
+  assert.match(run.stderr, /coverage.review/);
+  assert.doesNotMatch(run.stderr, /PRIVATE SENTINEL/);
+  assert.equal(w.read("ward-materials").status, 0);
+});
+
+test("counts 300 variants from their own persisted original comparisons", (t) => {
+  const w = propertyWorkspace(t, "coverage", "fleet");
+  saveMaterialPass(w);
+  const run = w.read();
+  assert.ifError(run.error);
+  assert.equal(run.status, 0, run.stderr.slice(0, 1200));
+  const { combined, findings, ranges } = JSON.parse(run.stdout);
+  const ids = Array.from({ length: 300 }, (_, i) => "v-signal-" + (i + 1));
+  assert.equal(combined.expected, 300);
+  assert.deepEqual(combined.examined.met, ids);
+  assert.equal(combined.examined.complete, true);
+  assert.deepEqual(combined.material.met, ids.slice(0, 285));
+  assert.deepEqual(combined.material.open, ids.slice(285));
+  assert.deepEqual(combined.reasons, { unknown: ids.slice(285) });
+  assert.equal(combined.minimum.expected, 260);
+  assert.deepEqual(combined.minimum.counts, {
+    met: 245,
+    open: 15,
+    inapplicable: 40,
+  });
+  assert.deepEqual(combined.minimum.met, ids.slice(0, 245));
+  assert.deepEqual(combined.minimum.inapplicable, ids.slice(245, 285));
+  assert.deepEqual(combined.minimum.open, ids.slice(285));
+  for (const finding of findings.slice(245, 285)) {
+    assert.equal(finding.material.statement, "no-material");
+    assert.match(finding.minimum.reason, /no material/i);
+  }
+  assert.equal(
+    new Set(ranges.map((r: { scope: string }) => r.scope)).size,
+    300,
+  );
+  assert.equal(findings[299].gaps[0].part, "lens.minimum");
+  assert.equal(findings[299].materials.lens.quantity.value.amount, 1);
+  const reopened = w.read();
+  assert.equal(reopened.status, 0, reopened.stderr.slice(0, 1200));
+  assert.ok(reopened.stdout === run.stdout);
+});
 
 test("counts each material question once across printings and languages", (t) => {
   const w = propertyWorkspace(t, "coverage", "ward-materials");
