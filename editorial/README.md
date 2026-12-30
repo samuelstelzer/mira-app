@@ -110,6 +110,22 @@ mise run editorial:check variant v-lantern-ward
 - **V4 · Cite wording when used** If the comparison relies on a [verified source text](#compare-a-complete-spell), append `--wording` to the first command. Record its `wording.ref` in `comparison.wordingRef` and use the resulting `basis`. The checker verifies the current text and approval without printing the text. Direct comparison with the original needs no saved wording.
 - **V5 · Reopen** The last two commands return the same choice with its evidence. An unknown selection or unsupported comparison exits with status 1. The general check also validates saved assignments. Preserve the previous reasoning in version control where permitted. Resolve the reported issue and repeat the comparison before renewing the evidence.
 
+## Verify an English publisher name
+
+Use the [bilingual glossary](../specs/features/bilingual-glossary.md) for a current heading in the governing English printing. The checked-in identification of the 2024 door ward does not permit copying its name. Storage is disputed and the heading has no excerpt approval. The [exercise](../scripts/editorial/glossary.test.ts) simulates both decisions in temporary copies.
+
+- **N1 · Locate** Follow [the original assignment](#identify-an-original-spell) to the occurrence, variant and concept. Check the original heading on page 8 against the spell through page 9. The register helps locate the spell. Only comparison with the printing establishes the spelling. Check the applicable correction E1 separately. It changes the duration and leaves the heading in place.
+- **N2 · Check use** Check storage terms, credit and change notices. Follow [excerpt approval](#check-excerpt-approval) for a clear heading part. Its `entry` and the approval must match the spell's parent, order, kind and locator on its start page. Approval for the opening paragraph is insufficient. The [simulated permission](../scripts/editorial/permitted-spell.fixture.ts) grants no real use, translation or redistribution.
+- **N3 · Record** After these checks, send one JSON object matching the [synthetic comparison](../scripts/editorial/english-name.fixture.ts) on standard input to `mise run editorial:name`. Use a stable `id`, preserve `spelling` and state any `changes`. In `review`, cite the comparison log, copy, storage decision, approval and all applicable corrections. Explain the assignment in `targetReason` and current usage in this printing in `usageReason`. Include `wordingRef` only when relying on a [verified transcription](#compare-a-complete-spell). A direct comparison requires no draft.
+- **N4 · Reopen** In the permitted exercise, query by exact spelling as a JSON string on standard input or by variant ID. Both commands return one association with its citation and review. A blocked or missing match exits with status 1. The general check validates the optional `editorial/glossary.json` without listing its records.
+
+```powershell
+'"Lantern Ward"' | mise run editorial:check term
+mise run editorial:check names v-lantern-ward
+```
+
+- **N5 · Recheck** Keep permitted history in version control. Reassess changed terms, approvals, assignments, errata and any cited transcription before repeating the comparison. Send the complete input with the same ID, target and occurrence and a fresh review reference to `mise run editorial:name --recheck`. The checker detects changed evidence and spelling. The editor judges their accuracy and any unresolved questions.
+
 ## Compare printings
 
 These queries reopen one choice from the German translation and the renamed English reprint. The last query follows the variant to the [separately permitted duration](#verify-a-qualified-duration).

@@ -7,6 +7,8 @@ import {
   materialReviewFile,
   propertyFiles,
 } from "./source-file.ts";
+import { readFileSync } from "node:fs";
+import { readGlossary, glossaryFile } from "./glossary-file.ts";
 import { checkProperties } from "./properties.ts";
 import { checkMaterialReview } from "./material-review.ts";
 import {
@@ -27,6 +29,19 @@ function reject(reason: string) {
 }
 
 function check([use, scope, ...requested]: string[]) {
+  let term: unknown;
+  if (use === "term") {
+    if (scope !== undefined) return reject("expected term via standard input");
+    try {
+      term = JSON.parse(readFileSync(0, "utf8"));
+    } catch {
+      return reject("expected a JSON string on standard input");
+    }
+    if (typeof term !== "string" || !term.trim())
+      return reject("expected a spelling");
+  }
+  if (use === "names" && (!scope || requested.length))
+    return reject("expected names <variant>");
   const { findings, reports } = readSources();
   if (findings.length) {
     for (const finding of findings) console.error(file + ":" + finding);
@@ -38,6 +53,8 @@ function check([use, scope, ...requested]: string[]) {
   const drafts = () => (savedDrafts ??= readDrafts(reports));
   if (
     use === undefined ||
+    use === "term" ||
+    use === "names" ||
     use === "assignment" ||
     use === "question" ||
     use === "observation" ||
@@ -62,6 +79,23 @@ function check([use, scope, ...requested]: string[]) {
         console.error(variantFile + ":" + finding);
       process.exitCode = 1;
       return;
+    }
+    if (!use || use === "term" || use === "names") {
+      const { issues, names } = readGlossary({ reports, variants, drafts });
+      if (issues.length) {
+        for (const issue of issues) console.error(glossaryFile + ":" + issue);
+        process.exitCode = 1;
+        return;
+      }
+      if (use) {
+        const matches = names.filter((n) =>
+          use === "term" ? n.spelling === term : n.variant === scope,
+        );
+        if (!matches.length)
+          return reject("no verified name for this selection");
+        console.log(JSON.stringify(matches, null, 2));
+        return;
+      }
     }
     let observations: MaterialObservation[] = [];
     if (
@@ -295,7 +329,7 @@ function check([use, scope, ...requested]: string[]) {
   }
   if (use !== "excerpt")
     return reject(
-      "expected identity <scope> <item>, assignment <scope> <item>, variant <id>, question <id>, observation <id>, duration <variant>, requirements <variant> [en|de], material-review <id>, weight <variant>, draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
+      "expected term, names <variant>, identity <scope> <item>, assignment <scope> <item>, variant <id>, question <id>, observation <id>, duration <variant>, requirements <variant> [en|de], material-review <id>, weight <variant>, draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
     );
   if (!report) return reject("excerpt: missing or unknown scope");
   if (!requested.length)

@@ -12,50 +12,15 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
-import { parse, stringify } from "yaml";
+import { permittedSpell } from "./permitted-spell.fixture.ts";
+import { stringify } from "yaml";
 import { assess } from "./assessment.ts";
+import { englishName } from "./english-name.fixture.ts";
 import { originalCatalogue } from "./original-catalogue.fixture.ts";
 import { capture, draftRange, revise, type DraftFile } from "./drafts.ts";
 import { compareWording, resumeWording, wordingRange } from "./wording.ts";
 
-const fixture = readFileSync(
-  new URL("../../editorial/sources.yaml", import.meta.url),
-  "utf8",
-);
 const scope = "guide-v1-en-lantern";
-
-function permittedSpell() {
-  const [source] = parse(fixture);
-  source.decisions.push({
-    id: "resolved",
-    use: "storage",
-    result: "usable",
-    supersedes: "disputed-storage",
-    termsRef: "storage-notice",
-    reason: "Simulated confirmation of private storage",
-  });
-  // Name each position explicitly under the same simulated approval.
-  for (const [id, index] of [
-    ["heading", 1],
-    ["caption", 5],
-    ["units", 6],
-    ["condition", 7],
-    ["duration", 8],
-  ] as const) {
-    const { parent, order, kind, locator, page } =
-      source.inventory.entries[index];
-    const entry = { parent, order, kind, locator };
-    source.excerptParts.push({
-      id,
-      appliesTo: scope,
-      page,
-      boundary: "clear",
-      entry,
-    });
-    source.excerptApproval.parts.push({ part: id, page, entry: { ...entry } });
-  }
-  return source;
-}
 
 function report(source = permittedSpell()) {
   const { findings, reports } = assess([source]);
@@ -446,6 +411,7 @@ function workspace(t: TestContext) {
       }),
     compare: (input: unknown = original) =>
       run("compare", [scope, "ward"], input),
+    run,
     reviewDuration: (input: unknown) =>
       run("review-duration", ["v-lantern-ward"], input),
     resume: () => run("check", ["resume", scope, "ward"]),
@@ -960,4 +926,81 @@ test("keeps all assessed printings outside package A", (t) => {
   assert.equal(review.status, 0, review.stderr);
   assert.equal(JSON.parse(review.stdout).counts.settled, 2);
   assert.deepEqual(build(), before);
+});
+
+test("reopens one current publisher name from either direction without drafts or changing package A", (t) => {
+  const w = workspace(t);
+  const catalogue = originalCatalogue();
+  const save = () =>
+    writeFileSync(join(w.directory, "variants.yaml"), stringify(catalogue));
+  save();
+  const build = isolatedBuilder(w.cwd);
+  const before = build();
+  const saved = w.run("review-name", [], englishName);
+  assert.equal(saved.status, 0, saved.stderr);
+  assert.equal(saved.stdout, "");
+  const first = w.run("check", ["term"], englishName.spelling);
+  assert.equal(first.status, 0, first.stderr);
+  const matches = JSON.parse(first.stdout);
+  assert.equal(matches.length, 1);
+  const [name] = matches;
+  assert.equal(name.spelling, "Lantern Ward");
+  assert.equal(name.variant, "v-lantern-ward");
+  assert.equal(name.concept, "c-lantern-ward");
+  assert.equal(name.rulesEdition, "2024");
+  assert.equal(name.occurrence, "o-ward-first");
+  assert.equal(name.language, "en");
+  assert.equal(name.origin, "publisher");
+  assert.equal(name.usage, "current");
+  assert.equal(name.chapter, "Chapter 2");
+  assert.equal(name.entry.page, "8");
+  assert.equal(name.entry.pageTo, "9");
+  assert.equal(name.copy.publication, "Field Guide");
+  assert.equal(name.copy.version, "1");
+  assert.equal(name.copy.revision, "First printing");
+  assert.match(name.credit, /Lantern Press/);
+  assert.deepEqual(name.review, englishName.review);
+  assert.equal(name.errata[0].id, "e1");
+  assert.doesNotMatch(first.stdout, /Laternenwacht/);
+  w.source.excerptParts.reverse();
+  w.source.inventory.entries.reverse();
+  w.source.captures.reverse();
+  w.save();
+  catalogue.occurrences[0].name = "Edited display label";
+  save();
+  assert.deepEqual(w.check("names", englishName.variant), first);
+  assert.deepEqual(w.run("check", ["term"], englishName.spelling), first);
+  assert.equal(w.check().status, 0);
+  assert.deepEqual(build(), before);
+});
+
+test("withholds a name citing stale wording until the editor rechecks it directly", (t) => {
+  const w = workspace(t);
+  writeFileSync(
+    join(w.directory, "variants.yaml"),
+    stringify(originalCatalogue()),
+  );
+  for (const { part, wording } of original.examined)
+    assert.equal(w.take(part, wording).status, 0);
+  assert.equal(w.compare().status, 0);
+  const input = {
+    ...englishName,
+    review: { ...englishName.review, wordingRef: original.ref },
+  };
+  const saved = w.run("review-name", [], input);
+  assert.equal(saved.status, 0, saved.stderr);
+  const read = () => w.check("names", englishName.variant);
+  assert.equal(read().status, 0);
+  assert.equal(w.revise("heading", "# PRIVATE SENTINEL").status, 0);
+  const stale = read();
+  assert.equal(stale.stdout, "");
+  assert.match(stale.stderr, /heading.*changed/);
+  assert.doesNotMatch(stale.stderr, /PRIVATE SENTINEL|Lantern Ward/);
+  const direct = {
+    ...englishName,
+    review: { ...englishName.review, ref: "Direct comparison N2" },
+  };
+  const renewed = w.run("review-name", ["--recheck"], direct);
+  assert.equal(renewed.status, 0, renewed.stderr);
+  assert.deepEqual(JSON.parse(read().stdout)[0].review, direct.review);
 });
