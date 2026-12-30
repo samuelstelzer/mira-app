@@ -330,7 +330,7 @@ export const openapi = {
       post: {
         operationId: "savePlay",
         description:
-          "Use both cookies. Only spend-slot and check-slot require a JSON body. Check never charges. Reuse the same action ID and inputs on retry. Read the protected sheet again after saving or losing a reply. A matching operation is idempotent.",
+          "Use both cookies. Use a JSON body only for spend-slot / check-slot (rank) and spend-dice / check-dice (class and die, active play only). Check never charges. Reuse the same action ID and inputs on retry. Read the protected sheet again after saving or losing a reply. A matching operation is idempotent.",
         parameters: [
           {
             in: "header",
@@ -349,6 +349,8 @@ export const openapi = {
                 "resume-play",
                 "spend-slot",
                 "check-slot",
+                "spend-dice",
+                "check-dice",
               ],
             },
           },
@@ -371,33 +373,75 @@ export const openapi = {
           content: {
             "application/json": {
               schema: {
-                type: "object",
-                additionalProperties: false,
-                required: ["id", "version", "rank", "remaining"],
-                properties: {
-                  id: {
-                    type: "string",
-                    format: "uuid",
-                    description: "Fresh lowercase UUID v4 per confirmed spend",
+                oneOf: [
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    required: ["id", "version", "rank", "remaining"],
+                    properties: {
+                      id: {
+                        type: "string",
+                        format: "uuid",
+                        description:
+                          "Fresh lowercase UUID v4 per confirmed spend",
+                      },
+                      activate: {
+                        enum: ["start", "resume"],
+                        description:
+                          "Confirm the start or resume and spend together. Omit during active play.",
+                      },
+                      version: {
+                        ...signOutId,
+                        description:
+                          "Use X-Mira-Start for start, X-Mira-Transition for resume or X-Mira-Slot-Version during active play.",
+                      },
+                      rank: { type: "integer", minimum: 1, maximum: 9 },
+                      remaining: {
+                        type: "integer",
+                        minimum: 1,
+                        maximum: 2147483647,
+                      },
+                      pactSourceId: { type: "string", minLength: 1 },
+                    },
                   },
-                  activate: {
-                    enum: ["start", "resume"],
-                    description:
-                      "Confirm the start or resume and spend together. Omit during active play.",
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    required: [
+                      "id",
+                      "version",
+                      "remaining",
+                      "classId",
+                      "die",
+                      "amount",
+                    ],
+                    properties: {
+                      id: {
+                        type: "string",
+                        format: "uuid",
+                        description:
+                          "Fresh lowercase UUID v4 per confirmed spend",
+                      },
+                      version: {
+                        ...signOutId,
+                        description:
+                          "Use X-Mira-Slot-Version during active play.",
+                      },
+                      classId: { type: "string", minLength: 1 },
+                      die: { type: "integer", minimum: 1, maximum: 2147483647 },
+                      amount: {
+                        type: "integer",
+                        minimum: 1,
+                        maximum: 2147483647,
+                      },
+                      remaining: {
+                        type: "integer",
+                        minimum: 1,
+                        maximum: 2147483647,
+                      },
+                    },
                   },
-                  version: {
-                    ...signOutId,
-                    description:
-                      "Use X-Mira-Start for start, X-Mira-Transition for resume or X-Mira-Slot-Version during active play.",
-                  },
-                  rank: { type: "integer", minimum: 1, maximum: 9 },
-                  remaining: {
-                    type: "integer",
-                    minimum: 1,
-                    maximum: 2147483647,
-                  },
-                  pactSourceId: { type: "string", minLength: 1 },
-                },
+                ],
               },
             },
           },
@@ -472,7 +516,7 @@ export const openapi = {
               "X-Mira-Slot-Version": {
                 schema: signOutId,
                 description:
-                  "Slot proposal context for the current play interval.",
+                  "Resource proposal context for the current play interval.",
               },
               "X-Mira-Transition": {
                 schema: signOutId,

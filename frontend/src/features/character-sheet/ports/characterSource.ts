@@ -1,16 +1,22 @@
 import type { CharacterInput } from "@mira/character-mechanics";
 
-export interface SlotWork {
+export type ResourceWork = (
+  | { rank: number; pactSourceId?: string; dice?: never }
+  | {
+      rank?: never;
+      pactSourceId?: never;
+      dice: { classId: string; die: number; input: string };
+    }
+) & {
   activate?: "start" | "resume";
   evening?: number;
   id: string;
   operation: string;
   version: string;
-  rank: number;
-  pactSourceId?: string;
+
   remaining: number;
   state: "draft" | "pending" | "rejected" | "saved";
-}
+};
 
 export interface CharacterData {
   play?: {
@@ -28,6 +34,13 @@ export interface CharacterData {
     pending: boolean;
     changed?: boolean;
   };
+  diceSources?: {
+    id: string;
+    name?: { de: string; en?: string };
+    edition: string;
+  }[];
+  hitDiceRecovery?: "long";
+  hitDice?: { classId: string; die: number; remaining: number }[];
   slotBalances?: { rank: number; remaining: number; pactSourceId?: string }[];
   slotSources?: {
     id: string;
@@ -52,18 +65,18 @@ export interface CharacterData {
 }
 
 export interface CharacterSource {
-  slots?: {
-    list(): SlotWork[];
+  resources?: {
+    list(): ResourceWork[];
     replace(
-      previous: SlotWork | undefined,
-      next: SlotWork | undefined,
+      previous: ResourceWork | undefined,
+      next: ResourceWork | undefined,
     ): boolean;
     submit(
-      work: SlotWork,
+      work: ResourceWork,
       check: boolean,
       signal: AbortSignal,
     ): Promise<"confirmed" | "rejected" | "uncertain" | "ready">;
-    observe(refresh: () => void): () => void;
+    observe(refresh: (submitted: boolean) => void): () => void;
   };
   scope?: string[];
   savePlay?(

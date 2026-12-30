@@ -56,3 +56,17 @@ export function calculateHitPoints(
   }
   return { hitPointsByLevel, maxHitPoints };
 }
+
+export function initialHitDice(
+  levels: readonly { classId: string }[],
+  classes: CharacterInput["classes"],
+) {
+  const counts = new Map<string, number>();
+  for (const { classId } of levels)
+    counts.set(classId, (counts.get(classId) ?? 0) + 1);
+  return Array.from(counts, ([classId, remaining]) => {
+    const source = classes.find((c) => c.id === classId);
+    if (!source) throw new Error("Missing hit die source");
+    return { classId, die: source.hitDie, remaining };
+  });
+}

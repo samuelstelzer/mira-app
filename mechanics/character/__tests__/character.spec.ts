@@ -1,10 +1,30 @@
 import { beforeEach, describe, it, expect } from "vitest";
 import {
   calculateCharacter,
+  initialHitDice,
   type CharacterInput,
   type CharacterResult,
 } from "../index.ts";
 import { reference } from "./reference.ts";
+
+describe("initialHitDice", () => {
+  it("counts each class in first level order without merging equal die sizes", () => {
+    expect(
+      initialHitDice(
+        ["a", "b", "a", "c", "a", "b"].map((classId) => ({ classId })),
+        [
+          { id: "b", hitDie: 8 },
+          { id: "a", hitDie: 10 },
+          { id: "c", hitDie: 8 },
+        ],
+      ),
+    ).toEqual([
+      { classId: "a", die: 10, remaining: 3 },
+      { classId: "b", die: 8, remaining: 2 },
+      { classId: "c", die: 8, remaining: 1 },
+    ]);
+  });
+});
 
 const expected = {
   level: 5,

@@ -11,12 +11,13 @@ const {
   savedAction,
   confirmPlay,
   pending,
-  slotPending,
-  slotBlocked,
+  resourcePending,
+  resourceBlocked,
+  draftBlocked,
   slotActive,
-  slotPreviews,
-  slotAction,
-  slotFailed,
+  resourcePreviews,
+  resourceAction,
+  resourceFailed,
   character,
   loadedAt,
   problem,
@@ -78,17 +79,19 @@ const { t, locale } = useI18n();
     "
     @refresh="retry"
   />
-  <p v-if="!covered && character && slotFailed" role="alert">
+  <p v-if="!covered && character && resourceFailed" role="alert">
     {{ t("slotStorage") }}
   </p>
   <KeepAlive v-if="problem !== 'missing'">
     <CharacterSheet
       v-if="!covered && character"
       :character="character"
+      :dice-active="slotActive && play?.timing?.status === 'active'"
       :slot-active="slotActive"
-      :slot-blocked="slotBlocked"
-      :previews="slotPreviews"
-      @slot-action="slotAction"
+      :resource-blocked="resourceBlocked"
+      :draft-blocked="draftBlocked"
+      :previews="resourcePreviews"
+      @resource-action="resourceAction"
     >
       <PlaySession
         v-if="play"
@@ -96,7 +99,7 @@ const { t, locale } = useI18n();
         :timing="savedAction ? undefined : play.timing"
         :saved-action="savedAction"
         :loaded-at="loadedAt"
-        :disabled="isLoading || !!problem || slotPending"
+        :disabled="isLoading || !!problem || resourcePending"
         :state="saveState"
         @confirm="confirmPlay"
       />

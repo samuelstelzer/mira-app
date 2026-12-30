@@ -30,7 +30,7 @@ describe("CharacterSheet", () => {
         "Paktmagie · Grad 2 ist nicht mehr verfügbar",
       );
       await sheet.get(".discard").trigger("click");
-      expect(sheet.emitted("slotAction")).toEqual([
+      expect(sheet.emitted("resourceAction")).toEqual([
         [{ action: "discard", rank: 2, pactSourceId: "old-pact" }],
       ]);
     } finally {

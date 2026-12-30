@@ -1121,7 +1121,7 @@
     "/api/play": {
       "post": {
         "operationId": "savePlay",
-        "description": "Use both cookies. Only spend-slot and check-slot require a JSON body. Check never charges. Reuse the same action ID and inputs on retry. Read the protected sheet again after saving or losing a reply. A matching operation is idempotent.",
+        "description": "Use both cookies. Use a JSON body only for spend-slot / check-slot (rank) and spend-dice / check-dice (class and die, active play only). Check never charges. Reuse the same action ID and inputs on retry. Read the protected sheet again after saving or losing a reply. A matching operation is idempotent.",
         "parameters": [
           {
             "in": "header",
@@ -1141,7 +1141,9 @@
                 "pause-play",
                 "resume-play",
                 "spend-slot",
-                "check-slot"
+                "check-slot",
+                "spend-dice",
+                "check-dice"
               ]
             }
           },
@@ -1186,47 +1188,94 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "id",
-                  "version",
-                  "rank",
-                  "remaining"
-                ],
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "format": "uuid",
-                    "description": "Fresh lowercase UUID v4 per confirmed spend"
-                  },
-                  "activate": {
-                    "enum": [
-                      "start",
-                      "resume"
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "version",
+                      "rank",
+                      "remaining"
                     ],
-                    "description": "Confirm the start or resume and spend together. Omit during active play."
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Fresh lowercase UUID v4 per confirmed spend"
+                      },
+                      "activate": {
+                        "enum": [
+                          "start",
+                          "resume"
+                        ],
+                        "description": "Confirm the start or resume and spend together. Omit during active play."
+                      },
+                      "version": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$",
+                        "description": "Use X-Mira-Start for start, X-Mira-Transition for resume or X-Mira-Slot-Version during active play."
+                      },
+                      "rank": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9
+                      },
+                      "remaining": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483647
+                      },
+                      "pactSourceId": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
                   },
-                  "version": {
-                    "type": "string",
-                    "pattern": "^[a-f0-9]{64}$",
-                    "description": "Use X-Mira-Start for start, X-Mira-Transition for resume or X-Mira-Slot-Version during active play."
-                  },
-                  "rank": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 9
-                  },
-                  "remaining": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 2147483647
-                  },
-                  "pactSourceId": {
-                    "type": "string",
-                    "minLength": 1
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "version",
+                      "remaining",
+                      "classId",
+                      "die",
+                      "amount"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Fresh lowercase UUID v4 per confirmed spend"
+                      },
+                      "version": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$",
+                        "description": "Use X-Mira-Slot-Version during active play."
+                      },
+                      "classId": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "die": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483647
+                      },
+                      "amount": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483647
+                      },
+                      "remaining": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483647
+                      }
+                    }
                   }
-                }
+                ]
               }
             }
           }
@@ -1414,6 +1463,38 @@
                         "levels"
                       ],
                       "properties": {
+                        "hitDiceRecovery": {
+                          "type": "string",
+                          "const": "long"
+                        },
+                        "hitDice": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "classId",
+                              "die",
+                              "remaining"
+                            ],
+                            "properties": {
+                              "classId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "die": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "remaining": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        },
                         "slotBalances": {
                           "type": "array",
                           "items": {
@@ -3415,7 +3496,7 @@
                   "type": "string",
                   "pattern": "^[a-f0-9]{64}$"
                 },
-                "description": "Slot proposal context for the current play interval."
+                "description": "Resource proposal context for the current play interval."
               },
               "X-Mira-Transition": {
                 "schema": {

@@ -122,6 +122,18 @@ function slotBalances(value: unknown) {
   );
   return balances;
 }
+function hitDice(value: unknown) {
+  const dice = array(value).map((entry) => {
+    const data = object(entry, ["classId", "die", "remaining"]);
+    return {
+      classId: text(data.classId),
+      die: integer(data.die, 1),
+      remaining: integer(data.remaining, 0),
+    };
+  });
+  unique(dice.map((d) => ({ id: d.classId })));
+  return dice;
+}
 export function characterDocument(value: unknown) {
   const data = object(value, [
     "name",
@@ -130,6 +142,8 @@ export function characterDocument(value: unknown) {
     "baseAbilities",
     "origin",
     "levels",
+    "hitDiceRecovery",
+    "hitDice",
     "slotBalances",
   ]);
   const origin = object(data.origin, [
@@ -139,6 +153,8 @@ export function characterDocument(value: unknown) {
   ]);
   const species = object(origin.species, ["speciesId"]);
   const background = object(origin.background, ["backgroundId", "selections"]);
+  if ("hitDiceRecovery" in data && data.hitDiceRecovery !== "long")
+    throw new InvalidResponse();
   if (origin.creationRules !== "2024") throw new InvalidResponse();
   return {
     name: text(data.name),
@@ -155,6 +171,8 @@ export function characterDocument(value: unknown) {
       },
     },
     levels: levels(data.levels),
+    hitDiceRecovery: "hitDiceRecovery" in data ? ("long" as const) : undefined,
+    hitDice: "hitDice" in data ? hitDice(data.hitDice) : undefined,
     slotBalances:
       "slotBalances" in data ? slotBalances(data.slotBalances) : undefined,
   };

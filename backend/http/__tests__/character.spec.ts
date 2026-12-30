@@ -139,6 +139,59 @@ describe("playApi", () => {
       await api.close();
     }
   });
+  const dice = {
+    id: slot.id,
+    version: reference,
+    remaining: 2,
+    amount: 1,
+    classId: "ranger",
+    die: 10,
+  };
+  it.each([
+    { amount: 0 },
+    { amount: -1 },
+    { amount: 1.2 },
+    { die: 0 },
+    { classId: "" },
+    { rank: 1 },
+    { activate: "resume" },
+    { remaining: null },
+    { id: "bad" },
+  ])("rejects malformed dice %o", async (change) => {
+    const api = characterApi(async () => ({ kind: "unauthorized" }));
+    playApi(api, origin, async () => "confirmed");
+    try {
+      const res = await api.inject({
+        method: "POST",
+        url: "/api/play",
+        headers: { ...headers, "x-mira-request": "spend-dice" },
+        payload: { ...dice, ...change },
+      });
+      expect(res.statusCode).toBe(400);
+    } finally {
+      await api.close();
+    }
+  });
+  it("checks a dice receipt without spending", async () => {
+    const api = characterApi(async () => ({ kind: "unauthorized" }));
+    let spend;
+    playApi(api, origin, async (request) => {
+      spend = request.spend;
+      return "ready";
+    });
+    try {
+      const res = await api.inject({
+        method: "POST",
+        url: "/api/play",
+        headers: { ...headers, "x-mira-request": "check-dice" },
+        payload: dice,
+      });
+      expect(res.statusCode).toBe(202);
+      expect(spend).toEqual({ dice, check: true });
+    } finally {
+      await api.close();
+    }
+  });
   it.each(["start", "resume"])(
     "passes the exact %s proposal through a receipt check",
     async (activate) => {

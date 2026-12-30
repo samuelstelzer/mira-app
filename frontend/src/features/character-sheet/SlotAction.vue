@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import type { SlotPreview, SlotIntent } from "./slotChoiceViewModel";
+import type {
+  ResourcePreview,
+  ResourceIntent,
+} from "./resourceChoiceViewModel";
 const props = defineProps<{
   rank: number;
   remaining: number | null;
@@ -9,9 +12,9 @@ const props = defineProps<{
   pactSourceId?: string;
   active?: boolean;
   blocked?: boolean;
-  previews: SlotPreview[];
+  previews: ResourcePreview[];
 }>();
-const emit = defineEmits<{ action: [intent: SlotIntent] }>();
+const emit = defineEmits<{ action: [intent: ResourceIntent] }>();
 const { t } = useI18n();
 const preview = computed(() =>
   props.previews.find(
@@ -38,7 +41,7 @@ watch(
 function preventRepeat(event: KeyboardEvent) {
   if (event.repeat) event.preventDefault();
 }
-function act(action: SlotIntent["action"], event: MouseEvent) {
+function act(action: ResourceIntent["action"], event: MouseEvent) {
   if (action !== "discard" && event.detail > 1) return;
   restore.value = true;
   emit("action", {

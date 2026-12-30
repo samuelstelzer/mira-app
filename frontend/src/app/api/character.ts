@@ -109,18 +109,27 @@ export async function postPlay(
   return "uncertain";
 }
 
-export async function postSlot(
+export async function postSpend(
   session: string,
   target: string,
   operation: string,
-  slot: {
-    activate?: "start" | "resume";
-    id: string;
-    rank: number;
-    remaining: number;
-    version: string;
-    pactSourceId?: string;
-  },
+  spend:
+    | {
+        id: string;
+        remaining: number;
+        version: string;
+        classId: string;
+        die: number;
+        amount: number;
+      }
+    | {
+        activate?: "start" | "resume";
+        id: string;
+        rank: number;
+        remaining: number;
+        version: string;
+        pactSourceId?: string;
+      },
   check: boolean,
   signal: AbortSignal,
 ) {
@@ -135,9 +144,16 @@ export async function postSlot(
       "X-Mira-Session": session,
       "X-Mira-Character": target,
       "X-Mira-Start": operation,
-      "X-Mira-Request": check ? "check-slot" : "spend-slot",
+      "X-Mira-Request":
+        "die" in spend
+          ? check
+            ? "check-dice"
+            : "spend-dice"
+          : check
+            ? "check-slot"
+            : "spend-slot",
     },
-    body: JSON.stringify(slot),
+    body: JSON.stringify(spend),
   });
   if (response.status === 204) return "confirmed";
   if (response.status === 202 && check) return "ready";

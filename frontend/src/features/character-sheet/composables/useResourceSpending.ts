@@ -2,25 +2,32 @@ import { computed, ref, watch, onUnmounted } from "vue";
 import type {
   CharacterData,
   CharacterSource,
-  SlotWork,
+  ResourceWork,
 } from "@/features/character-sheet/ports/characterSource";
 import type {
-  SlotChoice,
-  SlotIntent,
-  SlotPreview,
-} from "@/features/character-sheet/slotChoiceViewModel";
-function sameSlot(a: SlotChoice, b: SlotChoice) {
+  ResourceChoice,
+  ResourceIntent,
+  ResourcePreview,
+} from "@/features/character-sheet/resourceChoiceViewModel";
+function samePool(a: ResourceChoice, b: ResourceChoice) {
+  if (a.dice || b.dice)
+    return (
+      !!a.dice &&
+      a.dice.classId === b.dice?.classId &&
+      a.dice.die === b.dice.die
+    );
   return a.rank === b.rank && a.pactSourceId === b.pactSourceId;
 }
 
-export function useSlotSpending(
+export function useResourceSpending(
   source: CharacterSource,
   sheet: () => CharacterData | undefined,
+  draftBlocked: () => boolean,
   blocked: () => boolean,
   refresh: () => Promise<unknown>,
 ) {
-  const port = source.slots;
-  const work = ref<SlotWork[]>([]);
+  const port = source.resources;
+  const work = ref<ResourceWork[]>([]);
   const failed = ref(false);
   const sending = new Map<string, AbortController>();
   const pending = computed(() =>
@@ -42,10 +49,15 @@ export function useSlotSpending(
       return { activate: undefined, version: play.slotVersion };
   });
   const active = computed(() => !!proposal.value);
-  function balance(choice: SlotWork | SlotIntent) {
-    return sheet()?.slotBalances?.find((b) => sameSlot(b, choice))?.remaining;
+  function balance(choice: ResourceWork | ResourceIntent) {
+    const dice = choice.dice;
+    if (dice)
+      return sheet()?.hitDice?.find(
+        (d) => d.classId === dice.classId && d.die === dice.die,
+      )?.remaining;
+    return sheet()?.slotBalances?.find((b) => samePool(b, choice))?.remaining;
   }
-  function matches(w: SlotWork) {
+  function matches(w: ResourceWork) {
     const play = sheet()?.play;
     return (
       active.value &&
@@ -55,7 +67,7 @@ export function useSlotSpending(
       w.remaining === balance(w)
     );
   }
-  function sameSession(w: SlotWork) {
+  function sameSession(w: ResourceWork) {
     const play = sheet()?.play;
     return (
       w.operation === play?.operation ||
@@ -65,7 +77,7 @@ export function useSlotSpending(
         w.evening === play.number)
     );
   }
-  const previews = computed<SlotPreview[]>(() =>
+  const previews = computed<ResourcePreview[]>(() =>
     work.value.map((w) => ({
       ...w,
       sameSession: sameSession(w),
@@ -86,7 +98,7 @@ export function useSlotSpending(
       failed.value = true;
     }
   }
-  function replace(previous: SlotWork | undefined, next?: SlotWork) {
+  function replace(previous: ResourceWork | undefined, next?: ResourceWork) {
     try {
       const ok = port?.replace(previous, next);
       sync();
@@ -101,10 +113,10 @@ export function useSlotSpending(
     sending.clear();
     work.value = [];
   }
-  const stop = port?.observe(() => {
+  const stop = port?.observe((submitted) => {
     if (sheet()) {
       sync();
-      void refresh();
+      if (submitted) void refresh();
     }
   });
   onUnmounted(() => {
@@ -119,7 +131,7 @@ export function useSlotSpending(
     },
     { immediate: true },
   );
-  async function send(item: SlotWork, check: boolean) {
+  async function send(item: ResourceWork, check: boolean) {
     if (!port || sending.has(item.id) || blocked() || !navigator.onLine) return;
     const controller = new AbortController();
     const { signal } = controller;
@@ -155,8 +167,8 @@ export function useSlotSpending(
     }, 2000);
     cleanup(() => clearTimeout(timer));
   });
-  function act(choice: SlotIntent) {
-    const old = work.value.find((w) => sameSlot(w, choice));
+  function act(choice: ResourceIntent) {
+    const old = work.value.find((w) => samePool(w, choice));
     if (old?.state === "pending" || old?.state === "saved") return;
     if (choice.action === "discard") {
       if (old) replace(old);
@@ -169,10 +181,17 @@ export function useSlotSpending(
       !proposal.value ||
       activationPending.value ||
       !remaining ||
-      blocked() ||
+      draftBlocked() ||
+      (choice.action === "confirm" && blocked()) ||
       !navigator.onLine
     )
       return;
+    if (choice.dice && proposal.value.activate) return;
+    if (choice.action === "edit") {
+      if (old?.state === "draft" && old.dice && choice.dice && matches(old))
+        replace(old, { ...old, dice: choice.dice });
+      return;
+    }
     if (choice.action === "prepare") {
       if (old && !sameSession(old)) return;
       replace(old, {
@@ -180,15 +199,23 @@ export function useSlotSpending(
         operation: play.operation,
         ...proposal.value,
         evening: play.number,
-        rank: choice.rank,
-        pactSourceId: choice.pactSourceId,
+        ...(choice.dice
+          ? { dice: choice.dice }
+          : { rank: choice.rank, pactSourceId: choice.pactSourceId }),
         remaining,
         state: "draft",
       });
       return;
     }
     if (!old || old.state !== "draft" || !matches(old)) return;
-    const submitted: SlotWork = { ...old, state: "pending" };
+    if (
+      old.dice &&
+      (!/^[1-9][0-9]*$/.test(old.dice.input) ||
+        Number(old.dice.input) > remaining ||
+        choice.dice?.input !== old.dice.input)
+    )
+      return;
+    const submitted: ResourceWork = { ...old, state: "pending" };
     if (replace(old, submitted)) void send(submitted, false);
   }
   return { act, previews, pending, activationPending, active, failed };

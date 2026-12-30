@@ -11,7 +11,7 @@ import {
   CharacterReadError,
   type CharacterData,
   type CharacterSource,
-  type SlotWork,
+  type ResourceWork,
 } from "@/features/character-sheet/ports/characterSource";
 import { characterSourceKey } from "@/features/character-sheet/characterSourceKey";
 import { calculateCharacter } from "@mira/character-mechanics";
@@ -22,7 +22,7 @@ function openSheet(
   i18n: ReturnType<typeof createSheetI18n>,
   scope?: string[],
   savePlay?: CharacterSource["savePlay"],
-  slots?: CharacterSource["slots"],
+  resources?: CharacterSource["resources"],
 ) {
   return mount(
     {
@@ -34,7 +34,7 @@ function openSheet(
     {
       global: {
         plugins: [createPinia(), PiniaColada, i18n],
-        provide: { [characterSourceKey]: { read, scope, savePlay, slots } },
+        provide: { [characterSourceKey]: { read, scope, savePlay, resources } },
       },
     },
   );
@@ -68,10 +68,10 @@ describe("AsyncCharacterSheet", () => {
   describe.each(["active", "start", "resume"] as const)(
     "given a slot pool for %s",
     (mode) => {
-      let stored: SlotWork | undefined;
+      let stored: ResourceWork | undefined;
       let data: CharacterData;
       let read: ReturnType<typeof vi.fn<CharacterSource["read"]>>;
-      let submit: NonNullable<CharacterSource["slots"]>["submit"];
+      let submit: NonNullable<CharacterSource["resources"]>["submit"];
       beforeEach(async () => {
         sheet.unmount();
         const time = new Date();
@@ -220,6 +220,72 @@ describe("AsyncCharacterSheet", () => {
         expect(submit).toHaveBeenCalledTimes(1);
         expect(sheet.text()).toContain("Neu prüfen");
       });
+    },
+  );
+  it.each([false, true])(
+    "keeps local dice input during refresh with changed balance %s",
+    async (changed) => {
+      sheet.unmount();
+      const now = new Date();
+      const data: CharacterData = {
+        ...mira,
+        hitDice: [{ classId: "ranger", die: 10, remaining: 2 }],
+        play: {
+          number: 1,
+          operation: "play",
+          pending: false,
+          slotVersion: "v1",
+          timing: {
+            startedAt: now,
+            lastActivityAt: now,
+            since: now,
+            playedMs: 0,
+            status: "active",
+            transition: "pause",
+          },
+        },
+      };
+      let stored: ResourceWork | undefined;
+      const submit = vi.fn(async () => "confirmed" as const);
+      const read = vi
+        .fn<CharacterSource["read"]>()
+        .mockResolvedValueOnce(data)
+        .mockReturnValueOnce(second.promise);
+      sheet = openSheet(read, i18n, undefined, undefined, {
+        list: () => (stored ? [stored] : []),
+        replace: (_, next) => {
+          stored = next;
+          return true;
+        },
+        observe: () => () => {},
+        submit,
+      });
+      const choose = await waitFor(".action button");
+      window.dispatchEvent(new Event("online"));
+      await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+      expect(choose.attributes("disabled")).toBeUndefined();
+      await choose.trigger("click");
+      const field = sheet.get(".action input");
+      expect(field.attributes("disabled")).toBeUndefined();
+      await field.setValue(changed ? "0" : "2");
+      expect(sheet.get(".confirm").attributes("disabled")).toBeDefined();
+      second.resolve({
+        ...data,
+        hitDice: [{ classId: "ranger", die: 10, remaining: changed ? 1 : 2 }],
+      });
+      if (changed) {
+        await vi.waitFor(() => expect(sheet.text()).toContain("Vorher: 2"));
+        expect(sheet.text()).toContain("Eingabe: 0");
+        expect(sheet.get(".balance").text()).toMatch(/1\s+von 5/);
+      } else {
+        await vi.waitFor(() =>
+          expect(sheet.get(".confirm").attributes("disabled")).toBeUndefined(),
+        );
+        expect(sheet.get<HTMLInputElement>(".action input").element.value).toBe(
+          "2",
+        );
+      }
+      expect(submit).not.toHaveBeenCalled();
     },
   );
   const retry = () => sheet.get<HTMLButtonElement>("button:not([lang])");

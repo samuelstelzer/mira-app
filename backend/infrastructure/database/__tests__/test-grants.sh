@@ -271,6 +271,8 @@ echo 'Nachträge, Änderungen, Löschen, DDL und Rollenwechsel verweigert'
 
 query mira_migrator -c 'SET ROLE mira_owner' -c 'ALTER TABLE app.slot_spends ADD COLUMN hidden text'
 query mira_app -c 'SELECT session,action,proposal,balance_index,occurred_at FROM app.slot_spends' >/dev/null
+deny mira_app 'SELECT class_id,die,amount FROM app.slot_spends'
+deny mira_app 'UPDATE app.slot_spends SET amount=1'
 deny mira_app 'SELECT hidden FROM app.slot_spends'
 deny mira_app 'INSERT INTO app.slot_spends(hidden) VALUES(NULL)'
 deny mira_app 'UPDATE app.slot_spends SET remaining=0'

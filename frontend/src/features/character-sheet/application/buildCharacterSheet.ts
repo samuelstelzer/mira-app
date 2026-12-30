@@ -1,5 +1,6 @@
 import {
   calculateCharacter,
+  initialHitDice,
   type CharacterResult,
 } from "@mira/character-mechanics";
 import type { CharacterData } from "@/features/character-sheet/ports/characterSource";
@@ -17,6 +18,18 @@ export function createSheetBuilder() {
       last = { key, result: calculateCharacter(data.input) };
     return {
       ...mapCharacterSheet(last.result, data),
+      hitDice: initialHitDice(data.input.levels, data.input.classes).map(
+        ({ classId, die, remaining: maximum }) => ({
+          classId,
+          die,
+          maximum,
+          recovery: data.hitDiceRecovery,
+          source: data.diceSources?.find((d) => d.id === classId),
+          remaining:
+            data.hitDice?.find((b) => b.classId === classId && b.die === die)
+              ?.remaining ?? null,
+        }),
+      ),
       spellSlots: mapSpellSlots(
         last.result.spellSlots,
         data.slotSources,

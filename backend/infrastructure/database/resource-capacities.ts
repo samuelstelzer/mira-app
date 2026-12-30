@@ -1,4 +1,5 @@
 import {
+  initialHitDice,
   initialSlotBalances,
   type CastingGrant,
 } from "@mira/character-mechanics";
@@ -37,4 +38,16 @@ export function startingSlots(snapshot: ReturnType<typeof validateOverview>) {
           : undefined,
     },
   });
+}
+
+export function startingDice({
+  character,
+  definitions,
+}: ReturnType<typeof validateOverview>) {
+  return initialHitDice(
+    character.levels,
+    definitions
+      .filter((d) => d.type === "class")
+      .map((d) => ({ id: d.id, hitDie: d.data.hitDie })),
+  );
 }

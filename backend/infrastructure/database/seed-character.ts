@@ -1,4 +1,4 @@
-import { startingSlots } from "./slot-capacities.ts";
+import { startingSlots, startingDice } from "./resource-capacities.ts";
 import { validateOverview } from "../character-contract.ts";
 import { isDeepStrictEqual } from "node:util";
 import { sql } from "drizzle-orm";
@@ -12,12 +12,16 @@ const contextId = "00000000-0000-4000-8000-000000000100";
 const bootsId = "00000000-0000-4000-8000-000000000103";
 const boots = { spells: [], speedBonusFeet: 5 };
 function example(mode: string) {
-  const slots = mode === "slots";
+  const dice = mode === "dice";
+  const slots = mode === "slots" || dice;
   const slotClasses = [
     "arcana:class:wizard:2024",
     ...Array<string>(3).fill("arcana:class:ranger:2024"),
     "arcana:class:warlock:2024",
   ];
+  const diceClasses = ["ranger", "ranger", "warlock", "ranger", "warlock"].map(
+    (name) => "arcana:class:" + name + ":2024",
+  );
   const nera = mode === "Nera" || mode === "invalidSpell";
   const spells = [
     {
@@ -67,7 +71,7 @@ function example(mode: string) {
     levels: [undefined, 6, 5, 7, fifth].map((roll, index) => ({
       id: `00000000-0000-4000-8000-00000000011${index + 1}`,
       classId: slots
-        ? slotClasses[index]
+        ? (dice ? diceClasses : slotClasses)[index]
         : nera
           ? "trail:class:pathfinder:2024"
           : "core:class:ranger:2024",
@@ -115,6 +119,7 @@ function example(mode: string) {
 export async function seedCharacter(mode: string) {
   if (
     ![
+      "dice",
       "slots",
       "T02",
       "T03",
@@ -148,7 +153,7 @@ export async function seedCharacter(mode: string) {
         tx,
         contextId,
         "C",
-        mode === "slots"
+        mode === "slots" || mode === "dice"
           ? "arcana:rule-set:standard:2024"
           : "core:rule-set:standard:2024",
         supplement,
@@ -172,7 +177,12 @@ export async function seedCharacter(mode: string) {
       }
       let actual = await readSnapshot(tx, characterId, owner);
       const balances = startingSlots(validateOverview(actual));
-      if (balances.length) {
+      if (mode === "dice")
+        Object.assign(data, {
+          hitDiceRecovery: "long",
+          hitDice: startingDice(validateOverview(actual)),
+        });
+      if (balances.length || mode === "dice") {
         Object.assign(data, { slotBalances: balances });
         if (created) {
           await tx.execute(

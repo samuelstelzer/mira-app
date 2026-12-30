@@ -91,14 +91,16 @@ export function playApi(
     const h = request.headers;
     reply.header("Cache-Control", "no-store");
     const action = h["x-mira-request"];
+    const spendingDice = action === "spend-dice" || action === "check-dice";
+    const spendingSlot = action === "spend-slot" || action === "check-slot";
+    const spending = spendingDice || spendingSlot;
     const transition = h["x-mira-transition"];
     if (
       h.origin !== origin ||
       (action !== "start-play" &&
         action !== "pause-play" &&
         action !== "resume-play" &&
-        action !== "spend-slot" &&
-        action !== "check-slot")
+        !spending)
     )
       return reply.code(403).send({ code: "forbidden" });
     const browser = readCookie(h.cookie, "__Host-mira-browser");
@@ -114,16 +116,14 @@ export function playApi(
     if (
       !valid(target) ||
       !valid(operation) ||
-      (action !== "spend-slot" &&
-        action !== "check-slot" &&
-        request.body !== undefined) ||
+      (!spending && request.body !== undefined) ||
       h["x-mira-item"] !== undefined
     )
       return reply.code(400).send({ code: "invalid_request" });
-    const spending = action === "spend-slot" || action === "check-slot";
-    const slot = spending ? readSlot(request.body) : undefined;
+    const slot = spendingSlot ? readSlot(request.body) : undefined;
+    const dice = spendingDice ? readDice(request.body) : undefined;
     if (
-      (spending && !slot) ||
+      (spending && !slot && !dice) ||
       (action === "start-play" || spending
         ? transition !== undefined
         : !valid(transition))
@@ -131,7 +131,11 @@ export function playApi(
       return reply.code(400).send({ code: "invalid_request" });
     try {
       const result = await save({
-        spend: slot ? { slot, check: action === "check-slot" } : undefined,
+        spend: slot
+          ? { slot, check: action === "check-slot" }
+          : dice
+            ? { dice, check: action === "check-dice" }
+            : undefined,
         change:
           !spending && action !== "start-play" && valid(transition)
             ? { action, transition }
@@ -155,46 +159,64 @@ export function playApi(
   });
 }
 
-function readSlot(body: unknown) {
+function positive(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value <= 2147483647
+  );
+}
+function readSpend(body: unknown, keys: string[]) {
   if (
     !body ||
     typeof body !== "object" ||
     Object.keys(body).some(
-      (k) =>
-        ![
-          "id",
-          "version",
-          "rank",
-          "remaining",
-          "pactSourceId",
-          "activate",
-        ].includes(k),
+      (k) => !["id", "version", "remaining", ...keys].includes(k),
     )
   )
     return;
-  const { id, version, rank, remaining, pactSourceId, activate } =
-    body as Record<string, unknown>;
+  const data = body as Record<string, unknown>;
+  const { id, version, remaining } = data;
   if (
-    (activate !== undefined && activate !== "start" && activate !== "resume") ||
     typeof id !== "string" ||
     !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(
       id,
     ) ||
     typeof version !== "string" ||
     !/^[a-f0-9]{64}$/.test(version) ||
-    typeof rank !== "number" ||
-    !Number.isInteger(rank) ||
-    rank < 1 ||
+    !positive(remaining)
+  )
+    return;
+  return { data, base: { id, version, remaining } };
+}
+function readSlot(body: unknown) {
+  const spend = readSpend(body, ["rank", "activate", "pactSourceId"]);
+  if (!spend) return;
+  const { rank, activate, pactSourceId } = spend.data;
+  if (
+    !positive(rank) ||
     rank > 9 ||
-    typeof remaining !== "number" ||
-    !Number.isInteger(remaining) ||
-    remaining < 1 ||
-    remaining > 2147483647 ||
+    (activate !== undefined && activate !== "start" && activate !== "resume") ||
     (pactSourceId !== undefined &&
       (typeof pactSourceId !== "string" ||
         !pactSourceId ||
         pactSourceId.includes("\0")))
   )
     return;
-  return { id, version, rank, remaining, pactSourceId, activate } as const;
+  return { ...spend.base, rank, activate, pactSourceId } as const;
+}
+function readDice(body: unknown) {
+  const spend = readSpend(body, ["classId", "die", "amount"]);
+  if (!spend) return;
+  const { classId, die, amount } = spend.data;
+  if (
+    typeof classId !== "string" ||
+    !classId ||
+    classId.includes("\0") ||
+    !positive(die) ||
+    !positive(amount)
+  )
+    return;
+  return { ...spend.base, classId, die, amount };
 }

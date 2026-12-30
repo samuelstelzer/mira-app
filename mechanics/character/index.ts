@@ -10,6 +10,7 @@ export type {
   AbilityScores,
   ArmorClassParameters,
 } from "@mira/creature-mechanics";
+export { initialHitDice } from "./hit-points.ts";
 export { initialSlotBalances } from "./slots.ts";
 export type { CharacterInput, CastingGrant } from "./input.ts";
 export type { Calculation, Step, Source } from "./results.ts";

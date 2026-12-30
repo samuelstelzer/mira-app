@@ -1,4 +1,4 @@
-import { useSlotSpending } from "./useSlotSpending";
+import { useResourceSpending } from "./useResourceSpending";
 import { computed, inject, onUnmounted, ref, watch } from "vue";
 import { useQuery, useQueryCache } from "@pinia/colada";
 import { characterQuery } from "@/features/character-sheet/characterQuery";
@@ -130,18 +130,15 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
   const problem = computed(() =>
     interrupted.value ? "network" : readFailure.value,
   );
-  const slotBlocked = computed(
-    () =>
-      covered() ||
-      isLoading.value ||
-      !!problem.value ||
-      pending.value ||
-      !!savedAction.value,
+  const draftBlocked = computed(
+    () => covered() || !!problem.value || pending.value || !!savedAction.value,
   );
-  const slots = useSlotSpending(
+  const resourceBlocked = computed(() => draftBlocked.value || isLoading.value);
+  const resources = useResourceSpending(
     source,
     () => (covered() ? undefined : data.value?.character),
-    () => slotBlocked.value,
+    () => draftBlocked.value,
+    () => resourceBlocked.value,
     refetch,
   );
   // Only an authorized read can turn an unknown result into a retryable proposal.
@@ -189,7 +186,7 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
   });
   const savedActivation = computed(
     () =>
-      slots.previews.value.find(
+      resources.previews.value.find(
         (item) => item.activate && item.state === "saved",
       )?.activate,
   );
@@ -201,21 +198,24 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
     saveState: computed(() =>
       savedActivation.value
         ? "confirmed"
-        : slots.activationPending.value
+        : resources.activationPending.value
           ? "uncertain"
           : saveState.value,
     ),
     savedAction: computed(() => savedActivation.value ?? savedAction.value),
     confirmPlay,
-    pending: computed(() => pending.value || slots.pending.value),
-    slotPending: slots.pending,
-    slotBlocked: computed(
-      () => slotBlocked.value || slots.activationPending.value,
+    pending: computed(() => pending.value || resources.pending.value),
+    resourcePending: resources.pending,
+    draftBlocked: computed(
+      () => draftBlocked.value || resources.activationPending.value,
     ),
-    slotActive: slots.active,
-    slotFailed: slots.failed,
-    slotPreviews: slots.previews,
-    slotAction: slots.act,
+    resourceBlocked: computed(
+      () => resourceBlocked.value || resources.activationPending.value,
+    ),
+    slotActive: resources.active,
+    resourceFailed: resources.failed,
+    resourcePreviews: resources.previews,
+    resourceAction: resources.act,
     character,
     loadedAt,
     problem,

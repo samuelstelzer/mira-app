@@ -30,6 +30,12 @@ Show the evening number, requested start or resume and cost together. Discarding
 
 After an unknown outcome, authorize and refresh first. Send `check-slot` with the original inputs. Only 204 proves this action was saved. Only 202 permits automatic retry with those same inputs. A conflict stops replay. Show the changed balance and original intent, allow discard or a new preview on the original target. Follow the [receipt decision](../../docs/adr/0050-play.md#slot-spending). Clear local work on confirmed sign-out, account change or known denial.
 
+## Spending hit dice
+
+Read optional `hitDice` entries with `classId`, `die` and nonnegative whole `remaining`. Require a unique class from the level history and its actual die size. Count levels per class to obtain the maximum. Display the optional `hitDiceRecovery` condition (`long` in the fixture). Show missing amounts and rules as unknown. Do not initialize existing characters on read.
+
+During active play follow the [slot protocol](#spending-a-slot) with `spend-dice` and `check-dice`. Send `id`, `version` from `X-Mira-Slot-Version`, `classId`, `die`, original `remaining` and positive whole `amount`. Keep the amount editable until confirmation. A pause or a different interval invalidates the preview. Require a new preview and confirmation to spend in a later interval of the same evening. Never send a draft automatically. Do not include an activation, rank, roll or healing value.
+
 ## Starting personal play
 
 A successful sheet response includes `X-Mira-Number` and `X-Mira-Start` for the [unassigned evening](../../docs/adr/0050-play.md). An active or paused evening also returns both `X-Mira-Started` and `X-Mira-Last-Activity` as UTC timestamps. The sheet overview with these details is the initial play overview. Keep an open spell detail in place on refresh.

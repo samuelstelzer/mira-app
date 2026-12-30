@@ -618,3 +618,25 @@ test("shows the selected pact rank on both views", async ({ page }, info) => {
   await expect(slots.getByText("Remaining afterwards: 0")).toBeVisible();
   await slots.screenshot({ path: info.outputPath("spend-en.png") });
 });
+
+test("shows an unknown die count beside an independent preview", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto(
+    "/iframe.html?id=spielansicht--trefferwuerfel&viewMode=story",
+  );
+  const region = page.getByRole("region", { name: /Trefferwürfel|Hit dice/ });
+  await expect(region).toContainText("Unbekannt von 3");
+  await expect(region).toContainText("Danach übrig: 1");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await region.screenshot({ path: info.outputPath("dice-de.png") });
+  await page.getByRole("button", { name: "English" }).tap();
+  await page.getByRole("switch").tap();
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await expect(region).toContainText("Unknown of 3");
+  await expect(region.getByLabel("Dice spent")).toHaveValue("1");
+  await region.screenshot({ path: info.outputPath("dice-en.png") });
+});

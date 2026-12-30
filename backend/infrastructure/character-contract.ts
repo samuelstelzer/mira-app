@@ -72,6 +72,12 @@ const subsequent = closed({
 });
 
 const character = closed({
+  hitDiceRecovery: Type.Optional(Type.Literal("long")),
+  hitDice: Type.Optional(
+    Type.Array(
+      closed({ classId: text, die: positive, remaining: nonnegative }),
+    ),
+  ),
   slotBalances: Type.Optional(
     Type.Array(
       closed({

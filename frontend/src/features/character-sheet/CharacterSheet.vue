@@ -3,8 +3,13 @@ import { useI18n } from "vue-i18n";
 import { computed, nextTick, provide, ref, watch } from "vue";
 import RefreshValue from "@/shared/RefreshValue.vue";
 import { refreshKey } from "@/shared/refreshKey";
+import HitDice from "./HitDice.vue";
 import SlotAction from "./SlotAction.vue";
-import type { SlotPreview, SlotIntent } from "./slotChoiceViewModel";
+import type {
+  DicePool,
+  ResourcePreview,
+  ResourceIntent,
+} from "./resourceChoiceViewModel";
 import { SpellSlots } from "@/features/resources/ui";
 import type { SpellSlotViewModel } from "@/features/resources";
 import { SpellList } from "@/features/spells/ui";
@@ -15,12 +20,15 @@ import type { CharacterSheetViewModel } from "@/features/character-sheet/overvie
 import CombatStats from "./CombatStats.vue";
 import AbilityScores from "./AbilityScores.vue";
 
-const emit = defineEmits<{ slotAction: [intent: SlotIntent] }>();
+const emit = defineEmits<{ resourceAction: [intent: ResourceIntent] }>();
 const props = defineProps<{
+  diceActive?: boolean;
   slotActive?: boolean;
-  slotBlocked?: boolean;
-  previews?: SlotPreview[];
+  resourceBlocked?: boolean;
+  draftBlocked?: boolean;
+  previews?: ResourcePreview[];
   character: CharacterSheetViewModel & {
+    hitDice?: DicePool[];
     spells: SpellRowViewModel[];
     spellSlots: SpellSlotViewModel[];
   };
@@ -28,15 +36,17 @@ const props = defineProps<{
 const { t, locale } = useI18n();
 provide(refreshKey, { snapshot: () => props.character, locale });
 const missingChoices = computed(() =>
-  props.previews?.filter(
-    (choice) =>
-      !props.character.spellSlots.some(
-        (group) =>
-          (group.pool === "pact" ? group.sources[0]?.id : undefined) ===
-            choice.pactSourceId &&
-          group.ranks?.some((row) => row.rank === choice.rank),
-      ),
-  ),
+  props.previews
+    ?.filter((choice) => !choice.dice)
+    .filter(
+      (choice) =>
+        !props.character.spellSlots.some(
+          (group) =>
+            (group.pool === "pact" ? group.sources[0]?.id : undefined) ===
+              choice.pactSourceId &&
+            group.ranks?.some((row) => row.rank === choice.rank),
+        ),
+    ),
 );
 const showSpells = ref(false);
 const entry = ref<HTMLButtonElement>();
@@ -73,7 +83,7 @@ watch(
         :remaining="null"
         :maximum="0"
         :previews="[choice]"
-        @action="emit('slotAction', $event)"
+        @action="emit('resourceAction', $event)"
       />
     </section>
     <div v-if="!showSpells" class="sheet">
@@ -106,10 +116,19 @@ watch(
           :pact-source-id="pactSourceId"
           :previews="previews ?? []"
           :active="slotActive"
-          :blocked="slotBlocked"
-          @action="emit('slotAction', $event)"
+          :blocked="resourceBlocked"
+          @action="emit('resourceAction', $event)"
         />
       </SpellSlots>
+      <HitDice
+        class="slots"
+        :pools="character.hitDice ?? []"
+        :previews="previews ?? []"
+        :active="diceActive"
+        :draft-blocked="draftBlocked"
+        :blocked="resourceBlocked"
+        @action="emit('resourceAction', $event)"
+      />
       <button
         v-if="character.spells.length"
         ref="entry"
@@ -186,8 +205,8 @@ watch(
         :pact-source-id="pactSourceId"
         :previews="previews ?? []"
         :active="slotActive"
-        :blocked="slotBlocked"
-        @action="emit('slotAction', $event)"
+        :blocked="resourceBlocked"
+        @action="emit('resourceAction', $event)"
       />
     </SpellSlots>
     <SpellList

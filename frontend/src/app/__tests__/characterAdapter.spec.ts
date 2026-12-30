@@ -24,6 +24,47 @@ describe("characterAdapter", () => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
   });
+  it("keeps a successful read valid when a draft is discarded", async () => {
+    localStorage.setItem("mira:access", session);
+    try {
+      await read(characterResponse());
+      const work = {
+        id: "draft",
+        operation: "play",
+        version: "v1",
+        remaining: 2,
+        state: "draft" as const,
+        dice: { classId: "ranger", die: 10, input: "2" },
+      };
+      const resources = characterAdapter.resources;
+      expect(resources?.replace(undefined, work)).toBe(true);
+      const current = read(characterResponse());
+      expect(resources?.replace(work, undefined)).toBe(true);
+      await expect(current).resolves.toMatchObject({ name: "Mira Thalwind" });
+    } finally {
+      localStorage.clear();
+    }
+  });
+  const die = { classId: "ranger", die: 10, remaining: 0 };
+  it.each([
+    [die, die],
+    [{ ...die, remaining: -1 }],
+    [{ ...die, die: 8 }],
+    [{ ...die, classId: "other" }],
+  ])("rejects ambiguous or invalid dice %#", async (...hitDice) => {
+    const dto = characterResponse();
+    await expect(
+      read({ ...dto, character: { ...dto.character, hitDice } }),
+    ).rejects.toMatchObject({ reason: "contract" });
+  });
+  it("keeps an exhausted supply and its recovery condition", async () => {
+    const dto = characterResponse();
+    const result = await read({
+      ...dto,
+      character: { ...dto.character, hitDice: [die], hitDiceRecovery: "long" },
+    });
+    expect(result).toMatchObject({ hitDice: [die], hitDiceRecovery: "long" });
+  });
   it.each([
     [202, "ready"],
     [204, "confirmed"],
@@ -43,12 +84,12 @@ describe("characterAdapter", () => {
       };
       try {
         await read(characterResponse());
-        const slots = characterAdapter.slots;
-        expect(slots?.replace(undefined, work)).toBe(true);
+        const resources = characterAdapter.resources;
+        expect(resources?.replace(undefined, work)).toBe(true);
         const send = vi.fn(async () => new Response(null, { status }));
         vi.stubGlobal("fetch", send);
         expect(
-          await slots?.submit(work, true, new AbortController().signal),
+          await resources?.submit(work, true, new AbortController().signal),
         ).toBe(result);
         expect(send).toHaveBeenCalledWith(
           "/api/play",
@@ -59,7 +100,7 @@ describe("characterAdapter", () => {
             }),
           }),
         );
-        expect(slots?.replace(work, undefined)).toBe(true);
+        expect(resources?.replace(work, undefined)).toBe(true);
       } finally {
         localStorage.clear();
       }

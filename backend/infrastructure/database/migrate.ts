@@ -193,6 +193,19 @@ async function assertMigrationTarget(client: Client) {
       "Zieldatenbank ist nicht leer und die Platzbuchungen passen nicht zum Journal",
     );
 
+  const dice = await client.query(`
+ SELECT (SELECT count(*) FROM pg_attribute WHERE attrelid=to_regclass('app.slot_spends')
+ AND attname IN ('class_id','die','amount') AND NOT attisdropped)::int AS columns,
+ EXISTS(SELECT FROM pg_constraint WHERE conrelid=to_regclass('app.slot_spends') AND conname='spend_source' AND convalidated) AS constrained`);
+  const hasDice = applied.length >= 15;
+  if (
+    dice.rows[0].columns !== (hasDice ? 3 : 0) ||
+    dice.rows[0].constrained !== hasDice
+  )
+    throw new Error(
+      "Zieldatenbank ist nicht leer und die Würfelbuchungen passen nicht zum Journal",
+    );
+
   // Migration 0001 introduces the importer's only write operation.
   const installer = await client.query(`
     SELECT proowner = current_user::regrole AND prosecdef AS owned

@@ -21,8 +21,8 @@ const store = backend("infrastructure/database/package-store.ts");
 const homebrew = backend("application/homebrew.ts");
 const ownSchema = backend("infrastructure/compendium/homebrew.ts");
 const artifact = backend("infrastructure/compendium/artifact.ts");
-const spend = backend("application/spend-slot.ts");
-const capacities = backend("infrastructure/database/slot-capacities.ts");
+const spend = backend("application/spend-resource.ts");
+const capacities = backend("infrastructure/database/resource-capacities.ts");
 const play = backend("application/play.ts");
 const character = backend("application/character.ts");
 const contract = backend("infrastructure/character-contract.ts");
@@ -72,7 +72,7 @@ export default [
       },
       { from: play, allow: { to: spend } },
       {
-        from: backend("application/__tests__/spend-slot.spec.ts"),
+        from: backend("application/__tests__/spend-resource.spec.ts"),
         allow: { to: [spend, external("vitest")] },
       },
       {

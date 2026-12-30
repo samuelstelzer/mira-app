@@ -66,6 +66,7 @@ describe("buildCharacterSheet", () => {
         name: "Mira Thalwind",
         spells: [],
         spellSlots: [],
+        hitDice: [{ classId: "ranger", die: 10, maximum: 5, remaining: null }],
         portraitUrl: mira.portraitUrl,
         illustrationUrl: mira.illustrationUrl,
         level: 5,

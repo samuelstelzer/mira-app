@@ -1,5 +1,8 @@
-import { decideSpend } from "../../application/spend-slot.ts";
-import { startingSlots } from "./slot-capacities.ts";
+import {
+  decideSpend,
+  decideHitDice,
+} from "../../application/spend-resource.ts";
+import { startingSlots, startingDice } from "./resource-capacities.ts";
 import {
   decideActivation,
   decideStart,
@@ -155,7 +158,11 @@ async function playContext(
       row.inventory,
       {
         ...snapshot,
-        character: { ...snapshot.character, slotBalances: undefined },
+        character: {
+          ...snapshot.character,
+          slotBalances: undefined,
+          hitDice: undefined,
+        },
       },
     ]),
   );
@@ -294,18 +301,32 @@ export function playStore(
             let decision;
             let receipt;
             if (spend) {
-              const { slot, check } = spend;
-              const { id, version, rank, pactSourceId, remaining, activate } =
-                slot;
-              // Preserve existing receipt identities for active play.
+              const { check } = spend;
+              const slot = "slot" in spend ? spend.slot : undefined;
+              const dice = "dice" in spend ? spend.dice : undefined;
+              const { id, version, remaining } =
+                "slot" in spend ? spend.slot : spend.dice;
+              const activate = slot?.activate;
+              // Preserve existing proposal identities across deployments.
               const proposal = digest(
-                JSON.stringify([
-                  version,
-                  rank,
-                  pactSourceId,
-                  remaining,
-                  ...(activate ? [activate] : []),
-                ]),
+                JSON.stringify(
+                  dice
+                    ? [
+                        "dice",
+                        version,
+                        dice.classId,
+                        dice.die,
+                        remaining,
+                        dice.amount,
+                      ]
+                    : [
+                        version,
+                        slot?.rank,
+                        slot?.pactSourceId,
+                        remaining,
+                        ...(activate ? [activate] : []),
+                      ],
+                ),
               );
               const saved = (
                 await tx.execute<{ proposal: string; applied: boolean }>(sql`
@@ -317,26 +338,40 @@ export function playStore(
                   ? ("confirmed" as const)
                   : ("conflict" as const);
               decision = decideActivation(play, activate, version, now);
-              const effect = decideSpend(
-                {
-                  version:
-                    "startedAt" in play
-                      ? activate === "resume"
-                        ? play.transition
-                        : (play.slotVersion ?? "")
-                      : play.operation,
-                  active: decision.kind !== "conflict",
-                  balances: snapshot.character.slotBalances ?? [],
-                  capacities: startingSlots(validateOverview(snapshot)),
-                },
-                slot,
-              );
+              const context = {
+                version:
+                  "startedAt" in play
+                    ? activate === "resume"
+                      ? play.transition
+                      : (play.slotVersion ?? "")
+                    : play.operation,
+                active: decision.kind !== "conflict",
+              };
+              const resolved = validateOverview(snapshot);
+              const effect =
+                "dice" in spend
+                  ? decideHitDice(
+                      {
+                        ...context,
+                        balances: snapshot.character.hitDice ?? [],
+                        capacities: startingDice(resolved),
+                      },
+                      spend.dice,
+                    )
+                  : decideSpend(
+                      {
+                        ...context,
+                        balances: snapshot.character.slotBalances ?? [],
+                        capacities: startingSlots(resolved),
+                      },
+                      spend.slot,
+                    );
               if (check)
                 return effect ? ("ready" as const) : ("conflict" as const);
               if (!effect && !("startedAt" in play)) return "conflict" as const;
               receipt = sql`
-                INSERT INTO app.slot_spends(session,action,proposal,rank,pact_source_id,remaining,balance_index,occurred_at)
-                VALUES(${play.operation},${id},${proposal},${rank},${pactSourceId ?? null},${effect?.remaining ?? remaining},${effect?.index ?? null},${new Date(now)})`;
+                INSERT INTO app.slot_spends(session,action,proposal,rank,pact_source_id,class_id,die,amount,remaining,balance_index,occurred_at)
+                VALUES(${play.operation},${id},${proposal},${slot?.rank ?? null},${slot?.pactSourceId ?? null},${dice?.classId ?? null},${dice?.die ?? null},${dice?.amount ?? 1},${effect?.remaining ?? remaining},${effect?.index ?? null},${new Date(now)})`;
               if (!effect) {
                 await tx.execute(receipt);
                 if (!sessionActive(result.current, clock()))

@@ -347,7 +347,10 @@ export const slotSpends = app.table(
       .references(() => playSessions.operation),
     action: uuid().notNull(),
     proposal: text().notNull(),
-    rank: integer().notNull(),
+    rank: integer(),
+    classId: text("class_id"),
+    die: integer(),
+    amount: integer().notNull().default(1),
     pactSourceId: text("pact_source_id"),
     remaining: integer().notNull(),
     balanceIndex: integer("balance_index"),
@@ -356,6 +359,11 @@ export const slotSpends = app.table(
   (t) => [
     primaryKey({ columns: [t.session, t.action] }),
     check("slot_rank", sql`${t.rank} BETWEEN 1 AND 9`),
+    check(
+      "spend_source",
+      sql`(${t.rank} IS NOT NULL AND ${t.classId} IS NULL AND ${t.die} IS NULL AND ${t.amount}=1) OR
+ (${t.rank} IS NULL AND ${t.pactSourceId} IS NULL AND ${t.classId} IS NOT NULL AND ${t.classId}<>'' AND ${t.die} IS NOT NULL AND ${t.die}>0 AND ${t.amount}>0)`,
+    ),
     check("slot_amount", sql`${t.remaining}>=0 AND ${t.balanceIndex}>=0`),
   ],
 );

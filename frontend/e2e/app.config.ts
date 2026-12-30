@@ -1,11 +1,14 @@
 import { defineConfig } from "@playwright/test";
 
-const baseURL = "http://127.0.0.1:14173";
 const scenario = process.env.MIRA_TEST_CASE;
+const dice = scenario === "dice";
+const port = dice ? 15757 : 14173;
+const apiPort = dice ? 15758 : 13000;
+const baseURL = "http://127.0.0.1:" + port;
 const signIn = scenario === "sign-in" || scenario === "registration";
 if (
   !scenario ||
-  !/^(T0[234]|T14|E[123]|STR9|missing|Nera|invalidSpell|slots|spend|refresh|own|play|return|sign-in|registration)$/.test(
+  !/^(T0[234]|T14|E[123]|STR9|missing|Nera|invalidSpell|slots|spend|dice|refresh|own|play|return|sign-in|registration)$/.test(
     scenario,
   )
 )
@@ -17,29 +20,34 @@ export default defineConfig({
       ? "registration.spec.ts"
       : signIn
         ? ["sign-in.spec.ts", "sign-out.spec.ts"]
-        : scenario === "spend"
-          ? "spend.spec.ts"
-          : scenario === "play"
-            ? "play.spec.ts"
-            : scenario === "own"
-              ? "own-sheet.spec.ts"
-              : scenario === "return"
-                ? "session-return.spec.ts"
-                : "app.spec.ts",
+        : dice
+          ? "dice.spec.ts"
+          : scenario === "spend"
+            ? "spend.spec.ts"
+            : scenario === "play"
+              ? "play.spec.ts"
+              : scenario === "own"
+                ? "own-sheet.spec.ts"
+                : scenario === "return"
+                  ? "session-return.spec.ts"
+                  : "app.spec.ts",
   outputDir: "../test-results/app/" + scenario,
   workers: 1,
-  expect: { timeout: scenario === "spend" ? 15000 : 5000 },
+  expect: { timeout: dice || scenario === "spend" ? 15000 : 5000 },
   timeout: 45000,
   webServer: [
     {
       command:
-        scenario === "return" || scenario === "play" || scenario === "spend"
+        scenario === "return" ||
+        scenario === "play" ||
+        scenario === "spend" ||
+        dice
           ? "mise exec -- node backend/app/__tests__/session-clock.ts"
           : "mise run backend:dev",
       cwd: "../..",
-      port: 13000,
+      port: apiPort,
       env: {
-        PORT: "13000",
+        PORT: String(apiPort),
         HOST: "127.0.0.1",
         MIRA_DB_HOST: "127.0.0.1",
         MIRA_ORIGIN: baseURL,
@@ -47,10 +55,12 @@ export default defineConfig({
     },
     {
       command:
-        "mise exec -- pnpm exec vite preview --host 127.0.0.1 --port 14173 --strictPort",
+        "mise exec -- pnpm exec vite preview --host 127.0.0.1 --port " +
+        port +
+        " --strictPort",
       cwd: "..",
       url: baseURL,
-      env: { MIRA_API_PORT: "13000", MIRA_DB_PASSWORD: "" },
+      env: { MIRA_API_PORT: String(apiPort), MIRA_DB_PASSWORD: "" },
     },
   ],
   use: { baseURL, locale: "de-DE", hasTouch: true, reducedMotion: "reduce" },

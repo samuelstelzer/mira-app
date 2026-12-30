@@ -123,3 +123,48 @@ export const Slow = {
     }),
   },
 };
+
+export const Trefferwuerfel: StoryObj<typeof meta> = {
+  args: {
+    diceActive: true,
+    character: {
+      ...overview,
+      hitDice: [
+        {
+          classId: "ranger",
+          source: {
+            name: {
+              de: "Wintersturmlichtungswaldläuferin",
+              en: "Winterglade ranger",
+            },
+            edition: "2024",
+          },
+          die: 10,
+          maximum: 3,
+          remaining: null,
+          recovery: "long",
+        },
+        {
+          classId: "warlock",
+          source: {
+            name: { de: "Hexenmeister", en: "Warlock" },
+            edition: "2024",
+          },
+          die: 8,
+          maximum: 2,
+          remaining: 2,
+          recovery: "long",
+        },
+      ],
+    },
+    previews: [
+      {
+        id: "one",
+        dice: { classId: "warlock", die: 8, input: "1" },
+        remaining: 2,
+        sameSession: true,
+        state: "draft",
+      },
+    ],
+  },
+};

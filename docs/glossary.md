@@ -38,7 +38,7 @@ An **entry schema** defines data and reference fields in TypeBox. A **PostgreSQL
 
 A **grant** gives a feature, spell or effect under source-specific conditions and costs. Its key is unique across lists and levels of the immediate granting definition. An **acquisition** is one occurrence on a character. Stored occurrences have stable UUIDs. Derived grants follow definitions. A **choice** describes possible answers under a local key stable across renaming and reordering. A **selection** records the answer in its acquisition context.
 
-A **spell source** is a grant with its own conditions and costs. Availability requires activity, matching preparation and a legal use at maximum capacities. A **resource pool** belongs to a source. A binding connects a feature input to a pool.
+A **spell source** is a grant with its own conditions and costs. Availability requires activity, matching preparation and a legal use at maximum capacities. A **resource pool** belongs to a source. A **hit die** belongs to one class. Each level in that class contributes one die of its size to the maximum. Track the remaining dice separately even when another class uses the same size. A binding connects a feature input to a pool.
 
 The **character document** stores base values, origin, levels and decisions in JSONB and shares the row revision. **Origin** covers species, background, creation rules and decisions. Biography belongs to the profile. **Level history** orders identified levels. Count all for total level and matching entries for class level. **Progression** changes values at thresholds using the level specified by the mechanic.
 

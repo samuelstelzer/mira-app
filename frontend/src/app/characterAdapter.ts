@@ -1,4 +1,4 @@
-import { discardSlots, slotWork } from "@/app/api/slotWork";
+import { discardResources, resourceWork } from "@/app/api/resourceWork";
 import type { CastingGrant } from "@mira/character-mechanics";
 import {
   CharacterReadError,
@@ -118,6 +118,15 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
     )
       throw new InvalidResponse();
   }
+  for (const { classId, die } of character.hitDice ?? []) {
+    const source = lookup(classId);
+    if (
+      source?.type !== "class" ||
+      source.data.hitDie !== die ||
+      !levels.some((l) => l.classId === classId)
+    )
+      throw new InvalidResponse();
+  }
   function level({ id, classId, selections }: (typeof levels)[number]) {
     if (lookup(classId)?.type !== "class") throw new InvalidResponse();
     if (!selections?.feat) return { id, classId };
@@ -145,6 +154,11 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
   let armored = false;
   const result = {
     name: character.name,
+    diceSources: definitions
+      .filter((d) => d.type === "class")
+      .map((d) => ({ id: d.id, name: d.data.name, edition: d.edition })),
+    hitDiceRecovery: character.hitDiceRecovery,
+    hitDice: character.hitDice,
     slotSources,
     slotBalances: character.slotBalances,
     spells: levels.flatMap(({ classId, selections }) =>
@@ -225,7 +239,7 @@ type Access =
   | { kind: "empty" | "multiple"; deadline: number }
   | { kind: "sheet"; reference: string; deadline: number };
 export function discardPlay(session: string, reference: string) {
-  discardSlots(session, reference);
+  discardResources(session, reference);
   localStorage.removeItem(playKey(session, reference));
 }
 
@@ -239,26 +253,16 @@ export function personalCharacter({
   notify: (result: Access) => void;
 }): CharacterSource {
   let generation = 0;
-  const slots = slotWork(
+  const resources = resourceWork(
     session,
     () => target,
     (kind) => notify({ kind }),
+    () => {
+      generation++;
+    },
   );
   return {
-    slots: {
-      ...slots,
-      replace(previous, next) {
-        const replaced = slots.replace(previous, next);
-        if (replaced) generation++;
-        return replaced;
-      },
-      observe(refresh) {
-        return slots.observe(() => {
-          generation++;
-          refresh();
-        });
-      },
-    },
+    resources,
     async savePlay(start, signal, retry, change) {
       const operation = change?.transition ?? start;
       if (!target || localStorage.getItem(accessKey) !== session) {
@@ -314,7 +318,7 @@ export function personalCharacter({
           throw new CharacterReadError("unavailable");
         if (result.kind !== "sheet") {
           if (target && result.kind === "denied") discardPlay(session, target);
-          if (result.kind === "empty") discardSlots(session);
+          if (result.kind === "empty") discardResources(session);
           notify(result);
           throw new CharacterReadError("missing");
         }

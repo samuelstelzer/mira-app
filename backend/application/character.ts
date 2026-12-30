@@ -27,6 +27,8 @@ interface Character {
     species: { speciesId: string };
     background: { backgroundId: string; selections: Increase };
   };
+  hitDiceRecovery?: "long";
+  hitDice?: { classId: string; die: number; remaining: number }[];
   slotBalances?: { rank: number; remaining: number; pactSourceId?: string }[];
   levels: {
     id: string;
@@ -200,6 +202,16 @@ export async function readCharacter(reader: CharacterReader) {
         throw new Error("Klassenname fehlt");
     }
   }
+  unique(
+    (character.hitDice ?? []).map(({ classId, die }) => {
+      if (
+        !levels.some((l) => l.classId === classId) ||
+        definitions.get(classId)?.data.hitDie !== die
+      )
+        throw new Error("Ungültige Trefferwürfel");
+      return { id: classId };
+    }),
+  );
   unique(
     (character.slotBalances ?? []).map(({ rank, pactSourceId }) => {
       if (pactSourceId && !pactSources.has(pactSourceId))

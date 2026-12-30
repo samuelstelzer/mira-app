@@ -31,7 +31,8 @@ export function requireCurrent(nonce: string | null) {
     throw Error("Session changed");
 }
 
-export function slotPrefix(session: string, target?: string) {
+// Keep the original key so open slot actions survive an upgrade.
+export function resourcePrefix(session: string, target?: string) {
   return (
     prefix(session) + "slots:" + (target === undefined ? "" : target + ":")
   );
@@ -53,7 +54,7 @@ export function submittedPlay(session: string) {
 // Only a server-confirmed return to the same account can carry a submitted play operation.
 export function restorePlay(previous: string, current: string) {
   for (const key of personalKeys(previous)) {
-    if (key.startsWith(slotPrefix(previous))) {
+    if (key.startsWith(resourcePrefix(previous))) {
       const stored = localStorage.getItem(key);
       if (stored)
         localStorage.setItem(

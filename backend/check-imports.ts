@@ -5,13 +5,13 @@ import { checkImport } from "./check-import.ts";
 const eslint = new ESLint();
 await checkImport(
   eslint,
-  "infrastructure/database/slot-capacities.ts",
+  "infrastructure/database/resource-capacities.ts",
   'import {initialSlotBalances} from "@mira/character-mechanics"',
   [],
 );
 await checkImport(
   eslint,
-  "infrastructure/database/slot-capacities.ts",
+  "infrastructure/database/resource-capacities.ts",
   'import {initialSlotBalances} from "../../../mechanics/character/slots.ts"',
   ["boundaries/dependencies"],
 );
@@ -175,10 +175,10 @@ for (const [file, source] of [
   [character, 'import "./rule-context.ts"'],
   [route, 'import "fastify"'],
   [route, 'import "./session.ts"'],
-  [characterReader, 'import "./slot-capacities.ts"'],
-  [characterSeed, 'import "./slot-capacities.ts"'],
-  [characterReader, 'import "../../application/spend-slot.ts"'],
-  ["application/play.ts", 'import type {SlotSpend} from "./spend-slot.ts"'],
+  [characterReader, 'import "./resource-capacities.ts"'],
+  [characterSeed, 'import "./resource-capacities.ts"'],
+  [characterReader, 'import "../../application/spend-resource.ts"'],
+  ["application/play.ts", 'import type {SlotSpend} from "./spend-resource.ts"'],
   [characterReader, 'import "./sign-in.ts"'],
   [characterReader, 'import "../../application/sign-in.ts"'],
   [characterReader, 'import "../session-secrets.ts"'],
@@ -298,7 +298,7 @@ for (const [file, source] of [
   [route, 'export * from "../infrastructure/database/character.ts"'],
   [route, 'import type {Pool} from "pg"'],
   [character, 'export type {FastifyInstance} from "fastify"'],
-  ["application/spend-slot.ts", 'import "drizzle-orm"'],
+  ["application/spend-resource.ts", 'import "drizzle-orm"'],
   [characterSeed, 'import "@mira/character-mechanics"'],
   [character, 'import "typebox"'],
   [character, 'import "../infrastructure/character-contract.ts"'],
