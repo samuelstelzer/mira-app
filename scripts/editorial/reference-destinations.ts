@@ -2,7 +2,8 @@ import type { Report } from "./drafts.ts";
 import { digest } from "./evidence-digest.ts";
 import { fields, isIdentifier, type Fields } from "./record.ts";
 import { permissionsFor } from "./permissions.ts";
-import { logId, type termEvidence } from "./term-evidence.ts";
+import type { termEvidence } from "./term-evidence.ts";
+import type { AvailableLog } from "./reference-logs.ts";
 
 type RecordPosition = { id: string; path: string; mention: Fields };
 type Locate = ReturnType<typeof termEvidence>;
@@ -51,6 +52,7 @@ function definition(pointer: Fields, citation: Citation, locate: Locate) {
 function readPointer(
   { id, path, mention }: RecordPosition,
   locate: Locate,
+  available: AvailableLog,
   issues: string[],
 ) {
   const citation = locate(mention, "printed-spell");
@@ -81,6 +83,10 @@ function readPointer(
     return;
   }
   const { ref, reason, basis } = pointer;
+  if (!available(ref, "reading")) {
+    issues.push(at + ".printed: expected a fresh comparison");
+    return;
+  }
   const printed = {
     id,
     position,
@@ -103,22 +109,13 @@ function readPointer(
 
 type Reading = NonNullable<ReturnType<typeof readPointer>>;
 
-function earlierReviews(records: RecordPosition[], original: string) {
-  const refs: unknown[] = [];
-  for (const { mention } of records) {
-    const comparison = mention.comparison as Fields | undefined;
-    if (comparison?.original !== original) continue;
-    refs.push(comparison.ref, (mention.printed as Fields | undefined)?.ref);
-  }
-  return refs;
-}
-
 function correct(
   mention: Fields,
   original: Reading,
   records: RecordPosition[],
   reports: Report[],
   locate: Locate,
+  available: AvailableLog,
   issues: string[],
 ) {
   const { printed, citation, at } = original;
@@ -133,12 +130,23 @@ function correct(
   );
   const { id, kind, appliesTo, revision, ref, contribution } = notice;
   const { copy, scope } = printed.position;
-  const source = reports.find((r) => r.origin === scope);
-  // A mention-specific notice must be distinct from corrections already
-  // assessed for this source, even those outside the citing paragraph.
+  const printing = reports.filter((r) => digest(r.copy) === digest(copy));
+  // A correction belongs to one mention of this printing. Look beyond
+  // the selected spell and include informal evidence without quoting it.
   if (
-    source?.errata.some((e) => e.id === id || logId(e.ref) === logId(ref)) ||
-    source?.context.some((e) => e.id === id)
+    !available(ref, "notice") ||
+    printing.some(
+      (r) =>
+        r.errata.some((e) => e.id === id) || r.context.some((e) => e.id === id),
+    ) ||
+    records.some(({ mention: other }) => {
+      const notice = other.correction as Fields | undefined;
+      return (
+        other !== mention &&
+        notice?.id === id &&
+        printing.some((r) => r.origin === other.scope)
+      );
+    })
   )
     issues.push(path + ": evidence already assigned in this source");
   if (
@@ -186,8 +194,7 @@ function correct(
     issues,
   );
   if (before !== issues.length) return;
-  const prior = [printed.ref, ref, ...earlierReviews(records, printed.id)];
-  if (prior.some((r) => logId(r) === logId(review.ref))) {
+  if (!available(review.ref, "corrected")) {
     issues.push(at + ".corrected: expected a fresh comparison");
     return;
   }
@@ -229,9 +236,10 @@ function compare(
   local: Reading,
   original: Reading | undefined,
   reports: Report[],
+  locate: Locate,
+  available: AvailableLog,
   issues: string[],
   corrected?: ReturnType<typeof correct>,
-  previousRef?: unknown,
 ) {
   const at = local.at + (corrected ? ".recheck" : ".comparison");
   const before = issues.length;
@@ -258,27 +266,34 @@ function compare(
     );
     return;
   }
+  const origin = reports.find((r) => r.origin === target.originalScope);
+  const correspondence = locate(
+    { scope: target.originalScope, item: origin?.inventory?.item },
+    "section",
+  );
+  if (
+    typeof correspondence === "string" ||
+    digest(correspondence.position.copy) !==
+      digest(original.printed.position.copy) ||
+    correspondence.position.rulesEdition !==
+      original.printed.position.rulesEdition
+  ) {
+    issues.push(
+      at + ": expected a checked original definition in the English printing",
+    );
+    return;
+  }
   const current = corrected ?? original;
   const result: Comparison =
     target.originalScope === current.printed.target.scope
       ? "corresponding"
       : "divergent";
   const { ref, reason, basis } = review;
-  if (
-    corrected &&
-    [corrected.printed.correction.ref, previousRef].some(
-      (r) => logId(r) === logId(ref),
-    )
-  ) {
+  if (!available(ref, corrected ? "recheck" : "comparison")) {
     issues.push(at + ": expected a fresh comparison");
     return;
   }
-  if (
-    review.result !== result ||
-    [local.printed.ref, original.printed.ref, current.printed.ref].some(
-      (r) => logId(r) === logId(ref),
-    )
-  ) {
+  if (review.result !== result) {
     issues.push(
       at +
         ": expected a separate review consistent with both definition scopes",
@@ -294,6 +309,10 @@ function compare(
         local: local.basis,
         original: current.basis,
         target: target.originalScope,
+        correspondence:
+          target.originalScope === original.printed.target.scope
+            ? undefined
+            : correspondence,
       },
       at,
       issues,
@@ -312,14 +331,22 @@ export function checkDestinations(
   selected: RecordPosition[],
   locate: Locate,
   reports: Report[],
+  blocked: Map<string, string[]>,
+  available: AvailableLog,
   issues: string[],
 ) {
   const results = new Map<string, Fields>();
   const readings = new Map<string, Reading | undefined>();
   const corrections = new Map<string, ReturnType<typeof correct>>();
   function read(record: RecordPosition) {
+    const conflicts = blocked.get(record.id);
+    if (conflicts) {
+      for (const issue of conflicts)
+        if (!issues.includes(issue)) issues.push(issue);
+      return;
+    }
     if (!readings.has(record.id)) {
-      const local = readPointer(record, locate, issues);
+      const local = readPointer(record, locate, available, issues);
       readings.set(record.id, local);
       if (
         local &&
@@ -327,7 +354,15 @@ export function checkDestinations(
       )
         corrections.set(
           record.id,
-          correct(record.mention, local, records, reports, locate, issues),
+          correct(
+            record.mention,
+            local,
+            records,
+            reports,
+            locate,
+            available,
+            issues,
+          ),
         );
     }
     return readings.get(record.id);
@@ -368,6 +403,8 @@ export function checkDestinations(
       local,
       reading,
       reports,
+      locate,
+      available,
       issues,
     );
     if (!original || !corrections.has(original.id)) {
@@ -384,9 +421,10 @@ export function checkDestinations(
         local,
         reading,
         reports,
+        locate,
+        available,
         issues,
         corrected,
-        previous.ref,
       );
     }
     results.set(id, { ...local.printed, previous, comparison });

@@ -453,6 +453,27 @@ permissions:
       - { id: allow-identify, use: identify, result: usable, termsRef: notice-identify, reason: Section 1 covers this item }
       - { id: allow-compare, use: compare, result: usable, termsRef: notice-compare, reason: Section 2 covers this item }
       - { id: allow-record, use: record, result: usable, termsRef: notice-record, reason: Section 3 covers this item }
+  - scope: guide-v1-en-lantern
+    item: ward
+    paragraph: 2
+    terms:
+      - { id: notice-identify, use: identify, appliesTo: guide-v1-en-lantern, version: "1", language: en, revision: First printing, ref: Simulated FG-1-EN-A reference notice §1, effect: permits, material: Scaling paragraph above the table on page 9, restrictions: Private summaries only, credit: Cite Lantern Press and page, changes: Mark discrepancies }
+      - { id: notice-compare, use: compare, appliesTo: guide-v1-en-lantern, version: "1", language: en, revision: First printing, ref: Simulated FG-1-EN-A reference notice §2, effect: permits, material: Scaling paragraph above the table on page 9, restrictions: Private summaries only, credit: Cite Lantern Press and page, changes: Mark discrepancies }
+      - { id: notice-record, use: record, appliesTo: guide-v1-en-lantern, version: "1", language: en, revision: First printing, ref: Simulated FG-1-EN-A reference notice §3, effect: permits, material: Scaling paragraph above the table on page 9, restrictions: Private summaries only, credit: Cite Lantern Press and page, changes: Mark discrepancies }
+    decisions:
+      - { id: allow-identify, use: identify, result: usable, termsRef: notice-identify, reason: Section 1 covers this item }
+      - { id: allow-compare, use: compare, result: usable, termsRef: notice-compare, reason: Section 2 covers this item }
+      - { id: allow-record, use: record, result: usable, termsRef: notice-record, reason: Section 3 covers this item }
+  - scope: guide-v1-en-lantern
+    item: progression
+    terms:
+      - { id: notice-identify, use: identify, appliesTo: guide-v1-en-lantern, version: "1", language: en, revision: First printing, ref: Simulated FG-1-EN-A reference notice §1, effect: permits, material: First data row with heading and condition on page 9, restrictions: Private summaries only, credit: Cite Lantern Press and page, changes: Mark discrepancies }
+      - { id: notice-compare, use: compare, appliesTo: guide-v1-en-lantern, version: "1", language: en, revision: First printing, ref: Simulated FG-1-EN-A reference notice §2, effect: permits, material: First data row with heading and condition on page 9, restrictions: Private summaries only, credit: Cite Lantern Press and page, changes: Mark discrepancies }
+      - { id: notice-record, use: record, appliesTo: guide-v1-en-lantern, version: "1", language: en, revision: First printing, ref: Simulated FG-1-EN-A reference notice §3, effect: permits, material: First data row with heading and condition on page 9, restrictions: Private summaries only, credit: Cite Lantern Press and page, changes: Mark discrepancies }
+    decisions:
+      - { id: allow-identify, use: identify, result: usable, termsRef: notice-identify, reason: Section 1 covers this item }
+      - { id: allow-compare, use: compare, result: usable, termsRef: notice-compare, reason: Section 2 covers this item }
+      - { id: allow-record, use: record, result: usable, termsRef: notice-record, reason: Section 3 covers this item }
 senses:
   - id: sense-01
     scope: guide-v1-en-units

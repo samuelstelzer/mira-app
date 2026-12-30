@@ -1,16 +1,9 @@
 import type { Report } from "./drafts.ts";
-import { digest } from "./evidence-digest.ts";
 import { permissionsFor } from "./permissions.ts";
 import { fields, type Fields } from "./record.ts";
 import { verifiedWording, type WordingRecords } from "./identity-evidence.ts";
 
 const uses = ["identify", "compare", "record"] as const;
-
-export function logId(ref: unknown) {
-  return typeof ref === "string"
-    ? digest(ref.trim().replace(/\s+/g, " "))
-    : undefined;
-}
 
 function applicableCorrections(
   report: Report,
@@ -117,6 +110,8 @@ export function termEvidence(
       | "rule"
       | "example"
       | "footnote"
+      | "scaling"
+      | "table"
       | "section"
       | "printed-spell"
       | "printed-definition",
@@ -145,7 +140,7 @@ export function termEvidence(
     const entryKind =
       kind === "section" || kind === "printed-definition"
         ? "rule"
-        : kind === "printed-spell"
+        : kind === "printed-spell" || kind === "scaling"
           ? "spell"
           : kind;
     const item = inventory.entries.find(
@@ -167,7 +162,7 @@ export function termEvidence(
     const paragraph = inventory.entries.find(
       (e) =>
         e.parent === item.id &&
-        e.kind === "paragraph" &&
+        e.kind === (kind === "scaling" ? "scaling" : "paragraph") &&
         e.order === source.paragraph,
     );
     if (source.paragraph !== undefined && !paragraph)

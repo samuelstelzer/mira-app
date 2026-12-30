@@ -2,6 +2,7 @@ import { digest } from "./evidence-digest.ts";
 import { fields, isIdentifier, type Fields } from "./record.ts";
 import type { termEvidence } from "./term-evidence.ts";
 import type { Selection } from "./variants.ts";
+import type { AvailableLog } from "./reference-logs.ts";
 
 type Locate = ReturnType<typeof termEvidence>;
 
@@ -139,6 +140,7 @@ export function checkOptions(
   locate: Locate,
   variants: Selection[],
   duplicates: Set<unknown>,
+  available: AvailableLog,
   issues: string[],
 ) {
   const results: Fields[] = [];
@@ -180,6 +182,8 @@ export function checkOptions(
       errors.push("expected a positive citation part");
     else if (parts.indexOf(part) !== parts.lastIndexOf(part))
       errors.push("conflicting destinations for the same assertion");
+    if (!available(claim.ref, "reading"))
+      errors.push("ref: expected a fresh comparison");
     if (errors.length) {
       issues.push(...errors.map((e) => at + ": " + e));
       continue;
@@ -209,8 +213,17 @@ export function checkOptions(
           }),
           errors,
         );
-        if (!errors.length)
-          results.push({ id, part, ref, reason, target, question });
+        if (!errors.length) {
+          // The shared discussion and log may describe every candidate.
+          if (question.candidates.length !== choices.length)
+            results.push({
+              id,
+              part,
+              target,
+              question: { candidates: question.candidates, status: "withheld" },
+            });
+          else results.push({ id, part, ref, reason, target, question });
+        }
       }
     } else {
       const evidence = optionEvidence(claim, locate, variants, errors);

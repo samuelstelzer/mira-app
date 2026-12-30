@@ -1,0 +1,47 @@
+# Simulated direct checks in copy 17. Only these four positions are in scope.
+id: ward-pointers
+scope: guide-v1-en-lantern
+item: ward
+range:
+  paragraph: 1
+  occurrence: 1
+  scaling: 2
+  table: progression
+  cell: r1c2
+  tableOccurrence: 1
+  footnote: progression-note
+opening:
+  mention: ward-first
+  basis: aaf668f7a1785ae2a8d04180bcf29ba2bea22015d854f90c7f1541c1a1b98175
+scaling:
+  ref: FG-R15
+  reason: Checked the entire continuation between the heading and the table. The recipient increment contains no defined term, invocation or pointer.
+table:
+  mention: ward-measure
+  context: First measure in the duration cell under the indoor condition
+  ref: FG-R16
+  candidates:
+    - scope: guide-v1-en-units
+      item: unit-entry
+      meaning: Quantity of light
+      reason: The cell repeats the counting marker from the light unit definition.
+    - scope: guide-v1-en-light
+      item: lantern-care
+      meaning: Maintenance interval
+      reason: The column heading matches the interval marker in the maintenance rule.
+  reason: The markers carry equal weight. The duration correction changes the figure but leaves both markers in place.
+  needed: Ask the editor for a publisher explanation of the measure in the first row.
+footnote:
+  reason: Review of the marker itself is deferred until the table question is discussed.
+  needed: Inspect the marked note for outgoing references separately from its qualification of the duration.
+  basis: 9b75cb48a5b72158b3526a6d2684c8e6e4d85d3a0703250fffc6f5e0d224cbd5
+closure:
+  ref: FG-R17
+# Append completed log bindings. Keep them when reopening a position.
+checks:
+  - logId: 2e1f8b145d724478814cfb02a307212e243e3613b2011ae83f0a690c209f93a2
+    basis: f71cddb142cb425ad0ab2137069e551c799a1d8c94fc5650e7ae6ee8f8f92030
+  - logId: beafd9bacf97839fcee7f17e9c43f3baac40e0a1e9a6d6b6add9c7344c0dc8af
+    basis: 26d8eb8dc775598a71e8d54c4260c1ba5f97c2c71a1598df7c915218b742dfb9
+  - logId: 7c646a4801f94bd8b690782c9b176445eef8a0f81eb4090ae489ce7ac9870852
+    basis: 0b75109bd2e1b0d566bacf2d76ddc87cf846fcab484e6a0869559dfbe66ac27c
