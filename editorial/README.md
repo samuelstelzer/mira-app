@@ -137,9 +137,25 @@ mise run editorial:check alignment guide-v1-en-lantern ward
 ```
 
 - **L1 · Assess** In [sources.yaml](sources.yaml), follow [the decision procedure](#decide-or-reassess-a-use) for `alignment-facts`, `alignment-locators` and `alignment-evidence` on each printing. Cite the three current decisions under each side. Check the credits, restrictions and change notices in `rights`. Store only permitted editorial observations. This direct comparison uses no transcription.
-- **L2 · Locate** Record the issuing publisher, concordance reference, exact copy references and entry IDs in `concordances`. Cite the concordance by ID in one pair. Use the inventory scope, item and paragraph order to locate each opening. Check its role within the entry. A shared variant does not extend the concordance to another printing.
+- **L2 · Locate** Record the issuing publisher, concordance reference, exact copy references and entry IDs in `concordances`. Cite the concordance by ID in each supported passage pair. Use the inventory scope, item and paragraph order to locate each opening. Check its role within the entry. A shared variant does not extend the concordance to another printing.
 - **L3 · Compare** Inspect both passages. Record an observation for each and explain the correspondence. Separately record the review reference, what was checked, whether the meaning `agrees` or `differs` and why. Here only the base protection agrees. The English duration correction on page 9 has no effect on that finding. The adjacent spell, scaling and timing remain outside the comparison.
 - **L4 · Reopen** Start `basis` at `pending`. After reviewing the evidence, record the digest reported by the command. Repeat both queries and run the general check. The digest detects changes to the recorded evidence. Only editorial review can establish meaning. Recheck affected observations before renewing the digest. Preserve earlier reasoning in version control where permitted. The optional `variant` comes from two currently supported assignments. Removing the assignments leaves the comparison intact.
+
+### Follow a split or moved passage
+
+The separate synthetic Field Guide version 1S has a worked example. Append the part's `order` under its spell to select one comparison. Use `parts <scope>` to find these positions. The first three commands reopen the same scaling comparison. The last two reopen the calculation.
+
+```sh
+mise run editorial:check alignment guide-split-en ward 2
+mise run editorial:check alignment guide-split-de wacht 3
+mise run editorial:check alignment guide-split-de wacht 4
+mise run editorial:check alignment guide-split-en ward 3
+mise run editorial:check alignment guide-split-de wacht 2
+```
+
+- **L5 · Group** Record each correspondence once. For each side, list the checked `parts` in its own inventory order. Give every paragraph, scaling passage or example its `order`, `role` and `observation`. Keep the parent spell. Within these two scopes, a position belongs to one comparison. The German trigger and effect together match one English paragraph. The calculation moves ahead of them and has its own comparison.
+- **L6 · Compare** Review the statements at all listed positions. Record the scope in `checked` and explain the result in `reason`. For a quantity, give the normalized `original` and `translation` units in `comparison.units`. Two doors in both illustrations agree despite the move. A result in rounds would measure duration and require a new review with `differs`.
+- **L7 · Recheck** A gap at either German paragraph withholds the scaling comparison in both directions. Recheck the affected pair before renewing its `basis`. The general audit reports unsupported records. A targeted lookup can still return the independent calculation and reports withheld evidence on standard error.
 
 ## Distinguish alternatives
 

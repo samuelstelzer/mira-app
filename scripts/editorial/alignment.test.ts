@@ -4,11 +4,72 @@ import { propertyWorkspace } from "./property-workspace.fixture.ts";
 
 const en = "guide-v1-en-lantern";
 const de = "guide-v1-de-wacht";
+const splitEn = "guide-split-en";
+const splitDe = "guide-split-de";
 
 function workspace(t: TestContext) {
   const w = propertyWorkspace(t, "alignment", de);
   return { ...w, pair: () => w.check("alignment", de, "wacht") };
 }
+
+test("traces both scaling paragraphs back to one English passage and its owner", (t) => {
+  const { check } = workspace(t);
+  const first = check("alignment", splitEn, "ward", "2");
+  assert.equal(first.status, 0, first.stderr);
+  const { original, translation, comparison } = JSON.parse(first.stdout);
+  assert.equal(original.item.id, "ward");
+  assert.equal(translation.item.id, "wacht");
+  assert.deepEqual(original.parts.map(position), [["scaling", "ward", 2, "9"]]);
+  assert.deepEqual(translation.parts.map(position), [
+    ["paragraph", "wacht", 3, "12"],
+    ["paragraph", "wacht", 4, "12"],
+  ]);
+  assert.match(original.parts[0].observation, /one extra door/);
+  assert.match(translation.parts[0].observation, /higher level/);
+  assert.match(translation.parts[1].observation, /one extra door/);
+  assert.match(comparison.correspondence, /trigger.*increase/);
+  assert.match(comparison.checked, /level.*door/);
+  assert.equal(comparison.fidelity, "agrees");
+  for (const order of ["3", "4"]) {
+    const reverse = check("alignment", splitDe, "wacht", order);
+    assert.equal(reverse.status, 0, reverse.stderr);
+    assert.equal(reverse.stdout, first.stdout);
+  }
+});
+
+function position({ kind, parent, order, page }: Record<string, unknown>) {
+  return [kind, parent, order, page];
+}
+
+test("keeps the calculation once per spell in each inventory's reading order", (t) => {
+  const { check } = workspace(t);
+  const first = check("alignment", splitEn, "ward", "3");
+  assert.equal(first.status, 0, first.stderr);
+  const reverse = check("alignment", splitDe, "wacht", "2");
+  assert.equal(reverse.status, 0, reverse.stderr);
+  assert.equal(reverse.stdout, first.stdout);
+  const { original, translation, comparison } = JSON.parse(first.stdout);
+  assert.deepEqual(original.parts.map(position), [["example", "ward", 3, "9"]]);
+  assert.deepEqual(translation.parts.map(position), [
+    ["example", "wacht", 2, "12"],
+  ]);
+  assert.match(comparison.reason, /before.*instead of after/);
+  assert.equal(comparison.fidelity, "agrees");
+  for (const [scope, kinds] of [
+    [splitEn, ["chapter", "spell", "paragraph", "scaling", "example"]],
+    [
+      splitDe,
+      ["chapter", "spell", "paragraph", "example", "paragraph", "paragraph"],
+    ],
+  ] as const) {
+    const inventory = check("parts", scope);
+    assert.equal(inventory.status, 0, inventory.stderr);
+    assert.deepEqual(
+      JSON.parse(inventory.stdout).entries.map((p: { kind: string }) => p.kind),
+      kinds,
+    );
+  }
+});
 
 test("reopens the same two official entries from either language in fresh processes", (t) => {
   const w = workspace(t);
@@ -107,7 +168,7 @@ for (const part of ["opening", "scaling"]) {
     const w = workspace(t);
     const sources = w
       .load("sources")
-      .filter((s: { id: string }) => [en, de].includes(s.id));
+      .filter((s: { id: string }) => [en, de, splitEn, splitDe].includes(s.id));
     const { inventory } = sources.find((s: { id: string }) => s.id === en);
     inventory.comparison.result = "open";
     inventory.comparison.gaps = [
@@ -138,8 +199,90 @@ for (const part of ["opening", "scaling"]) {
   });
 }
 
+test("withholds the whole split on a gap at the last paragraph and retains the example", (t) => {
+  const w = workspace(t);
+  const sources = w.load("sources");
+  const { inventory } = sources.find((s: { id: string }) => s.id === splitDe);
+  inventory.comparison.result = "open";
+  inventory.comparison.gaps = [
+    {
+      part: "increase",
+      locator: inventory.entries.at(-1).locator,
+      status: "restricted",
+      reason: "Private detail",
+    },
+  ];
+  w.save(sources, "sources");
+  const scaling = w.check("alignment", splitEn, "ward", "2");
+  assert.equal(scaling.status, 1);
+  assert.equal(scaling.stdout, "");
+  assert.match(scaling.stderr, /ward-scaling.*translation.parts\[1\].*order/);
+  const example = w.check("alignment", splitDe, "wacht", "2");
+  assert.equal(example.status, 0, example.stderr);
+  assert.equal(JSON.parse(example.stdout).id, "ward-calculation");
+  assert.doesNotMatch(
+    example.stdout + example.stderr,
+    /Private detail|one extra door/,
+  );
+});
+
+test("requires a reviewed difference when the relocated example counts rounds instead of doors", (t) => {
+  const w = workspace(t);
+  const saved = w.load();
+  const example = saved.pairs[2];
+  example.translation.parts[0].observation = "The result is two rounds.";
+  example.comparison.units = { original: "doors", translation: "rounds" };
+  w.save(saved);
+  const read = () => w.check("alignment", splitDe, "wacht", "2");
+  const conflict = read();
+  assert.equal(conflict.status, 1);
+  assert.equal(conflict.stdout, "");
+  assert.match(conflict.stderr, /ward-calculation.*units.*cannot agree/);
+  const independent = w.check("alignment", splitDe, "wacht", "4");
+  assert.equal(independent.status, 0, independent.stderr);
+  assert.equal(JSON.parse(independent.stdout).id, "ward-scaling");
+  const audit = w.check();
+  assert.equal(audit.status, 1);
+  assert.match(audit.stderr, /ward-calculation.*units.*cannot agree/);
+  example.comparison.fidelity = "differs";
+  example.comparison.reason =
+    "Two rounds measure duration, whereas two doors count targets.";
+  w.save(saved);
+  const pending = read();
+  assert.equal(pending.status, 1);
+  assert.equal(pending.stdout, "");
+  assert.match(pending.stderr, /ward-calculation.*repeat comparison/);
+  const unaffected = w.check("alignment", splitDe, "wacht", "4");
+  assert.equal(unaffected.status, 0, unaffected.stderr);
+  assert.equal(unaffected.stdout, independent.stdout);
+  example.basis = pending.stderr.match(/ ([a-f0-9]{64})$/m)?.[1];
+  w.save(saved);
+  const reviewed = read();
+  assert.equal(reviewed.status, 0, reviewed.stderr);
+  assert.deepEqual(JSON.parse(reviewed.stdout).comparison, example.comparison);
+  assert.equal(
+    w.check("alignment", splitEn, "ward", "3").stdout,
+    reviewed.stdout,
+  );
+});
+
 type Saved = ReturnType<ReturnType<typeof workspace>["load"]>;
 const defects: [string, (saved: Saved) => void, RegExp][] = [
+  [
+    "an unchecked second paragraph",
+    ({ pairs }) => delete pairs[1].translation.parts[1].observation,
+    /ward-scaling.*translation.parts\[1\].observation: expected/,
+  ],
+  [
+    "an inverted sequence",
+    ({ pairs }) => pairs[1].translation.parts.reverse(),
+    /ward-scaling.*translation.parts\[1\].order: expected distinct/,
+  ],
+  [
+    "a reused German part in a different link",
+    ({ pairs }) => (pairs[2].translation.parts[0].order = 4),
+    /ward-calculation.*duplicate link.*guide-split-de order 4/,
+  ],
   [
     "a foreign printing",
     ({ pairs }) => {
@@ -160,7 +303,7 @@ const defects: [string, (saved: Saved) => void, RegExp][] = [
     ({ pairs }) => {
       pairs.push({ ...pairs[0], id: "another" });
     },
-    /pairs\[1\].*duplicate link/,
+    /pairs\[3\].*another.*duplicate link/,
   ],
   [
     "a claim without a review",

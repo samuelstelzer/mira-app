@@ -8,7 +8,7 @@ import {
   propertyFiles,
   alignmentFile,
 } from "./source-file.ts";
-import { checkAlignment } from "./alignment.ts";
+import { checkAlignment, orders } from "./alignment.ts";
 import { checkProperties } from "./properties.ts";
 import { checkMaterialReview } from "./material-review.ts";
 import {
@@ -67,10 +67,18 @@ function check([use, scope, ...requested]: string[]) {
       return;
     }
     if (use === undefined || use === "alignment") {
-      if (use && (!scope || requested.length !== 1))
-        return reject("expected alignment <scope> <item>");
+      if (use && (!scope || !requested.length || requested.length > 2))
+        return reject("expected alignment <scope> <item> [order]");
       const saved = readEditorialFile(alignmentFile);
-      const { issues, pairs } = checkAlignment(saved.value, reports, variants);
+      const { issues, pairs, withheld } = checkAlignment(
+        saved.value,
+        reports,
+        variants,
+      );
+      if (use) {
+        for (const issue of withheld)
+          console.error(alignmentFile + ":" + issue);
+      } else issues.push(...withheld);
       for (const issue of [...saved.findings, ...issues]) {
         console.error(alignmentFile + ":" + issue);
         process.exitCode = 1;
@@ -79,7 +87,11 @@ function check([use, scope, ...requested]: string[]) {
       if (use) {
         const selected = pairs.filter(({ original, translation }) =>
           [original, translation].some(
-            (side) => side.origin === scope && side.item.id === requested[0],
+            (side) =>
+              side.origin === scope &&
+              side.item.id === requested[0] &&
+              (requested.length === 1 ||
+                orders(side).some((order) => String(order) === requested[1])),
           ),
         );
         if (selected.length !== 1)

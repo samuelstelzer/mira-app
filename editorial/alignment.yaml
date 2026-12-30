@@ -7,6 +7,13 @@ concordances:
     originalItem: ward
     translation: Lantern Press archive, FG-1-DE-A, deposit copy
     translationItem: wacht
+  - id: guide-split
+    issuer: Lantern Press
+    ref: FG-S-DE concordance to FG-S-EN, entry 2.1 including the worked example
+    original: Lantern Press archive FG-S-EN
+    originalItem: ward
+    translation: Lantern Press archive FG-S-DE
+    translationItem: wacht
 pairs:
   - id: ward-protection
     concordance: guide-ward
@@ -33,3 +40,62 @@ pairs:
       fidelity: agrees
       reason: Both require one lit lantern and protect one chosen door. The continuation and timing fall outside this finding.
     basis: bb29ef02aad62d9e79ca850dbe3cb66b6927c10c4aa311a8ff41caf20ac0d501
+  - id: ward-scaling
+    concordance: guide-split
+    original:
+      scope: guide-split-en
+      item: ward
+      name: Lantern Ward
+      decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      parts:
+        - order: 2
+          role: Scaling continuation of the opening protection
+          observation: Casting at a higher level protects one extra door.
+    translation:
+      scope: guide-split-de
+      item: wacht
+      name: Laternenwacht
+      decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      parts:
+        - order: 3
+          role: Condition for the increase
+          observation: The increase applies when casting at a higher level.
+        - order: 4
+          role: Effect of that increase
+          observation: Protection extends to one extra door.
+    comparison:
+      ref: Simulated review S5, continuation on page 9 against both paragraphs below the calculation on page 12
+      correspondence: In the paired spells the German trigger and increase together explain the English scaling rule.
+      checked: Higher casting level, number and unit of extra doors
+      units: { original: doors, translation: doors }
+      fidelity: agrees
+      reason: The paragraph break separates the condition from its effect. Both grant one additional door at a higher level.
+    basis: 908f43e549d369fd56bd81714ac385b3665a5eaa186c9f870140a5e5d24ebc5a
+  - id: ward-calculation
+    concordance: guide-split
+    original:
+      scope: guide-split-en
+      item: ward
+      name: Lantern Ward
+      decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      parts:
+        - order: 3
+          role: Worked result of the preceding increase
+          observation: One base door plus one extra gives two protected doors.
+    translation:
+      scope: guide-split-de
+      item: wacht
+      name: Laternenwacht
+      decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      parts:
+        - order: 2
+          role: Worked result anticipating the two scaling paragraphs
+          observation: The base door and the added door give two protected doors.
+    comparison:
+      ref: Simulated review S6, calculation on page 9 against calculation on page 12
+      correspondence: Both illustrations apply the paired spell's increase to the initial door count.
+      checked: Base count, increase, sum and unit of the result
+      units: { original: doors, translation: doors }
+      fidelity: agrees
+      reason: The German calculation comes before the rule instead of after it. Both give two protected doors.
+    basis: 587086d710f288a1103c222e297f49547f004ad38b65c467079698e9f31048b8
