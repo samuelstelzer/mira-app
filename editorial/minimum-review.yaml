@@ -1,0 +1,19 @@
+# Synthetic review of the original observations before notice S1a.
+id: ward-minimum
+revision: ward-before-s1a
+question: Is one minimum established for a single lens in the first printing?
+variant: v-lantern-ward
+occurrence: o-ward-first
+summary: settled-7-gp
+dispute:
+  ref: R18, first printing, page 8 against S1 page 1 row 2.1
+  reason: Both binding minimums apply equally to one lens. Neither the notes nor duration erratum E1 gives either priority.
+  needed: Publisher clarification or correction for this row and printing
+  basis: eab331c8c20673bc96b62f3eb36ca1bec99728e5cbeb81fb19e36bdc173e2f3a
+crossCheck:
+  ref: R18b, simulated location notes on page 8 and insert S1 page 1 row 2.1
+  originalCondition: indoors
+  scheduleCondition: outdoors
+  reason: Each location note limits its own minimum to a different setting.
+  basis: 830ccd244e9225b76b5edf90abc67cd9000392ae00ef5158dfa886a07d6b83af
+basis: 99ca06a4278135cf2c588b1726ac5f86732e4c33fee5ccf1c8f0301531b3adf8

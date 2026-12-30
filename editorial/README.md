@@ -201,6 +201,15 @@ Run `mise run editorial:check consumption-review ward-lens` to reopen the [synth
 - **Q15 · Control** Locate the express expenditure of star sand (R15) on page 8. Compare the named object with the lens in the same list. Citing R15 for the lens assigns a valid observation to the wrong material.
 - **Q16 · Repeat** Set `basis` to `pending` when revisiting the comparison. Record the reported digest only after repeating Q13–Q15 against the selected revision. Reopen the result and run `mise run editorial:check`. The [tests](../scripts/editorial/consumption-review.test.ts) also repeat the comparison without either supplemental conclusion in a temporary copy.
 
+## Review a disputed minimum
+
+Run `mise run editorial:check minimum-review ward-minimum` to reopen the [synthetic review](minimum-review.yaml) at `ward-before-s1a`. The command compares copies of the [recorded observations](requirements.yaml) and [source assessment](sources.yaml) before the insert correction S1a. The [current comparison](#compare-material-minimums) still applies S1a. Use only normalized facts under the separate simulated requirements and material schedule decisions. No wording is needed.
+
+- **Q17 · Dispute** Check Lantern Press, Field Guide v1, first English printing, copy 17. On page 8, the first paragraph of entry 2.1 requires one lens worth at least 7 GP. Binding insert S1, page 1, row 2.1 requires at least 9 GP for the same lens. Neither note limits the setting. E1 corrects the duration table on page 9 alone. Both minimums stand as observations. Ask the editor for a publisher clarification or correction covering this row and printing. Another index of the scan adds no authority.
+- **Q18 · Summary** The optional `settled-7-gp` summary asserts that 7 GP is established. Only that choice is defective. A lens worth 8 GP meets the paragraph minimum and falls short of the insert minimum. Omit `summary` in a temporary copy and reopen the review. The dispute remains without a summary defect.
+- **Q19 · Cross-check** Compare the simulated location notes in `crossCheck`. Apply the paragraph indoors and the insert outdoors. Each setting now has one supported minimum. Neither limit applies everywhere.
+- **Q20 · Repeat** Set the affected comparison's `basis` and the review's top-level `basis` to `pending`. Repeat Q17–Q19. Record each reported digest in turn only after checking the indicated evidence, then reopen the finding and run `mise run editorial:check`. The [tests](../scripts/editorial/minimum-review.test.ts) exercise both commands in temporary copies. A documented dispute and defect pass. Missing, mismatched or stale evidence withholds the result.
+
 ## Check spell requirements
 
 The [synthetic observations](requirements.yaml) exercise the [target and component cases](../specs/features/rule-properties.md#acceptance-criteria). The first spell has two required materials. The second explicitly requires no material component even though its signal needs a lit lantern.
