@@ -3,6 +3,7 @@ import {
   readSources,
   readEditorialFile,
   variantFile,
+  editorialTermFile,
   nameUsageFile,
   observationFile,
   materialReviewFile,
@@ -10,6 +11,7 @@ import {
 } from "./source-file.ts";
 import { readFileSync } from "node:fs";
 import { readGlossary, glossaryFile } from "./glossary-file.ts";
+import { checkEditorialTerms } from "./editorial-terms.ts";
 import { checkNameUsages } from "./name-usages.ts";
 import { checkProperties } from "./properties.ts";
 import { checkMaterialReview } from "./material-review.ts";
@@ -51,7 +53,9 @@ function check([use, scope, ...requested]: string[]) {
         nameLanguage !== "en" &&
         nameLanguage !== "de"))
   )
-    return reject("expected names <variant> [en|de [edition [revision]]]");
+    return reject(
+      "expected names <variant-or-concept> [en|de [edition [revision]]]",
+    );
   const { findings, reports } = readSources();
   if (findings.length) {
     for (const finding of findings) console.error(file + ":" + finding);
@@ -97,13 +101,21 @@ function check([use, scope, ...requested]: string[]) {
         drafts,
       });
       for (const issue of issues) console.error(glossaryFile + ":" + issue);
+      const fileTerms = readEditorialFile(editorialTermFile);
+      const editorial = checkEditorialTerms(fileTerms.value, variants);
+      const termIssues = [...fileTerms.findings, ...editorial.issues];
+      for (const issue of termIssues)
+        console.error(editorialTermFile + ":" + issue);
       const saved = readEditorialFile(nameUsageFile);
       const decisions = checkNameUsages(saved.value, names);
       for (const issue of [...saved.findings, ...decisions.issues])
         console.error(nameUsageFile + ":" + issue);
       if (
         !use &&
-        (issues.length || saved.findings.length || decisions.issues.length)
+        (issues.length ||
+          termIssues.length ||
+          saved.findings.length ||
+          decisions.issues.length)
       ) {
         process.exitCode = 1;
         return;
@@ -128,6 +140,28 @@ function check([use, scope, ...requested]: string[]) {
                   (n.appliesTo ?? n.copy).revision,
                 ),
         );
+        const alternatives = editorial.terms.filter((n) =>
+          use === "term"
+            ? n.spelling === term
+            : (n.target === scope || n.candidates.includes(scope)) &&
+              inContext(
+                n.language,
+                n.rulesEdition ??
+                  variants.find((v) => v.variant.id === scope)?.variant
+                    .rulesEdition,
+                undefined,
+              ),
+        );
+        if (
+          use === "names" &&
+          nameLanguage &&
+          !matches.length &&
+          alternatives.length
+        )
+          console.error(
+            "no verified current publisher name for this selection",
+          );
+        matches.push(...alternatives);
         for (const q of pending) {
           if (
             use === "term"
@@ -379,7 +413,7 @@ function check([use, scope, ...requested]: string[]) {
   }
   if (use !== "excerpt")
     return reject(
-      "expected term, names <variant> [en|de [edition [revision]]], identity <scope> <item>, assignment <scope> <item>, variant <id>, question <id>, observation <id>, duration <variant>, requirements <variant> [en|de], material-review <id>, weight <variant>, draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
+      "expected term, names <variant-or-concept> [en|de [edition [revision]]], identity <scope> <item>, assignment <scope> <item>, variant <id>, question <id>, observation <id>, duration <variant>, requirements <variant> [en|de], material-review <id>, weight <variant>, draft <scope> <item>, resume <scope> <item>, inventory <scope>, parts <scope>, range <scope> <item> or excerpt <scope> <part> ... with a known scope",
     );
   if (!report) return reject("excerpt: missing or unknown scope");
   if (!requested.length)

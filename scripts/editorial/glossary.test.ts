@@ -682,3 +682,220 @@ test("requires renewed assignment and name review after E1 changes", (t) => {
   assert.equal(result.errata[0].ref, "Revised E1");
   assert.deepEqual(result.review, review);
 });
+
+const alias = {
+  scope: "variant",
+  id: "t-door",
+  spelling: "Door Light",
+  language: "en",
+  concept: "c-lantern-ward",
+  variant: "v-lantern-ward",
+  rulesEdition: "2024",
+  decision: "Simulated alias decision A1",
+  evidence: "Door protection in corrected register entry 2.1",
+  reason: "The short label identifies only the chosen door, not a camp.",
+  ref: "Simulated review T1",
+  basis: "pending",
+};
+
+function editorialWorkspace(t: TestContext) {
+  const { sources, catalogue } = bilingualExample();
+  const w = workspace(t, sources, catalogue);
+  const saved = w.record();
+  assert.equal(saved.status, 0, saved.stderr);
+  const writeTerms = (...terms: unknown[]) =>
+    writeFileSync(join(w.directory, "editorial-terms.yaml"), stringify(terms));
+  const reviewed = <T extends object>(term: T) => {
+    writeTerms(term);
+    const audit = w.check();
+    blocked(audit, /repeat editorial term review/);
+    const basis = audit.stderr.match(
+      /repeat editorial term review ([a-f0-9]{64})/,
+    )?.[1];
+    assert.ok(basis);
+    return { ...term, basis };
+  };
+  return { ...w, writeTerms, reviewed };
+}
+
+test("editorial term adds an alternative to the same 2024 door ward", (t) => {
+  const w = editorialWorkspace(t);
+  w.writeTerms(w.reviewed(alias));
+  const [publisher, alternative, ...others] = JSON.parse(
+    w.check("names", alias.variant, "en", "2024").stdout,
+  );
+  assert.equal(publisher.origin, "publisher");
+  assert.equal(publisher.spelling, "Lantern Ward");
+  assert.deepEqual(others, []);
+  assert.equal(alternative.variant, publisher.variant);
+  assert.equal(alternative.origin, "editorial");
+  assert.equal(alternative.usage, "alternative");
+  assert.equal(alternative.reason, alias.reason);
+  assert.deepEqual(JSON.parse(w.find("Door Light").stdout), [alternative]);
+});
+
+const familyTerm = {
+  id: "t-family",
+  scope: "concept",
+  spelling: "Ward family",
+  language: "en",
+  concept: "c-lantern-ward",
+  decision: "Simulated family label F1",
+  evidence: "Shared ward concept in the option comparison",
+  reason:
+    "The register groups protections without choosing a door or campsite.",
+  ref: "Simulated review T2",
+  basis: "pending",
+};
+
+test("editorial term for a concept names neither the door nor the expedition", (t) => {
+  const w = editorialWorkspace(t);
+  w.writeTerms(w.reviewed(alias), w.reviewed(familyTerm));
+  const byConcept = JSON.parse(
+    w.check("names", familyTerm.concept, "en").stdout,
+  );
+  assert.deepEqual(byConcept, JSON.parse(w.find("Ward family").stdout));
+  assert.equal(byConcept.length, 1);
+  assert.equal(byConcept[0].target, familyTerm.concept);
+  assert.equal(byConcept[0].variant, undefined);
+  assert.equal(byConcept[0].reason, familyTerm.reason);
+  blocked(
+    w.check("names", "v-ward-expedition", "en", "2024"),
+    /no verified en/,
+  );
+  blocked(w.check("names", alias.variant, "de"), /no verified de/);
+  blocked(w.check("names", alias.variant, "en", "2014"), /no verified en/);
+  assert.equal(JSON.parse(w.check("names", alias.variant).stdout).length, 2);
+});
+
+const question = {
+  ...familyTerm,
+  id: "t-open",
+  scope: "open",
+  spelling: "Ward Light",
+  candidates: [alias.variant, "v-ward-expedition"],
+  decision: "Simulated deferral Q1",
+  reason: "The note does not identify a location.",
+  needed: "Locate the annotated map.",
+};
+
+test("editorial term with unresolved target preserves the question in both directions", (t) => {
+  const w = editorialWorkspace(t);
+  w.writeTerms(w.reviewed(question));
+  assert.equal(w.check().status, 0);
+  const [open] = JSON.parse(w.find(question.spelling).stdout);
+  assert.equal(open.status, "open");
+  assert.equal(open.target, undefined);
+  assert.deepEqual(open.candidates, question.candidates);
+  assert.equal(open.reason, question.reason);
+  assert.equal(open.needed, question.needed);
+  const expedition = w.check("names", "v-ward-expedition", "en", "2024");
+  assert.deepEqual(JSON.parse(expedition.stdout), [open]);
+  assert.match(expedition.stderr, /no verified current publisher/);
+});
+
+test("editorial term decision change suspends only the alias until reviewed again", (t) => {
+  const w = editorialWorkspace(t);
+  const first = w.reviewed(alias);
+  const family = w.reviewed(familyTerm);
+  const changed = { ...first, decision: "Revised short label decision A2" };
+  w.writeTerms(family, changed);
+  blocked(w.check(), /repeat editorial term review/);
+  blocked(w.find(alias.spelling), /no verified name/);
+  assert.deepEqual(
+    JSON.parse(w.check("names", alias.variant).stdout).map(
+      (n: { origin: string }) => n.origin,
+    ),
+    ["publisher"],
+  );
+  assert.equal(JSON.parse(w.find(family.spelling).stdout)[0].id, family.id);
+  w.writeTerms(w.reviewed({ ...changed, ref: "Fresh comparison T3" }), family);
+  assert.equal(w.check().status, 0);
+  assert.equal(
+    JSON.parse(w.find(alias.spelling).stdout)[0].decision,
+    changed.decision,
+  );
+});
+
+test("editorial term retains its origin even with identical spelling", (t) => {
+  const w = editorialWorkspace(t);
+  w.writeTerms(w.reviewed({ ...alias, spelling: englishName.spelling }));
+  assert.deepEqual(
+    JSON.parse(w.find().stdout).map((n: { origin: string }) => n.origin),
+    ["publisher", "editorial"],
+  );
+});
+
+for (const [change, reason] of [
+  [{ concept: "c-harbour-signal" }, /confirmed variant/],
+  [{ rulesEdition: "2014" }, /confirmed variant/],
+  [{ scope: "concept" }, /without a variant/],
+  [{ language: "fr" }, /language/],
+  [{ decision: "" }, /decision/],
+  [{ ref: "" }, /ref/],
+  [{ evidence: "" }, /evidence/],
+  [
+    {
+      scope: "open",
+      variant: undefined,
+      rulesEdition: undefined,
+      candidates: ["v-harbour-signal"],
+      needed: "Map",
+    },
+    /candidates/,
+  ],
+  [
+    {
+      scope: "open",
+      variant: undefined,
+      rulesEdition: undefined,
+      candidates: [alias.variant],
+    },
+    /missing evidence/,
+  ],
+] as const) {
+  test("editorial term rejects " + JSON.stringify(change), (t) => {
+    const w = editorialWorkspace(t);
+    w.writeTerms({ ...alias, ...change, spelling: "PRIVATE SENTINEL" });
+    blocked(w.check(), reason);
+  });
+}
+
+for (const sameId of [true, false]) {
+  test(
+    "editorial term with duplicate " +
+      (sameId ? "identity" : "association") +
+      " has no winner",
+    (t) => {
+      const w = editorialWorkspace(t);
+      const first = w.reviewed(alias);
+      const second = sameId
+        ? { ...first }
+        : w.reviewed({ ...alias, id: "t-copy" });
+      w.writeTerms(first, second);
+      blocked(w.find(alias.spelling), /duplicate/);
+    },
+  );
+}
+
+test("editorial term keeps an open question when one candidate comparison lapses", (t) => {
+  const w = editorialWorkspace(t);
+  w.writeTerms(w.reviewed(question));
+  const expedition = w.catalogue.occurrences.find(
+    (o: { id: string }) => o.id === "o-ward-expedition",
+  );
+  expedition.comparison.ref = "Revised expedition comparison";
+  w.save();
+  const found = w.find(question.spelling);
+  assert.equal(found.status, 0, found.stderr);
+  const [open] = JSON.parse(found.stdout);
+  assert.deepEqual(open.candidates, [alias.variant]);
+  assert.equal(open.needed, question.needed);
+  assert.equal(open.reason, question.reason);
+  assert.deepEqual(
+    JSON.parse(w.check("names", alias.variant).stdout).at(-1),
+    open,
+  );
+  blocked(w.check("names", "v-ward-expedition"), /no verified name/);
+  blocked(w.check(), /comparison|candidates/);
+});

@@ -4,6 +4,7 @@ import { assess } from "./assessment.ts";
 
 export const file = "editorial/sources.yaml";
 export const variantFile = "editorial/variants.yaml";
+export const editorialTermFile = "editorial/editorial-terms.yaml";
 export const nameUsageFile = "editorial/name-usages.yaml";
 export const observationFile = "editorial/material-observations.yaml";
 export const materialReviewFile = "editorial/material-review.yaml";
@@ -27,6 +28,7 @@ export function readEditorialFile(path: string): {
   } catch (error) {
     if (
       (path === variantFile ||
+        path === editorialTermFile ||
         path === nameUsageFile ||
         path === materialReviewFile ||
         path === observationFile ||
