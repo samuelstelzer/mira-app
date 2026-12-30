@@ -526,6 +526,58 @@ for (const other of [false, true])
       await expect(field(page)).toHaveValue("4");
     },
   );
+for (const other of [false, true])
+  test(
+    "covers an open sheet when the draft is discarded just before a peer receives " +
+      (other ? "only another sheet" : "no sheet"),
+    async ({ page, context }) => {
+      await open(page);
+      await begin(page);
+      const before = balances();
+      const peer = await context.newPage();
+      await peer.route("**/api/character", async (route) => {
+        const response = await route.fetch();
+        expect(response.status()).toBe(other ? 200 : 204);
+        await panel(page).getByRole("button", { name: "Abbrechen" }).click();
+        expect(await drafts(page)).toEqual([]);
+        await route.fulfill({ response });
+      });
+      const reads: string[] = [];
+      await page.route("**/api/character", (route) => {
+        reads.push(route.request().headers()["x-mira-character"] ?? "entry");
+        return other ? route.abort() : route.continue();
+      });
+      try {
+        move(jo);
+        if (other) move(sam, "Sora");
+        await peer.goto("/");
+        await expect(
+          peer.getByRole("heading", {
+            name: other ? "Sora" : "Noch keine Figur",
+          }),
+        ).toBeVisible();
+        if (other) {
+          await expect(page.getByRole("alert")).toContainText(
+            "Keine Verbindung",
+          );
+          await expect(panel(page)).toHaveCount(0);
+          await expect(page.getByRole("heading", { name: "Nera" })).toHaveCount(
+            0,
+          );
+          await page.unroute("**/api/character");
+          await page.getByRole("button", { name: "Erneut versuchen" }).click();
+        }
+        await expect(page.getByText("Figur nicht verfügbar")).toBeVisible();
+        await expect(panel(page)).toHaveCount(0);
+        expect(reads).toEqual([process.env.MIRA_TEST_NERA]);
+        expect(await drafts(page)).toEqual([]);
+        expect(balances()).toBe(before);
+      } finally {
+        if (other) move(jo, "Sora");
+        move(sam);
+      }
+    },
+  );
 for (const restored of [true, false])
   test(
     "forgets the older draft during a failed recheck with access " +

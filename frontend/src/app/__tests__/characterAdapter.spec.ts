@@ -54,6 +54,12 @@ describe("characterAdapter", () => {
         kind: "recheck",
         references: [target],
         excluded: [],
+        sole:
+          status === 200
+            ? headers["X-Mira-Character"]
+            : status === 204
+              ? null
+              : undefined,
       });
     },
   );
@@ -83,6 +89,7 @@ describe("characterAdapter", () => {
         kind: "recheck",
         references: [recent],
         excluded: sameTarget ? [] : [old],
+        sole: null,
       });
     },
   );

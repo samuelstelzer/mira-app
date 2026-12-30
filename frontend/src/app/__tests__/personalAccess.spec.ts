@@ -13,6 +13,80 @@ describe("personalAccess", () => {
     first.dispose();
     peer.dispose();
   });
+  async function fromEntry(
+    session: string,
+    result: Parameters<ReturnType<typeof first.bind>["notify"]>[0],
+  ) {
+    const sender = new BroadcastChannel("mira-access");
+    const entry = personalAccess(undefined, sender);
+    try {
+      const delivered = new Promise<void>((resolve) => {
+        function marker(event: MessageEvent) {
+          if (event.data.reason !== "marker") return;
+          channel.removeEventListener("message", marker);
+          resolve();
+        }
+        channel.addEventListener("message", marker);
+      });
+      if (result.kind === "recheck")
+        entry.checked(session, undefined, undefined, Date.now() + 10000);
+      entry.bind(session).notify(result);
+      sender.postMessage({ reason: "marker" });
+      await delivered;
+    } finally {
+      entry.dispose();
+    }
+  }
+  it.each([undefined, "elm"])(
+    "covers an open sheet absent from an entry with no reservations (sole %s)",
+    async (reference) => {
+      const deadline = Date.now() + 10000;
+      const read = first.bind("sam");
+      read.notify({ kind: "sheet", reference: "nera", deadline });
+      await fromEntry("sam", {
+        kind: reference ? "sheet" : "empty",
+        reference,
+        deadline,
+        excluded: [],
+      });
+      read.notify({ kind: "sheet", reference: "nera", deadline });
+      expect(first.loaded.value).toBe(false);
+      expect(first.revision.value).toBe(1);
+      expect(first.bind("sam").target).toBe("nera");
+    },
+  );
+  it("checks a late first sheet against a peer's entry even when a different draft needs rechecking", async () => {
+    const deadline = Date.now() + 10000;
+    const read = first.bind("sam");
+    await fromEntry("sam", {
+      kind: "recheck",
+      references: ["ash"],
+      excluded: [],
+      sole: "elm",
+    });
+    read.notify({ kind: "sheet", reference: "nera", deadline });
+    expect(first.loaded.value).toBe(false);
+    expect(first.bind("sam").target).toBe("nera");
+  });
+  it.each([
+    ["sam", "nera", true],
+    ["jo", "elm", true],
+    ["sam", "elm", false],
+  ] as const)(
+    "keeps a sheet open unless excluded by the same session (%s, %s, entry %s)",
+    async (session, reference, entry) => {
+      const deadline = Date.now() + 10000;
+      first.bind("sam").notify({ kind: "sheet", reference: "nera", deadline });
+      await fromEntry(session, {
+        kind: "sheet",
+        reference,
+        deadline,
+        excluded: entry ? [] : undefined,
+      });
+      expect(first.loaded.value).toBe(true);
+      expect(first.revision.value).toBe(0);
+    },
+  );
   it("rejects a late ordinary read of a character denied in a peer tab", async () => {
     const read = first.bind("sam");
     const delivered = new Promise<void>((resolve) => {

@@ -162,7 +162,12 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
 }
 
 type Access =
-  | { kind: "recheck"; references: string[]; excluded: string[] }
+  | {
+      kind: "recheck";
+      references: string[];
+      excluded: string[];
+      sole?: string | null;
+    }
   | { kind: "expired" | "denied"; reference?: string }
   | { kind: "empty" | "multiple"; deadline: number; excluded?: string[] }
   | { kind: "sheet"; reference: string; deadline: number; excluded?: string[] };
@@ -212,13 +217,17 @@ export function personalCharacter(
         // Discard the stale snapshot. Only the current timer or a denial locks access.
         if (result.deadline !== undefined && result.deadline <= Date.now())
           throw new CharacterReadError("unavailable");
-        function exclude(matches: (ref: string) => boolean) {
+        function exclude(
+          matches: (ref: string) => boolean,
+          sole?: string | null,
+        ) {
           const change = forget(matches);
           if (change.recheck.length) {
             notify({
               kind: "recheck",
               references: change.recheck,
               excluded: change.removed,
+              sole,
             });
             throw new CharacterReadError("unavailable");
           }
@@ -230,7 +239,10 @@ export function personalCharacter(
           target === undefined &&
           (result.kind === "empty" || result.kind === "sheet")
         ) {
-          excluded = exclude((ref) => ref !== result.reference);
+          excluded = exclude(
+            (ref) => ref !== result.reference,
+            result.reference ?? null,
+          );
         }
         if (result.kind !== "sheet") {
           if (result.kind === "denied" && target)
