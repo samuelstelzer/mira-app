@@ -52,6 +52,8 @@ function dismiss() {
   startView.value = undefined;
 }
 let app: ReturnType<typeof createApp> | undefined;
+// Hash navigation remounts the app, but outstanding edits belong to the document.
+const tab = createSheetTab();
 function stop() {
   app?.unmount();
   app = undefined;
@@ -72,7 +74,6 @@ function start() {
         : "invalid"
       : undefined,
   );
-  const tab = createSheetTab();
   const Account = {
     props: {
       covered: Boolean,
@@ -186,7 +187,6 @@ function start() {
   app = createApp({
     setup() {
       onUnmounted(access.dispose);
-      onUnmounted(tab.release);
       return () =>
         h(PlayFrame, null, () =>
           h(
@@ -243,6 +243,7 @@ addEventListener("pagehide", () => {
   // A page in the back-forward cache cannot observe a peer finishing sign-out.
   if (!startView.value) history.replaceState(null, "", "/");
   stop();
+  tab.release();
   startView.value = undefined;
 });
 addEventListener("pageshow", () => {

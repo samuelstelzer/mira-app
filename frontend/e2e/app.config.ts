@@ -20,7 +20,7 @@ export default defineConfig({
         : scenario === "own"
           ? "own-sheet.spec.ts"
           : scenario === "damage"
-            ? "damage.spec.ts"
+            ? ["damage.spec.ts", "damage-refresh.spec.ts"]
             : scenario === "return"
               ? "session-return.spec.ts"
               : "app.spec.ts",

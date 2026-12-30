@@ -37,16 +37,23 @@ function warn(event: BeforeUnloadEvent) {
   event.returnValue = true;
 }
 export function damageTab() {
-  let release!: () => void;
-  const lifetime = new Promise<void>((resolve) => {
-    release = resolve;
-  });
   const pending = new Map<string, Promise<void>>();
   let tab: Promise<string> | undefined;
+  let releaseLock: (() => void) | undefined;
   return {
-    release,
+    release() {
+      // Reclaim the lock on pageshow, retaining any writes still in flight.
+      releaseLock?.();
+      releaseLock = undefined;
+      tab = undefined;
+    },
     async bind(session: string) {
-      tab ??= claimTab(lifetime);
+      if (!tab) {
+        const lifetime = new Promise<void>((resolve) => {
+          releaseLock = resolve;
+        });
+        tab = claimTab(lifetime);
+      }
       const id = await tab;
       const prefix = "mira:personal:" + session + ":damage:";
       const suffix = ":" + id;

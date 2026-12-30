@@ -31,10 +31,11 @@ afterEach(() => {
   localStorage.clear();
   sessionStorage.clear();
 });
-async function delayedEdit() {
+async function delayedEdit(amount = "8", previous?: string) {
   const tab = damageTab();
   const storage = (await tab.bind(original)).open(target, secret);
   storage.reserve();
+  if (previous !== undefined) await storage.save(previous);
   let resume!: () => void;
   const gate = new Promise<void>((resolve) => {
     resume = resolve;
@@ -44,9 +45,45 @@ async function delayedEdit() {
     await gate;
     return encrypt(...args);
   });
-  const writing = storage.save("8");
+  const writing = storage.save(amount);
   return { tab, resume, writing };
 }
+it("keeps a later edit when the document reclaims its tab before encryption finishes", async () => {
+  const { tab, resume, writing } = await delayedEdit("4", "8");
+  tab.release();
+  const reopened = (await tab.bind(original)).open(target, secret);
+  await reopened.save("6");
+  resume();
+  await writing;
+  expect(await reopened.load()).toBe("6");
+  tab.release();
+});
+it("checks tab ownership again when returning from the back-forward cache", async () => {
+  const tab = damageTab();
+  const storage = (await tab.bind(original)).open(target, secret);
+  storage.reserve();
+  await storage.save("8");
+  tab.release();
+  // Another active page already owns this copy of sessionStorage.
+  let occupied = true;
+  vi.stubGlobal("navigator", {
+    locks: {
+      request: async (
+        _: string,
+        options: unknown,
+        run: (lock: object | null) => Promise<void>,
+      ) => {
+        const available = !occupied;
+        occupied = false;
+        await run(available ? {} : null);
+      },
+    },
+  });
+  const returned = await tab.bind(original);
+  expect(returned.target).toBeUndefined();
+  expect(await returned.open(target, secret).load()).toBeUndefined();
+  tab.release();
+});
 it("finishes a pending edit under its verified replacement session", async () => {
   const { tab, resume, writing } = await delayedEdit();
   transferDamage(original, next);

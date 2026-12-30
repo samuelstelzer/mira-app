@@ -480,6 +480,10 @@ describe("AsyncCharacterSheet", () => {
         });
         it("starts a new request", () => expect(attempts).toBe(3));
         it("keeps the problem and original time visible during retry", () => {
+          expect(
+            sheet.get<HTMLButtonElement>("[data-damage] button").element
+              .disabled,
+          ).toBe(true);
           expect(sheet.get('[role="alert"]').text()).toContain("Netzwerk");
           expect(sheet.get("time").attributes("datetime")).toBe(
             loaded.toISOString(),
@@ -514,6 +518,18 @@ describe("AsyncCharacterSheet", () => {
           "Spielstand wird aktualisiert …",
         );
         expect(sheet.text()).toContain("42");
+      });
+      it("allows local damage preparation during an ordinary refresh and locks on failure", async () => {
+        const open = sheet.get<HTMLButtonElement>("[data-damage] button");
+        expect(open.element.disabled).toBe(false);
+        await open.trigger("click");
+        const amount = sheet.get<HTMLInputElement>("[data-damage] input");
+        await amount.setValue("4");
+        expect(amount.element.disabled).toBe(false);
+        second.reject(new CharacterReadError("network"));
+        await waitFor('[role="alert"]');
+        expect(amount.element.disabled).toBe(true);
+        expect(amount.element.value).toBe("4");
       });
       describe.each(["success", "failure"])("given a late %s", (result) => {
         beforeEach(async () => {
