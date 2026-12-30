@@ -167,6 +167,12 @@ export function inspectOfficialWording(
     );
   const verified =
     typeof state !== "string" && state.completeness === "verified";
+  const pendingVerification =
+    typeof state === "string"
+      ? []
+      : state.entries.flatMap((entry, position) =>
+          position && entry.status !== "verified" ? [position] : [],
+        );
   if (!verified) gaps.push("verify complete wording");
   return {
     gaps,
@@ -174,6 +180,9 @@ export function inspectOfficialWording(
     storage: decision(storage),
     approval: report.approval?.id,
     ...(pending.length ? { pendingApprovalPositions: pending } : {}),
+    ...(pendingVerification.length
+      ? { pendingVerificationPositions: pendingVerification }
+      : {}),
   };
 }
 
@@ -266,19 +275,18 @@ function inspectTargets(
   };
 }
 
-function inspectRange(
+export function selectSpellRange(
   raw: unknown,
   path: string,
   reports: Report[],
-  saved: WordingRecords,
   issues: string[],
-  evidence?: VariantEvidence,
+  optional: string[],
 ) {
   const range = fields(
     raw,
     path,
     ["scope", "item", ...copyKeys, "page", "pageTo"],
-    Object.keys(uses),
+    optional,
     issues,
   );
   const report = reports.find((r) => r.origin === range.scope);
@@ -309,7 +317,7 @@ function inspectRange(
   const complete = inventory.completeness === "complete";
   const gaps = complete ? [] : ["check inventory"];
   const context = { report, item, range, path, issues };
-  return {
+  const location = {
     scope: origin,
     item,
     copy,
@@ -321,10 +329,8 @@ function inspectRange(
       decision: decision(permissions.inventory),
       gaps,
     },
-    catalogue: assessDisplay(context, "catalogue", [...gaps]),
-    targets: inspectTargets(context, evidence, [...gaps]),
-    wording: inspectWording(context, saved),
   };
+  return { location, context };
 }
 
 export function checkDisplayCoverage(
@@ -365,7 +371,22 @@ export function checkDisplayCoverage(
     const at = "coverage.ranges[" + index + "]";
     if (seen.has(range?.scope)) issues.push(at + ": duplicate range");
     seen.add(range?.scope);
-    return inspectRange(range, at, reports, saved, issues, evidence);
+    const selected = selectSpellRange(
+      range,
+      at,
+      reports,
+      issues,
+      Object.keys(uses),
+    );
+    if (!selected?.context) return selected;
+    const { context, location } = selected;
+    const { gaps } = location.inventory;
+    return {
+      ...location,
+      catalogue: assessDisplay(context, "catalogue", [...gaps]),
+      targets: inspectTargets(context, evidence, [...gaps]),
+      wording: inspectWording(context, saved),
+    };
   });
   return {
     issues,

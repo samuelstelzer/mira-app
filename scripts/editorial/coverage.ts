@@ -3,6 +3,7 @@ import type { WordingRecords } from "./identity-evidence.ts";
 import { fields, isIdentifier, type Fields } from "./record.ts";
 import { resumeWording } from "./wording.ts";
 import { checkTableCoverage } from "./table-coverage.ts";
+import { checkReassessment, isReassessment } from "./reassessment.ts";
 import {
   checkReadingCoverage,
   isReadingSelection,
@@ -265,19 +266,30 @@ export function checkSelections(
     }
     ids.add(selection.id);
     if (requested !== undefined && requested !== selection.id) continue;
-    const checked = isReadingSelection(selection)
-      ? checkReadingCoverage(selection, reports, drafts, evidence?.variants)
-      : isDisplaySelection(selection)
-        ? checkDisplayCoverage(selection, reports, drafts, evidence)
-        : selection.unit === "variant"
-          ? checkVariantCoverage(selection, evidence)
-          : selection.kind === "table"
-            ? checkTableCoverage(selection, reports)
-            : checkCoverage(selection, reports, drafts);
+    const checked = checkSelection(selection);
     for (const issue of checked.issues) issues.push(path + "." + issue);
     if (requested) result = checked.result;
   }
   if (requested && !ids.has(requested))
     issues.push("coverage.id: expected a known selection");
   return { issues, result: issues.length ? undefined : result };
+
+  function checkSelection(selection: Fields) {
+    if (isReassessment(selection))
+      return checkReassessment(selection, reports, drafts, evidence);
+    if (isReadingSelection(selection))
+      return checkReadingCoverage(
+        selection,
+        reports,
+        drafts,
+        evidence?.variants,
+      );
+    if (isDisplaySelection(selection))
+      return checkDisplayCoverage(selection, reports, drafts, evidence);
+    if (selection.unit === "variant")
+      return checkVariantCoverage(selection, evidence);
+    if (selection.kind === "table")
+      return checkTableCoverage(selection, reports);
+    return checkCoverage(selection, reports, drafts);
+  }
 }

@@ -24,6 +24,7 @@ import { identityEvidence } from "./identity-evidence.ts";
 import { checkSelections } from "./coverage.ts";
 import { isDisplaySelection } from "./display-coverage.ts";
 import { isReadingSelection } from "./reading-coverage.ts";
+import { isReassessment } from "./reassessment.ts";
 import type { VariantEvidence } from "./variant-coverage.ts";
 
 function reject(reason: string) {
@@ -69,6 +70,7 @@ function check([use, scope, ...requested]: string[]) {
       Array.isArray(saved?.value) && saved.value.find((s) => s?.id === scope);
     const reading = selection && isReadingSelection(selection);
     const display = selection && isDisplaySelection(selection);
+    const reassess = selection && isReassessment(selection);
     if (reading) {
       const source = reports.find((r) => r.origin === selection.scope);
       if (
@@ -93,11 +95,17 @@ function check([use, scope, ...requested]: string[]) {
       )
         return coverage();
     }
-    if (reading || display) {
+    if (reading || display || reassess) {
       const records = readEditorialFile(variantFile);
-      const requirements = reading
-        ? undefined
-        : readEditorialFile(propertyFiles.requirements);
+      const weights = reassess
+        ? readEditorialFile(propertyFiles.weight)
+        : undefined;
+      if (weights?.findings.length)
+        return reject("coverage.weight: invalid weight file");
+      const requirements =
+        reading || reassess
+          ? undefined
+          : readEditorialFile(propertyFiles.requirements);
       const checked = checkVariants(records.value, reports, drafts);
       // Variant diagnostics may contain a withheld scope or a comparison location.
       if (
@@ -113,6 +121,7 @@ function check([use, scope, ...requested]: string[]) {
         drafts,
         observations: [],
         requirements: requirements?.value,
+        weights: weights?.value,
       });
     }
     if (selection?.unit !== "variant") return coverage();

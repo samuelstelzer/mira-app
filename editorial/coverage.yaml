@@ -163,3 +163,18 @@
         conditions: [lit-lantern, no-rain, higher-level]
         inputs: [additional-door, level]
         capability: { id: extend-protection, support: manual, ref: simulation-two }
+
+- id: ward-reassessment
+  status: closed
+  ref: spell-and-set
+  weight: v-signal-rods
+  passages:
+    - scope: guide-v1-en-lantern
+      item: ward
+      publication: Field Guide
+      version: "1"
+      revision: First printing
+      language: en
+      copyRef: Lantern Press archive, FG-1-EN-A, print copy 17
+      page: "8"
+      pageTo: "9"

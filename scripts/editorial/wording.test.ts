@@ -911,6 +911,192 @@ test("counts supported effects independently of a readable spell and its example
   assert.deepEqual(german.governing, first.governing);
 });
 
+function closedPass(t: TestContext) {
+  const w = readingWorkspace(t);
+  const selection = parse(readFileSync(coverageFile, "utf8")).find(
+    (s: { id: string }) => s.id === "ward-reassessment",
+  );
+  assert.ok(selection, "expected the saved closed review");
+  const [passage] = selection.passages;
+  passage.wording = w.selection.presentation;
+  const sources = parse(fixture);
+  sources[0] = w.source;
+  for (const name of ["variants", "weight"])
+    cpSync(
+      new URL("../../editorial/" + name + ".yaml", import.meta.url),
+      join(w.directory, name + ".yaml"),
+    );
+  function run() {
+    writeFileSync(join(w.directory, "sources.yaml"), stringify(sources));
+    writeFileSync(
+      join(w.directory, "coverage.yaml"),
+      stringify([selection], { aliasDuplicateObjects: false }),
+    );
+    return w.check("coverage", selection.id);
+  }
+  function read() {
+    const checked = run();
+    assert.equal(checked.status, 0, checked.stderr);
+    assert.equal(checked.stderr, "");
+    assert.doesNotMatch(checked.stdout, /SENTINEL|Indoors only|Lantern Ward/);
+    return JSON.parse(checked.stdout);
+  }
+  return { ...w, selection, passage, run, read };
+}
+
+test("reopens a closed pass and counts a restored display only after a fresh check", (t) => {
+  const w = closedPass(t);
+  const pending = w.read();
+  assert.ok(pending.passages[0].basis);
+  w.passage.basis = pending.passages[0].basis;
+  const first = w.read();
+  assert.deepEqual(w.read(), first);
+  assert.equal(first.status, "closed");
+  assert.deepEqual(first.passages[0].wording.met, ["ward"]);
+  assert.deepEqual(first.passages[0].inventory.met, ["ward"]);
+  assert.deepEqual(first.weight.settled.met, ["v-signal-rods"]);
+  assert.equal(first.weight.finding.withCase.amount, 3);
+  w.source.decisions.push({
+    id: "withdrawn",
+    use: "redistribution",
+    supersedes: "share-test",
+    result: "excluded",
+    reason: "SENTINEL",
+  });
+  const revoked = w.read();
+  assert.deepEqual(revoked.passages[0].wording.open, ["ward"]);
+  assert.ok(
+    revoked.passages[0].wording.gaps.includes("redistribution excluded"),
+  );
+  assert.equal(revoked.passages[0].basis, undefined);
+  assert.deepEqual(revoked.weight, first.weight);
+  assert.deepEqual(revoked.passages[0].inventory, first.passages[0].inventory);
+  w.source.decisions.push({
+    id: "restored",
+    use: "redistribution",
+    supersedes: "withdrawn",
+    result: "usable",
+    termsRef: "share",
+    reason: "Simulated renewal",
+  });
+  const stale = w.read();
+  assert.deepEqual(stale.passages[0].wording.met, []);
+  assert.ok(
+    stale.passages[0].wording.gaps.includes("recheck current decision"),
+  );
+  w.passage.wording.decision = "restored";
+  w.passage.wording.ref = "fresh-check";
+  const renewed = w.read();
+  assert.deepEqual(renewed.passages[0].wording.met, []);
+  assert.ok(renewed.passages[0].wording.gaps.includes("renew display review"));
+  w.passage.basis = renewed.passages[0].basis;
+  const final = w.read();
+  assert.deepEqual(final.passages[0].wording.met, ["ward"]);
+  assert.deepEqual(final.weight, first.weight);
+  assert.deepEqual(final.passages[0].inventory, first.passages[0].inventory);
+});
+
+test("locates a changed note in a closed pass and requires a display reassessment after comparison", (t) => {
+  const w = closedPass(t);
+  w.passage.basis = w.read().passages[0].basis;
+  const first = w.read();
+  const changedNote = { ...original.examined[8], wording: "* SENTINEL." };
+  assert.equal(w.revise("notes", changedNote.wording).status, 0);
+  const stale = w.read();
+  assert.deepEqual(stale.passages[0].wording.open, ["ward"]);
+  assert.deepEqual(stale.passages[0].wording.pendingVerificationPositions, [9]);
+  assert.deepEqual(stale.weight, first.weight);
+  assert.deepEqual(stale.passages[0].inventory, first.passages[0].inventory);
+  assert.equal(
+    w.compare({ ...original, ref: "W2", examined: [changedNote] }).status,
+    0,
+  );
+  const fresh = w.read();
+  assert.deepEqual(fresh.passages[0].wording.gaps, ["renew display review"]);
+  assert.deepEqual(fresh.weight, first.weight);
+  w.passage.basis = fresh.passages[0].basis;
+  assert.deepEqual(w.read().passages[0].wording.met, ["ward"]);
+});
+
+test("rejects each defective closed selection at its own record without disclosing wording or totals", (t) => {
+  const w = closedPass(t);
+  w.source.decisions.push({
+    id: "withdrawn",
+    use: "redistribution",
+    supersedes: "share-test",
+    result: "excluded",
+    reason: "SENTINEL",
+  });
+  const { passage, selection } = w;
+  const originalPassage = structuredClone(passage);
+  for (const [edit, expected] of [
+    [() => selection.passages.push(passage), /passages\[1\]\.scope: duplicate/],
+    [
+      () => (passage.wording.scope = "beacon-v1-en-guard"),
+      /passages\[0\]\.wording: expected a presentation review/,
+    ],
+    [
+      () => (passage.scope = "broken-link"),
+      /passages\[0\]\.scope: unknown source/,
+    ],
+    [() => (passage.complete = true), /passages\[0\]\.complete:.*claim/],
+    [() => (selection.counts = { met: 42 }), /coverage\.counts:.*totals/],
+    [
+      () => (passage.wording.SENTINEL = true),
+      /passages\[0\]\.wording: unexpected field/,
+    ],
+    [
+      () => (selection.weight = "v-lantern-ward"),
+      /coverage\.weight: expected a confirmed equipment/,
+    ],
+  ] as const) {
+    selection.passages = [passage];
+    delete selection.counts;
+    selection.weight = "v-signal-rods";
+    delete passage.complete;
+    Object.assign(passage, structuredClone(originalPassage));
+    edit();
+    const failed = w.run();
+    assert.equal(failed.status, 1);
+    assert.equal(failed.stdout, "");
+    assert.match(failed.stderr, /coverage.yaml:selections\[0\]/);
+    assert.match(failed.stderr, expected);
+    assert.doesNotMatch(
+      failed.stderr,
+      /SENTINEL|Indoors only|Lantern Ward|broken-link/,
+    );
+  }
+});
+
+test("a closed pass with unavailable inventory keeps only the permitted limit beside independent weight", (t) => {
+  const w = closedPass(t);
+  const first = w.read();
+  w.source.decisions.push({
+    id: "restricted",
+    use: "inventory",
+    supersedes: "record-structure",
+    result: "excluded",
+    reason: "SENTINEL",
+  });
+  const hidden = w.read();
+  assert.deepEqual(hidden.passages, [
+    { expected: null, reason: "inventory excluded" },
+  ]);
+  assert.deepEqual(hidden.weight, first.weight);
+  for (const claim of ["complete", "counts", "expected", "total"]) {
+    w.passage[claim] = claim === "complete" ? true : 42;
+    const invalid = w.run();
+    assert.equal(invalid.status, 1);
+    assert.equal(invalid.stdout, "");
+    assert.ok(invalid.stderr.includes("passages[0]." + claim));
+    assert.doesNotMatch(
+      invalid.stderr,
+      /SENTINEL|42|Lantern Ward|guide-v1-en-lantern/,
+    );
+    delete w.passage[claim];
+  }
+});
+
 test("offers verified English as fallback without counting either German outcome", (t) => {
   const w = readingWorkspace(t);
   const first = w.read();

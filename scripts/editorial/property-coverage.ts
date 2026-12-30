@@ -85,6 +85,32 @@ function weightFinding(
   } as const;
 }
 
+export function weightCoverage(
+  weight: string,
+  context: VariantEvidence,
+  issues: string[],
+) {
+  const equipment = originalRange(weight, "equipment", context);
+  if (!equipment) {
+    issues.push("coverage.weight: expected a confirmed equipment variant");
+    return;
+  }
+  const mass = weightFinding(weight, equipment.scope, context, issues);
+  if (!mass) return;
+  const members = [{ item: weight }];
+  return {
+    ...equipment,
+    expected: members.length,
+    examined: inventoryOutcome(
+      members,
+      true,
+      () => mass.status !== "unexamined",
+    ),
+    settled: inventoryOutcome(members, true, () => mass.status === "settled"),
+    finding: mass,
+  };
+}
+
 export function checkPropertyCoverage(
   saved: Fields,
   context?: VariantEvidence,
@@ -105,11 +131,9 @@ export function checkPropertyCoverage(
       ],
     };
   const spell = originalRange(minimum, "spell", context);
-  const equipment = originalRange(weight, "equipment", context);
   if (!spell)
     issues.push("coverage.minimum: expected a confirmed spell variant");
-  if (!equipment)
-    issues.push("coverage.weight: expected a confirmed equipment variant");
+  const equipment = weightCoverage(weight, context, issues);
   if (!spell || !equipment || issues.length) return { issues };
   const material = materialFinding(
     minimum,
@@ -118,11 +142,9 @@ export function checkPropertyCoverage(
     "coverage.minimum",
     issues,
   );
-  const mass = weightFinding(weight, equipment.scope, context, issues);
-  if (issues.length || !material || !mass) return { issues };
+  if (issues.length || !material) return { issues };
   const spells = [{ item: minimum, finding: material }];
   const settled = minimumOutcome(spells, "settled");
-  const members = [{ item: weight }];
   return {
     issues,
     result: {
@@ -135,21 +157,7 @@ export function checkPropertyCoverage(
         settled,
         finding: material,
       },
-      weight: {
-        ...equipment,
-        expected: members.length,
-        examined: inventoryOutcome(
-          members,
-          true,
-          () => mass.status !== "unexamined",
-        ),
-        settled: inventoryOutcome(
-          members,
-          true,
-          () => mass.status === "settled",
-        ),
-        finding: mass,
-      },
+      weight: equipment,
     },
   };
 }
