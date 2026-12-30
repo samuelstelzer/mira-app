@@ -4,17 +4,49 @@ import {
   compareDurationPrinting,
   durationCorrections,
 } from "./duration-alignment.ts";
-import { fields, identity, type Fields } from "./record.ts";
+import { fields, identity, isIdentifier, type Fields } from "./record.ts";
 import type { Selection } from "./variants.ts";
 import { originalDisputes } from "./original-disputes.ts";
+import { verifiedWording, type WordingRecords } from "./identity-evidence.ts";
+import {
+  alignmentAssessments,
+  alignmentUses,
+  changedDecisions,
+  checkedRenewal,
+  usableAlignment,
+  type AlignmentAssessments,
+  type Rights,
+} from "./alignment-permissions.ts";
+import {
+  observation,
+  checkedPosition,
+  positionReview,
+} from "./alignment-observations.ts";
 
 function position({ label, ...part }: Fields) {
   return part;
 }
 
-const alignmentUses = ["facts", "locators", "evidence"];
-
 type Inventory = NonNullable<Report["inventory"]>;
+type LanguageSide = "original" | "translation";
+export type AssessedConcordance = {
+  record: Fields;
+  original: Report | undefined;
+  translation: Report | undefined;
+};
+type ReviewStatus = "partial" | "complete";
+type OpenReason =
+  "unexamined" | "unreadable" | "restricted" | "deferred" | "disputed";
+type Question = Fields & { status: OpenReason };
+function isOpenReason(value: unknown): value is OpenReason {
+  return (
+    value === "unexamined" ||
+    value === "unreadable" ||
+    value === "restricted" ||
+    value === "deferred" ||
+    value === "disputed"
+  );
+}
 
 function footnoteEvidence(inventory: Inventory, note: Fields) {
   const cells: Fields[] = [];
@@ -44,25 +76,6 @@ function footnoteEvidence(inventory: Inventory, note: Fields) {
   return cells;
 }
 
-function checkedPosition(inventory: Inventory, index: number) {
-  const review = inventory.comparison;
-  if (!review || inventory.recheck || index < 0) return false;
-  const positions = [0, 1, index];
-  return (
-    !positions.some((i) => review.unexamined.includes(i)) &&
-    !review.gaps.some(
-      ({ part, locator }) =>
-        part === "start" ||
-        // An open far boundary limits the range, not a separately checked passage.
-        part === "heading" ||
-        positions.some((i) => {
-          const entry = inventory.entries[i];
-          return part === entry.id || locator === entry.locator;
-        }),
-    )
-  );
-}
-
 function checkedParts(
   record: Fields,
   inventory: Inventory,
@@ -75,7 +88,10 @@ function checkedParts(
   if (!single && ["order", "role", "observation"].some((key) => key in record))
     issues.push(at + ": use either one paragraph or a list of parts");
   const { order, role, observation } = record;
-  const parts = single ? [{ order, role, observation }] : record.parts;
+  const locatorOnly = "restrictedBy" in record;
+  const parts = single
+    ? [locatorOnly ? { order } : { order, role, observation }]
+    : record.parts;
   if (!Array.isArray(parts) || !parts.length) {
     issues.push(at + ".parts: expected at least one passage");
     return;
@@ -87,7 +103,7 @@ function checkedParts(
     const part = fields(
       raw,
       path,
-      ["role", "observation"],
+      locatorOnly ? [] : ["role", "observation"],
       ["order", "parent"],
       issues,
     );
@@ -100,14 +116,7 @@ function checkedParts(
           ? e.kind === "paragraph"
           : e.kind !== "chapter" && e.kind !== "spell"),
     );
-    const owner = inventory.entries.findIndex(
-      (e) =>
-        e.id === parent && e.kind === "table" && e.parent === inventory.item,
-    );
-    if (
-      !checkedPosition(inventory, index) ||
-      (parent !== inventory.item && !checkedPosition(inventory, owner))
-    ) {
+    if (!checkedPosition(inventory, index)) {
       withheld.push(
         path +
           " (" +
@@ -175,21 +184,41 @@ function passage(
   raw: unknown,
   side: "original" | "translation",
   concordance: Fields,
-  reports: Report[],
+  assessments: AlignmentAssessments,
   path: string,
   issues: string[],
   withheld: string[],
+  independent: boolean,
+  drafts: () => WordingRecords,
 ) {
   const at = path + "." + side;
+  const locatorOnly =
+    independent && !!raw && typeof raw === "object" && "restrictedBy" in raw;
   const record = fields(
     raw,
     at,
-    ["scope", "item", "name"],
-    ["decisions", "parts", "order", "role", "observation"],
+    locatorOnly ? ["scope", "item", "restrictedBy"] : ["scope", "item", "name"],
+    locatorOnly
+      ? ["decisions", "parts", "order"]
+      : [
+          "decisions",
+          "parts",
+          "order",
+          "role",
+          "observation",
+          "observationBasis",
+          ...(independent ? [] : ["wordingRef"]),
+        ],
     issues,
   );
   const { scope, item, name, decisions } = record;
-  const report = reports.find((r) => r.origin === scope);
+  const report = assessments.byScope(scope);
+  if (report === "ambiguous") {
+    withheld.push(
+      at + ".scope: expected a unique assessment for the printing and entry",
+    );
+    return;
+  }
   if (!report) {
     issues.push(at + ".scope: expected a known printing");
     return;
@@ -210,21 +239,17 @@ function passage(
     issues.push(
       location + ".item: expected the entry cited by the concordance",
     );
-  const uses = alignmentUses;
+  const uses = locatorOnly
+    ? ["locators"]
+    : independent
+      ? ["facts", "locators"]
+      : [...alignmentUses];
   const cited = fields(decisions, location + ".decisions", uses, [], issues);
-  const rights = Object.fromEntries(
-    uses.map((use) => {
-      const permission = permissions["alignment-" + use];
-      if (permission.result !== "usable" || permission.id !== cited[use])
-        issues.push(
-          location +
-            ".decisions." +
-            use +
-            ": expected current alignment permission",
-        );
-      return [use, permission];
-    }),
-  );
+  const rights: Rights = {
+    facts: permissions["alignment-facts"],
+    locators: permissions["alignment-locators"],
+    evidence: permissions["alignment-evidence"],
+  };
   const entry = inventory?.entries[1];
   if (
     !inventory ||
@@ -243,9 +268,63 @@ function passage(
     issues,
     withheld,
   );
-  if (!positions || !inventory.comparison) return;
-  return {
+  if (!positions || !inventory.comparison) {
+    // Permission may be restored before this inventory position is checked.
+    // Keep the other observation accessible without offering this locator.
+    const facts = rights.facts;
+    if (facts.id && (facts.result !== "usable" || facts.supersedes)) {
+      if (facts.result !== "usable" || cited.facts !== facts.id)
+        withheld.push(
+          location + ".decisions.facts: expected current alignment permission",
+        );
+      return {
+        blocked: true as const,
+        selection: {
+          origin,
+          item: { id: entry.id },
+          paragraph: !("parts" in record),
+          orders: [],
+        },
+        view: {
+          restriction:
+            facts.result === "usable"
+              ? "observation requires review"
+              : "alignment-facts " + facts.result,
+        },
+      };
+    }
+    return;
+  }
+  let wording;
+  if (
+    "wordingRef" in record &&
+    !independent &&
+    alignmentUses.every(
+      (use) => rights[use].result === "usable" && rights[use].id === cited[use],
+    )
+  ) {
+    const locator = location + ".wordingRef: ";
+    const before = withheld.length;
+    if (permissions.storage.result !== "usable")
+      withheld.push(locator + "expected current storage permission");
+    if (!report.approval)
+      withheld.push(locator + "expected matching excerpt approval");
+    if (withheld.length !== before) return;
+    const checked = verifiedWording(report, String(item), drafts());
+    if (typeof checked === "string" || checked.ref !== record.wordingRef) {
+      withheld.push(
+        locator +
+          (typeof checked === "string" && checked.includes("approval")
+            ? "expected matching excerpt approval"
+            : "expected the current verified wording review"),
+      );
+      return;
+    }
+    wording = checked;
+  }
+  const evidence = {
     origin,
+    wording,
     originalScope: report.originalScope,
     copy,
     name,
@@ -259,14 +338,38 @@ function passage(
     rights,
     rulesEdition: sourceDetails.rulesEdition,
   };
+  return {
+    evidence,
+    positions,
+    cited,
+    restrictedBy: record.restrictedBy,
+    observationBasis: record.observationBasis,
+  };
 }
 
-type Side = NonNullable<ReturnType<typeof passage>>;
+export type Passage = Exclude<
+  NonNullable<ReturnType<typeof passage>>,
+  { blocked: true }
+>;
+type Side = Passage["evidence"];
 
 export function orders(side: Side) {
   return side.parts
     ? side.parts.map((p) => partOrder(p, side.item.id))
     : [side.paragraph.order];
+}
+
+function selection({ evidence: side, cited }: Passage) {
+  return {
+    origin: side.origin,
+    item: { id: side.item.id },
+    paragraph: !!side.paragraph,
+    orders:
+      side.rights.locators.result === "usable" &&
+      side.rights.locators.id === cited.locators
+        ? orders(side)
+        : [],
+  };
 }
 
 function partOrder(part: Fields, item: unknown) {
@@ -320,10 +423,23 @@ export function checkAlignment(
   reports: Report[],
   variants: Selection[],
   recordedAssignments: ReadonlyMap<string, string>,
+  drafts: () => WordingRecords,
 ) {
   const issues: string[] = [];
   const withheld: string[] = [];
-  if (value === undefined) return { issues, withheld, pairs: [], ranges: [] };
+  const observations: {
+    concordance: { id: unknown };
+    original: ReturnType<typeof selection>;
+    translation: ReturnType<typeof selection>;
+    missingFrom: LanguageSide | undefined;
+    report: {
+      status: "restricted" | "observations";
+      original: ReturnType<typeof observation>["view"];
+      translation: ReturnType<typeof observation>["view"];
+    };
+  }[] = [];
+  if (value === undefined)
+    return { issues, withheld, pairs: [], ranges: [], observations };
   const saved = fields(
     value,
     "alignment",
@@ -331,6 +447,7 @@ export function checkAlignment(
     [
       "concordances",
       "pairs",
+      "observations",
       "absences",
       "reviews",
       "durationCorrections",
@@ -339,15 +456,16 @@ export function checkAlignment(
     issues,
   );
   const ids = new Map<string, string>();
+  const assessments = alignmentAssessments(reports);
   const corrections = durationCorrections(
     saved.durationCorrections,
-    reports,
+    assessments,
     withheld,
   );
-  const concordances = new Map<string, Fields>();
+  const concordances = new Map<string, AssessedConcordance | "ambiguous">();
   if (!Array.isArray(saved.concordances) || !Array.isArray(saved.pairs)) {
     issues.push("alignment: expected concordances and pairs lists");
-    return { issues, withheld, pairs: [], ranges: [] };
+    return { issues, withheld, pairs: [], ranges: [], observations };
   }
   for (const [i, raw] of saved.concordances.entries()) {
     const path = "concordances[" + i + "]";
@@ -357,21 +475,43 @@ export function checkAlignment(
       [
         "id",
         "issuer",
-        "ref",
         "original",
         "originalItem",
         "translation",
         "translationItem",
       ],
-      [],
+      ["ref"],
       issues,
     );
-    concordances.set(identity(record.id, path, ids, issues), record);
+    if (
+      "ref" in record &&
+      (typeof record.ref !== "string" || !record.ref.trim())
+    )
+      issues.push(path + ".ref: expected publisher evidence");
+    const id = identity(record.id, path, ids, issues);
+    for (const key of ["originalItem", "translationItem"])
+      if (!isIdentifier(record[key]))
+        issues.push(path + "." + key + ": expected an entry identifier");
+    if (!id) continue;
+    const original = printing(record, "original", assessments, path, withheld);
+    const translation = printing(
+      record,
+      "translation",
+      assessments,
+      path,
+      withheld,
+    );
+    concordances.set(
+      id,
+      original === "ambiguous" || translation === "ambiguous"
+        ? "ambiguous"
+        : { record, original, translation },
+    );
   }
   const disputes = originalDisputes(
     saved.disputes,
     concordances,
-    reports,
+    assessments,
     recordedAssignments,
     ids,
     issues,
@@ -382,72 +522,260 @@ export function checkAlignment(
   const conflicts = new Set<string>();
   if ("absences" in saved && !Array.isArray(saved.absences))
     issues.push("absences: expected a list");
+  if ("observations" in saved && !Array.isArray(saved.observations))
+    issues.push("observations: expected a list");
   const claims = [
     ...saved.pairs.map((raw, i) => ({
       raw,
       path: "pairs[" + i + "]",
       absent: false,
+      independent: false,
     })),
     ...(Array.isArray(saved.absences) ? saved.absences : []).map((raw, i) => ({
       raw,
       path: "absences[" + i + "]",
       absent: true,
+      independent: false,
     })),
+    ...(Array.isArray(saved.observations) ? saved.observations : []).map(
+      (raw, i) => ({
+        raw,
+        path: "observations[" + i + "]",
+        absent: false,
+        independent: true,
+      }),
+    ),
   ];
-  for (const { raw, path, absent } of claims) {
+  for (const { raw, path, absent, independent } of claims) {
     const start = issues.length;
     const claim = fields(
       raw,
       path,
-      absent
-        ? ["id", "concordance", "basis", "missingFrom"]
-        : ["id", "concordance", "basis"],
-      absent
-        ? ["original", "translation", "comparison"]
-        : ["original", "translation", "comparison", "duration"],
+      independent
+        ? ["id", "concordance"]
+        : absent
+          ? ["id", "concordance", "basis", "missingFrom"]
+          : ["id", "concordance", "basis"],
+      independent
+        ? ["original", "translation"]
+        : absent
+          ? ["original", "translation", "comparison"]
+          : ["original", "translation", "comparison", "duration"],
       issues,
     );
     const id = identity(claim.id, path, ids, issues);
-    const at = path + " (" + id + ")";
-    const { missingFrom } = claim;
-    if (absent && missingFrom !== "original" && missingFrom !== "translation") {
+    const named = [claim.original, claim.translation].every(
+      (side) =>
+        side &&
+        typeof side === "object" &&
+        "scope" in side &&
+        usableAlignment(assessments.byScope(side.scope)),
+    );
+    const at = named ? path + " (" + id + ")" : path;
+    const missingFrom: LanguageSide | undefined =
+      absent &&
+      (claim.missingFrom === "original" || claim.missingFrom === "translation")
+        ? claim.missingFrom
+        : undefined;
+    if (absent && !missingFrom) {
       issues.push(at + ".missingFrom: expected original or translation");
       continue;
     }
-    const concordance =
+    const assessed =
       typeof claim.concordance === "string" &&
       concordances.get(claim.concordance);
-    if (!concordance) {
+    if (assessed === "ambiguous") continue;
+    if (!assessed) {
       issues.push(at + ".concordance: unknown publisher reference");
       continue;
     }
-    const original = passage(
+    const concordance = assessed.record;
+    if (!independent && !concordance.ref)
+      issues.push(at + ".concordance: expected publisher evidence");
+    const english = passage(
       claim.original,
       "original",
       concordance,
-      reports,
+      assessments,
       at,
       issues,
       withheld,
+      independent,
+      drafts,
     );
-    const translation = passage(
+    const german = passage(
       claim.translation,
       "translation",
       concordance,
-      reports,
+      assessments,
       at,
       issues,
       withheld,
+      independent,
+      drafts,
     );
+    if (!english || !german || issues.length !== start) continue;
+    if (english.blocked || german.blocked) {
+      const local = (side: Passage, name: LanguageSide) =>
+        observation(
+          side,
+          recordedAssignments.get(side.evidence.origin),
+          at + "." + name,
+          withheld,
+          independent,
+        ).view;
+      observations.push({
+        concordance: { id: concordance.id },
+        original: english.blocked ? english.selection : selection(english),
+        translation: german.blocked ? german.selection : selection(german),
+        missingFrom,
+        report: {
+          status: "restricted",
+          original: english.blocked ? english.view : local(english, "original"),
+          translation: german.blocked
+            ? german.view
+            : local(german, "translation"),
+        },
+      });
+      continue;
+    }
+    const original = english.evidence;
+    const translation = german.evidence;
+    const { rulesEdition } = original;
+    if (
+      translation.originalScope !== original.origin ||
+      translation.rulesEdition !== rulesEdition
+    ) {
+      issues.push(
+        at + ".translation: expected this original and rules edition",
+      );
+      continue;
+    }
+    const sides = { original, translation };
+    for (const name of ["original", "translation"] as const) {
+      if (name === missingFrom) continue;
+      const side = sides[name];
+      for (const order of orders(side)) {
+        const key = JSON.stringify([
+          original.origin,
+          translation.origin,
+          side.origin,
+          order,
+        ]);
+        const previous = seen.get(key);
+        const location =
+          side.origin +
+          (side.rights.locators.result === "usable" ? " order " + order : "");
+        if (previous && previous.absent !== absent && !independent) {
+          conflicts.add(previous.id);
+          conflicts.add(id);
+          withheld.push(
+            at +
+              ": contradictory absence and match at " +
+              location +
+              " with " +
+              (named ? previous.id : "another record"),
+          );
+        } else if (previous)
+          issues.push(at + ": duplicate link at " + location);
+        else seen.set(key, { id, absent });
+      }
+    }
+    const originalVariant = recordedAssignments.get(original.origin);
+    const translationVariant = recordedAssignments.get(translation.origin);
+    const problems: string[] = [];
+    const enObservation = observation(
+      english,
+      originalVariant,
+      at + ".original (" + original.origin + ")",
+      problems,
+      independent,
+    );
+    const deObservation = observation(
+      german,
+      translationVariant,
+      at + ".translation (" + translation.origin + ")",
+      problems,
+      independent,
+    );
+    const restricted =
+      enObservation.unavailable.length || deObservation.unavailable.length;
+    const saveObservations = (status: "restricted" | "observations") => {
+      observations.push({
+        concordance: { id: concordance.id },
+        original: selection(english),
+        translation: selection(german),
+        missingFrom,
+        report: {
+          status,
+          original: enObservation.view,
+          translation: deObservation.view,
+        },
+      });
+    };
+    if (independent || restricted) {
+      withheld.push(...problems);
+      if (
+        enObservation.unavailable.some((use) => !original.rights[use].id) ||
+        deObservation.unavailable.some((use) => !translation.rights[use].id)
+      )
+        continue;
+      saveObservations(restricted ? "restricted" : "observations");
+      continue;
+    }
     const comparison = fields(
       claim.comparison,
       at + ".comparison",
       absent
         ? ["ref", "checked", "relocations", "reason"]
         : ["ref", "correspondence", "checked", "fidelity", "reason"],
-      absent ? [] : ["units", "interpretation"],
+      absent ? ["renewal"] : ["units", "interpretation", "renewal"],
       issues,
     );
+    const disputed = disputes.filter(
+      (d) =>
+        // A searched German range is no claim about the original of each part.
+        missingFrom !== "translation" &&
+        d.translation.origin === translation.origin &&
+        orders(translation).includes(d.question.translation),
+    );
+    if (disputed.some((d) => !d.permitted)) {
+      withheld.push(
+        path +
+          ": expected checked and permitted candidates for the disputed position",
+      );
+      continue;
+    }
+    const source = assessed.original;
+    if (!source || !assessed.translation) continue;
+    const sources = new Set([source, assessed.translation]);
+    for (const d of disputed)
+      for (const source of d.sources) sources.add(source);
+    const references = [
+      concordance.ref,
+      claim.duration &&
+      typeof claim.duration === "object" &&
+      "ref" in claim.duration
+        ? claim.duration.ref
+        : undefined,
+      original.wording?.ref,
+      translation.wording?.ref,
+      ...disputed.flatMap((d) => [...d.publisherRefs]),
+      ...corrections.map((c) => c.ref),
+    ];
+    if (
+      !checkedRenewal(
+        comparison,
+        sources,
+        references,
+        at + ".comparison",
+        withheld,
+      )
+    ) {
+      withheld.push(...problems);
+      saveObservations("restricted");
+      continue;
+    }
     if ("units" in comparison) {
       const path = at + ".comparison.units";
       const units = fields(
@@ -466,11 +794,9 @@ export function checkAlignment(
       }
     }
     if (!absent) checkInterpretation(comparison, at + ".comparison", issues);
-    if (!original || !translation || issues.length !== start) continue;
+    if (issues.length !== start) continue;
 
     const before = withheld.length;
-    const source = reports.find((r) => r.origin === original.origin);
-    if (!source) continue;
     const duration = absent
       ? undefined
       : compareDurationPrinting(
@@ -486,20 +812,9 @@ export function checkAlignment(
         );
     if (withheld.length !== before) continue;
 
-    const { rulesEdition } = original;
-    if (
-      translation.originalScope !== original.origin ||
-      translation.rulesEdition !== rulesEdition
-    )
-      issues.push(
-        at + ".translation: expected this original and rules edition",
-      );
-    const sides = { original, translation };
     if (missingFrom === "original" || missingFrom === "translation") {
       const searched = sides[missingFrom];
-      const inventory = reports.find(
-        (r) => r.origin === searched.origin,
-      )?.inventory;
+      const inventory = assessed[missingFrom]?.inventory;
       if (
         inventory?.completeness !== "complete" ||
         orders(searched).length !== inventory.entries.length - 2
@@ -513,48 +828,10 @@ export function checkAlignment(
         continue;
       }
     }
-    for (const name of ["original", "translation"] as const) {
-      if (name === missingFrom) continue;
-      const side = sides[name];
-      for (const order of orders(side)) {
-        const key = JSON.stringify([
-          original.origin,
-          translation.origin,
-          side.origin,
-          order,
-        ]);
-        const previous = seen.get(key);
-        if (previous && previous.absent !== absent) {
-          conflicts.add(previous.id);
-          conflicts.add(id);
-          withheld.push(
-            at +
-              ": contradictory absence and match at " +
-              side.origin +
-              " order " +
-              order +
-              " with " +
-              previous.id,
-          );
-        } else if (previous)
-          issues.push(
-            at + ": duplicate link at " + side.origin + " order " + order,
-          );
-        else seen.set(key, { id, absent });
-      }
-    }
-    const disputed = disputes.filter(
-      (d) =>
-        // A searched German range is no claim about the original of each part.
-        missingFrom !== "translation" &&
-        d.translation.origin === translation.origin &&
-        orders(translation).includes(d.question.translation),
-    );
     if (
       disputed.some(
-        ({ concordance: cited, permitted, resolution, publisherRefs }) =>
+        ({ concordance: cited, resolution, publisherRefs }) =>
           absent ||
-          !permitted ||
           cited !== concordance ||
           !resolution ||
           resolution.pair !== id ||
@@ -581,8 +858,6 @@ export function checkAlignment(
       missingFrom,
       duration,
     };
-    const originalVariant = recordedAssignments.get(original.origin);
-    const translationVariant = recordedAssignments.get(translation.origin);
     if (
       originalVariant &&
       translationVariant &&
@@ -608,7 +883,14 @@ export function checkAlignment(
           translation.origin +
           " " +
           basis,
+        ...problems,
       );
+      if (changedDecisions(sources).size) saveObservations("restricted");
+      continue;
+    }
+    if (problems.length) {
+      withheld.push(...problems);
+      saveObservations("restricted");
       continue;
     }
     // Only an assignment already supported on both sides can describe this pair.
@@ -636,7 +918,7 @@ export function checkAlignment(
       });
   }
   const pairs = confirmed.filter((p) => !p.missingFrom && !conflicts.has(p.id));
-  const reviews = new Map<string, Fields>();
+  const reviews = new Map<string, Fields & { result: ReviewStatus }>();
   if (saved.reviews !== undefined && !Array.isArray(saved.reviews))
     issues.push("reviews: expected a list");
   if (Array.isArray(saved.reviews))
@@ -654,23 +936,37 @@ export function checkAlignment(
         issues.push(
           at + ".concordance: expected one review per known concordance",
         );
-      if (review.result !== "partial" && review.result !== "complete")
+      if (review.result !== "partial" && review.result !== "complete") {
         issues.push(at + ".result: expected partial or complete");
+        continue;
+      }
       if (!Array.isArray(review.questions))
         issues.push(at + ".questions: expected a list");
-      reviews.set(key, review);
+      reviews.set(key, { ...review, result: review.result });
     }
-  const ranges = [...concordances.values()].map((c) => {
+  const assessed = [...concordances.values()].filter(
+    (entry) => entry !== "ambiguous",
+  );
+  const ranges = assessed.map((entry) => {
+    const c = entry.record;
     const linked = pairs.filter((p) => p.concordance === c);
     const findings = confirmed.filter(
       (p) => p.concordance === c && p.missingFrom && !conflicts.has(p.id),
     );
-    const original = entryRange(c, "original", reports);
-    const translation = entryRange(c, "translation", reports);
+    const original = entryRange(entry.original);
+    const translation = entryRange(entry.translation);
     const review = reviews.get(String(c.id));
     const path = "reviews (" + c.id + ")";
-    const open: Fields[] = [],
-      resolved: Fields[] = [];
+    if (
+      !c.ref &&
+      (review ||
+        disputes.some((d) => d.concordance === c) ||
+        !observations.some((o) => o.concordance.id === c.id))
+    )
+      issues.push(path + ".concordance: expected publisher evidence");
+    type RangeQuestion = Question | (typeof disputes)[number]["question"];
+    const open: RangeQuestion[] = [],
+      resolved: RangeQuestion[] = [];
     let searchOpen = false;
     for (const dispute of disputes) {
       if (dispute.concordance !== c) continue;
@@ -689,45 +985,59 @@ export function checkAlignment(
       }
       if (resolution)
         withheld.push(
-          "disputes (" +
-            question.id +
-            ").resolution: expected a rechecked pair at both positions",
+          dispute.path +
+            ".resolution: expected a rechecked pair at both positions",
         );
       searchOpen = true;
-      if (permitted) open.push(question);
+      if (
+        permitted &&
+        checkedRenewal(
+          question,
+          dispute.sources,
+          dispute.publisherRefs,
+          dispute.path,
+          withheld,
+        )
+      )
+        open.push(question);
     }
     const unresolved = new Set<Pair>();
     const seen = new Set<string>();
-    const permitted = mayReadQuestions(
-      original.scope,
-      translation.scope,
-      reports,
-      path,
-      review,
-      withheld,
+    const questionSources = [entry.original, entry.translation].filter(
+      (source) => source !== undefined,
     );
+    const permitted = mayReadQuestions(questionSources, path, review, withheld);
     if (permitted && Array.isArray(review?.questions))
       for (const [i, raw] of review.questions.entries()) {
         const at = path + ".questions[" + i + "]";
-        const q = fields(
+        const record = fields(
           raw,
           at,
           ["id", "status", "locator", "reason", "needed"],
-          ["original", "translation", "resolution"],
+          ["original", "translation", "resolution", "renewal"],
           issues,
         );
-        identity(q.id, at, ids, issues);
-        if (
-          typeof q.status !== "string" ||
-          ![
-            "unexamined",
-            "unreadable",
-            "restricted",
-            "deferred",
-            "disputed",
-          ].includes(q.status)
-        )
+        identity(record.id, at, ids, issues);
+        if (!isOpenReason(record.status)) {
           issues.push(at + ".status: expected an open reason");
+          continue;
+        }
+        const q: Question = { ...record, status: record.status };
+        if (
+          ("renewal" in q ||
+            !(
+              "resolution" in q &&
+              [...linked, ...findings].some(
+                (p) =>
+                  orders(p.original).includes(q.original) &&
+                  orders(p.translation).includes(q.translation),
+              )
+            )) &&
+          !checkedRenewal(q, questionSources, [c.ref], at, withheld)
+        ) {
+          searchOpen = true;
+          continue;
+        }
         for (const [side, range] of [
           ["original", original],
           ["translation", translation],
@@ -742,6 +1052,20 @@ export function checkAlignment(
                 ": expected a unique inventory position in this entry",
             );
           seen.add(key);
+        }
+        // A question links both positions. Even its free text or old resolution
+        // can reveal a hidden locator when the review reopens.
+        if (
+          !original.visible.has(q.original) ||
+          !translation.visible.has(q.translation)
+        ) {
+          searchOpen = true;
+          open.push({ status: "restricted" });
+          if ("resolution" in q)
+            withheld.push(
+              at + ".resolution: expected visible positions on both sides",
+            );
+          continue;
         }
         const matches = linked.filter(
           (p) =>
@@ -835,22 +1159,26 @@ export function checkAlignment(
         path +
           ".result: cannot complete with open boundaries, questions or unchecked parts",
       );
+    const status: ReviewStatus = complete ? "complete" : "partial";
     return {
       concordance: c.id,
       original: en,
       translation: de,
       pairs: linked,
+      observations: observations
+        .filter((o) => o.concordance.id === c.id)
+        .map((o) => o.report),
       absences,
       open,
       resolved,
-      status: complete ? "complete" : "partial",
+      status,
     };
   });
-  return { issues, withheld, pairs, ranges };
+  return { issues, withheld, pairs, ranges, observations };
 }
 
 type Pair = {
-  missingFrom?: unknown;
+  missingFrom?: LanguageSide;
   id: string;
   concordance: Fields;
   original: Side;
@@ -863,8 +1191,6 @@ type Pair = {
 };
 
 function mayReadQuestions(
-  original: string | undefined,
-  translation: string | undefined,
   reports: Report[],
   path: string,
   review: Fields | undefined,
@@ -873,21 +1199,16 @@ function mayReadQuestions(
   if (!Array.isArray(review?.questions) || !review.questions.length)
     return true;
   const start = withheld.length;
-  for (const scope of [original, translation]) {
-    const report = reports.find((r) => r.origin === scope);
-    if (!report) {
-      withheld.push(
-        path + ".questions: expected inventories for both printings",
-      );
-      continue;
-    }
+  if (reports.length !== 2 || reports.some((report) => !report.inventory))
+    withheld.push(path + ".questions: expected inventories for both printings");
+  for (const report of reports) {
     for (const use of alignmentUses) {
       const key = "alignment-" + use;
       if (report.permissions[key].result !== "usable")
         withheld.push(
           path +
             ".questions (" +
-            scope +
+            report.origin +
             "): expected current permission for " +
             key,
         );
@@ -896,30 +1217,68 @@ function mayReadQuestions(
   return start === withheld.length;
 }
 
-function entryRange(
+function printing(
   c: Fields,
-  side: "original" | "translation",
-  reports: Report[],
-) {
-  const item = c[side + "Item"];
-  const report = reports.find(
-    (r) =>
-      r.copy.copyRef === c[side] &&
-      r.copy.issuer === c.issuer &&
-      r.copy.language === (side === "original" ? "en" : "de") &&
-      r.inventory?.item === item,
+  side: LanguageSide,
+  assessments: AlignmentAssessments,
+  path: string,
+  withheld: string[],
+): Report | undefined | "ambiguous" {
+  const source = assessments.byPrinting(
+    {
+      copyRef: c[side],
+      issuer: c.issuer,
+      language: side === "original" ? "en" : "de",
+    },
+    c[side + "Item"],
   );
+  if (source === "ambiguous") {
+    withheld.push(
+      path +
+        "." +
+        side +
+        ": expected a unique assessment for the printing and entry",
+    );
+    return "ambiguous";
+  }
+  if (c.ref && source?.permissions["alignment-evidence"].result !== "usable")
+    withheld.push(
+      path +
+        ".ref (" +
+        side +
+        "): expected current permission for alignment-evidence",
+    );
+  return source;
+}
+
+function entryRange(report: Report | undefined) {
   const inventory = report?.inventory;
+  const positions =
+    inventory?.entries.slice(2).map((e) => partOrder(e, inventory.item)) ?? [];
+  const visible = new Set(
+    positions.filter(
+      (_, index) =>
+        inventory && positionReview(inventory, index + 2) !== "restricted",
+    ),
+  );
   return {
     scope: report?.origin,
-    item,
+    item: inventory?.item,
     inventory,
-    positions: inventory?.entries.slice(2).map((e) => partOrder(e, item)) ?? [],
+    showPositions:
+      report?.permissions["alignment-locators"].result === "usable",
+    positions,
+    visible,
   };
 }
 
 function coverage(
-  { inventory, ...range }: ReturnType<typeof entryRange>,
+  {
+    inventory,
+    showPositions,
+    visible,
+    ...range
+  }: ReturnType<typeof entryRange>,
   side: "original" | "translation",
   pairs: Pair[],
 ) {
@@ -929,7 +1288,7 @@ function coverage(
   const unchecked = inventory
     ? range.positions.filter((order) => !matched.includes(order))
     : undefined;
-  const status = !inventory
+  const status: ReviewStatus | "unknown" = !inventory
     ? "unknown"
     : inventory.completeness === "complete" &&
         !inventory.recheck &&
@@ -937,5 +1296,15 @@ function coverage(
         matched.length
       ? "complete"
       : "partial";
-  return { ...range, status, unchecked };
+  // Count every position for completeness, including ones we must not name.
+  return {
+    ...range,
+    status,
+    positions: showPositions
+      ? range.positions.filter((order) => visible.has(order))
+      : undefined,
+    unchecked: showPositions
+      ? unchecked?.filter((order) => visible.has(order))
+      : undefined,
+  };
 }

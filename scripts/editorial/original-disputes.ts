@@ -1,14 +1,24 @@
 import type { Report } from "./drafts.ts";
+import type { AssessedConcordance } from "./alignment.ts";
+import {
+  usableAlignment,
+  alignmentUses,
+  checkedRenewal,
+  type AlignmentAssessments,
+} from "./alignment-permissions.ts";
+import { checkedPosition } from "./alignment-observations.ts";
 import { fields, identity, type Fields } from "./record.ts";
 
 type Dispute = {
+  path: string;
   concordance: Fields;
   translation: Report;
-  question: Fields;
+  question: Fields & { candidates: Fields[] };
   candidateEvidence: Fields[];
   publisherRefs: Set<string>;
   resolution?: Fields;
   permitted: boolean;
+  sources: Set<Report>;
 };
 
 function inventoryPosition(report: Report, order: unknown) {
@@ -24,8 +34,8 @@ function inventoryPosition(report: Report, order: unknown) {
 
 export function originalDisputes(
   value: unknown,
-  concordances: Map<string, Fields>,
-  reports: Report[],
+  concordances: ReadonlyMap<string, AssessedConcordance | "ambiguous">,
+  assessments: AlignmentAssessments,
   recordedAssignments: ReadonlyMap<string, string>,
   ids: Map<string, string>,
   issues: string[],
@@ -43,19 +53,21 @@ export function originalDisputes(
       raw,
       path,
       ["id", "concordance", "locator", "reason", "question", "needed"],
-      ["translation", "candidates", "resolution"],
+      ["translation", "candidates", "resolution", "renewal"],
       issues,
     );
     const id = identity(record.id, path, ids, issues);
-    const at = path + " (" + id + ")";
-    const concordance = concordances.get(String(record.concordance));
-    const translation = reports.find(
-      (r) =>
-        r.copy.copyRef === concordance?.translation &&
-        r.copy.issuer === concordance?.issuer &&
-        r.copy.language === "de" &&
-        r.inventory?.item === concordance?.translationItem,
-    );
+    const assessed = concordances.get(String(record.concordance));
+    if (assessed === "ambiguous") continue;
+    const concordance = assessed?.record;
+    const translation = assessed?.translation;
+    const named =
+      usableAlignment(translation) &&
+      Array.isArray(record.candidates) &&
+      record.candidates.every((candidate) =>
+        usableAlignment(assessments.byScope(candidate?.scope)),
+      );
+    const at = named ? path + " (" + id + ")" : path;
     if (
       !concordance ||
       !translation ||
@@ -77,6 +89,17 @@ export function originalDisputes(
       continue;
     }
     const sources = new Set([translation]);
+    const before = withheld.length;
+    const translated = inventoryPosition(translation, record.translation);
+    if (
+      !translated ||
+      !translation.inventory ||
+      !checkedPosition(
+        translation.inventory,
+        translation.inventory.entries.indexOf(translated),
+      )
+    )
+      withheld.push(at + ".translation: expected a checked position");
     const publisherRefs = new Set<string>();
     const candidates: Fields[] = [];
     const candidateEvidence: Fields[] = [];
@@ -89,7 +112,17 @@ export function originalDisputes(
         ["order"],
         issues,
       );
-      const source = reports.find((r) => r.origin === candidate.scope);
+      const source = assessments.byScope(candidate.scope);
+      if (source === "ambiguous") {
+        withheld.push(
+          location +
+            ".scope: expected a unique assessment for the printing and entry",
+        );
+        // Retain the disputed position as a blocker even if this candidate
+        // was named by an older resolution. No evidence can be returned.
+        candidates.push(candidate);
+        continue;
+      }
       const position = source && inventoryPosition(source, candidate.order);
       if (
         !source ||
@@ -107,6 +140,14 @@ export function originalDisputes(
         continue;
       }
       const ref = String(candidate.ref).trim();
+      const inventory = source.inventory;
+      if (
+        !inventory ||
+        !checkedPosition(inventory, inventory.entries.indexOf(position))
+      )
+        withheld.push(
+          location + ".order: expected a checked candidate position",
+        );
       if (
         publisherRefs.has(ref) ||
         candidates.some(
@@ -158,26 +199,25 @@ export function originalDisputes(
         resolution = undefined;
       } else publisherRefs.add(ref.trim());
     }
-    const before = withheld.length;
     for (const source of sources) {
-      for (const use of [
-        "alignment-facts",
-        "alignment-locators",
-        "alignment-evidence",
-      ])
-        if (source.permissions[use].result !== "usable")
+      for (const use of alignmentUses)
+        if (source.permissions["alignment-" + use].result !== "usable")
           withheld.push(
             at +
               " (" +
               source.origin +
-              "): expected current permission for " +
+              "): expected current permission for alignment-" +
               use,
           );
     }
+    if (resolution && "renewal" in question && before === withheld.length)
+      checkedRenewal(question, sources, publisherRefs, at, withheld);
     disputes.push({
+      path: at,
       concordance,
+      sources,
       translation,
-      question,
+      question: { ...question, candidates },
       candidateEvidence,
       publisherRefs,
       resolution,

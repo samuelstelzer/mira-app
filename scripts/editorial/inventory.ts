@@ -419,7 +419,9 @@ type Assessment = {
   path: string;
   report: { origin: string; permissions: Record<string, Decision> };
 };
-type InventoryResult = Omit<ReturnType<typeof inventoryFor>, "conflicts">;
+type InventoryResult = Omit<ReturnType<typeof inventoryFor>, "conflicts"> & {
+  assessedItem?: string;
+};
 
 function checkIdentities(
   assessments: Assessment[],
@@ -474,7 +476,13 @@ export function inventoriesFor(assessments: Assessment[], findings: string[]) {
       findings,
       scopes,
     );
-    results[index] = result;
+    // The assessed item identifies the scope of a permission even before
+    // inventory work starts. Only a checked inventory can provide positions.
+    const scope = source.inventoryScope as Fields | undefined;
+    results[index] =
+      !result.inventory && isIdentifier(scope?.item)
+        ? { ...result, assessedItem: scope.item }
+        : result;
     return conflicts;
   }
 

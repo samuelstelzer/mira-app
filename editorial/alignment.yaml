@@ -80,6 +80,7 @@ pairs:
       order: 1
       name: Lantern Ward
       decisions: { facts: compare-facts, locators: compare-locators, evidence: compare-evidence }
+      observationBasis: cf40394c45de7b96f0677cea29b2f4bcac746b90b2bf501dfebb7df46fd227a5
       role: The opening defines the base protection before the scaling continuation on page 9.
       observation: Lighting one lantern and choosing one door protects that doorway.
     translation:
@@ -88,6 +89,7 @@ pairs:
       order: 1
       name: Laternenwacht
       decisions: { facts: compare-facts, locators: compare-locators, evidence: compare-evidence }
+      observationBasis: 4100584d693b717cd8a0624c9d4edc8f40ed0210910da811b2a1ea67177c70e0
       role: The first paragraph states the base effect before adding the higher-level effect.
       observation: A lit lantern is required to guard one selected door.
     comparison:
@@ -104,6 +106,7 @@ pairs:
       item: ward
       name: Lantern Ward
       decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      observationBasis: d31bce2659e46f77e9f492bf56045f38ae54873d94dbc36f481b23121f2dcde8
       parts:
         - order: 2
           role: Scaling continuation of the opening protection
@@ -113,6 +116,7 @@ pairs:
       item: wacht
       name: Laternenwacht
       decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      observationBasis: 36a927f1cdfc806bb71d59b0556857643bd924d3c69ce5a0a7e22c8a3b4d1a04
       parts:
         - order: 3
           role: Condition for the increase
@@ -135,6 +139,7 @@ pairs:
       item: ward
       name: Lantern Ward
       decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      observationBasis: 8c3ebc0b43c8bd49835fb76e1d202284d9307116ba6e9e5aa44660f0ace61f08
       parts:
         - order: 3
           role: Worked result of the preceding increase
@@ -144,6 +149,7 @@ pairs:
       item: wacht
       name: Laternenwacht
       decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      observationBasis: ff4f9ad729162db88298f4a505274bcecf387cb83f2928283629bc6e008bc09d
       parts:
         - order: 2
           role: Worked result anticipating the two scaling paragraphs
@@ -164,6 +170,7 @@ pairs:
       order: 1
       name: Lantern Ward
       decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      observationBasis: 82ca60684e91e614ca0d9744c132bf485ededc80ac26cdaaad403dacec004341
       role: The opening defines the base protection before the scaling continuation on page 9.
       observation: Lighting one lantern and choosing one door protects that doorway.
     translation:
@@ -172,6 +179,7 @@ pairs:
       order: 1
       name: Laternenwacht
       decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      observationBasis: b4bd609171847153844200be75c5df949e0a1d5ca53b35294db4195145111ba0
       role: The first paragraph states the base effect before adding the higher-level effect.
       observation: A lit lantern is required to guard one selected door.
     comparison:
@@ -188,6 +196,7 @@ pairs:
       item: ward
       name: Lantern Ward
       decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      observationBasis: 1c98145e8397cf96333dbbdb9c471afdbba6a275f4eb5be5442cd8f82d231bda
       parts:
         - { order: 1, role: Duration table, observation: The single table describes lantern protection. }
         - { parent: timing, order: 1, role: Caption, observation: The table measures the duration of protection. }
@@ -199,6 +208,7 @@ pairs:
       item: wacht
       name: Laternenwacht
       decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      observationBasis: 001f73ef99892c7f788dd2b6cf351ea88995e794bed361f311aa5e4443581549
       parts:
         - { order: 1, role: Timing prose, observation: Lantern protection lasts three rounds in steady light. }
     comparison:
@@ -216,6 +226,7 @@ pairs:
       item: ward
       name: Lantern Ward
       decisions: { facts: compare-facts, locators: compare-locators, evidence: compare-evidence }
+      observationBasis: b10d28d488c31843e589fe834e4bf83b4c825441d1e90c4ffd3a8fff95ae2c86
       parts:
         - { order: 3, role: Duration table, observation: The first data row gives the timing of the ward. }
         - { parent: progression, order: 1, role: Caption, observation: The heading identifies the duration schedule. }
@@ -228,6 +239,7 @@ pairs:
       item: wacht
       name: Laternenwacht
       decisions: { facts: compare-facts, locators: compare-locators, evidence: compare-evidence }
+      observationBasis: 466e8aa77b488213791d1495c66ef5cf6a48246301e70a6c16c2aa439667a4c7
       parts:
         - { order: 2, role: Qualified duration, observation: Steady light indoors gives two rounds. }
     duration:
@@ -252,6 +264,7 @@ pairs:
       item: ward
       name: Lantern Ward
       decisions: { facts: compare-facts, locators: compare-locators, evidence: compare-evidence }
+      observationBasis: b10d28d488c31843e589fe834e4bf83b4c825441d1e90c4ffd3a8fff95ae2c86
       parts:
         - { order: 3, role: Duration table, observation: The first data row gives the timing of the ward. }
         - { parent: progression, order: 1, role: Caption, observation: The heading identifies the duration schedule. }
@@ -264,6 +277,7 @@ pairs:
       item: wacht-revised
       name: Laternenwacht
       decisions: { facts: compare-facts, locators: compare-locators, evidence: compare-evidence }
+      observationBasis: 59a7bcde7bf7a690d363c97a5273e37757dd8e8e663dee8fb10bff40d433570b
       parts:
         - { order: 2, role: Qualified duration, observation: Steady light indoors gives three rounds. }
     duration:
@@ -288,6 +302,7 @@ pairs:
       item: ward
       name: Lantern Ward
       decisions: { facts: compare-facts, locators: compare-locators, evidence: compare-evidence }
+      observationBasis: 83e96fea6d6cb0a6d927a8d4fb63b9c189177733e41b76c4cedf6163a3bcc6a4
       parts:
         - { order: 2, role: Scaling above the table, observation: A higher casting level adds one protected door. }
     translation:
@@ -295,6 +310,7 @@ pairs:
       item: wacht-revised
       name: Laternenwacht
       decisions: { facts: compare-facts, locators: compare-locators, evidence: compare-evidence }
+      observationBasis: 4a3f91e47b5f287e4e868e308a0163ec30399a3fa534a10a11d4cb7537adee7b
       parts:
         - { order: 1, role: Increase in the opening, observation: One extra door receives protection at a higher casting level. }
     comparison:
@@ -313,6 +329,7 @@ pairs:
       order: 1
       name: Lantern Ward
       decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      observationBasis: 13cffded0e9f88c3685c880592e66d64c909e587764e3ce5f27e52047e4e9945
       role: Exception following the increase
       observation: Rain defeats the base protection and the increase.
     translation:
@@ -321,6 +338,7 @@ pairs:
       order: 1
       name: Laternenwacht
       decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      observationBasis: 79e3e5ac1f1ca33c4f15f19d4356480b2d30e4684e07d8405cb4d7fdf3b0f362
       role: Exception immediately after the extra door
       observation: Rain interrupts protection. The affected doors are unclear.
     comparison:
@@ -350,6 +368,7 @@ absences:
       item: ward
       name: Lantern Ward
       decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      observationBasis: 2fa0024de7378085bd48a80f284e61f5b71f8e4f210937db49d56bda04a3d034
       parts:
         - { parent: timing, order: 5, role: Restriction on the duration cell, observation: The three rounds for steady light apply only indoors. }
     translation:
@@ -357,6 +376,7 @@ absences:
       item: wacht
       name: Laternenwacht
       decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      observationBasis: 76f5910eb83a00d0853ff66d8ca1cbd6770980b0dda928986e30fed1e83acabf
       parts:
         - { order: 1, role: Timing prose, observation: Lantern protection lasts three rounds in steady light. }
         - { order: 2, role: Illustration, observation: A watchkeeper counts the three rounds of steady light. }
@@ -374,6 +394,7 @@ absences:
       item: ward
       name: Lantern Ward
       decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      observationBasis: d0369ce120eb11259259cf80fc45c89ed4a3eee6e35b4645a0a19d1f59249f2e
       parts:
         - { order: 1, role: Duration table, observation: The single table describes lantern protection. }
         - { parent: timing, order: 1, role: Caption, observation: The table measures the duration of protection. }
@@ -386,6 +407,7 @@ absences:
       item: wacht
       name: Laternenwacht
       decisions: { facts: record-alignment-facts, locators: record-alignment-locators, evidence: record-alignment-evidence }
+      observationBasis: 19739fac4328486d5e1a494558acefab69fc186dc2fd33bd336582d73c251bb4
       parts:
         - { order: 2, role: Illustration, observation: A watchkeeper counts the three rounds of steady light. }
     comparison:

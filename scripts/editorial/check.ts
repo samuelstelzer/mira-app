@@ -73,11 +73,12 @@ function check([use, scope, ...requested]: string[]) {
           "expected alignment <scope> <item> [order [concordance]]",
         );
       const saved = readEditorialFile(alignmentFile);
-      const { issues, pairs, withheld, ranges } = checkAlignment(
+      const { issues, pairs, withheld, ranges, observations } = checkAlignment(
         saved.value,
         reports,
         variants,
         recordedAssignments,
+        drafts,
       );
       if (use) {
         for (const issue of withheld)
@@ -117,6 +118,7 @@ function check([use, scope, ...requested]: string[]) {
         }
         const findings = [
           ...pairs,
+          ...observations,
           ...ranges.flatMap((range) => range.absences),
         ];
         const selected = findings.filter(
@@ -129,16 +131,24 @@ function check([use, scope, ...requested]: string[]) {
                 finding[side].item.id === requested[0] &&
                 (requested.length === 1
                   ? !!finding[side].paragraph
-                  : orders(finding[side]).some(
-                      (order) => String(order) === requested[1],
-                    )),
+                  : ("report" in finding
+                      ? finding[side].orders
+                      : orders(finding[side])
+                    ).some((order) => String(order) === requested[1])),
             ),
         );
         if (selected.length !== 1)
           return reject(
             "expected one supported alignment for this scope and item",
           );
-        console.log(JSON.stringify(selected[0], null, 2));
+        const finding = selected[0];
+        console.log(
+          JSON.stringify(
+            "report" in finding ? finding.report : finding,
+            null,
+            2,
+          ),
+        );
         return;
       }
     }

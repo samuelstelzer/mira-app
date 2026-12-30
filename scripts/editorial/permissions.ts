@@ -33,6 +33,8 @@ const termFields = [
 
 export type Decision = {
   id?: string;
+  supersedes?: string;
+  previousAlignmentGrants?: string[];
   result: "open" | "usable" | "excluded";
   reason: string;
   next?: string;
@@ -175,14 +177,27 @@ export function permissionsFor(
       findings.push(
         at + ".termsRef: terms do not establish permission for " + use,
       );
-    if (typeof reason === "string")
+    if (typeof reason === "string") {
+      const prior = current[use];
+      const previousAlignmentGrants = [
+        ...(prior.previousAlignmentGrants ?? []),
+      ];
+      if (
+        use.startsWith("alignment-") &&
+        prior.id &&
+        prior.supersedes &&
+        prior.result === "usable"
+      )
+        previousAlignmentGrants.push(prior.id);
       current[use] = {
         ...record,
         id,
         result,
         reason,
+        ...(previousAlignmentGrants.length && { previousAlignmentGrants }),
         ...(basis && { terms: basis }),
       };
+    }
   }
   // A new restriction must not leave an earlier positive claim standing.
   for (const [id, { use, effect }] of terms) {

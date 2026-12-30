@@ -10,6 +10,762 @@ const timingEn = "guide-timing-en";
 const timingDe = "guide-timing-de";
 const revisedDe = "guide-v1-de-revised";
 
+function withdraw(t: TestContext, origin = de, use = "alignment-facts") {
+  const w = workspace(t);
+  const sources = w.load("sources");
+  const source = sources.find((s: Saved) => s.id === origin);
+  const previous = source.decisions.find((d: Saved) => d.use === use);
+  source.decisions.push({
+    id: "withdrawn",
+    use,
+    result: "excluded",
+    supersedes: previous.id,
+    reason: "PRIVATE DECISION DETAIL",
+  });
+  w.save(sources, "sources");
+  return { ...w, sources, source, previous };
+}
+
+test("treats every German order alike after locator withdrawal", (t) => {
+  const w = withdraw(t, splitDe, "alignment-locators");
+  const unknown = w.check("alignment", splitDe, "wacht", "5");
+  assert.equal(unknown.status, 1);
+  for (const order of ["1", "2", "3", "4"]) {
+    const read = w.check("alignment", splitDe, "wacht", order);
+    assert.equal(read.status, unknown.status);
+    assert.equal(read.stdout, unknown.stdout);
+    assert.equal(read.stderr, unknown.stderr);
+  }
+  const english = w.check("alignment", splitEn, "ward", "2");
+  assert.equal(english.status, 0, english.stderr);
+  assert.match(
+    JSON.parse(english.stdout).original.parts[0].observation,
+    /extra door/,
+  );
+});
+
+for (const key of ["id", "translationItem", "originalItem"]) {
+  test("rejects unsafe concordance " + key + " without echoing it", (t) => {
+    const w = withdraw(t, de, "alignment-locators");
+    const [entry] = w.load().concordances;
+    delete entry.ref;
+    entry[key] = "PRIVATE ENTRY";
+    w.save({ concordances: [entry], pairs: [] });
+    for (const result of [w.check(), w.check("alignment-range", en, "ward")]) {
+      assert.equal(result.status, 1);
+      assert.doesNotMatch(result.stdout + result.stderr, /PRIVATE/);
+      assert.match(result.stderr, /concordances\[0\]/);
+    }
+  });
+}
+
+test("does not echo an unknown item from a restricted concordance", (t) => {
+  const w = withdraw(t, de, "alignment-locators");
+  const [entry] = w.load().concordances;
+  entry.translationItem = "private-entry";
+  w.save({ concordances: [entry], pairs: [] });
+  const result = w.check("alignment-range", en, "ward");
+  assert.doesNotMatch(result.stdout + result.stderr, /private-entry/);
+});
+
+test("uses indexed diagnostics for restricted findings and disputes", (t) => {
+  for (const scope of [timingDe, revisedDe]) {
+    const w = withdraw(t, scope);
+    for (const result of [
+      w.check(),
+      w.check(
+        "alignment-range",
+        scope,
+        scope === timingDe ? "wacht" : "wacht-revised",
+      ),
+    ]) {
+      assert.doesNotMatch(
+        result.stdout + result.stderr,
+        /watchkeeper-example|indoor-restriction|scaling-original|ward-revised-scaling/,
+      );
+      assert.match(result.stderr, /\.decisions.facts/);
+    }
+  }
+});
+
+test("checks stored concordance evidence without comparisons", (t) => {
+  const w = withdraw(t, de, "alignment-evidence");
+  const { concordances, pairs } = w.load();
+  const { id, concordance, original, translation } = pairs[0];
+  for (const side of [original, translation]) delete side.decisions.evidence;
+  concordances[0].ref = "PRIVATE EVIDENCE";
+  w.save({
+    concordances: [concordances[0]],
+    pairs: [],
+    observations: [{ id, concordance, original, translation }],
+  });
+  const audit = w.check();
+  assert.equal(audit.status, 1);
+  assert.match(audit.stderr, /concordances\[0\].*alignment-evidence/);
+  assert.doesNotMatch(audit.stderr, /PRIVATE/);
+  assert.equal(w.pair().status, 0);
+});
+
+for (const use of [
+  "alignment-facts",
+  "alignment-locators",
+  "alignment-evidence",
+]) {
+  test("checks standalone duration corrections after excluding " + use, (t) => {
+    const w = withdraw(t, en, use);
+    const { durationCorrections } = w.load();
+    durationCorrections[0].ref = "PRIVATE CORRECTION";
+    w.save({ concordances: [], pairs: [], durationCorrections });
+    const audit = w.check();
+    assert.equal(audit.status, 1);
+    assert.match(
+      audit.stderr,
+      new RegExp("durationCorrections\\[0\\].*" + use),
+    );
+    assert.doesNotMatch(audit.stderr, /PRIVATE/);
+  });
+}
+
+test("keeps the independent English observation after German withdrawal in both directions", (t) => {
+  const w = withdraw(t);
+  const saved = w.load();
+  const pair = saved.pairs[0];
+  pair.translation.name = "PRIVATE NAME";
+  pair.translation.observation = "PRIVATE FACT";
+  pair.translation.role = "PRIVATE ROLE";
+  pair.comparison.reason = "PRIVATE CONCLUSION";
+  saved.concordances[0].ref = "PRIVATE CONCORDANCE";
+  w.save(saved);
+  const first = w.pair();
+  assert.equal(first.status, 0, first.stderr);
+  assert.equal(w.check("alignment", en, "ward").stdout, first.stdout);
+  const result = JSON.parse(first.stdout);
+  assert.equal(result.status, "restricted");
+  assert.equal(
+    result.original.observation,
+    "Lighting one lantern and choosing one door protects that doorway.",
+  );
+  assert.deepEqual(result.translation, {
+    restriction: "alignment-facts excluded",
+    locators: [{ order: 1, page: "12", locator: "Protection and scaling" }],
+  });
+  assert.equal(result.comparison, undefined);
+  assert.equal(result.variant, undefined);
+  const range = w.check("alignment-range", de, "wacht");
+  assert.equal(range.status, 0, range.stderr);
+  assert.equal(
+    w.check("alignment-range", en, "ward", "guide-ward").stdout,
+    range.stdout,
+  );
+  const partial = JSON.parse(range.stdout);
+  assert.deepEqual(partial.pairs, []);
+  assert.equal(partial.status, "partial");
+  assert.deepEqual(partial.observations[0], result);
+  const audit = w.check();
+  assert.equal(audit.status, 1);
+  for (const read of [first, range, audit]) {
+    assert.doesNotMatch(
+      read.stdout + read.stderr,
+      /PRIVATE|Laternenwacht|German opening|German concordance|translationRounds|translator's key|FG-1-DE-A/,
+    );
+  }
+});
+
+test("persists only the permitted German locator as a valid gap", (t) => {
+  const w = withdraw(t);
+  const saved = w.load();
+  const pair = saved.pairs[0];
+  const entry = saved.concordances[0];
+  delete entry.ref;
+  delete pair.original.decisions.evidence;
+  const translation = {
+    scope: de,
+    item: "wacht",
+    order: 1,
+    decisions: { locators: "compare-locators" },
+    restrictedBy: "withdrawn",
+  };
+  w.save({
+    concordances: [entry],
+    pairs: [],
+    observations: [
+      {
+        id: pair.id,
+        concordance: pair.concordance,
+        original: pair.original,
+        translation,
+      },
+    ],
+  });
+  const result = w.pair();
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(
+    JSON.parse(result.stdout).original.observation,
+    /Lighting one lantern/,
+  );
+  assert.equal(
+    JSON.parse(result.stdout).translation.restriction,
+    "alignment-facts excluded",
+  );
+  assert.doesNotMatch(
+    JSON.stringify(w.load()) + result.stdout + result.stderr,
+    /Laternenwacht|German opening|PRIVATE|fidelity|correspondence/,
+  );
+  assert.equal(w.check().status, 0);
+});
+
+test("keeps a revised English observation hidden during German withdrawal", (t) => {
+  const w = withdraw(t);
+  const saved = w.load();
+  saved.pairs[0].original.observation = "UNREVIEWED SUBSTITUTE";
+  w.save(saved);
+  const result = w.pair();
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /pairs\[0\].*original.*observationBasis/);
+  assert.doesNotMatch(
+    result.stdout + result.stderr,
+    /UNREVIEWED|Laternenwacht|PRIVATE/,
+  );
+  assert.equal(JSON.parse(result.stdout).original.observation, undefined);
+});
+
+test("withholds the complete rain interpretation and any editorial substitute for the restricted original", (t) => {
+  const w = withdraw(t, "guide-rain-de");
+  const english = w.sources.find((s: Saved) => s.id === "guide-rain-en");
+  english.terms.push({
+    ...english.terms.find((term: Saved) => term.use === "alignment-facts"),
+    id: "translation-notice",
+    use: "translation",
+    ref: "Simulated editorial translation notice T1",
+    restrictions: "Private editorial translation only",
+  });
+  english.decisions.push({
+    id: "editorial-translation",
+    use: "translation",
+    termsRef: "translation-notice",
+    result: "usable",
+    reason: "T1 allows the editor to prepare a translation",
+  });
+  w.save(w.sources, "sources");
+  const saved = w.load();
+  const pair = saved.pairs.find((p: Saved) => p.id === "rain-exception");
+  pair.translation.observation = "PRIVATE reviewed editorial translation";
+  pair.comparison.ref = "PRIVATE substitute";
+  w.save(saved);
+  const result = w.check("alignment-range", "guide-rain-en", "ward");
+  assert.equal(result.status, 0, result.stderr);
+  const range = JSON.parse(result.stdout);
+  assert.equal(range.status, "partial");
+  assert.equal(
+    range.observations[0].original.observation,
+    "Rain defeats the base protection and the increase.",
+  );
+  assert.deepEqual(range.pairs, []);
+  assert.doesNotMatch(
+    result.stdout + result.stderr,
+    /PRIVATE|antecedent|closest|Laternenwacht|fidelity|interpretation/,
+  );
+});
+
+test("hides disputed evidence after withdrawal without blocking an independent printing", (t) => {
+  const w = withdraw(t, revisedDe);
+  const result = w.check("alignment-range", revisedDe, "wacht-revised");
+  assert.equal(result.status, 0, result.stderr);
+  const range = JSON.parse(result.stdout);
+  assert.deepEqual(range.open, []);
+  assert.deepEqual(range.resolved, []);
+  assert.deepEqual(range.pairs, []);
+  assert.doesNotMatch(
+    result.stdout + result.stderr,
+    /PRIVATE|Laternenwacht|D3|D4|translationRounds|earlier|incorporated|translation ledger/,
+  );
+  assert.equal(w.pair().status, 0);
+});
+
+test("hides search results and positions without German locator permission", (t) => {
+  const w = withdraw(t, timingDe, "alignment-locators");
+  const result = w.check("alignment-range", timingEn, "ward");
+  assert.equal(result.status, 0, result.stderr);
+  const range = JSON.parse(result.stdout);
+  assert.deepEqual(range.absences, []);
+  assert.equal(range.translation.positions, undefined);
+  assert.equal(range.translation.unchecked, undefined);
+  for (const finding of range.observations)
+    assert.deepEqual(finding.translation, {
+      restriction: "alignment-locators excluded",
+    });
+  assert.doesNotMatch(
+    result.stdout + result.stderr,
+    /PRIVATE DECISION DETAIL|Laternenwacht|German-only|illustration|watchkeeper counts/i,
+  );
+});
+
+test("keeps local facts after withdrawal of comparison evidence alone", (t) => {
+  const w = withdraw(t, de, "alignment-evidence");
+  const result = w.pair();
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.status, "restricted");
+  assert.ok(report.original.observation);
+  assert.ok(report.translation.observation);
+  assert.equal(report.comparison, undefined);
+  assert.doesNotMatch(
+    result.stdout + result.stderr,
+    /PRIVATE|German concordance|fidelity/,
+  );
+});
+
+test("does not reopen dependent questions on restoring permission for a candidate or a continuation", (t) => {
+  for (const [origin, scope, item] of [
+    [splitEn, revisedDe, "wacht-revised"],
+    [splitDe, splitDe, "wacht"],
+  ]) {
+    const w = withdraw(t, origin);
+    w.source.decisions.push({
+      ...w.previous,
+      id: "restored",
+      supersedes: "withdrawn",
+      reason: "Renewed permission",
+    });
+    w.save(w.sources, "sources");
+    const result = w.check("alignment-range", scope, item);
+    assert.equal(result.status, 0, result.stderr);
+    const range = JSON.parse(result.stdout);
+    assert.deepEqual(range.open, []);
+    assert.deepEqual(range.resolved, []);
+    assert.doesNotMatch(
+      result.stdout + result.stderr,
+      /PRIVATE DECISION DETAIL|translation ledger|first view obscured/i,
+    );
+  }
+});
+
+function acceptReviews(pair: Saved, diagnostics: string) {
+  for (const side of ["original", "translation"]) {
+    const marker =
+      "(" +
+      pair.id +
+      ")." +
+      side +
+      " (" +
+      pair[side].scope +
+      ").observationBasis: repeat local review ";
+    const repeat = diagnostics
+      .split("\n")
+      .find((line) => line.includes(marker));
+    if (repeat) pair[side].observationBasis = repeat.split(marker)[1].trim();
+  }
+}
+
+test("stores independent facts and locators with obligations but no wording or comparison evidence", (t) => {
+  const w = workspace(t);
+  const saved = w.load();
+  const pair = saved.pairs[0];
+  const sources = w.load("sources");
+  const copies = sources.filter((s: Saved) => [en, de].includes(s.id));
+  for (const source of copies) {
+    source.decisions = source.decisions.filter(
+      (d: Saved) => d.use !== "alignment-evidence",
+    );
+  }
+  w.save(sources, "sources");
+  for (const side of [pair.original, pair.translation])
+    delete side.decisions.evidence;
+  const facts = {
+    id: pair.id,
+    concordance: pair.concordance,
+    original: pair.original,
+    translation: pair.translation,
+  };
+  const locator = saved.concordances[0];
+  delete locator.ref;
+  const record = { concordances: [locator], pairs: [], observations: [facts] };
+  w.save(record);
+  const result = w.pair();
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.status, "observations");
+  for (const side of [report.original, report.translation]) {
+    assert.ok(side.observation);
+    assert.equal(side.locators.length, 1);
+    for (const use of ["facts", "locators"]) {
+      assert.match(side.obligations[use].credit, /Lantern Press/);
+      assert.match(side.obligations[use].restrictions, /no wording/);
+      assert.ok(side.obligations[use].changes);
+    }
+  }
+  assert.doesNotMatch(
+    JSON.stringify(w.load()) + result.stdout + result.stderr,
+    /"wording"|"approval"|"storage"|"fidelity"|"comparison"|"evidence"/,
+  );
+  assert.equal(w.check().status, 0);
+  w.save({
+    ...record,
+    observations: [facts, { ...facts, id: "repeated-facts" }],
+  });
+  const duplicate = w.check();
+  assert.equal(duplicate.status, 1);
+  assert.match(duplicate.stderr, /observations\[1\].*duplicate link/);
+  assert.doesNotMatch(duplicate.stdout + duplicate.stderr, /repeated-facts/);
+  w.save({
+    ...record,
+    observations: [
+      { ...facts, original: { ...facts.original, wordingRef: "PRIVATE" } },
+    ],
+  });
+  const unexpected = w.check();
+  assert.equal(unexpected.status, 1);
+  assert.match(unexpected.stderr, /original.*unexpected field/);
+  assert.doesNotMatch(unexpected.stdout + unexpected.stderr, /PRIVATE/);
+});
+
+function restore(
+  w: ReturnType<typeof withdraw>,
+  id = "restored",
+  supersedes = "withdrawn",
+) {
+  w.source.decisions.push({
+    ...w.previous,
+    id,
+    supersedes,
+    reason: "Renewed permission",
+  });
+  w.save(w.sources, "sources");
+  return {
+    ref: "Local review for " + id,
+    reason: "Rechecked against the current printing",
+    decisions: [w.source.id + "/" + id],
+  };
+}
+
+for (const kind of ["continuation", "dispute"] as const) {
+  test(
+    "rechecks an open " +
+      kind +
+      " without settling it after permission changes",
+    (t) => {
+      const disputed = kind === "dispute";
+      const w = withdraw(t, disputed ? splitEn : splitDe);
+      const renewal = restore(w);
+      const saved = w.load();
+      const concordance = saved.concordances[disputed ? 3 : 1];
+      const question = disputed
+        ? saved.disputes[0]
+        : saved.reviews[0].questions[0];
+      delete question.resolution;
+      const record = {
+        concordances: [concordance],
+        pairs: [],
+        ...(disputed
+          ? { disputes: [question] }
+          : { reviews: [saved.reviews[0]] }),
+      };
+      w.save(record);
+      const read = () =>
+        w.check(
+          "alignment-range",
+          disputed ? revisedDe : splitDe,
+          disputed ? "wacht-revised" : "wacht",
+        );
+      const stale = read();
+      assert.deepEqual(JSON.parse(stale.stdout).open, []);
+      assert.equal(w.check().status, 1);
+      question.renewal = renewal;
+      w.save(record);
+      const current = read();
+      assert.equal(current.status, 0, current.stderr);
+      assert.deepEqual(JSON.parse(current.stdout).open, [question]);
+      assert.deepEqual(JSON.parse(current.stdout).resolved, []);
+      assert.equal(w.check().status, 0);
+      question.renewal.decisions = ["another-scope/restored"];
+      w.save(record);
+      assert.deepEqual(JSON.parse(read().stdout).open, []);
+      assert.equal(w.check().status, 1);
+    },
+  );
+}
+
+function restrictInventory(source: Saved, index: number) {
+  const { comparison } = source.inventory;
+  const [entry] = comparison.examined.splice(index, 1);
+  comparison.result = "open";
+  comparison.gaps = [
+    {
+      part: entry.kind,
+      locator: entry.locator,
+      status: "restricted",
+      reason: "PRIVATE inventory gap",
+    },
+  ];
+}
+
+test("keeps English protection after German withdrawal with an inventory gap", (t) => {
+  const w = withdraw(t);
+  restrictInventory(w.source, 2);
+  w.save(w.sources, "sources");
+  const read = w.check("alignment", en, "ward");
+  assert.equal(read.status, 0, read.stderr);
+  assert.equal(w.pair().stdout, read.stdout);
+  const result = JSON.parse(read.stdout);
+  assert.match(result.original.observation, /Lighting one lantern/);
+  assert.deepEqual(result.translation, {
+    restriction: "alignment-facts excluded",
+  });
+  const range = JSON.parse(w.check("alignment-range", de, "wacht").stdout);
+  assert.ok(!range.translation.positions.includes(1));
+  assert.ok(!range.translation.unchecked.includes(1));
+  assert.doesNotMatch(
+    read.stdout + read.stderr,
+    /PRIVATE|Laternenwacht|German opening/,
+  );
+});
+
+for (const updated of [false, true]) {
+  test(
+    "keeps English protection after restoring German facts with an inventory gap " +
+      (updated ? "after" : "before") +
+      " updating the citation",
+    (t) => {
+      const w = withdraw(t);
+      restrictInventory(w.source, 2);
+      const renewal = restore(w);
+      const { concordances, pairs } = w.load();
+      const [pair] = pairs;
+      if (updated) {
+        pair.translation.decisions.facts = "restored";
+        pair.comparison.renewal = renewal;
+      }
+      w.save({ concordances: [concordances[0]], pairs: [pair] });
+      const result = w.check("alignment", en, "ward");
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(w.pair().stdout, result.stdout);
+      const entry = JSON.parse(result.stdout);
+      assert.match(entry.original.observation, /Lighting one lantern/);
+      assert.deepEqual(entry.translation, {
+        restriction: "observation requires review",
+      });
+      assert.equal(entry.comparison, undefined);
+      const range = w.check("alignment-range", de, "wacht");
+      assert.equal(range.status, 0, range.stderr);
+      const reopened = JSON.parse(range.stdout);
+      assert.deepEqual(reopened.observations, [entry]);
+      assert.deepEqual(reopened.pairs, []);
+      assert.ok(!reopened.translation.positions.includes(1));
+      assert.ok(!reopened.translation.unchecked.includes(1));
+      assert.equal(w.check("alignment", de, "wacht", "1").status, 1);
+      assert.doesNotMatch(
+        result.stdout + result.stderr + range.stdout + range.stderr,
+        /PRIVATE|Laternenwacht|German opening|Protection and scaling/,
+      );
+      assert.equal(w.check().status, 1);
+    },
+  );
+}
+
+for (const evidence of ["translator key", "English erratum"]) {
+  test("refuses a duration renewal using the " + evidence, (t) => {
+    const w = withdraw(t);
+    const renewal = restore(w);
+    const { concordances, pairs, durationCorrections } = w.load();
+    const pair = pairs.find((p: Saved) => p.id === "ward-duration-earlier");
+    const english = w.sources.find((s: Saved) => s.id === en);
+    const erratum = english.evidence.find(
+      (e: Saved) => e.id === pair.duration.correction,
+    );
+    const ref = evidence === "translator key" ? pair.duration.ref : erratum.ref;
+    const record = {
+      concordances: [concordances[0]],
+      pairs: [pair],
+      durationCorrections,
+    };
+    pair.translation.decisions.facts = "restored";
+    pair.comparison.renewal = { ...renewal, ref: "  " + ref + "  " };
+    w.save(record);
+    const read = () => w.check("alignment", de, "wacht", "2");
+    const bad = read();
+    assert.equal(bad.status, 0, bad.stderr);
+    assert.doesNotMatch(bad.stderr, /ward-duration-earlier.*repeat comparison/);
+    const audit = w.check();
+    assert.equal(audit.status, 1);
+    assert.match(audit.stderr, /ward-duration-earlier.*renewal.*distinct/);
+    assert.ok(!audit.stderr.includes(ref));
+    assert.equal(JSON.parse(bad.stdout).comparison, undefined);
+    pair.comparison.renewal = renewal;
+    w.save(record);
+    const pending = read();
+    acceptReviews(pair, pending.stderr);
+    pair.basis = pending.stderr.match(
+      /ward-duration-earlier.*\.basis: repeat comparison.* ([a-f0-9]{64})$/m,
+    )?.[1];
+    w.save(record);
+    assert.equal(w.check().status, 0);
+    assert.deepEqual(JSON.parse(read().stdout).comparison.renewal, renewal);
+  });
+}
+
+test("reopens the dispute after losing the other candidate's inventory check", (t) => {
+  const w = workspace(t);
+  const saved = w.load();
+  w.save({
+    concordances: [saved.concordances[3]],
+    pairs: saved.pairs.filter((p: Saved) => p.concordance === "guide-revised"),
+    disputes: saved.disputes,
+    durationCorrections: saved.durationCorrections,
+  });
+  const read = () => w.check("alignment-range", revisedDe, "wacht-revised");
+  assert.equal(JSON.parse(read().stdout).resolved.length, 1);
+  const sources = w.load("sources");
+  restrictInventory(
+    sources.find((s: Saved) => s.id === splitEn),
+    3,
+  );
+  w.save(sources, "sources");
+  const result = read();
+  assert.equal(result.status, 0, result.stderr);
+  const range = JSON.parse(result.stdout);
+  assert.deepEqual(range.resolved, []);
+  assert.deepEqual(
+    range.pairs.map((p: Saved) => p.id),
+    ["ward-duration-revised"],
+  );
+  assert.doesNotMatch(result.stdout + result.stderr, /PRIVATE/);
+  assert.match(w.check().stderr, /candidates\[1\].*checked/);
+});
+
+test("rejects a publisher reference as a renewal and prevents replay on later decisions", (t) => {
+  const w = withdraw(t);
+  const { pairs, concordances } = w.load();
+  const [pair] = pairs;
+  const record = { concordances: [concordances[0]], pairs: [pair] };
+  const renewal = restore(w);
+  pair.translation.decisions.facts = "restored";
+  pair.comparison.renewal = {
+    ...renewal,
+    ref: "  " + concordances[0].ref + "  ",
+  };
+  w.save(record);
+  assert.match(w.check().stderr, /renewal.*distinct/);
+  pair.comparison.renewal = renewal;
+  w.save(record);
+  const pending = w.pair();
+  acceptReviews(pair, pending.stderr);
+  pair.basis = pending.stderr.match(
+    /ward-protection.*\.basis: repeat comparison.* ([a-f0-9]{64})$/m,
+  )?.[1];
+  w.save(record);
+  assert.equal(w.check().status, 0);
+  w.source.decisions.push({
+    ...w.source.decisions.find((d: Saved) => d.id === "withdrawn"),
+    id: "withdrawn-again",
+    supersedes: "restored",
+  });
+  const next = restore(w, "restored-again", "withdrawn-again");
+  pair.translation.decisions.facts = "restored-again";
+  w.save(record);
+  assert.match(w.check().stderr, /renewal.*decisions/);
+  pair.comparison.renewal = { ...next, ref: renewal.ref };
+  w.save(record);
+  assert.match(w.check().stderr, /renewal.*previous/);
+  const previous = [{ decision: de + "/restored", ref: renewal.ref }];
+  pair.comparison.renewal = {
+    ...next,
+    previous,
+    ref: "  " + renewal.ref + " ",
+  };
+  w.save(record);
+  assert.match(w.check().stderr, /renewal.*distinct/);
+  pair.comparison.renewal = {
+    ...next,
+    previous: [{ decision: en + "/restored", ref: renewal.ref }],
+  };
+  w.save(record);
+  assert.match(w.check().stderr, /renewal.*previous/);
+  pair.comparison.renewal = {
+    ...next,
+    previous: [{ decision: de + "/restored", ref: concordances[0].ref }],
+  };
+  w.save(record);
+  assert.match(w.check().stderr, /renewal.*previous.*distinct/);
+  pair.comparison.renewal.previous = previous;
+  w.save(record);
+  const repeat = w.pair();
+  acceptReviews(pair, repeat.stderr);
+  pair.basis = repeat.stderr.match(
+    /ward-protection.*\.basis: repeat comparison.* ([a-f0-9]{64})$/m,
+  )?.[1];
+  w.save(record);
+  assert.equal(w.check().status, 0);
+  assert.deepEqual(
+    JSON.parse(w.pair().stdout).comparison.renewal.previous,
+    previous,
+  );
+});
+
+test("restoring permission requires a fresh observation and a separate comparison record", (t) => {
+  const w = withdraw(t);
+  w.source.decisions.push({
+    ...w.previous,
+    id: "restored",
+    supersedes: "withdrawn",
+    reason: "Renewed permission",
+  });
+  w.save(w.sources, "sources");
+  const initial = w.pair();
+  assert.equal(initial.status, 0, initial.stderr);
+  assert.equal(
+    JSON.parse(initial.stdout).translation.restriction,
+    "alignment-facts requires review",
+  );
+  const saved = w.load();
+  const pair = saved.pairs[0];
+  pair.translation.decisions.facts = "restored";
+  w.save(saved);
+  const onlyPermission = w.pair();
+  assert.equal(onlyPermission.status, 0, onlyPermission.stderr);
+  assert.ok(JSON.parse(onlyPermission.stdout).original.observation);
+  assert.match(onlyPermission.stderr, /ward-protection.*renewal/);
+  assert.doesNotMatch(
+    onlyPermission.stdout,
+    /German opening|agrees|Laternenwacht/,
+  );
+  pair.comparison.renewal = {
+    ref: pair.comparison.ref,
+    reason: "Repeated the direct comparison",
+  };
+  w.save(saved);
+  assert.match(w.pair().stderr, /ward-protection.*renewal.*distinct/);
+  pair.comparison.renewal.ref = "New review L22 after reinstatement";
+  pair.comparison.renewal.decisions = [de + "/restored"];
+  w.save(saved);
+  const pending = w.pair();
+  pair.basis = pending.stderr.match(
+    /ward-protection.*\.basis: repeat comparison.* ([a-f0-9]{64})$/m,
+  )?.[1];
+  w.save(saved);
+  const localPending = w.pair();
+  assert.equal(localPending.status, 0, localPending.stderr);
+  assert.equal(w.check("alignment", en, "ward").stdout, localPending.stdout);
+  assert.ok(JSON.parse(localPending.stdout).original.observation);
+  assert.equal(
+    JSON.parse(localPending.stdout).translation.observation,
+    undefined,
+  );
+  assert.equal(JSON.parse(localPending.stdout).comparison, undefined);
+  const range = JSON.parse(w.check("alignment-range", de, "wacht").stdout);
+  assert.deepEqual(range.observations[0], JSON.parse(localPending.stdout));
+  acceptReviews(pair, localPending.stderr);
+  w.save(saved);
+  const renewed = w.pair();
+  assert.equal(renewed.status, 0, renewed.stderr);
+  assert.deepEqual(
+    JSON.parse(renewed.stdout).comparison.renewal,
+    pair.comparison.renewal,
+  );
+  assert.equal(w.check("alignment", en, "ward").stdout, renewed.stdout);
+  const duration = w.check("alignment", de, "wacht", "2");
+  assert.equal(JSON.parse(duration.stdout).status, "restricted");
+});
+
 test("reopens conflicting publisher records without choosing the common title or index", (t) => {
   const w = workspace(t);
   const saved = w.load();
@@ -297,9 +1053,11 @@ test("withholds comparisons on removal of the German assignment until rechecked"
   saved.pairs[0].comparison.ref =
     "Checked the opening before assigning the German printing again";
   w.save(saved);
-  saved.pairs[0].basis = w
-    .pair()
-    .stderr.match(/ward-protection.* ([a-f0-9]{64})$/m)?.[1];
+  const pending = w.pair();
+  acceptReviews(saved.pairs[0], pending.stderr);
+  saved.pairs[0].basis = pending.stderr.match(
+    /ward-protection.* ([a-f0-9]{64})$/m,
+  )?.[1];
   w.save(saved);
   const renewed = w.pair();
   assert.equal(renewed.status, 0, renewed.stderr);
@@ -655,6 +1413,7 @@ for (const change of ["footnote", "E1"]) {
         " and both printed counts";
       w.save(saved);
       const pending = w.check("alignment", de, "wacht", "2");
+      acceptReviews(earlier, pending.stderr);
       earlier.basis = pending.stderr.match(
         /ward-duration-earlier.* ([a-f0-9]{64})$/m,
       )?.[1];
@@ -838,6 +1597,10 @@ function beforeAssignment(w: ReturnType<typeof workspace>) {
   const saved = w.load();
   saved.pairs[0].basis =
     "f9637a375f39bea507dc5c5c8314a80b56dae16a2227cf6d7cdbdafab6e1b5b0";
+  saved.pairs[0].original.observationBasis =
+    "67dd4d616072c87cbcc79283023830fad5c8bd0d4af25d2a1c733b50feaa4bf2";
+  saved.pairs[0].translation.observationBasis =
+    "7097fa4052c6f674671e26df222523d2164772f48be941b791dcbeea2a0d9ba4";
   w.save(saved);
 }
 
@@ -1006,6 +1769,7 @@ test("requires a reviewed difference when the relocated example counts rounds in
   assert.equal(unaffected.status, 0, unaffected.stderr);
   assert.equal(unaffected.stdout, independent.stdout);
   example.basis = pending.stderr.match(/ ([a-f0-9]{64})$/m)?.[1];
+  acceptReviews(example, pending.stderr);
   w.save(saved);
   const reviewed = read();
   assert.equal(reviewed.status, 0, reviewed.stderr);
@@ -1118,6 +1882,309 @@ for (const origin of [en, de]) {
   }
 }
 
+test("checks printing evidence with a bounded German scope before inventory", (t) => {
+  const w = workspace(t);
+  const [, entry] = w.load().concordances;
+  w.save({ concordances: [entry], pairs: [] });
+  const sources = w.load("sources");
+  const german = sources.find((s: Saved) => s.id === splitDe);
+  const inventory = german.inventory;
+  delete german.inventory;
+  w.save(sources, "sources");
+  const read = () => w.check("alignment-range", splitEn, "ward");
+  const open = JSON.parse(read().stdout);
+  assert.equal(open.translation.status, "unknown");
+  assert.deepEqual(open.pairs, []);
+  assert.deepEqual(open.absences, []);
+  const current = w.check();
+  assert.equal(current.status, 0, current.stderr);
+  german.inventory = inventory;
+  w.save(sources, "sources");
+  assert.equal(w.check().status, 0);
+  assert.equal(JSON.parse(read().stdout).translation.status, "partial");
+});
+
+for (const missing of ["permission", "matching scope", "matching copy"]) {
+  test("checks printing evidence before inventory without " + missing, (t) => {
+    const w = workspace(t);
+    const [, entry] = w.load().concordances;
+    const sources = w.load("sources");
+    const german = sources.find((s: Saved) => s.id === splitDe);
+    delete german.inventory;
+    if (missing === "permission")
+      german.decisions = german.decisions.filter(
+        (d: Saved) => d.use !== "alignment-evidence",
+      );
+    else if (missing === "matching scope")
+      german.inventoryScope.item = "another-entry";
+    else entry.translation = "PRIVATE DIFFERENT PRINTING";
+    w.save({ concordances: [entry], pairs: [] });
+    w.save(sources, "sources");
+    const audit = w.check();
+    assert.equal(audit.status, 1);
+    assert.match(
+      audit.stderr,
+      /concordances\[0\].*translation.*alignment-evidence/,
+    );
+    assert.doesNotMatch(audit.stderr, /PRIVATE/);
+  });
+}
+
+function secondAssessment(source: Saved) {
+  const copy = structuredClone(source);
+  delete copy.inventory;
+  delete copy.excerptParts;
+  delete copy.excerptApproval;
+  copy.id = "second-assessment";
+  for (const capture of copy.captures)
+    if (capture.from === source.id) capture.from = copy.id;
+  for (const record of [...copy.terms, ...copy.evidence])
+    if (record.appliesTo === source.id) record.appliesTo = copy.id;
+  return copy;
+}
+
+function conflictingEvidence(
+  w: ReturnType<typeof workspace>,
+  origin: string,
+  first: boolean,
+) {
+  const sources = w.load("sources");
+  const other = secondAssessment(sources.find((s: Saved) => s.id === origin));
+  const use = "alignment-evidence";
+  other.decisions.push({
+    id: "withdrawn",
+    use,
+    result: "excluded",
+    supersedes: other.decisions.find((d: Saved) => d.use === use).id,
+    reason: "PRIVATE second assessment",
+  });
+  w.save(first ? [other, ...sources] : [...sources, other], "sources");
+  return () => w.save(sources, "sources");
+}
+
+for (const first of [true, false]) {
+  const order = first ? "first" : "last";
+  test(
+    "blocks an ambiguous second candidate with the exclusion " + order,
+    (t) => {
+      const w = workspace(t);
+      const saved = w.load();
+      w.save({
+        concordances: [saved.concordances[3]],
+        pairs: saved.pairs.filter(
+          (p: Saved) => p.concordance === "guide-revised",
+        ),
+        disputes: saved.disputes,
+        durationCorrections: saved.durationCorrections,
+      });
+      const restoreSources = conflictingEvidence(w, splitEn, first);
+      const audit = w.check();
+      assert.equal(audit.status, 1, audit.stderr);
+      assert.match(
+        audit.stderr,
+        /disputes\[0\]\.candidates\[1\].*unique assessment/,
+      );
+      const read = () => w.check("alignment-range", revisedDe, "wacht-revised");
+      const reverse = () =>
+        w.check("alignment-range", splitEn, "ward", "guide-revised");
+      const scaling = () =>
+        w.check("alignment", revisedDe, "wacht-revised", "1");
+      const current = read();
+      assert.equal(current.status, 0, current.stderr);
+      const range = JSON.parse(current.stdout);
+      assert.deepEqual(range.open, []);
+      assert.deepEqual(range.resolved, []);
+      assert.deepEqual(
+        range.pairs.map((p: Saved) => p.id),
+        ["ward-duration-revised"],
+      );
+      assert.deepEqual(range.translation.unchecked, [1]);
+      for (const result of [audit, reverse(), scaling()]) {
+        assert.equal(result.status, 1);
+        assert.equal(result.stdout, "");
+        assert.doesNotMatch(
+          result.stderr + current.stderr + current.stdout,
+          /PRIVATE|scaling-original|ward-revised-scaling|production sheet D2|corrected concordance D3/,
+        );
+      }
+      restoreSources();
+      assert.equal(w.check().status, 0);
+      assert.equal(reverse().stdout, read().stdout);
+      assert.equal(JSON.parse(scaling().stdout).id, "ward-revised-scaling");
+    },
+  );
+
+  test(
+    "blocks an ambiguous standalone correction with the exclusion " + order,
+    (t) => {
+      const w = workspace(t);
+      const { durationCorrections } = w.load();
+      durationCorrections[0].ref = "PRIVATE CORRECTION";
+      w.save({ concordances: [], pairs: [], durationCorrections });
+      const restoreSources = conflictingEvidence(w, en, first);
+      const audit = w.check();
+      assert.equal(audit.status, 1, audit.stderr);
+      assert.equal(audit.stdout, "");
+      assert.match(audit.stderr, /durationCorrections\[0\].*unique assessment/);
+      assert.doesNotMatch(
+        audit.stderr,
+        /PRIVATE|printedRounds|governingRounds|r1c2/,
+      );
+      restoreSources();
+      assert.equal(w.check().status, 0);
+    },
+  );
+}
+
+for (const origin of [splitEn, en]) {
+  const candidate = origin === splitEn;
+  test(
+    "requires a unique assessment even for matching grants on a " +
+      (candidate ? "candidate" : "correction"),
+    (t) => {
+      const w = workspace(t);
+      const saved = w.load();
+      const sources = w.load("sources");
+      const other = secondAssessment(
+        sources.find((s: Saved) => s.id === origin),
+      );
+      const record = candidate
+        ? saved.disputes[0].candidates[1]
+        : saved.durationCorrections[0];
+      const diagnostic = candidate
+        ? /disputes\[0\]\.candidates\[1\].*unique assessment/
+        : /durationCorrections\[0\].*unique assessment/;
+      sources.push(other);
+      w.save(sources, "sources");
+      for (const scope of [origin, other.id]) {
+        record.scope = scope;
+        w.save(saved);
+        const audit = w.check();
+        assert.equal(audit.status, 1);
+        assert.match(audit.stderr, diagnostic);
+        const unrelated = w.check("alignment-range", timingEn, "ward");
+        assert.equal(unrelated.status, 0, unrelated.stderr);
+        assert.equal(JSON.parse(unrelated.stdout).status, "complete");
+      }
+      record.scope = origin;
+      w.save(saved);
+      other.inventoryScope.item = "another-entry";
+      w.save(sources, "sources");
+      const unrelated = w.check();
+      assert.equal(unrelated.status, 0, unrelated.stderr);
+    },
+  );
+}
+
+test("keeps an ambiguous second candidate out of an unresolved dispute", (t) => {
+  const w = workspace(t);
+  const saved = w.load();
+  delete saved.disputes[0].resolution;
+  saved.pairs = saved.pairs.filter(
+    (p: Saved) => p.id !== "ward-revised-scaling",
+  );
+  w.save(saved);
+  const restoreSources = conflictingEvidence(w, splitEn, false);
+  const read = () => w.check("alignment-range", revisedDe, "wacht-revised");
+  const current = read();
+  assert.equal(current.status, 0, current.stderr);
+  assert.deepEqual(JSON.parse(current.stdout).open, []);
+  assert.doesNotMatch(
+    current.stdout + current.stderr,
+    /PRIVATE|scaling-original|production sheet D2/,
+  );
+  assert.equal(w.pair().status, 0);
+  restoreSources();
+  assert.deepEqual(JSON.parse(read().stdout).open, saved.disputes);
+});
+
+test("blocks only the disputed pair for an ambiguous second candidate in the full collection", (t) => {
+  const w = workspace(t);
+  const restoreSources = conflictingEvidence(w, splitEn, true);
+  const scaling = () => w.check("alignment", en, "ward", "2", "guide-revised");
+  const read = scaling();
+  assert.equal(read.status, 1);
+  assert.equal(read.stdout, "");
+  assert.match(
+    read.stderr,
+    /disputes\[0\]\.candidates\[1\].*unique assessment/,
+  );
+  assert.equal(w.check("alignment", revisedDe, "wacht-revised", "2").status, 0);
+  assert.equal(w.pair().status, 0);
+  restoreSources();
+  assert.equal(scaling().status, 0);
+});
+
+for (const excludedFirst of [false, true]) {
+  test(
+    "rejects ambiguous bounded evidence with " +
+      (excludedFirst ? "excluded" : "usable") +
+      " first",
+    (t) => {
+      const w = withdraw(t, splitDe, "alignment-evidence");
+      const [, entry] = w.load().concordances;
+      w.save({ concordances: [entry], pairs: [] });
+      delete w.source.inventory;
+      const usable = secondAssessment(w.source);
+      usable.decisions.pop();
+      if (excludedFirst) w.sources.push(usable);
+      else w.sources.unshift(usable);
+      w.save(w.sources, "sources");
+      const audit = w.check();
+      assert.equal(audit.status, 1, audit.stderr);
+      assert.match(
+        audit.stderr,
+        /concordances\[0\].translation: expected a unique assessment/,
+      );
+      assert.doesNotMatch(audit.stderr, /PRIVATE|FG-S-DE/);
+      const read = w.check("alignment-range", splitEn, "ward");
+      assert.equal(read.status, 1);
+      assert.equal(read.stdout, "");
+    },
+  );
+}
+
+for (const origin of [splitEn, splitDe]) {
+  test(
+    "isolates an ambiguous printing with and without inventory for " + origin,
+    (t) => {
+      const w = workspace(t);
+      const sources = w.load("sources");
+      const other = secondAssessment(
+        sources.find((s: Saved) => s.id === origin),
+      );
+      for (const ordered of [
+        [other, ...sources],
+        [...sources, other],
+      ]) {
+        w.save(ordered, "sources");
+        for (const args of [
+          ["alignment-range", splitDe, "wacht"],
+          ["alignment-range", splitEn, "ward"],
+          ["alignment", splitDe, "wacht", "2"],
+        ]) {
+          const result = w.check(...args);
+          assert.equal(result.status, 1, result.stderr);
+          assert.equal(result.stdout, "");
+          assert.match(result.stderr, /expected a unique assessment/);
+        }
+        const independent = w.pair();
+        assert.equal(independent.status, 0, independent.stderr);
+        assert.equal(JSON.parse(independent.stdout).id, "ward-protection");
+      }
+      w.save(sources, "sources");
+      for (const [scope, item] of [
+        [splitEn, "ward"],
+        [splitDe, "wacht"],
+      ]) {
+        const read = w.check("alignment-range", scope, item);
+        assert.equal(read.status, 0, read.stderr);
+        assert.equal(JSON.parse(read.stdout).pairs.length, 3);
+      }
+    },
+  );
+}
+
 test("reports unknown German coverage with only the English inventory", (t) => {
   const w = workspace(t);
   const saved = w.load();
@@ -1168,6 +2235,121 @@ function partialReview(t: TestContext) {
     independent,
   };
 }
+
+function readRestrictedQuestion(w: ReturnType<typeof workspace>) {
+  const first = w.check("alignment-range", splitEn, "ward");
+  const reverse = w.check("alignment-range", splitDe, "wacht");
+  assert.equal(first.status, 0, first.stderr);
+  assert.equal(reverse.status, 0, reverse.stderr);
+  assert.equal(reverse.stdout, first.stdout);
+  assert.doesNotMatch(
+    first.stdout + first.stderr + reverse.stderr,
+    /PRIVATE|blurred-calculation|immediately below the opening|Second view S6/,
+  );
+  const range = JSON.parse(first.stdout);
+  assert.equal(range.status, "partial");
+  assert.deepEqual(range.open[0], { status: "restricted" });
+  assert.deepEqual(range.resolved, []);
+  return range;
+}
+
+for (const [origin, index, side, order] of [
+  [splitDe, 3, "translation", 2],
+  [splitEn, 4, "original", 3],
+] as const) {
+  test("hides only the restricted question on " + side, (t) => {
+    const w = partialReview(t);
+    w.save({
+      concordances: [w.saved.concordances[1]],
+      pairs: w.saved.pairs.filter((p: Saved) => p.id === "split-opening"),
+      reviews: [w.review],
+    });
+    const sources = w.load("sources");
+    const source = sources.find((s: Saved) => s.id === origin);
+    restrictInventory(source, index);
+    // The trigger is still locatable, although the editor deferred its review.
+    const [trigger] = source.inventory.comparison.examined.splice(3, 1);
+    source.inventory.comparison.gaps.push({
+      part: trigger.kind,
+      locator: trigger.locator,
+      status: "unexamined",
+      reason: "Deferred",
+    });
+    w.save(sources, "sources");
+    const range = readRestrictedQuestion(w);
+    assert.deepEqual(range.open.slice(1), [w.independent]);
+    assert.equal(range[side].positions.includes(order), false);
+    assert.equal(range[side].unchecked.includes(order), false);
+    assert.ok(range[side].unchecked.includes(w.independent[side]));
+    assert.equal(range.pairs[0].id, "split-opening");
+    const audit = w.check();
+    assert.equal(audit.status, 0, audit.stderr);
+    assert.doesNotMatch(
+      audit.stdout + audit.stderr,
+      /blurred-calculation|immediately below the opening/,
+    );
+  });
+}
+
+test("keeps a renewed question private until the restricted position is rechecked", (t) => {
+  const w = withdraw(t, splitDe);
+  const saved = w.load();
+  const review = saved.reviews[0];
+  const [question] = review.questions;
+  delete question.resolution;
+  const record = {
+    concordances: [saved.concordances[1]],
+    pairs: [],
+    reviews: [review],
+  };
+  w.save(record);
+  const comparison = structuredClone(w.source.inventory.comparison);
+  restrictInventory(w.source, 3);
+  w.save(w.sources, "sources");
+  const read = () => w.check("alignment-range", splitEn, "ward");
+  for (const result of [read(), w.check()]) {
+    assert.doesNotMatch(
+      result.stdout + result.stderr,
+      /blurred-calculation|immediately below the opening/,
+    );
+  }
+  question.renewal = restore(w);
+  assert.deepEqual(JSON.parse(read().stdout).open, []);
+  w.save(record);
+  const range = readRestrictedQuestion(w);
+  assert.deepEqual(range.translation.unchecked, [1, 3, 4]);
+  assert.doesNotMatch(read().stdout, /Local review for restored/);
+  w.source.inventory.comparison = comparison;
+  w.save(w.sources, "sources");
+  assert.deepEqual(JSON.parse(read().stdout).open, [question]);
+  assert.equal(w.check().status, 0);
+});
+
+test("hides a restricted question when a pair reopens and restores it after inventory review", (t) => {
+  const w = workspace(t);
+  const sources = w.load("sources");
+  const german = sources.find((s: Saved) => s.id === splitDe);
+  const comparison = structuredClone(german.inventory.comparison);
+  restrictInventory(german, 3);
+  w.save(sources, "sources");
+  const range = readRestrictedQuestion(w);
+  assert.equal(range.pairs.length, 2);
+  assert.deepEqual(range.translation.positions, [1, 3, 4]);
+  const result = w.check("alignment", splitDe, "wacht", "2");
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, "");
+  assert.doesNotMatch(
+    result.stderr,
+    /PRIVATE|blurred-calculation|immediately below the opening/,
+  );
+  german.inventory.comparison = comparison;
+  w.save(sources, "sources");
+  const restored = JSON.parse(
+    w.check("alignment-range", splitDe, "wacht").stdout,
+  );
+  assert.deepEqual(restored.resolved, w.load().reviews[0].questions);
+  assert.equal(restored.pairs.length, 3);
+});
 
 test("resumes only the obscured calculation in a fresh process", (t) => {
   const w = partialReview(t);
@@ -1353,6 +2535,7 @@ function movedCondition(t: TestContext) {
   const pending = w.read();
   assert.match(pending.stderr, /timing-value.*repeat comparison/);
   duration.basis = pending.stderr.match(/timing-value.* ([a-f0-9]{64})$/m)?.[1];
+  acceptReviews(duration, pending.stderr);
   w.save(saved);
   return w;
 }
@@ -1442,6 +2625,80 @@ test("rejects two confirmed readings of the same note and preserves the independ
     ["watchkeeper-example"],
   );
   assert.equal(w.check("alignment", timingEn, "ward", "timing/5").status, 1);
+});
+
+test("hides a restricted question about a cell while the parent table is restricted", (t) => {
+  const w = timingWorkspace(t);
+  const review = w.saved.reviews[1];
+  review.result = "partial";
+  review.questions = [
+    {
+      id: "table-question",
+      original: "timing/5",
+      translation: 2,
+      status: "deferred",
+      locator: "PRIVATE cell",
+      reason: "PRIVATE reason",
+      needed: "PRIVATE info",
+    },
+  ];
+  const entry = w.saved.concordances.find(
+    (c: Saved) => c.id === review.concordance,
+  );
+  w.save({ concordances: [entry], pairs: [], reviews: [review] });
+  const sources = w.load("sources");
+  restrictInventory(
+    sources.find((s: Saved) => s.id === timingEn),
+    2,
+  );
+  w.save(sources, "sources");
+  const read = w.read();
+  assert.equal(read.status, 0, read.stderr);
+  assert.doesNotMatch(
+    read.stdout + read.stderr,
+    /PRIVATE|table-question|timing\/5/,
+  );
+  const range = JSON.parse(read.stdout);
+  assert.deepEqual(range.open, [{ status: "restricted" }]);
+  assert.deepEqual(range.original.positions, []);
+  assert.deepEqual(range.original.unchecked, []);
+});
+
+test("hides a restricted question when a two-way absence reopens", (t) => {
+  const w = timingWorkspace(t);
+  w.saved.reviews[1].questions = [
+    {
+      id: "restricted-illustration",
+      original: "timing/5",
+      translation: 2,
+      status: "unreadable",
+      locator: "PRIVATE illustration",
+      reason: "PRIVATE reason",
+      needed: "PRIVATE info",
+      resolution: {
+        absences: ["indoor-restriction", "watchkeeper-example"],
+        ref: "PRIVATE check",
+      },
+    },
+  ];
+  w.save(w.saved);
+  const sources = w.load("sources");
+  restrictInventory(
+    sources.find((s: Saved) => s.id === timingDe),
+    3,
+  );
+  w.save(sources, "sources");
+  const read = w.read();
+  assert.equal(read.status, 0, read.stderr);
+  assert.doesNotMatch(
+    read.stdout + read.stderr,
+    /PRIVATE|restricted-illustration/,
+  );
+  const range = JSON.parse(read.stdout);
+  assert.deepEqual(range.open, [{ status: "restricted" }]);
+  assert.deepEqual(range.absences, []);
+  assert.deepEqual(range.resolved, []);
+  assert.equal(range.pairs[0].id, "timing-value");
 });
 
 test("keeps an unreadable continuation open until both searches have been reviewed", (t) => {

@@ -11,7 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test, type TestContext } from "node:test";
+import { after, before, describe, test, type TestContext } from "node:test";
 import { parse, stringify } from "yaml";
 import { assess } from "./assessment.ts";
 import { originalCatalogue } from "./original-catalogue.fixture.ts";
@@ -411,7 +411,7 @@ test("requires renewed evidence after the editor replaces the approval", () => {
   );
 });
 
-function workspace(t: TestContext) {
+function workspace(t: { after(cleanup: () => void): void }) {
   const cwd = mkdtempSync(join(tmpdir(), "mira-wording-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const directory = join(cwd, "editorial");
@@ -844,96 +844,209 @@ test("rechecks the duration after a note revision without invalidating the direc
   assert.equal(JSON.parse(read().stdout).fact.amount, 3);
 });
 
-test("reopens the credited English spell after one approval and leaves package A byte-identical", (t) => {
+function alignmentCitation(t: TestContext, verified: string) {
   const w = workspace(t);
-  const build = isolatedBuilder(w.cwd);
-  const before = build();
-  for (const { part, wording } of original.examined) {
-    const result = w.take(part, wording);
-    assert.equal(result.status, 0, result.stderr);
-  }
-  const comparison = w.compare();
-  assert.equal(comparison.status, 0, comparison.stderr);
-  const first = w.read();
-  assert.equal(first.status, 0, first.stderr);
-  const range = JSON.parse(first.stdout);
-  assert.equal(range.completeness, "verified");
-  assert.equal(range.review.ref, original.ref);
-  const drafts = range.entries
-    .slice(1)
-    .map((entry: { draft: Record<string, any> }) => entry.draft);
-  assert.deepEqual(
-    drafts.map((d: { wording: string }) => d.wording),
-    original.examined.map((e) => e.wording),
+  cpSync(verified, join(w.directory, "drafts"), { recursive: true });
+  // Keep the variant decision independent so it cannot reject the draft
+  // before the alignment's own storage and approval checks.
+  const catalogue = join(w.directory, "variants.yaml");
+  writeFileSync(catalogue, stringify(originalCatalogue()));
+  const { concordances, pairs } = parse(
+    readFileSync(
+      new URL("../../editorial/alignment.yaml", import.meta.url),
+      "utf8",
+    ),
   );
-  for (const [index, draft] of drafts.entries()) {
-    assert.equal(draft.approval.id, "lantern-approval");
-    assert.equal(
-      draft.credit,
-      "Lantern Press, Field Guide (1, en, First printing), p. " +
-        original.examined[index].page,
+  const pair = pairs[0];
+  const german = parse(fixture).find(
+    (s: { id: string }) => s.id === pair.translation.scope,
+  );
+  const saveSources = (source: typeof w.source) =>
+    writeFileSync(
+      join(w.directory, "sources.yaml"),
+      stringify([source, german]),
     );
+  const saveReview = () =>
+    writeFileSync(
+      join(w.directory, "alignment.yaml"),
+      stringify({ concordances: [concordances[0]], pairs: [pair] }),
+    );
+  const read = () => w.check("alignment", scope, "ward");
+  const deny = (reason: RegExp) => {
+    const result = read();
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, reason);
+    assert.doesNotMatch(result.stderr, /cellar door|Indoors only/);
+  };
+  saveSources(w.source);
+  pair.original.wordingRef = original.ref;
+  saveReview();
+  const pending = read();
+  assert.match(pending.stderr, /ward-protection.*repeat comparison/);
+  pair.basis = pending.stderr.match(
+    /ward-protection.*\.basis: repeat comparison.* ([a-f0-9]{64})$/m,
+  )?.[1];
+  for (const name of ["original", "translation"]) {
+    const evidence = pending.stderr
+      .split("\n")
+      .find(
+        (line) =>
+          line.includes("." + name + " (") &&
+          line.includes(".observationBasis:"),
+      );
+    if (evidence) pair[name].observationBasis = evidence.split(" ").at(-1);
   }
-  assert.equal(drafts[2].changes, "Joined at page break 8–9");
-  assert.equal(drafts[3].correction, "e1");
-  assert.equal(drafts[7].entry.cell, "r1c2");
-  assert.equal(drafts[7].wording, "3*");
-  assert.equal(drafts[8].entry.qualifies, "r1c2");
-  assert.equal(drafts[8].wording, "* Indoors only.");
-  const identity = w.check("identity", scope, "ward", "--wording");
-  assert.equal(identity.status, 0, identity.stderr);
-  assert.doesNotMatch(identity.stdout, /Indoors only/);
-  const records = originalCatalogue();
-  const comparisonEvidence = records.occurrences[0].comparison;
-  comparisonEvidence.wordingRef = original.ref;
-  comparisonEvidence.basis = JSON.parse(identity.stdout).basis;
-  writeFileSync(join(w.directory, "variants.yaml"), stringify(records));
-  const assigned = w.check("assignment", scope, "ward");
-  assert.equal(assigned.status, 0, assigned.stderr);
-  assert.equal(
-    JSON.parse(assigned.stdout).occurrences[0].evidence.wording.ref,
-    original.ref,
-  );
-  assert.doesNotMatch(assigned.stdout, /Indoors only/);
-  const durationReview = w.reviewDuration(durationInput());
-  assert.equal(durationReview.status, 0, durationReview.stderr);
-  assert.equal(
-    JSON.parse(w.check("duration", "v-lantern-ward").stdout).fact.amount,
-    3,
-  );
-  const general = w.check();
-  assert.equal(general.status, 0, general.stderr);
-  assert.doesNotMatch(general.stdout, /Indoors only/);
-  assert.equal(w.compare().status, 1);
-  for (const [item, id] of [
-    ["beacon", scope],
-    ["ward", "guide-v2-en-lantern"],
-    ["ward", "guide-v1-de-lantern"],
-  ]) {
-    const failure = w.take("heading", "PRIVATE SENTINEL", item, id);
-    assert.equal(failure.status, 1);
-    assert.match(failure.stderr, /outside assessed item|unknown scope/);
-    assert.doesNotMatch(failure.stderr, /PRIVATE SENTINEL/);
-  }
-  assert.deepEqual(w.read(), first);
-  const after = build();
-  assert.deepEqual(after, before);
-  assert.doesNotMatch(
-    after.toString(),
-    /Lantern Ward|guide-v1|Indoors only|v-lantern-ward/,
-  );
-  const path = join(w.directory, "drafts", scope + ".duration.json");
-  const draft = JSON.parse(readFileSync(path, "utf8"));
-  writeFileSync(path, JSON.stringify({ ...draft, wording: "8*" }));
-  for (const failed of [
-    w.read(),
-    w.check(),
-    w.check("assignment", scope, "ward"),
-  ]) {
-    assert.equal(failed.status, 1);
-    assert.match(failed.stderr, /duration.*changed/);
-    assert.equal(failed.stdout, "");
-  }
+  saveReview();
+  const cited = read();
+  assert.equal(cited.status, 0, cited.stderr);
+  return { w, pair, german, saveReview, saveSources, cited, deny };
+}
+
+describe("verified English spell", () => {
+  // Verify the source once, separately from alignment. Every check below
+  // gets a fresh copy and cannot affect the others.
+  const source = workspace({ after });
+  const verified = join(source.directory, "drafts");
+  before(() => {
+    for (const { part, wording } of original.examined) {
+      const result = source.take(part, wording);
+      assert.equal(result.status, 0, result.stderr);
+    }
+    const comparison = source.compare();
+    assert.equal(comparison.status, 0, comparison.stderr);
+    assert.equal(JSON.parse(source.read().stdout).completeness, "verified");
+  });
+
+  test("cites the verified wording review from either alignment direction", (t) => {
+    const { w, german, cited } = alignmentCitation(t, verified);
+    assert.equal(JSON.parse(cited.stdout).original.wording.ref, original.ref);
+    assert.doesNotMatch(
+      cited.stdout + cited.stderr,
+      /cellar door|Indoors only|"draft"/,
+    );
+    assert.equal(w.check("alignment", german.id, "wacht").stdout, cited.stdout);
+  });
+
+  test("rejects an alignment citation of a different wording review", (t) => {
+    const { pair, saveReview, deny } = alignmentCitation(t, verified);
+    pair.original.wordingRef = "different review";
+    saveReview();
+    deny(/ward-protection.*wordingRef.*verified/);
+  });
+
+  test("rejects an alignment citation without excerpt approval", (t) => {
+    const { w, saveSources, deny } = alignmentCitation(t, verified);
+    const unapproved = structuredClone(w.source);
+    delete unapproved.excerptApproval;
+    saveSources(unapproved);
+    deny(/ward-protection.*wordingRef.*approval/);
+  });
+
+  test("rejects an alignment citation outside the approved excerpt", (t) => {
+    const { w, saveSources, deny } = alignmentCitation(t, verified);
+    const partial = structuredClone(w.source);
+    partial.excerptApproval.parts = partial.excerptApproval.parts.filter(
+      (p: { part: string }) => p.part !== "opening",
+    );
+    saveSources(partial);
+    deny(/ward-protection.*wordingRef.*approval/);
+  });
+
+  test("rejects an alignment citation without storage permission", (t) => {
+    const { w, saveSources, deny } = alignmentCitation(t, verified);
+    const restricted = structuredClone(w.source);
+    restricted.decisions.pop();
+    saveSources(restricted);
+    deny(/ward-protection.*wordingRef.*storage/);
+  });
+
+  test("reopens the credited English spell after one approval and leaves package A byte-identical", (t) => {
+    const w = workspace(t);
+    const build = isolatedBuilder(w.cwd);
+    const before = build();
+    cpSync(verified, join(w.directory, "drafts"), { recursive: true });
+    const first = w.read();
+    assert.equal(first.status, 0, first.stderr);
+    const range = JSON.parse(first.stdout);
+    assert.equal(range.completeness, "verified");
+    assert.equal(range.review.ref, original.ref);
+    const drafts = range.entries
+      .slice(1)
+      .map((entry: { draft: Record<string, any> }) => entry.draft);
+    assert.deepEqual(
+      drafts.map((d: { wording: string }) => d.wording),
+      original.examined.map((e) => e.wording),
+    );
+    for (const [index, draft] of drafts.entries()) {
+      assert.equal(draft.approval.id, "lantern-approval");
+      assert.equal(
+        draft.credit,
+        "Lantern Press, Field Guide (1, en, First printing), p. " +
+          original.examined[index].page,
+      );
+    }
+    assert.equal(drafts[2].changes, "Joined at page break 8–9");
+    assert.equal(drafts[3].correction, "e1");
+    assert.equal(drafts[7].entry.cell, "r1c2");
+    assert.equal(drafts[7].wording, "3*");
+    assert.equal(drafts[8].entry.qualifies, "r1c2");
+    assert.equal(drafts[8].wording, "* Indoors only.");
+    const identity = w.check("identity", scope, "ward", "--wording");
+    assert.equal(identity.status, 0, identity.stderr);
+    assert.doesNotMatch(identity.stdout, /Indoors only/);
+    const records = originalCatalogue();
+    const comparisonEvidence = records.occurrences[0].comparison;
+    comparisonEvidence.wordingRef = original.ref;
+    comparisonEvidence.basis = JSON.parse(identity.stdout).basis;
+    writeFileSync(join(w.directory, "variants.yaml"), stringify(records));
+    const assigned = w.check("assignment", scope, "ward");
+    assert.equal(assigned.status, 0, assigned.stderr);
+    assert.equal(
+      JSON.parse(assigned.stdout).occurrences[0].evidence.wording.ref,
+      original.ref,
+    );
+    assert.doesNotMatch(assigned.stdout, /Indoors only/);
+    const durationReview = w.reviewDuration(durationInput());
+    assert.equal(durationReview.status, 0, durationReview.stderr);
+    assert.equal(
+      JSON.parse(w.check("duration", "v-lantern-ward").stdout).fact.amount,
+      3,
+    );
+    const general = w.check();
+    assert.equal(general.status, 0, general.stderr);
+    assert.doesNotMatch(general.stdout, /Indoors only/);
+    assert.equal(w.compare().status, 1);
+    for (const [item, id] of [
+      ["beacon", scope],
+      ["ward", "guide-v2-en-lantern"],
+      ["ward", "guide-v1-de-lantern"],
+    ]) {
+      const failure = w.take("heading", "PRIVATE SENTINEL", item, id);
+      assert.equal(failure.status, 1);
+      assert.match(failure.stderr, /outside assessed item|unknown scope/);
+      assert.doesNotMatch(failure.stderr, /PRIVATE SENTINEL/);
+    }
+    assert.deepEqual(w.read(), first);
+    const after = build();
+    assert.deepEqual(after, before);
+    assert.doesNotMatch(
+      after.toString(),
+      /Lantern Ward|guide-v1|Indoors only|v-lantern-ward/,
+    );
+    const path = join(w.directory, "drafts", scope + ".duration.json");
+    const draft = JSON.parse(readFileSync(path, "utf8"));
+    writeFileSync(path, JSON.stringify({ ...draft, wording: "8*" }));
+    for (const failed of [
+      w.read(),
+      w.check(),
+      w.check("assignment", scope, "ward"),
+    ]) {
+      assert.equal(failed.status, 1);
+      assert.match(failed.stderr, /duration.*changed/);
+      assert.equal(failed.stdout, "");
+    }
+  });
 });
 
 test("keeps all assessed printings outside package A", (t) => {

@@ -1,4 +1,8 @@
 import type { Report } from "./drafts.ts";
+import {
+  alignmentUses,
+  type AlignmentAssessments,
+} from "./alignment-permissions.ts";
 import { fields, type Fields } from "./record.ts";
 
 function rounds(value: unknown): value is number {
@@ -19,7 +23,7 @@ type Correction = {
 
 export function durationCorrections(
   value: unknown,
-  reports: Report[],
+  assessments: AlignmentAssessments,
   issues: string[],
 ) {
   const corrections: Correction[] = [];
@@ -51,7 +55,22 @@ export function durationCorrections(
       governingRounds,
       ref,
     } = record;
-    const source = reports.find((r) => r.origin === scope);
+    const source = assessments.byScope(scope);
+    if (source === "ambiguous") {
+      issues.push(
+        at + ".scope: expected a unique assessment for the printing and entry",
+      );
+      continue;
+    }
+    if (source) {
+      for (const use of alignmentUses) {
+        if (source.permissions["alignment-" + use].result !== "usable")
+          issues.push(
+            at + ": expected current permission for alignment-" + use,
+          );
+      }
+      if (issues.length !== before) continue;
+    }
     const entries = source?.inventory?.entries ?? [];
     const target = entries.find((e) => e.kind === "table" && e.id === table);
     if (
