@@ -104,7 +104,7 @@ export async function checkEvidence(
   for (const text of en
     ? [
         "Seashell",
-        "Published text",
+        "English original",
         "Hold a seashell",
         "Salt Atlas (2024)",
         "p. 14",
@@ -115,7 +115,7 @@ export async function checkEvidence(
       ]
     : [
         "Muschelschale",
-        "Veröffentlichter Text",
+        "Offizielle Übersetzung",
         "Halte eine Muschelschale",
         "Salzatlas (2024)",
         "S. 12",

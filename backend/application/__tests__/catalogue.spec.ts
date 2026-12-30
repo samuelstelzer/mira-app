@@ -7,7 +7,7 @@ const spell = {
   edition: "2024",
   conceptId: null,
   source: "Salt Atlas",
-  version: "I",
+  version: "J",
   id: "lantern:spell:bless:2024",
   type: "spell",
   de: "Segnen",
@@ -309,6 +309,33 @@ describe("readPublishedRule", () => {
     description: { en: "Light" },
     citations: [citation],
   };
+  it("reads the credited Hill Almanac translation only through the catalogue", async () => {
+    const id = "lantern:spell:hill-bless:2024";
+    const rows = async () => [
+      {
+        ...entry,
+        id,
+        citations: [
+          {
+            ...citation,
+            publicationId: "lantern:publication:hill",
+            publication: {
+              year: 2024,
+              translations: {
+                en: { name: "Hill Almanac", abbreviation: "HA" },
+              },
+            },
+          },
+        ],
+        reviewedTranslation: { text: "Licht", credit: "Mira" },
+      },
+    ];
+    expect(await readPublishedRule(rows, id, "catalogue")).toMatchObject({
+      description: { en: "Light", de: "Licht" },
+      editorialCredit: "Mira",
+    });
+    expect(await readPublishedRule(rows, id, "search")).toBeNull();
+  });
   it("keeps catalogue evidence and related choices within its own grants", async () => {
     const id = "lantern:spell:bless:2014";
     const notes = [

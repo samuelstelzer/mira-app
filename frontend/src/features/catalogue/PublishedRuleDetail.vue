@@ -16,7 +16,8 @@ const { locale, t } = useI18n({
       rank: "Rang {rank}",
       unknown: "Rang unbekannt",
       die: "Trefferwürfel W{die}",
-      wording: "Veröffentlichter Text",
+      original: "Original",
+      official: "Offizielle Übersetzung",
       editorial: "Redaktionelle Übersetzung · {credit}",
       sources: "Fundstellen",
       missing: "Keine Fundstelle erfasst.",
@@ -29,7 +30,8 @@ const { locale, t } = useI18n({
       rank: "Rank {rank}",
       unknown: "Rank unknown",
       die: "Hit die d{die}",
-      wording: "Published text",
+      original: "English original",
+      official: "Official translation",
       editorial: "Editorial translation · {credit}",
       sources: "Sources",
       missing: "No citation recorded.",
@@ -86,9 +88,11 @@ const wording = computed(() =>
     <section v-if="rule.description?.[wording]">
       <h2>
         {{
-          wording === "de" && rule.editorialCredit
-            ? t("editorial", { credit: rule.editorialCredit })
-            : t("wording")
+          wording === "en"
+            ? t("original")
+            : rule.editorialCredit
+              ? t("editorial", { credit: rule.editorialCredit })
+              : t("official")
         }}<template v-if="wording !== language">
           · {{ wording.toUpperCase() }}</template
         >

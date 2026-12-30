@@ -8,6 +8,26 @@ const sourceA = resolve(import.meta.dirname, "../sources/core");
 const sourceB = resolve(import.meta.dirname, "../fixtures/b/sources/core");
 
 describe("buildDirectory", () => {
+  it("keeps the reviewed Hill Almanac translation separate from its published wording", () => {
+    const source = resolve(
+      import.meta.dirname,
+      "../fixtures/lantern/sources/lantern",
+    );
+    const { entries } = JSON.parse(
+      buildDirectory(source).bytes.toString("utf8"),
+    );
+    const hill = entries.find(
+      (entry: { id: string }) => entry.id === "lantern:spell:hill-bless:2024",
+    );
+    expect(hill.data.reviewedTranslation).toEqual({
+      text: "Eine Glocke läutet auf dem nächsten Hügel.",
+      credit: "Mira",
+    });
+    expect(hill.data.translations.en.description).toBe(
+      "A bell rings on the nearest hill.\n",
+    );
+    expect(hill.data.translations.de).not.toHaveProperty("description");
+  });
   it("publishes only allowed names from the same spell and its citations", () => {
     const source = resolve(
       import.meta.dirname,

@@ -51,6 +51,27 @@ function setup(
   });
 }
 describe("AsyncPublishedRule", () => {
+  it("distinguishes official German wording from the English original in the same catalogue detail", async () => {
+    const read = vi.fn<CatalogueSource["read"]>().mockResolvedValue({
+      kind: "rule",
+      rule: {
+        ...rule,
+        description: { de: "Blasses Licht.", en: "A pale light." },
+      },
+    });
+    const wrapper = setup(read, createPinia(), "catalogue", true);
+    try {
+      await vi.waitFor(() => wrapper.get("article"));
+      expect(wrapper.get("article h2").text()).toBe("Offizielle Übersetzung");
+      await wrapper.get("button[lang=en]").trigger("click");
+      expect(wrapper.get("article h2").text()).toBe("English original");
+      expect(wrapper.get("p[lang=en]").text()).toBe("A pale light.");
+      expect(wrapper.emitted("variant")).toBeUndefined();
+      expect(read).toHaveBeenCalledTimes(1);
+    } finally {
+      wrapper.unmount();
+    }
+  });
   it("does not reuse a search grant while checking a catalogue link", async () => {
     const pinia = createPinia();
     const search = setup(async () => ({ kind: "rule", rule }), pinia);

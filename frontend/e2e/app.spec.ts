@@ -1,3 +1,4 @@
+import { checkCatalogueReading } from "./catalogueReading";
 import {
   checkCatalogueChoices,
   checkEvidence,
@@ -237,6 +238,41 @@ if (scenario === "Catalogue" || scenario === "Spells") {
   });
 
   if (scenario === "Catalogue") {
+    for (const width of [320, 1280]) {
+      for (const theme of ["dark", "light"] as const) {
+        test(
+          "reads catalogue gaps " + width + " " + theme,
+          async ({ page }) => {
+            const requests: string[] = [];
+            page.on("request", (request) => {
+              const url = new URL(request.url());
+              if (url.pathname.startsWith("/api/"))
+                requests.push(
+                  request.method() + " " + url.pathname + url.search,
+                );
+            });
+            await page.goto("/#/catalogue/spell");
+            await checkCatalogueReading(page, width, theme);
+            expect(
+              requests.filter((path) => path !== "GET /api/catalogue/spell"),
+            ).toEqual(
+              [
+                "hill-bless:2024",
+                "hill-bless:2024",
+                "moon-ward:2014",
+                "dawn:2024",
+                "bless:2024",
+              ].map(
+                (id) =>
+                  "GET /api/rules/" +
+                  encodeURIComponent("lantern:spell:" + id) +
+                  "?from=catalogue",
+              ),
+            );
+          },
+        );
+      }
+    }
     searchTests();
     test("opens a catalogue link without list history or search grants", async ({
       page,
