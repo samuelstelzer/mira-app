@@ -3,9 +3,16 @@ import { test, type TestContext } from "node:test";
 import { propertyWorkspace } from "./property-workspace.fixture.ts";
 import { saveMaterialPass } from "./material-pass.fixture.ts";
 import { assess } from "./assessment.ts";
+import { checkVariants } from "./variants.ts";
+import { checkReadingCoverage } from "./reading-coverage.ts";
 import { checkCoverage } from "./coverage.ts";
 import { checkTableCoverage } from "./table-coverage.ts";
-import { readEditorialFile, coverageFile, file } from "./source-file.ts";
+import {
+  readEditorialFile,
+  coverageFile,
+  file,
+  variantFile,
+} from "./source-file.ts";
 
 function displayWorkspace(t: TestContext) {
   const w = propertyWorkspace(t, "coverage", "use-limits");
@@ -995,6 +1002,161 @@ const [selection, tables] = readEditorialFile(coverageFile).value as Record<
 >[];
 const sources = readEditorialFile(file).value as any[];
 const drafts = { drafts: [], reviews: new Map(), findings: [] };
+
+test("requires a current comparison for each effect position independently", (t) => {
+  const w = propertyWorkspace(t, "coverage", "ward-effects");
+  const saved = w.load().find((s: { id: string }) => s.id === "ward-effects");
+  saved.application.checks[1].capability.support = "supported";
+  w.save([saved]);
+  function read() {
+    const result = w.read();
+    assert.equal(result.status, 0, result.stderr);
+    assert.doesNotMatch(result.stdout + result.stderr, /SENTINEL/);
+    return JSON.parse(result.stdout).application;
+  }
+  const before = read();
+  assert.equal(before.complete, true);
+  const sources = w.load("sources");
+  const { comparison } = sources[0].inventory;
+  comparison.result = "open";
+  for (const [part, locator] of [
+    ["opening", comparison.examined[2].locator],
+    ["opening", "Page eight"],
+    ["paragraph", "Page eight"],
+    ["unknown-position", comparison.examined[2].locator],
+  ]) {
+    comparison.gaps = [
+      {
+        part,
+        locator,
+        status: "restricted",
+        reason: "SENTINEL",
+      },
+    ];
+    w.save(sources, "sources");
+    const current = read();
+    assert.deepEqual(current.met, ["extra-door"]);
+    assert.deepEqual(current.open, ["ward-door"]);
+    assert.deepEqual(current.effects[1], before.effects[1]);
+    assert.deepEqual(current.inapplicable, []);
+    assert.equal(current.expected, null);
+    assert.equal(current.complete, undefined);
+  }
+  comparison.gaps = [];
+  const [scaling] = comparison.examined.splice(3, 1);
+  const gap = {
+    part: "scaling",
+    locator: scaling.locator,
+    status: "restricted",
+    reason: "SENTINEL",
+  };
+  comparison.gaps.push(gap);
+  for (const status of ["restricted", "unexamined", "deferred"]) {
+    gap.status = status;
+    w.save(sources, "sources");
+    const current = read();
+    assert.deepEqual(current.met, ["ward-door"]);
+    assert.deepEqual(current.effects[0], before.effects[0]);
+    assert.deepEqual(current.open, ["extra-door"]);
+    assert.equal(current.effects[1].status, "unverified");
+    assert.match(current.effects[1].gaps.join(" "), /position/);
+    assert.equal(current.complete, false);
+  }
+  delete sources[0].inventory.comparison;
+  w.save(sources, "sources");
+  const unknown = read();
+  assert.deepEqual(unknown.met, []);
+  assert.deepEqual(unknown.inapplicable, []);
+  assert.equal(unknown.expected, null);
+});
+
+function effectSurvey() {
+  const { reports } = assess(sources);
+  const { variants } = checkVariants(
+    readEditorialFile(variantFile).value,
+    reports,
+    () => drafts,
+  );
+  const selected = (
+    readEditorialFile(coverageFile).value as Record<string, any>[]
+  ).find((s) => s.id === "ward-effects")!;
+  const check = () => checkReadingCoverage(selected, reports, drafts, variants);
+  function read() {
+    const { issues, result } = check();
+    assert.deepEqual(issues, []);
+    assert.ok(result && "application" in result && result.application);
+    return result.application;
+  }
+  return { survey: selected.application, check, read };
+}
+
+test("keeps an unverified effect open once for all missing conditions, inputs and capability checks", () => {
+  const { survey, read } = effectSurvey();
+  const [first] = survey.checks;
+  first.conditions = ["lit-lantern"];
+  first.inputs = [];
+  delete first.capability;
+  const result = read();
+  assert.equal(result.expected, 2);
+  assert.deepEqual(result.open, ["ward-door", "extra-door"]);
+  assert.equal(result.effects[0].status, "unverified");
+  assert.deepEqual(result.effects[0].gaps, [
+    "check condition no-rain",
+    "supply input door",
+    "verify capability protect-threshold",
+  ]);
+  assert.equal(result.effects[1].status, "manual");
+  assert.deepEqual(result.inapplicable, ["illustration"]);
+});
+
+test("does not infer effect coverage from a value, a stale comparison or missing evidence", () => {
+  const { survey, read } = effectSurvey();
+  const before = read();
+  survey.checks[0].conditions = [];
+  const unknown = read();
+  assert.equal(unknown.effects[0].status, "unverified");
+  assert.equal(unknown.effects[0].support, "supported");
+  assert.deepEqual(unknown.met, []);
+  survey.checks[0].basis = "outdated";
+  assert.equal(read().effects[0].support, "unverified");
+  survey.checks.shift();
+  const missing = read();
+  assert.equal(missing.effects[0].status, "unverified");
+  assert.equal(missing.effects[0].page, "8");
+  assert.equal(missing.expected, 2);
+  assert.deepEqual(missing.effects[1], before.effects[1]);
+});
+
+test("rejects a changed effect survey, duplicate reviews and misplaced proof without emitting totals", () => {
+  const { survey, check } = effectSurvey();
+  const original = structuredClone(survey);
+  for (const [edit, expected] of [
+    [() => survey.parts.pop(), /basis/],
+    [() => (survey.revision = "Second printing"), /printing/],
+    [() => (survey.occurrence = "o-ward-german"), /occurrence/],
+    [() => survey.parts.push(survey.parts[0]), /duplicate/],
+    [() => survey.checks.push(survey.checks[0]), /duplicate/],
+    [() => (survey.checks[0].part = "illustration"), /surveyed effect/],
+    [() => (survey.checks[0].conditions = ["SENTINEL"]), /conditions/],
+    [() => (survey.checks[0].inputs = ["level"]), /inputs/],
+    [
+      () => (survey.checks[0].capability.id = "extend-protection"),
+      /capability/,
+    ],
+    [
+      () => (survey.checks[0].capability.support = "yes"),
+      /supported or manual/,
+    ],
+    [() => (survey.parts[2].reason = "SENTINEL"), /reason/],
+  ] as const) {
+    Object.assign(survey, structuredClone(original));
+    edit();
+    const failed = check();
+    assert.equal(failed.result, undefined);
+    assert.match(failed.issues.join(" "), expected);
+    assert.doesNotMatch(failed.issues.join(" "), /SENTINEL/);
+  }
+});
 
 const note = {
   id: "dusk-note",

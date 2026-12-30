@@ -118,3 +118,48 @@
   scope: guide-v1-en-lantern
   evidenceLanguage: en
   readingLanguage: de
+
+# Simulated private comparison of the two effects and an explanatory example.
+- id: ward-effects
+  unit: variant
+  kind: spell
+  variant: v-lantern-ward
+  scope: guide-v1-en-lantern
+  evidenceLanguage: en
+  readingLanguage: en
+  application:
+    ref: ward-survey
+    occurrence: o-ward-first
+    rulesEdition: "2024"
+    revision: First printing
+    basis: ef739b6b497f5121babb3c70300167d2e8d75da79a9bf53d7d9a79ebaa15db9d
+    parts:
+      - id: ward-door
+        kind: effect
+        position: 2
+        conditions: [lit-lantern, no-rain]
+        inputs: [door]
+        capability: protect-threshold
+      - id: extra-door
+        kind: effect
+        position: 3
+        conditions: [lit-lantern, no-rain, higher-level]
+        inputs: [additional-door, level]
+        capability: extend-protection
+      - id: illustration
+        kind: example
+        position: 2
+        reason: explanation-only
+    checks:
+      - part: ward-door
+        ref: check-opening
+        basis: ef739b6b497f5121babb3c70300167d2e8d75da79a9bf53d7d9a79ebaa15db9d
+        conditions: [lit-lantern, no-rain]
+        inputs: [door]
+        capability: { id: protect-threshold, support: supported, ref: simulation-one }
+      - part: extra-door
+        ref: check-scaling
+        basis: ef739b6b497f5121babb3c70300167d2e8d75da79a9bf53d7d9a79ebaa15db9d
+        conditions: [lit-lantern, no-rain, higher-level]
+        inputs: [additional-door, level]
+        capability: { id: extend-protection, support: manual, ref: simulation-two }

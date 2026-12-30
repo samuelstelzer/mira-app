@@ -825,10 +825,10 @@ test("requires a credited presentation even after full wording verification", ()
   assert.deepEqual(read().open, ["ward"]);
 });
 
-function readingWorkspace(t: TestContext) {
+function readingWorkspace(t: TestContext, selectionId = "ward-reading") {
   const w = workspace(t);
   const selection = parse(readFileSync(coverageFile, "utf8")).find(
-    (s: { id: string }) => s.id === "ward-reading",
+    (s: { id: string }) => s.id === selectionId,
   );
   assert.ok(selection, "expected the saved reading selection");
   selection.presentation = permitSharing(w.source);
@@ -855,7 +855,7 @@ function readingWorkspace(t: TestContext) {
       join(w.directory, "coverage.yaml"),
       stringify([selection], { aliasDuplicateObjects: false }),
     );
-    return w.check("coverage", "ward-reading");
+    return w.check("coverage", selectionId);
   }
   function read() {
     const checked = run();
@@ -866,6 +866,50 @@ function readingWorkspace(t: TestContext) {
   }
   return { ...w, selection, run, read };
 }
+
+test("counts supported effects independently of a readable spell and its example", (t) => {
+  const w = readingWorkspace(t, "ward-effects");
+  const first = w.read();
+  assert.equal(first.reading.complete, true);
+  assert.equal(first.inventory.complete, true);
+  const { application } = first;
+  assert.equal(application.unit, "effect");
+  assert.equal(application.expected, 2);
+  assert.deepEqual(application.met, ["ward-door"]);
+  assert.deepEqual(application.open, ["extra-door"]);
+  assert.deepEqual(application.inapplicable, ["illustration"]);
+  assert.equal(application.examples[0].reason, "explanation-only");
+  assert.equal(application.examples[0].position, 2);
+  assert.equal(application.examples[0].page, "8");
+  const manual = application.effects[1];
+  assert.equal(manual.status, "manual");
+  assert.deepEqual(manual.gaps, ["support extend-protection"]);
+  assert.equal(manual.page, "9");
+  assert.equal(application.complete, false);
+  assert.deepEqual(w.read(), first);
+  w.selection.application.checks[1].capability = {
+    id: "extend-protection",
+    support: "supported",
+    ref: "simulation-three",
+  };
+  const second = w.read();
+  assert.deepEqual(second.application.met, ["ward-door", "extra-door"]);
+  assert.equal(second.application.complete, true);
+  assert.deepEqual(second.application.counts, {
+    met: 2,
+    open: 0,
+    inapplicable: 1,
+  });
+  assert.deepEqual(second.application.effects[0], application.effects[0]);
+  assert.deepEqual(second.reading, first.reading);
+  assert.deepEqual(second.original, first.original);
+  assert.deepEqual(second.inventory, first.inventory);
+  w.selection.readingLanguage = "de";
+  const german = w.read();
+  assert.equal(german.offered.kind, "fallback");
+  assert.deepEqual(german.application, second.application);
+  assert.deepEqual(german.governing, first.governing);
+});
 
 test("offers verified English as fallback without counting either German outcome", (t) => {
   const w = readingWorkspace(t);

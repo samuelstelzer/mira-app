@@ -7,6 +7,7 @@ import {
 } from "./display-coverage.ts";
 import type { Report } from "./drafts.ts";
 import { digest } from "./evidence-digest.ts";
+import { checkEffectCoverage } from "./effect-coverage.ts";
 import { inventoryOutcome } from "./inventory-outcome.ts";
 import { fields, isIdentifier, type Fields } from "./record.ts";
 import type { WordingRecords } from "./identity-evidence.ts";
@@ -132,7 +133,7 @@ export function checkReadingCoverage(
         "evidenceLanguage",
         "readingLanguage",
       ],
-      ["presentation", "translation"],
+      ["presentation", "translation", "application"],
       issues,
     );
   if (
@@ -230,6 +231,10 @@ export function checkReadingCoverage(
     };
   });
   const members = [{ item: variant }];
+  const application =
+    "application" in saved
+      ? checkEffectCoverage(saved.application, source, assignment, issues)
+      : undefined;
   const translation =
     "translation" in saved
       ? inspectTranslation(saved.translation, source, variant, basis, issues)
@@ -261,6 +266,18 @@ export function checkReadingCoverage(
           readingLanguage,
           evidenceLanguage,
           governing,
+          ...(application && {
+            inventory: {
+              ...inventoryOutcome(
+                [{ item }],
+                true,
+                () => source.inventory?.completeness === "complete",
+              ),
+              decision: source.permissions.inventory.id,
+              comparison: source.inventory?.comparison?.ref,
+            },
+            application,
+          }),
           original: {
             scope: source.origin,
             item,
