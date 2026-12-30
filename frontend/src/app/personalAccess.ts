@@ -2,7 +2,12 @@ import { ref } from "vue";
 
 export type EntryState = "empty" | "multiple" | "denied" | "expired";
 type SheetAccess =
-  | { kind: "recheck"; references: string[]; excluded: string[] }
+  | {
+      kind: "recheck";
+      references: string[];
+      excluded: string[];
+      sole?: string | null;
+    }
   | { kind: "expired" }
   | { kind: "denied"; reference?: string }
   | {
@@ -22,6 +27,9 @@ export function personalAccess(
   const loaded = ref(false);
   const revision = ref(0);
   const denied = new Set<string>();
+  // Intersect peer snapshots while this tab's first target is still unknown.
+  // Undefined means no snapshot, null means no common authorised character.
+  let sole: string | null | undefined;
   let session: string | undefined;
   let verifyDenial: (() => void) | undefined;
   let target = destination;
@@ -79,6 +87,20 @@ export function personalAccess(
     if (session !== data?.session) return;
     if (data.reason === "expired") return applyDenial("expired");
     if (state.value === "expired") return;
+    if (
+      data.reason === "ownership" &&
+      !state.value &&
+      (data.sole === null || typeof data.sole === "string")
+    ) {
+      if (target === undefined) {
+        sole = sole === undefined || sole === data.sole ? data.sole : null;
+        return;
+      }
+      if (target === data.sole) return;
+      // An open sheet need not have a reservation. Cover it and verify its
+      // own target, since this snapshot may predate a newer authorisation.
+      return recheckSheet();
+    }
     // During reload the adapter may already be reading a draft's target
     // before the first successful snapshot has identified it here.
     if (
@@ -158,6 +180,7 @@ export function personalAccess(
     replacement = undefined;
     if (confirmed?.until) schedule(confirmed.until);
     const bound = ++generation;
+    sole = undefined;
     loaded.value = false;
     if (state.value === "empty" || state.value === "multiple")
       state.value = undefined;
@@ -178,19 +201,36 @@ export function personalAccess(
         if (result.kind !== "recheck" && result.deadline <= Date.now()) return;
         for (const removed of result.excluded ?? [])
           channel.postMessage({ reason: "denied", session, target: removed });
+        // Only an untargeted empty or single-character entry describes the
+        // entire account. Its reservation list can legitimately be empty.
         if (result.kind === "recheck") {
-          for (const reference of result.references)
+          if (result.sole !== undefined)
             channel.postMessage({
-              reason: "recheck",
+              reason: "ownership",
               session,
-              target: reference,
+              sole: result.sole,
             });
+          else
+            for (const reference of result.references)
+              channel.postMessage({
+                reason: "recheck",
+                session,
+                target: reference,
+              });
           return recheckSheet();
         }
+        if (result.excluded !== undefined)
+          channel.postMessage({
+            reason: "ownership",
+            session,
+            sole: result.reference ?? null,
+          });
         schedule(result.deadline);
         if (result.kind === "sheet" && result.reference) {
           if (denied.has(result.reference)) return protect("denied");
           target = result.reference;
+          if (sole !== undefined && sole !== target) return recheckSheet();
+          sole = undefined;
           interrupted.value = false;
           loaded.value = true;
           denied.clear();
