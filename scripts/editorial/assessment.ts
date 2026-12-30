@@ -287,6 +287,9 @@ export function assess(records: unknown) {
     const approval = source.excerptApproval as
       { id: string; ref: string } | undefined;
     const permissions = permissionsFor(source, path, ids, findings, sourceUses);
+    // Reserve the saved comparison even when inventoriesFor must withhold it.
+    const inventory = source.inventory as
+      { comparison?: { ref?: unknown } } | undefined;
     const supplements = permissions.requirements.terms?.supplements;
     const report = {
       purpose: "locate-and-assess",
@@ -323,6 +326,7 @@ export function assess(records: unknown) {
       approval: approval && { id: approval.id, ref: approval.ref },
       evidenceLogIds: evidence.map((e) => logId(e.ref)),
       permissionLogIds: permissionLogIds(source.terms),
+      inventoryLogId: logId(inventory?.comparison?.ref),
       context: evidence
         .filter((e) => e.kind !== "erratum")
         .map(({ id, kind }) => ({ id, kind })),
@@ -370,9 +374,10 @@ export function assess(records: unknown) {
 
 // Keep all competing rows available for conflict checks. Only the public
 // assessment is limited to the individually permitted inserts and notices.
-export function assessmentForDisplay(
-  report: ReturnType<typeof assess>["reports"][number],
-) {
+export function assessmentForDisplay({
+  inventoryLogId,
+  ...report
+}: ReturnType<typeof assess>["reports"][number]) {
   const permission = report.permissions["material-schedule"];
   const supplements = permission.terms?.supplements;
   const allowed = new Set(

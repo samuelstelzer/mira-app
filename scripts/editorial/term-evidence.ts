@@ -1,4 +1,4 @@
-import type { Report } from "./drafts.ts";
+import { inventoryPosition, type Report } from "./drafts.ts";
 import { permissionsFor, referenceUses } from "./permissions.ts";
 import { fields, type Fields } from "./record.ts";
 import { verifiedWording, type WordingRecords } from "./identity-evidence.ts";
@@ -9,34 +9,28 @@ function applicableCorrections(
   paragraph?: Fields,
   related: Fields[] = [],
 ) {
-  return report.errata.flatMap((correction) => {
+  const applicable = [];
+  for (const correction of report.errata) {
     const assignments = report.excerpts.filter(
       (p) => p.correction === correction.id,
     );
     // Exclude only corrections positively located outside this comparison.
-    const locations = assignments
-      .filter(({ entry, page }) => {
-        const position = report.inventory?.entries.find(
-          (e) =>
-            e.parent === entry?.parent &&
-            e.order === entry?.order &&
-            e.kind === entry?.kind &&
-            e.locator === entry?.locator &&
-            e.page === page,
-        );
-        return (
-          !position ||
-          position === item ||
-          position === paragraph ||
-          related.includes(position) ||
-          (!paragraph && position.parent === item.id)
-        );
-      })
-      .map(({ entry, page }) => ({ entry, page }));
-    return !assignments.length || locations.length
-      ? [{ correction, locations }]
-      : [];
-  });
+    const locations = [];
+    for (const assignment of assignments) {
+      const position = inventoryPosition(report, assignment);
+      if (!position) return "correction outside inventory position";
+      if (
+        position === item ||
+        position === paragraph ||
+        related.includes(position) ||
+        (!paragraph && position.parent === item.id)
+      )
+        locations.push({ entry: assignment.entry, page: assignment.page });
+    }
+    if (!assignments.length || locations.length)
+      applicable.push({ correction, locations });
+  }
+  return applicable;
 }
 
 function footnoteEvidence(report: Report, source: Fields, note: Fields) {
@@ -61,7 +55,7 @@ function footnoteEvidence(report: Report, source: Fields, note: Fields) {
     comparison: inventory.comparison?.ref,
     table: owner,
     row: value,
-    errata: applicableCorrections(report, note, undefined, [table, row]),
+    related: [table, row],
   };
 }
 
@@ -176,6 +170,13 @@ export function termEvidence(
     const footnote =
       kind === "footnote" ? footnoteEvidence(report, source, item) : undefined;
     if (typeof footnote === "string") return footnote;
+    const errata = applicableCorrections(
+      report,
+      item,
+      paragraph,
+      footnote?.related,
+    );
+    if (typeof errata === "string") return errata;
     let wording;
     if (transcript !== undefined) {
       const errors: string[] = [];
@@ -216,8 +217,7 @@ export function termEvidence(
           printed || kind === "section"
             ? inventory.comparison?.ref
             : footnote?.comparison,
-        errata:
-          footnote?.errata ?? applicableCorrections(report, item, paragraph),
+        errata,
         inventory: report.permissions.inventory,
         decisions,
         wording,

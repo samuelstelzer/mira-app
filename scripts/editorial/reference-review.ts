@@ -275,7 +275,7 @@ export function checkReferenceReview(
   const ids = new Set(
     [...mentions, ...senses, ...assertions].map((m) => m?.id),
   );
-  const available = referenceLogs(mentions, reports, permissions, checks);
+  const { available } = referenceLogs(mentions, reports, permissions, checks);
   const logs = [saved.scaling, saved.table, saved.closure].map((record) =>
     logId((record as Fields | undefined)?.ref),
   );

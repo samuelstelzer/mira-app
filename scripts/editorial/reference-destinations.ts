@@ -3,7 +3,7 @@ import { digest } from "./evidence-digest.ts";
 import { fields, isIdentifier, type Fields } from "./record.ts";
 import { permissionsFor, referenceUses } from "./permissions.ts";
 import type { termEvidence } from "./term-evidence.ts";
-import type { AvailableLog } from "./reference-logs.ts";
+import type { ReferenceLogs } from "./reference-logs.ts";
 
 type RecordPosition = { id: string; path: string; mention: Fields };
 type Locate = ReturnType<typeof termEvidence>;
@@ -52,7 +52,7 @@ function definition(pointer: Fields, citation: Citation, locate: Locate) {
 function readPointer(
   { id, path, mention }: RecordPosition,
   locate: Locate,
-  available: AvailableLog,
+  logs: ReferenceLogs,
   issues: string[],
 ) {
   const citation = locate(mention, "printed-spell");
@@ -83,7 +83,7 @@ function readPointer(
     return;
   }
   const { ref, reason, basis } = pointer;
-  if (!available(ref, "reading")) {
+  if (!logs.available(ref, "reading")) {
     issues.push(at + ".printed: expected a fresh comparison");
     return;
   }
@@ -104,6 +104,7 @@ function readPointer(
     )
   )
     return;
+  logs.confirm(ref, "reading");
   return { at, printed, basis, citation };
 }
 
@@ -115,7 +116,7 @@ function correct(
   records: RecordPosition[],
   reports: Report[],
   locate: Locate,
-  available: AvailableLog,
+  logs: ReferenceLogs,
   issues: string[],
 ) {
   const { printed, citation, at } = original;
@@ -134,7 +135,7 @@ function correct(
   // A correction belongs to one mention of this printing. Look beyond
   // the selected spell and include informal evidence without quoting it.
   if (
-    !available(ref, "notice") ||
+    !logs.available(ref, "notice") ||
     printing.some(
       (r) =>
         r.errata.some((e) => e.id === id) || r.context.some((e) => e.id === id),
@@ -193,7 +194,7 @@ function correct(
     issues,
   );
   if (before !== issues.length) return;
-  if (!available(review.ref, "corrected")) {
+  if (!logs.available(review.ref, "corrected")) {
     issues.push(at + ".corrected: expected a fresh comparison");
     return;
   }
@@ -227,6 +228,8 @@ function correct(
     )
   )
     return;
+  logs.confirm(ref, "notice");
+  logs.confirm(review.ref, "corrected");
   return { printed: corrected, basis: review.basis };
 }
 
@@ -236,7 +239,7 @@ function compare(
   original: Reading | undefined,
   reports: Report[],
   locate: Locate,
-  available: AvailableLog,
+  logs: ReferenceLogs,
   issues: string[],
   corrected?: ReturnType<typeof correct>,
 ) {
@@ -288,7 +291,7 @@ function compare(
       ? "corresponding"
       : "divergent";
   const { ref, reason, basis } = review;
-  if (!available(ref, corrected ? "recheck" : "comparison")) {
+  if (!logs.available(ref, corrected ? "recheck" : "comparison")) {
     issues.push(at + ": expected a fresh comparison");
     return;
   }
@@ -318,6 +321,7 @@ function compare(
     )
   )
     return;
+  logs.confirm(ref, corrected ? "recheck" : "comparison");
   return {
     ...comparison,
     target: current.printed.target,
@@ -331,7 +335,7 @@ export function checkDestinations(
   locate: Locate,
   reports: Report[],
   blocked: Map<string, string[]>,
-  available: AvailableLog,
+  logs: ReferenceLogs,
   issues: string[],
 ) {
   const results = new Map<string, Fields>();
@@ -345,7 +349,7 @@ export function checkDestinations(
       return;
     }
     if (!readings.has(record.id)) {
-      const local = readPointer(record, locate, available, issues);
+      const local = readPointer(record, locate, logs, issues);
       readings.set(record.id, local);
       if (
         local &&
@@ -359,7 +363,7 @@ export function checkDestinations(
             records,
             reports,
             locate,
-            available,
+            logs,
             issues,
           ),
         );
@@ -403,7 +407,7 @@ export function checkDestinations(
       reading,
       reports,
       locate,
-      available,
+      logs,
       issues,
     );
     if (!original || !corrections.has(original.id)) {
@@ -421,7 +425,7 @@ export function checkDestinations(
         reading,
         reports,
         locate,
-        available,
+        logs,
         issues,
         corrected,
       );

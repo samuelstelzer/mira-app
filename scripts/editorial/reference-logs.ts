@@ -2,14 +2,7 @@ import type { Report } from "./drafts.ts";
 import { logId, permissionLogIds } from "./evidence-digest.ts";
 import type { Fields } from "./record.ts";
 
-const stages = [
-  "reading",
-  "comparison",
-  "notice",
-  "corrected",
-  "recheck",
-] as const;
-type Stage = (typeof stages)[number];
+type Stage = "reading" | "comparison" | "notice" | "corrected" | "recheck";
 
 export function referenceLogs(
   mentions: unknown[],
@@ -21,7 +14,7 @@ export function referenceLogs(
     reports.flatMap((r) => [
       ...r.evidenceLogIds,
       ...r.permissionLogIds,
-      logId(r.inventory?.comparison?.ref),
+      r.inventoryLogId,
       logId(r.copy.copyRef),
       logId(r.sourceDetails.termsRef),
       logId(r.approval?.ref),
@@ -34,20 +27,17 @@ export function referenceLogs(
       reserved.add(key);
   }
   for (const permission of permissions) reserveTerms(permission);
-  const owners = new Map<string, Stage>();
-  const duplicates = new Set<string>();
-  // A later review cannot take a log from a prerequisite. At the same
-  // stage neither of two conflicting claims establishes ownership.
+  const owners = new Map<string, Map<Stage, number>>();
+  const conflicts = new Map<string, Set<Stage>>();
   function claim(value: unknown, stage: Stage) {
     const key = logId((value as Fields | undefined)?.ref);
     // Completed checks keep their log across renewals. Only the bounded
     // review can match such a log to its recorded evidence.
     if (!key || checks.has(key)) return;
-    const owner = owners.get(key);
-    if (!owner || stages.indexOf(owner) > stages.indexOf(stage)) {
-      owners.set(key, stage);
-      duplicates.delete(key);
-    } else if (owner === stage) duplicates.add(key);
+    const roles = owners.get(key) ?? new Map<Stage, number>();
+    roles.set(stage, (roles.get(stage) ?? 0) + 1);
+    owners.set(key, roles);
+    if (roles.size > 1) conflicts.set(key, new Set());
   }
 
   for (const value of mentions) {
@@ -68,11 +58,33 @@ export function referenceLogs(
     claim(m.recheck, "recheck");
   }
 
-  return function available(ref: unknown, stage?: Stage) {
+  // Only a unique, verified comparison can retain a log claimed in another
+  // role. Check the saved evidence across spells before the requested lookup.
+  // Never publish results or pending proofs from this internal pass.
+  let inspecting = false;
+  function resolve(inspect: () => void) {
+    if (!conflicts.size) return;
+    inspecting = true;
+    inspect();
+    inspecting = false;
+  }
+  function confirm(ref: unknown, stage: Stage) {
+    if (!inspecting) return;
     const key = logId(ref);
-    if (!key || reserved.has(key) || duplicates.has(key)) return false;
-    return owners.get(key) === stage;
-  };
+    if (key) conflicts.get(key)?.add(stage);
+  }
+  function available(ref: unknown, stage?: Stage) {
+    const key = logId(ref);
+    if (!key || reserved.has(key)) return false;
+    const roles = owners.get(key);
+    if (!stage) return !roles;
+    if (roles?.get(stage) !== 1) return false;
+    const verified = conflicts.get(key);
+    return (
+      !verified || inspecting || (verified.size === 1 && verified.has(stage))
+    );
+  }
+  return { available, confirm, resolve };
 }
 
-export type AvailableLog = ReturnType<typeof referenceLogs>;
+export type ReferenceLogs = ReturnType<typeof referenceLogs>;

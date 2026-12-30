@@ -1,7 +1,7 @@
 import { fields, type Fields } from "./record.ts";
 import { digest, logId } from "./evidence-digest.ts";
 import type { termEvidence } from "./term-evidence.ts";
-import type { AvailableLog } from "./reference-logs.ts";
+import type { ReferenceLogs } from "./reference-logs.ts";
 
 type GapKind = "missing" | "conflict" | "restricted";
 
@@ -65,7 +65,7 @@ export function resolveSection(
   mention: Fields,
   at: string,
   locate: ReturnType<typeof termEvidence>,
-  available: AvailableLog,
+  logs: ReferenceLogs,
   issues: string[],
 ) {
   if (!("resolution" in mention)) return { ...citation, question };
@@ -89,7 +89,7 @@ export function resolveSection(
   if (issues.length !== before) return withheld;
   const { ref, reason } = resolution;
   const comparison = logId(ref);
-  if (!available(ref, "comparison")) {
+  if (!logs.available(ref, "comparison")) {
     issues.push(
       path + ".ref: expected a fresh comparison of the original pointer",
     );
@@ -118,6 +118,7 @@ export function resolveSection(
     );
     return withheld;
   }
+  logs.confirm(ref, "comparison");
   return {
     ...citation,
     previous: question,

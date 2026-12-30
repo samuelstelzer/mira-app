@@ -73,6 +73,7 @@ function check([use, scope, ...requested]: string[]) {
       const saved = readEditorialFile(termFile);
       const review = readEditorialFile(referenceReviewFile);
       const checks = savedChecks(review.value, review.findings);
+      const table = (review.value as { table?: Fields } | undefined)?.table;
       if (review.findings.length) {
         for (const issue of review.findings)
           console.error(referenceReviewFile + ":" + issue);
@@ -87,7 +88,7 @@ function check([use, scope, ...requested]: string[]) {
       ) {
         const { issues, results, blocked } = checkTermReferences(
           saved.value,
-          { reports, drafts, variants, checks },
+          { reports, drafts, variants, checks, tableMention: table?.mention },
           reviewing ? undefined : scope,
           requested[0],
         );

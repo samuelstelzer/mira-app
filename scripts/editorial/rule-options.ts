@@ -2,7 +2,7 @@ import { digest } from "./evidence-digest.ts";
 import { fields, isIdentifier, type Fields } from "./record.ts";
 import type { termEvidence } from "./term-evidence.ts";
 import type { Selection } from "./variants.ts";
-import type { AvailableLog } from "./reference-logs.ts";
+import type { ReferenceLogs } from "./reference-logs.ts";
 
 type Locate = ReturnType<typeof termEvidence>;
 
@@ -139,8 +139,8 @@ export function checkOptions(
   path: string,
   locate: Locate,
   variants: Selection[],
-  duplicates: Set<unknown>,
-  available: AvailableLog,
+  blocked: ReadonlyMap<string, string[]>,
+  logs: ReferenceLogs,
   issues: string[],
 ) {
   const results: Fields[] = [];
@@ -176,13 +176,16 @@ export function checkOptions(
     const part = claim.part;
     if (!isIdentifier(claim.id))
       errors.push("expected an assertion identifier");
-    else if (duplicates.has(claim.id))
-      errors.push("duplicate assertion identifier");
+    else if (blocked.has(claim.id))
+      errors.push(
+        "duplicate assertion identifier at " +
+          blocked.get(claim.id)?.join(", "),
+      );
     if (typeof part !== "number" || !Number.isSafeInteger(part) || part < 1)
       errors.push("expected a positive citation part");
     else if (parts.indexOf(part) !== parts.lastIndexOf(part))
       errors.push("conflicting destinations for the same assertion");
-    if (!available(claim.ref, "reading"))
+    if (!logs.available(claim.ref, "reading"))
       errors.push("ref: expected a fresh comparison");
     if (errors.length) {
       issues.push(...errors.map((e) => at + ": " + e));
@@ -214,6 +217,7 @@ export function checkOptions(
           errors,
         );
         if (!errors.length) {
+          logs.confirm(ref, "reading");
           // The shared discussion and log may describe every candidate.
           if (question.candidates.length !== choices.length)
             results.push({
@@ -242,6 +246,7 @@ export function checkOptions(
           definition: evidence.definition,
         });
         compare("basis", basis, current, errors);
+        if (basis === current) logs.confirm(ref, "reading");
         if (evidence.assignment)
           compare("assignment", assignment, evidence.assignment, errors);
         if (!errors.length)

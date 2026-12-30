@@ -1,7 +1,8 @@
 import type { Report } from "./drafts.ts";
 import type { WordingRecords } from "./identity-evidence.ts";
 import { digest, logId } from "./evidence-digest.ts";
-import { fields, identity, type Fields } from "./record.ts";
+import { fields, type Fields } from "./record.ts";
+import { referenceRecords } from "./reference-records.ts";
 import { termEvidence } from "./term-evidence.ts";
 import { referenceLogs } from "./reference-logs.ts";
 import { sectionPointer, resolveSection } from "./section-citation.ts";
@@ -52,17 +53,18 @@ export function checkTermReferences(
     drafts,
     variants,
     checks = new Map<string, string>(),
+    tableMention,
   }: {
     reports: Report[];
     drafts: () => WordingRecords;
     variants: Selection[];
     checks?: ReadonlyMap<string, string>;
+    tableMention?: unknown;
   },
   spell?: string,
   scope?: string,
 ) {
   const issues: string[] = [];
-  const results: Fields[] = [];
   const { permissions, senses, mentions } = fields(
     value,
     "references",
@@ -76,156 +78,50 @@ export function checkTermReferences(
     !Array.isArray(mentions) ||
     !mentions.length
   )
-    return { issues: ["expected permissions, senses and mentions"], results };
-  const ids = new Map<string, string>();
-  const targets = new Map<string, Fields>();
-  for (const [i, value] of senses.entries()) {
-    const path = "senses[" + i + "]";
-    const sense = fields(
-      value,
-      path,
-      ["id", "scope", "item", "meaning"],
-      [],
-      issues,
-    );
-    const id = identity(sense.id, path, ids, issues);
-    targets.set(id, sense);
-  }
-  const positions = new Map<string, { id: string; path: string }>();
-  const blocked = new Map<string, string[]>();
-  function conflict(id: string, message: string) {
-    blocked.set(id, [...(blocked.get(id) ?? []), message]);
-  }
-  const records = mentions.map((value, i) => {
-    const path = "mentions[" + i + "]";
-    const mention = fields(
-      value,
-      path,
-      ["id", "scope", "item"],
-      [
-        "paragraph",
-        "occurrence",
-        "review",
-        "basis",
-        "withdrawn",
-        "retired",
-        "context",
-        "assertions",
-        "resolution",
-        "printed",
-        "comparison",
-        "correction",
-        "corrected",
-        "recheck",
-      ],
-      issues,
-    );
-    const { retired, withdrawn } = mention;
-    if (
-      ["printed", "comparison", "correction", "corrected", "recheck"].some(
-        (k) => k in mention,
-      )
-    ) {
-      if (
-        typeof mention.context !== "string" ||
-        !mention.context.trim() ||
-        !("printed" in mention) ||
-        [
-          "review",
-          "basis",
-          "withdrawn",
-          "retired",
-          "resolution",
-          "assertions",
-        ].some((k) => k in mention)
-      )
-        issues.push(path + ": expected only a contextual definition citation");
-    } else if ("assertions" in mention || "context" in mention) {
-      if (
-        !Array.isArray(mention.assertions) ||
-        !mention.assertions.length ||
-        typeof mention.context !== "string" ||
-        !mention.context.trim() ||
-        ["review", "basis", "withdrawn", "retired", "resolution"].some(
-          (k) => k in mention,
-        )
-      )
-        issues.push(
-          path + ": expected only a context and separate option assertions",
-        );
-    }
-    if (retired !== undefined || withdrawn !== undefined) {
-      if (
-        !Array.isArray(retired) ||
-        !retired.length ||
-        new Set(retired).size !== retired.length ||
-        !retired.every(
-          (key) => typeof key === "string" && /^[a-f0-9]{64}$/.test(key),
-        )
-      )
-        issues.push(
-          path + ".retired: expected distinct previous comparison digests",
-        );
-    }
-    if (
-      withdrawn !== undefined &&
-      (withdrawn !== "definition" ||
-        "review" in mention ||
-        "basis" in mention ||
-        "resolution" in mention)
-    )
-      issues.push(
-        path + ".withdrawn: remove the previous claim after withdrawal",
-      );
-    let id: string;
-    if (typeof mention.id === "string" && ids.has(mention.id)) {
-      id = mention.id;
-      conflict(id, path + ": duplicate identity of " + ids.get(id));
-    } else id = identity(mention.id, path, ids, issues);
-    const { scope, item, paragraph, occurrence } = mention;
-    if (!Number.isSafeInteger(occurrence) || Number(occurrence) < 1)
-      issues.push(path + ".occurrence: expected a positive position");
-    if (
-      paragraph !== undefined &&
-      (!Number.isSafeInteger(paragraph) || Number(paragraph) < 1)
-    )
-      issues.push(path + ".paragraph: expected a positive position");
-    const key = JSON.stringify([scope, item, paragraph, occurrence]);
-    const owner = positions.get(key);
-    if (owner) {
-      const message = path + ": duplicate position of " + owner.path;
-      conflict(owner.id, message);
-      if (id !== owner.id) conflict(id, message);
-    } else positions.set(key, { id, path });
-    return { path, id, mention };
-  });
-  if (issues.length) return { issues, results };
-  // A collision with a sense invalidates the readings that use it, even
-  // when the colliding mention belongs to a different spell.
-  for (const { id, mention } of records) {
-    const review = mention.review as Fields | undefined;
-    if (
-      review?.reading !== "defined" ||
-      typeof review.sense !== "string" ||
-      !targets.has(review.sense)
-    )
-      continue;
-    for (const issue of blocked.get(review.sense) ?? [])
-      if (id !== review.sense) conflict(id, issue);
-  }
-  // Detect collisions across all spells, but report them only on affected assertions.
-  const taken = new Set<unknown>(ids.keys());
-  const duplicates = new Set<unknown>();
-  for (const { mention } of records) {
-    if (!Array.isArray(mention.assertions)) continue;
-    for (const claim of mention.assertions) {
-      if (taken.has(claim?.id)) duplicates.add(claim?.id);
-      taken.add(claim?.id);
-    }
-  }
+    return {
+      issues: ["expected permissions, senses and mentions"],
+      results: [],
+      blocked: undefined,
+    };
+  if (issues.length) return { issues, results: [], blocked: undefined };
+  const index = referenceRecords(senses, mentions, tableMention);
+  const logs = referenceLogs(mentions, reports, permissions, checks);
+  const context = {
+    permissions,
+    reports,
+    drafts,
+    variants,
+    logs,
+    ...index,
+  };
+  logs.resolve(() => readReferences(context));
+  return readReferences(context, spell, scope);
+}
+
+function readReferences(
+  {
+    permissions,
+    reports,
+    drafts,
+    variants,
+    logs,
+    targets,
+    records,
+    blocked,
+  }: ReturnType<typeof referenceRecords> & {
+    permissions: unknown[];
+    reports: Report[];
+    drafts: () => WordingRecords;
+    variants: Selection[];
+    logs: ReturnType<typeof referenceLogs>;
+  },
+  spell?: string,
+  scope?: string,
+) {
+  const issues: string[] = [];
+  const results: Fields[] = [];
   // An invalid assessment blocks only the mentions that rely on it.
   const locate = termEvidence(permissions, reports, drafts, issues);
-  const available = referenceLogs(mentions, reports, permissions, checks);
   const requested = records.filter(
     (r) =>
       (!spell || r.mention.item === spell) &&
@@ -245,7 +141,7 @@ export function checkTermReferences(
     locate,
     reports,
     blocked,
-    available,
+    logs,
     issues,
   );
   for (const { path, id, mention } of selected) {
@@ -269,8 +165,8 @@ export function checkTermReferences(
         path,
         locate,
         variants,
-        duplicates,
-        available,
+        blocked,
+        logs,
         issues,
       );
       if (assertions.length)
@@ -313,7 +209,7 @@ export function checkTermReferences(
       ],
       errors,
     );
-    if (!available(review.ref, "reading"))
+    if (!logs.available(review.ref, "reading"))
       errors.push("review.ref: expected a fresh comparison");
     if (
       review.reading !== "defined" &&
@@ -411,7 +307,7 @@ export function checkTermReferences(
     }
     if (review.reading === "defined") {
       const sense =
-        typeof review.sense === "string" && targets.get(review.sense);
+        typeof review.sense === "string" && targets.get(review.sense)?.sense;
       if (!sense) errors.push("review.sense: missing definition");
       else {
         definition = locate(sense, "rule");
@@ -465,6 +361,7 @@ export function checkTermReferences(
       );
       continue;
     }
+    logs.confirm(review.ref, "reading");
     if (section) {
       results.push(
         resolveSection(
@@ -472,7 +369,7 @@ export function checkTermReferences(
           mention,
           at,
           locate,
-          available,
+          logs,
           issues,
         ),
       );
@@ -490,10 +387,14 @@ export function checkTermReferences(
     });
   }
   if (!spell)
-    for (const [i, sense] of senses.entries()) {
+    for (const [id, { sense, path }] of targets) {
+      if (blocked.has(id)) {
+        for (const issue of blocked.get(id) ?? [])
+          if (!issues.includes(issue)) issues.push(issue);
+        continue;
+      }
       const definition = locate(sense, "rule");
-      if (typeof definition === "string")
-        issues.push("senses[" + i + "]: " + definition);
+      if (typeof definition === "string") issues.push(path + ": " + definition);
     }
   return { issues, results, blocked };
 }
