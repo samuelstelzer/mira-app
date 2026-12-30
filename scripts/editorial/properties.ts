@@ -24,21 +24,55 @@ export type PropertyContext = {
   drafts: Context["drafts"];
 };
 
+type Property = "requirements" | "weight";
+type PropertyIndex = {
+  property: Property;
+  records: Map<string, { variant: string; path: string; raw: unknown }>;
+};
+
+export function indexProperties(
+  property: Property,
+  saved: unknown,
+): PropertyIndex | string {
+  const records: PropertyIndex["records"] = new Map();
+  if (saved === undefined) return { property, records };
+  if (!Array.isArray(saved) || !saved.length)
+    return "expected " + property + " records";
+  for (const [index, raw] of saved.entries()) {
+    const path = property + "[" + index + "]";
+    const variant: unknown = raw?.variant;
+    if (!isIdentifier(variant) || records.has(variant))
+      return path + ".variant: expected a unique variant ID";
+    records.set(variant, { variant, path, raw });
+  }
+  return { property, records };
+}
+
 export function checkProperties(
-  property: "requirements" | "weight",
+  property: Property,
   saved: unknown,
   context: Context,
   requested?: string,
 ) {
+  const index = indexProperties(property, saved);
+  if (typeof index === "string") return { issues: [index] };
+  return checkIndexedProperties(index, context, requested);
+}
+
+export function checkIndexedProperties(
+  { property, records }: PropertyIndex,
+  context: Context,
+  requested?: string,
+) {
   const issues: string[] = [];
-  if (saved === undefined && !requested) return { issues };
-  if (!Array.isArray(saved) || !saved.length)
-    return { issues: ["expected " + property + " records"] };
-  const seen = new Set<string>();
   const weight = property === "weight";
+  const selected = requested && records.get(requested);
+  if (requested && !selected)
+    return { issues: ["missing " + property + " for this variant"] };
   let result;
-  for (const [index, raw] of saved.entries()) {
-    const path = property + "[" + index + "]";
+  for (const { variant, path, raw } of selected
+    ? [selected]
+    : records.values()) {
     const start = issues.length;
     const record = fields(
       raw,
@@ -57,12 +91,8 @@ export function checkProperties(
         : ["wordingRef", "targets", "components"],
       issues,
     );
-    const { variant, occurrence, decision } = record;
-    if (!isIdentifier(variant) || seen.has(variant))
-      return { issues: [path + ".variant: expected a unique variant ID"] };
-    seen.add(variant);
-    if (issues.length !== start || (requested && requested !== variant))
-      continue;
+    if (issues.length !== start) continue;
+    const { occurrence, decision } = record;
     const selection = context.variants.find((v) => v.variant.id === variant);
     const original = selection?.occurrences.find(
       (o) => o.id === occurrence && o.id === selection.original,
@@ -127,7 +157,5 @@ export function checkProperties(
       result = { ...answer, reading };
     }
   }
-  if (requested && !seen.has(requested))
-    issues.push("missing " + property + " for this variant");
   return { issues, result };
 }

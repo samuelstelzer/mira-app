@@ -256,3 +256,38 @@ test("ignores display labels when comparing weight evidence", (t) => {
   assert.equal(result.status, 0, result.stderr);
   assert.equal(JSON.parse(result.stdout).withCase.amount, 3);
 });
+
+for (const [part, examined, confirmed] of [
+  ["gear", 2, false],
+  ["gear", 9, false],
+  ["r1c2", 9, false],
+  ["gear/r1c2", 9, false],
+  ["r2c2", 6, false],
+  ["r2c2", 7, true],
+] as const) {
+  test(`checks equipment identity with a gap at ${part} after ${examined} positions`, (t) => {
+    const w = workspace(t);
+    const sources = w.load("sources");
+    const { comparison } = sources.find(
+      (s: { id: string }) => s.id === scope,
+    ).inventory;
+    comparison.result = "open";
+    comparison.examined = comparison.examined.slice(0, examined);
+    comparison.gaps = [
+      {
+        part,
+        status: "ambiguous",
+        locator: "Gear table p. 16",
+        reason: "Publisher identification unclear",
+      },
+    ];
+    w.save(sources, "sources");
+    const result = w.check("variant", rods);
+    assert.equal(result.status, confirmed ? 0 : 1, result.stderr);
+    if (confirmed) assert.equal(JSON.parse(result.stdout).variant.id, rods);
+    else {
+      assert.match(result.stderr, /guide-v1-en-rods.*inventory/);
+      assert.equal(result.stdout, "");
+    }
+  });
+}

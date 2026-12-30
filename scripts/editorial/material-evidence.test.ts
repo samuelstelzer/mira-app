@@ -297,3 +297,55 @@ test("a local number that no longer matches the old schedule needs a new explana
     8,
   );
 });
+
+test("reports a missing reviewed translation link while keeping both independent readings", (t) => {
+  const w = workspace(t);
+  const records = w.load();
+  delete records[0].components.materials.lens.minimum.comparison.translation;
+  w.save(records);
+  const result = w.check("requirements", ward, "de");
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /lens.minimum.comparison.translation/);
+  const { reading, components } = JSON.parse(result.stdout);
+  assert.equal(reading.language, "de");
+  assert.equal(components.materials.lens.minimum.value.amount, 7);
+  assert.equal(components.materials.lens.minimum.discrepancy, undefined);
+  const local = w.check("observation", "german-lens");
+  assert.equal(local.status, 0, local.stderr);
+  assert.equal(JSON.parse(local.stdout).observation.value.amount, 9);
+  assert.equal(w.check().status, 1);
+});
+
+test("keeps a checked original while adding the first translation comparison", (t) => {
+  const w = workspace(t);
+  const records = w.load();
+  const { comparison } = records[0].components.materials.lens.minimum;
+  const translation = comparison.translation;
+  delete comparison.translation;
+  comparison.basis = "pending";
+  w.save(records);
+  const first = w.read();
+  comparison.basis = first.stderr.match(
+    /minimum.comparison.basis: .* ([a-f0-9]{64})/,
+  )?.[1];
+  assert.ok(comparison.basis, first.stderr);
+  w.save(records);
+  const original = w.read();
+  assert.equal(original.status, 0, original.stderr);
+  assert.equal(
+    JSON.parse(original.stdout).components.materials.lens.minimum.discrepancy,
+    undefined,
+  );
+  comparison.translation = { ...translation, basis: "pending" };
+  w.save(records);
+  const pending = w.read();
+  assert.equal(pending.status, 1);
+  const minimum = JSON.parse(pending.stdout).components.materials.lens.minimum;
+  assert.equal(minimum.status, "confirmed");
+  assert.equal(minimum.value.amount, 7);
+  assert.equal(minimum.discrepancy, undefined);
+  assert.match(
+    pending.stderr,
+    /comparison.basis: .*translation.* [a-f0-9]{64}/,
+  );
+});

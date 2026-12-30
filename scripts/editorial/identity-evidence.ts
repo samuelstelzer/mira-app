@@ -48,17 +48,27 @@ export function identityEvidence(
   // The printing comparison cites the entire bounded spell, including its timing.
   if (report.originalScope && inventory.completeness !== "complete")
     return "missing or incomplete local inventory comparison";
+  const required = [chapter, item];
+  const boundaries = new Set(["start", "end", "heading", itemId, chapter.id]);
+  if (item.kind === "equipment") {
+    const row = inventory.entries.find((entry) => entry.kind === "row");
+    const table = inventory.entries.find(
+      (entry) => entry.kind === "table" && entry.id === row?.parent,
+    );
+    if (!comparison || !table || !row)
+      return "missing equipment inventory comparison, table or first row";
+    required.push(table, row);
+    boundaries.add(table.id);
+    boundaries.add(row.id);
+    boundaries.add(row.cell);
+    boundaries.add(table.id + "/" + row.cell);
+  }
   if (
     inventory.recheck ||
-    comparison?.unexamined.some((index) => index === 0 || index === 1) ||
-    comparison?.gaps.some(
-      ({ part }) =>
-        part === "start" ||
-        part === "end" ||
-        part === "heading" ||
-        part === itemId ||
-        part === chapter.id,
-    )
+    comparison?.unexamined.some((index) =>
+      required.includes(inventory.entries[index]),
+    ) ||
+    comparison?.gaps.some(({ part }) => boundaries.has(part))
   )
     return "unresolved inventory boundary or location";
 
@@ -106,17 +116,9 @@ export function identityEvidence(
   // Keep the observed positions independent of labels and YAML order.
   // The equipment identity cites the entry and its first row. The weight
   // comparisons below that level check the headings, note and adjacent row.
-  const firstRow = inventory.entries.find((e) => e.kind === "row");
-  const positions = inventory.entries
-    .filter(
-      (entry) =>
-        item.kind !== "equipment" ||
-        entry === chapter ||
-        entry === item ||
-        entry.kind === "table" ||
-        entry === firstRow,
-    )
-    .map(({ label, ...entry }) => entry);
+  const positions = (
+    item.kind === "equipment" ? required : inventory.entries
+  ).map(({ label, ...entry }) => entry);
   const basis = digest({
     ...evidence,
     inventory: permissions.inventory,

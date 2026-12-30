@@ -364,3 +364,46 @@ export function assess(records: unknown) {
   );
   return { findings, reports: findings.length ? [] : reports };
 }
+
+// Keep all competing rows available for conflict checks. Only the public
+// assessment is limited to the individually permitted inserts and notices.
+export function assessmentForDisplay(
+  report: ReturnType<typeof assess>["reports"][number],
+) {
+  const permission = report.permissions["material-schedule"];
+  const supplements = permission.terms?.supplements;
+  const allowed = new Set(
+    permission.result === "usable" && Array.isArray(supplements)
+      ? supplements
+      : [],
+  );
+  const hidden = new Set(
+    [...report.schedules, ...report.scheduleCorrections]
+      .filter(
+        (e) => !allowed.has(e.id) || (e.corrects && !allowed.has(e.corrects)),
+      )
+      .map((e) => e.id),
+  );
+  if (!hidden.size) return report;
+  function visible<T extends { id: string; conflictsWith?: unknown }>(
+    entries: T[],
+  ) {
+    return entries
+      .filter((e) => !hidden.has(e.id))
+      .map((e) => {
+        if (typeof e.conflictsWith !== "string" || !hidden.has(e.conflictsWith))
+          return e;
+        const { conflictsWith, ...entry } = e;
+        return entry;
+      });
+  }
+  return {
+    ...report,
+    schedules: visible(report.schedules),
+    scheduleCorrections: visible(report.scheduleCorrections),
+    context: visible(report.context),
+    editorReview: visible(report.editorReview),
+    errata: visible(report.errata),
+    consumptionSources: visible(report.consumptionSources),
+  };
+}

@@ -1,10 +1,34 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
+import { checkMaterialReview } from "./material-review.ts";
+import { assess } from "./assessment.ts";
+import { checkVariants } from "./variants.ts";
 import { propertyWorkspace } from "./property-workspace.fixture.ts";
 
 function workspace(t: TestContext) {
   return propertyWorkspace(t, "material-review", "signal-kit");
 }
+
+test("allows a fully deferred selection without requirement records", (t) => {
+  const w = workspace(t);
+  const saved = w.load();
+  saved.entries = [saved.entries[3]];
+  const { reports } = assess(w.load("sources"));
+  const drafts = () => assert.fail();
+  const { variants } = checkVariants(w.load("variants"), reports, drafts);
+  const review = checkMaterialReview(saved, undefined, {
+    variants,
+    reports,
+    drafts,
+    observations: [],
+  });
+  assert.deepEqual(review.issues, []);
+  assert.deepEqual(review.result?.counts, {
+    selected: 1,
+    examined: 0,
+    settled: 0,
+  });
+});
 
 test("reopens a closed selection with two answers and both outstanding actions", (t) => {
   const w = workspace(t);
@@ -218,3 +242,110 @@ test("keeps every required part open across several materials and ignores other 
   assert.equal(entry.materials["star-sand"].consumption.value, "consumed");
   assert.equal(w.check().status, 1);
 });
+
+for (const withdrawn of [false, true]) {
+  test(
+    "withholds the hook minimum after losing the schedule and comparison" +
+      (withdrawn ? " and permission" : ""),
+    (t) => {
+      const w = workspace(t);
+      const sources = w.load("sources");
+      const source = sources.find(
+        (s: { id: string }) => s.id === "expedition-v1-en-ward",
+      );
+      source.evidence = [];
+      if (withdrawn)
+        source.decisions.push({
+          id: "withdraw",
+          use: "material-schedule",
+          supersedes: "record-schedule",
+          result: "excluded",
+          reason: "Schedule permission withdrawn",
+        });
+      w.save(sources, "sources");
+      const records = w.load("requirements");
+      const spell = records.find(
+        (r: { variant: string }) => r.variant === "v-ward-expedition",
+      );
+      delete spell.components.materials["brass-hook"].minimum.comparison;
+      w.save(records, "requirements");
+      const result = w.check("requirements", spell.variant);
+      assert.equal(result.status, 1, result.stderr);
+      assert.match(result.stderr, /brass-hook.minimum/);
+      const hook = JSON.parse(result.stdout).components.materials["brass-hook"];
+      assert.deepEqual(hook.minimum, { status: "unverified" });
+      assert.equal(hook.quantity.status, "confirmed");
+      const review = w.read();
+      assert.equal(review.status, 1);
+      assert.equal(review.stdout, "");
+      assert.match(w.check().stderr, /brass-hook.minimum/);
+    },
+  );
+}
+
+test("withholds both deferred notes after losing permission without changing the counts", (t) => {
+  const w = workspace(t);
+  const sources = w.load("sources");
+  sources[0].decisions.push({
+    id: "withdraw",
+    use: "requirements",
+    supersedes: "record-requirements",
+    result: "excluded",
+    reason: "Use no longer allowed",
+  });
+  w.save(sources, "sources");
+  w.save(w.load("requirements").slice(1), "requirements");
+  const result = w.read();
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stdout + result.stderr, /star sand|legible view/i);
+  const { counts, entries } = JSON.parse(result.stdout);
+  assert.deepEqual(counts, { selected: 4, examined: 3, settled: 2 });
+  assert.equal(entries[3].status, "deferred");
+  assert.match(entries[3].needed, /permission/);
+  assert.equal(w.check().status, 0);
+});
+
+test("ignores a missing decision outside the examined selection but rejects it in the audit", (t) => {
+  const w = workspace(t);
+  const records = w.load("requirements");
+  delete records[0].decision;
+  w.save(records, "requirements");
+  const result = w.read();
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout).counts, {
+    selected: 4,
+    examined: 3,
+    settled: 2,
+  });
+  const audit = w.check();
+  assert.equal(audit.status, 1);
+  assert.match(audit.stderr, /requirements.yaml:requirements\[0\].decision/);
+});
+
+for (const deferredOnly of [false, true]) {
+  test(
+    "reports a duplicate requirement identity once " +
+      (deferredOnly
+        ? "when every question is deferred"
+        : "outside the examined selection"),
+    (t) => {
+      const w = workspace(t);
+      if (deferredOnly) {
+        const saved = w.load();
+        saved.entries = [saved.entries[3]];
+        w.save(saved);
+      }
+      const records = w.load("requirements");
+      records.push(records[0]);
+      w.save(records, "requirements");
+      const result = w.read();
+      assert.equal(result.status, 1);
+      assert.match(
+        result.stderr,
+        /requirements\[5\].variant: expected a unique variant ID/,
+      );
+      assert.equal(result.stderr.trim().split("\n").length, 1);
+      assert.equal(result.stdout, "");
+    },
+  );
+}
