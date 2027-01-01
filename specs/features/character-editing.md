@@ -21,6 +21,8 @@ After a fresh session check and account read, send the same body to the same end
 
 Use the opaque `X-Mira-Basis` from the authenticated read. Send `PATCH /api/character` on the same origin with `X-Mira-Request: correct-character`, `X-Mira-Session` and `X-Mira-Character`. Include an operation UUID, the basis and a closed change. For `scores` send all known base abilities. A full character needs all six. Preserve all granting choices and inventory.
 
+For `origin` send `choice` with explicit `creationRules`, `speciesId`, `backgroundId`, `increases` and an optional `featId`. Read eligible IDs, types, editions and species properties from `originOptions`. Use the exact versioned fixture mapping for Darkvision and the selected species definition for speed. Resolve the exact personal package versions again before committing. The supported [synthetic rules](../../mechanics/character/origin.ts) pair core C with an optional [older background and origin feat](../../compendium/fixtures/origin/sources/origin/collection.json) from origin A. Build the latter with `mise run builder:build origin`. An empty increase map leaves the decision open. Unknown bases stay unknown. Neither changing the creation edition nor selecting a background changes the general rule set or inventory.
+
 [Verify the original operation](../../docs/adr/0056-character-corrections.md) under the same identity and body after an uncertain result. On 204 refresh the sheet. A 409 requires comparison, a 422 withdraws the preview and retains the input. A 401 hides the input and a 404 removes the unavailable target. A transport failure leaves confirmation open.
 
 ## Enter what the paper sheet says

@@ -5,12 +5,16 @@ import type {
   PartialCharacterData,
 } from "@/features/character-sheet/ports/characterSource";
 import {
+  parsedScores,
   previewScores,
   restoreCorrection,
   scoreDraft,
+  originChoice,
+  guidance,
 } from "@/features/character-sheet/application/correction";
 import type {
   CorrectionDraft,
+  OriginDraft,
   ScoreDraft,
 } from "@/features/character-sheet/correctionViewModel";
 
@@ -30,6 +34,19 @@ export function useCorrection(
     const data = inputs();
     return data ? scoreDraft(data) : {};
   });
+  const options = computed(() => inputs()?.originOptions);
+  const savedOrigin = computed(() => inputs()?.origin);
+  const advice = computed(() => {
+    const sheet = inputs();
+    return (
+      sheet &&
+      guidance(
+        sheet,
+        draft.value?.kind === "origin" ? draft.value.origin : sheet.origin,
+        draft.value?.kind === "scores" ? draft.value.fields : undefined,
+      )
+    );
+  });
   const preview = computed(() => {
     const data = inputs(),
       value = draft.value;
@@ -40,7 +57,18 @@ export function useCorrection(
       status.value === "conflict"
     )
       return;
-    return previewScores(data, value.fields);
+    const choice = originChoice(value.origin);
+    if (value.kind === "scores" && advice.value?.issue === "limit") return;
+    if (
+      value.kind === "origin" &&
+      (!choice ||
+        !choice.speciesId ||
+        !choice.backgroundId ||
+        (advice.value?.issue &&
+          !["open", "unverified"].includes(advice.value.issue)))
+    )
+      return;
+    return previewScores(data, value.fields, choice);
   });
   const locked = computed(() => restoring.value || !!draft.value?.operation);
   const stale = computed(
@@ -56,11 +84,14 @@ export function useCorrection(
       !stale.value &&
       !locked.value &&
       status.value !== "storage" &&
-      Object.entries({ ...current.value, ...draft.value?.fields }).some(
-        ([key]) =>
-          Reflect.get(current.value, key) !==
-          Reflect.get(draft.value?.fields ?? {}, key),
-      ),
+      (draft.value?.kind === "origin"
+        ? JSON.stringify(draft.value.origin) !==
+          JSON.stringify(savedOrigin.value)
+        : Object.entries({ ...current.value, ...draft.value?.fields }).some(
+            ([key]) =>
+              Reflect.get(current.value, key) !==
+              Reflect.get(draft.value?.fields ?? {}, key),
+          )),
   );
   let generation = 0;
   watch(
@@ -99,7 +130,7 @@ export function useCorrection(
       return false;
     }
   }
-  function begin() {
+  function begin(kind: CorrectionDraft["kind"] = "scores") {
     const store = source.correction;
     if (!store || draft.value || locked.value || blocked()) return;
     try {
@@ -109,7 +140,16 @@ export function useCorrection(
       return;
     }
     const value: CorrectionDraft = {
-      kind: "scores",
+      kind,
+      origin:
+        kind === "origin"
+          ? (savedOrigin.value ?? {
+              creationRules: "",
+              speciesId: "",
+              backgroundId: "",
+              increases: {},
+            })
+          : undefined,
       basis: store.basis,
       fields: current.value,
       original: current.value,
@@ -117,6 +157,12 @@ export function useCorrection(
     draft.value = value;
     status.value = undefined;
     void persist(value);
+  }
+  function editOrigin(origin: OriginDraft) {
+    if (draft.value?.kind !== "origin" || locked.value) return;
+    status.value = undefined;
+    draft.value = { ...draft.value, origin };
+    void persist(draft.value);
   }
   function edit(fields: ScoreDraft) {
     if (!draft.value || locked.value) return;
@@ -133,18 +179,19 @@ export function useCorrection(
   }
   async function submit(repeat = false) {
     const store = source.correction,
-      value = draft.value,
-      proposal = preview.value;
+      value = draft.value;
     if (
       !store ||
       !value ||
-      !proposal ||
       blocked() ||
       status.value === "saving" ||
       (repeat ? !value.operation : !canSubmit.value)
     )
       return;
     const active = generation;
+    // A replay checks the original operation even when today's sheet cannot preview it.
+    const scores = parsedScores(value.fields, true);
+    if (!scores) return;
     const operation = value.operation ?? store.operation();
     const request = { ...value, operation };
     draft.value = request;
@@ -158,10 +205,13 @@ export function useCorrection(
       status.value = "unknown";
       return;
     }
+    const choice = originChoice(value.origin);
     const outcome = await store.submit({
       operation,
       basis: value.basis,
-      change: { kind: "scores", baseAbilities: proposal.baseAbilities },
+      change: choice
+        ? { kind: "origin", choice }
+        : { kind: "scores", baseAbilities: scores },
     });
     if (active !== generation) return;
     if (outcome === "blocked" || outcome === "unknown") {
@@ -169,17 +219,21 @@ export function useCorrection(
       return;
     }
     if (outcome === "saved") {
-      if (await persist()) {
+      const cleared = await persist();
+      if (active !== generation) return;
+      await refresh();
+      if (cleared && active === generation) {
         draft.value = undefined;
         status.value = "saved";
       }
+      return;
     } else {
       const restored = { ...value, operation: undefined };
       draft.value = restored;
       status.value = outcome;
       await persist(restored);
     }
-    await refresh();
+    if (active === generation) await refresh();
   }
   watch(
     [inputs, restoring, blocked],
@@ -201,6 +255,10 @@ export function useCorrection(
   });
   return {
     draft,
+    options,
+    savedOrigin,
+    advice,
+    editOrigin,
     enabled,
     preview,
     current,

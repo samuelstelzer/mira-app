@@ -149,6 +149,7 @@ describe("characterAdapter", () => {
     vi.stubGlobal("fetch", async () =>
       Response.json(characterResponse(), {
         headers: {
+          "X-Mira-Basis": "d".repeat(64),
           "X-Mira-Remaining-Ms": "1000",
           "X-Mira-Character": "b".repeat(64),
         },

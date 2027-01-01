@@ -107,7 +107,7 @@ try {
       "core:species:half-elf:2014",
     );
     assert.deepEqual(
-      body.character.origin.background.selections.abilityScoreIncrease,
+      body.character.origin.background.selections?.abilityScoreIncrease,
       { dexterity: 2, wisdom: 1 },
     );
     assert.deepEqual(

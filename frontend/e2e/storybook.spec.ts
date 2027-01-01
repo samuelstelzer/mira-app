@@ -953,3 +953,10 @@ test("shows the correction and its sources", async ({ page }, info) => {
   );
   await checkCorrection(page, info, "scores");
 });
+
+test("shows the older background supplements", async ({ page }, info) => {
+  await page.goto(
+    "/iframe.html?id=spielansicht-korrektur--origin&viewMode=story",
+  );
+  await checkCorrection(page, info, "origin");
+});

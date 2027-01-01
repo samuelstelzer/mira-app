@@ -11,6 +11,7 @@ import { abilityNames } from "@/features/character-sheet/overview/characterSheet
 const props = defineProps<{
   draft: CharacterDraftViewModel;
   correction?: boolean;
+  showScores?: boolean;
   disabled?: boolean;
   complete?: boolean;
   state?: SaveStateViewModel;
@@ -150,28 +151,31 @@ function edit(
           {{ t("missing") }}
         </p>
       </template>
-      <h2 id="base-scores">{{ t("scores") }}</h2>
-      <p id="score-help">{{ t(complete ? "complete" : "hint") }}</p>
-      <div
-        class="scores"
-        role="group"
-        aria-labelledby="base-scores"
-        aria-describedby="score-help"
-      >
-        <label v-for="ability in abilityNames" :key="ability"
-          >{{ t("ability." + ability + ".label") }}
-          <input
-            autocomplete="off"
-            inputmode="numeric"
-            :aria-invalid="invalid.includes(ability)"
-            :disabled="locked"
-            :value="draft[ability]"
-            @input="edit(ability, $event)"
-          />
-        </label>
-      </div>
-      <p v-if="invalid.length" role="alert">{{ t("invalidScore") }}</p>
-      <slot v-if="correction" />
+      <template v-if="!correction || showScores"
+        ><h2 id="base-scores">{{ t("scores") }}</h2>
+        <p id="score-help">{{ t(complete ? "complete" : "hint") }}</p>
+        <div
+          class="scores"
+          role="group"
+          aria-labelledby="base-scores"
+          aria-describedby="score-help"
+        >
+          <label v-for="ability in abilityNames" :key="ability"
+            >{{ t("ability." + ability + ".label") }}
+            <input
+              autocomplete="off"
+              inputmode="numeric"
+              :aria-invalid="invalid.includes(ability)"
+              :disabled="locked"
+              :value="draft[ability]"
+              @input="edit(ability, $event)"
+            />
+          </label>
+        </div>
+        <p v-if="invalid.length" role="alert">
+          {{ t("invalidScore") }}
+        </p> </template
+      ><slot v-if="correction" />
       <template v-else>
         <label class="choice"
           ><input

@@ -66,8 +66,40 @@ export async function versionedSnapshot(
   id: string,
   owner: string,
 ) {
-  const snapshot = await readSnapshot(db, id, owner);
-  if (!snapshot) return;
+  const current = await readSnapshot(db, id, owner);
+  if (!current) return;
+  const options = await db.execute<{
+    id: string;
+    type: "species" | "background" | "feat";
+    edition: string;
+    speed: number | null;
+    darkvision: boolean;
+  }>(sql`SELECT i.id,i.type,i.edition,(e.data->>'speedFeet')::integer AS speed, supported.darkvision FROM app.characters c
+ JOIN app.rule_context_packages p ON p.rule_context_id=c.rule_context_id
+ JOIN compendium.package_entries e USING(namespace,version)
+ JOIN compendium.entry_identities i ON i.id=e.entry_id
+ JOIN (VALUES
+ ('core','C','core:species:half-elf:2014','species','2014',true),
+ ('core','C','core:species:swiftling:2024','species','2024',false),
+ ('core','C','core:background:guide:2024','background','2024',false),
+ ('origin','A','origin:background:scout:2014','background','2014',false),
+ ('origin','A','origin:feat:watchful:2024','feat','2024',false)
+ ) AS supported(namespace,version,id,type,edition,darkvision)
+ ON (p.namespace,p.version,i.id,i.type,i.edition)=(supported.namespace,supported.version,supported.id,supported.type,supported.edition)
+ WHERE c.id=${id} AND c.owner_id=${owner}
+ ORDER BY e.entry_id`);
+  const snapshot = {
+    ...current,
+    originOptions: options.rows.map(
+      ({ id, type, edition, speed, darkvision }) => ({
+        id,
+        type,
+        edition,
+        ...(type === "species" ? { speedFeet: speed, darkvision } : {}),
+      }),
+    ),
+  };
+  validateOverview(snapshot);
   const row = (
     await db.execute<{ revision: string }>(
       sql`SELECT jsonb_build_array(c.revision,c.rule_context_id,r.revision)::text AS revision FROM app.characters c JOIN app.rule_contexts r ON c.rule_context_id=r.id WHERE c.id=${id} AND c.owner_id=${owner}`,

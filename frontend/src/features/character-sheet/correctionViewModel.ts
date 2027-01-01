@@ -15,12 +15,39 @@ export interface ScorePreview {
     >
   >;
   initiative?: number;
+  speed?: number;
   armor?: number;
   hp?: number;
 }
+export interface OriginDraft {
+  creationRules: "2014" | "2024" | "";
+  speciesId: string;
+  backgroundId: string;
+  featId?: string;
+  increases: Partial<Record<Ability, number>>;
+}
+export interface OriginOption {
+  id: string;
+  type: "species" | "background" | "feat";
+  edition: string;
+  speedFeet?: number;
+  darkvision?: boolean;
+}
+export interface OriginGuidance {
+  issue?: string;
+  limitKey?: Ability;
+  offerFeat: boolean;
+  darkvision: boolean;
+  rule: {
+    abilities: readonly Ability[];
+    allowedDistributions: readonly (readonly number[])[];
+    maximum: number;
+  };
+}
 export interface CorrectionDraft {
   basis: string;
-  kind: "scores";
+  kind: "scores" | "origin";
+  origin?: OriginDraft;
   fields: ScoreDraft;
   original: ScoreDraft;
   operation?: string;

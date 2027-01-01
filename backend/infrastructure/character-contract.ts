@@ -1,4 +1,6 @@
 import {
+  assessOrigin,
+  partialTotals,
   calculateHealth,
   calculatePartialCharacter,
 } from "@mira/character-mechanics";
@@ -76,6 +78,16 @@ const subsequent = closed({
   hitPointRollAdjustment: Type.Union([nonnegative, Type.Literal("unknown")]),
 });
 
+const edition = Type.Union([Type.Literal("2014"), Type.Literal("2024")]);
+const originDocument = closed({
+  creationRules: edition,
+  species: closed({ speciesId: text, selections: Type.Optional(selections) }),
+  background: closed({
+    backgroundId: text,
+    selections: Type.Optional(selections),
+    featId: Type.Optional(text),
+  }),
+});
 const character = closed({
   health: Type.Optional(
     closed({
@@ -96,11 +108,7 @@ const character = closed({
   portraitId: Type.Optional(uuid),
   illustrationId: Type.Optional(uuid),
   baseAbilities: closed(abilities),
-  origin: closed({
-    creationRules: Type.Literal("2024"),
-    species: closed({ speciesId: text }),
-    background: closed({ backgroundId: text, selections }),
-  }),
+  origin: originDocument,
   // Type.Array infers only items. The first entry has its own shape.
   levels: Type.Unsafe<
     [Type.Static<typeof first>, ...Type.Static<typeof subsequent>[]]
@@ -112,7 +120,11 @@ const partialFields = {
     additionalProperties: false,
   }),
 };
-const partial = closed({ kind: Type.Literal("partial"), ...partialFields });
+const partial = closed({
+  kind: Type.Literal("partial"),
+  origin: Type.Optional(originDocument),
+  ...partialFields,
+});
 export const creation = closed({
   ...partialFields,
   operation: uuid,
@@ -122,10 +134,22 @@ export const creation = closed({
 export const correction = closed({
   operation: uuid,
   basis: Type.String({ pattern: "^[a-f0-9]{64}$" }),
-  change: closed({
-    kind: Type.Literal("scores"),
-    baseAbilities: partialFields.baseAbilities,
-  }),
+  change: Type.Union([
+    closed({
+      kind: Type.Literal("origin"),
+      choice: closed({
+        creationRules: edition,
+        speciesId: text,
+        backgroundId: text,
+        increases: partialFields.baseAbilities,
+        featId: Type.Optional(text),
+      }),
+    }),
+    closed({
+      kind: Type.Literal("scores"),
+      baseAbilities: partialFields.baseAbilities,
+    }),
+  ]),
 });
 export function parseCorrection(value: unknown) {
   if (Value.Check(correction, value)) return value;
@@ -221,6 +245,16 @@ const definition = Type.Union([
       translations: Type.Union([names, closed({ en: closed({ name: text }) })]),
     }),
   }),
+  closed({
+    ...variant,
+    type: Type.Literal("background"),
+    data: closed({ legacy: Type.Literal(true) }),
+  }),
+  closed({
+    ...variant,
+    type: Type.Literal("feat"),
+    data: closed({ originFeat: Type.Literal(true) }),
+  }),
   closed({ ...variant, type: Type.Literal("background"), data: increase }),
   closed({ ...variant, type: Type.Literal("feat"), data: increase }),
   closed({
@@ -236,6 +270,25 @@ const definition = Type.Union([
   }),
 ]);
 export const overview = closed({
+  originOptions: Type.Optional(
+    Type.Array(
+      Type.Union([
+        closed({
+          id: text,
+          type: Type.Literal("species"),
+          edition: text,
+          speedFeet: nonnegative,
+          darkvision: Type.Boolean(),
+        }),
+        closed({
+          id: text,
+          type: Type.Union([Type.Literal("background"), Type.Literal("feat")]),
+          edition: text,
+        }),
+      ]),
+      { uniqueItems: true },
+    ),
+  ),
   character: Type.Union([character, partial]),
   items: Type.Array(item),
   definitions: Type.Array(definition, { minItems: 1 }),
@@ -255,7 +308,35 @@ function checkHealth({
   character,
   items,
   definitions,
+  originOptions,
 }: Type.Static<typeof overview>) {
+  const source = character.origin;
+  const choice = source && {
+    creationRules: source.creationRules,
+    speciesId: source.species.speciesId,
+    backgroundId: source.background.backgroundId,
+    featId: source.background.featId,
+    increases:
+      source.background.selections?.abilityScoreIncrease ??
+      source.species.selections?.abilityScoreIncrease ??
+      {},
+  };
+  if (
+    source &&
+    (source.creationRules === "2014"
+      ? source.background.selections
+      : source.species.selections)
+  )
+    throw Error("Wrong increase source");
+  if (choice && originOptions) {
+    const { issue } = assessOrigin(
+      originOptions,
+      choice,
+      character.baseAbilities,
+    );
+    if (issue && issue !== "open" && issue !== "unverified")
+      throw Error("Invalid origin: " + issue);
+  }
   const rules = definitions
     .filter((d) => d.type === "rule")
     .map(({ id, data }) => ({ id, ...data }));
@@ -263,7 +344,10 @@ function checkHealth({
     const initiative = rules.find((r) => r.mechanic === "initiative");
     if (!initiative || items.length)
       throw new Error("Ungültige Berechnungsgrundlagen");
-    calculatePartialCharacter(character.baseAbilities, initiative.ability);
+    calculatePartialCharacter(
+      partialTotals(character.baseAbilities, choice),
+      initiative.ability,
+    );
     return;
   }
   const hitPoints = rules.find((d) => d.mechanic === "hitPoints");
@@ -288,10 +372,11 @@ function checkHealth({
     hitPointBonus,
     baseAbilities,
     creationRules: origin.creationRules,
-    species: { id: species.id, ...species.data },
+    species: { id: species.id, ...species.data, ...origin.species.selections },
     background: {
       id: origin.background.backgroundId,
-      ...origin.background.selections,
+      abilityScoreIncrease:
+        origin.background.selections?.abilityScoreIncrease ?? {},
     },
     levels: [level(first), ...rest.map((row) => ({ ...row, ...level(row) }))],
     classes: definitions

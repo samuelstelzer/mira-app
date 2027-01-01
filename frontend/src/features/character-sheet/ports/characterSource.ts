@@ -1,4 +1,8 @@
-import type { CharacterInput } from "@mira/character-mechanics";
+import type {
+  CharacterInput,
+  OriginChoice,
+  OriginOption,
+} from "@mira/character-mechanics";
 
 export interface DamageSource {
   reserve(): void;
@@ -7,6 +11,8 @@ export interface DamageSource {
 }
 
 export interface CharacterData {
+  origin?: OriginChoice;
+  originOptions?: readonly OriginOption[];
   name: string;
   spells?: {
     classId: string;
@@ -24,6 +30,8 @@ export interface CharacterData {
 }
 
 export interface PartialCharacterData {
+  origin?: OriginChoice;
+  originOptions?: readonly OriginOption[];
   kind: "partial";
   name: string;
   baseAbilities: Partial<CharacterInput["baseAbilities"]>;
@@ -39,10 +47,12 @@ export interface FirstSaveInput {
 export type CorrectionInput = {
   operation: string;
   basis: string;
-  change: {
-    kind: "scores";
-    baseAbilities: Partial<CharacterInput["baseAbilities"]>;
-  };
+  change:
+    | { kind: "origin"; choice: OriginChoice }
+    | {
+        kind: "scores";
+        baseAbilities: Partial<CharacterInput["baseAbilities"]>;
+      };
 };
 export interface CorrectionSource extends DamageSource {
   basis: string;

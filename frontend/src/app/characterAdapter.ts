@@ -29,7 +29,12 @@ import portrait from "@mondwacht/mira.png";
 import { damageTab } from "@/app/api/damage";
 import illustration from "@mondwacht/reise.png";
 
-function mapCharacter({ character, items, definitions }: CharacterDto) {
+function mapCharacter({
+  character,
+  items,
+  definitions,
+  originOptions,
+}: CharacterDto) {
   const index = new Map(definitions.map((entry) => [entry.id, entry]));
   const used = new Set<string>();
   function lookup(id: string) {
@@ -56,18 +61,45 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
     initiative.data.mechanic !== "initiative"
   )
     throw new InvalidResponse();
+  const origin = character.origin;
+  const species = origin && lookup(origin.speciesId);
+  const background = origin && lookup(origin.backgroundId);
+  if (origin) {
+    if (species?.type !== "species" || background?.type !== "background")
+      throw new InvalidResponse();
+    if (
+      origin.creationRules === "2014" &&
+      (species.edition === "2024" || background.edition === "2024")
+    )
+      throw new InvalidResponse();
+    if (origin.featId) {
+      const feat = lookup(origin.featId);
+      if (feat?.type !== "feat" || !("originFeat" in feat.data))
+        throw new InvalidResponse();
+    }
+    if (
+      originOptions &&
+      [origin.speciesId, origin.backgroundId, origin.featId].some(
+        (id) => id && !originOptions.some((option) => option.id === id),
+      )
+    )
+      throw new InvalidResponse();
+  }
   if (character.kind === "partial") {
     if (items.length || used.size !== index.size) throw new InvalidResponse();
     return {
       ...character,
+      originOptions,
       initiative: initiative.data.ability,
       edition: set.edition,
     };
   }
-  const { origin, levels, baseAbilities } = character;
-  const species = lookup(origin.species.speciesId);
-  const background = lookup(origin.background.backgroundId);
-  if (species?.type !== "species" || background?.type !== "background")
+  const { levels, baseAbilities } = character;
+  if (
+    !origin ||
+    species?.type !== "species" ||
+    background?.type !== "background"
+  )
     throw new InvalidResponse();
   function level(row: (typeof levels)[number]) {
     const { id, classId, selections } = row;
@@ -104,6 +136,7 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
   let armored = false;
   const result = {
     name: character.name,
+    ...(originOptions ? { origin, originOptions } : {}),
     spells: levels.flatMap(({ classId, selections }) =>
       (selections?.spells ?? []).map((grant) => {
         const source = lookup(classId);
@@ -135,10 +168,17 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
       hitPointBonus: character.hitPointBonus,
       baseAbilities,
       creationRules: origin.creationRules,
-      species: { id: species.id, speedFeet: species.data.speedFeet },
+      species: {
+        id: species.id,
+        speedFeet: species.data.speedFeet,
+        ...(origin.creationRules === "2014"
+          ? { abilityScoreIncrease: origin.increases }
+          : {}),
+      },
       background: {
         id: background.id,
-        abilityScoreIncrease: origin.background.selections.abilityScoreIncrease,
+        abilityScoreIncrease:
+          origin.creationRules === "2024" ? origin.increases : {},
       },
       levels: history,
       classes: definitions

@@ -1,4 +1,4 @@
-export type CharacterChange = {
+type ScoreChange = {
   kind: "scores";
   baseAbilities: Partial<
     Record<
@@ -12,6 +12,18 @@ export type CharacterChange = {
     >
   >;
 };
+export type CharacterChange =
+  | ScoreChange
+  | {
+      kind: "origin";
+      choice: {
+        creationRules: "2014" | "2024";
+        speciesId: string;
+        backgroundId: string;
+        increases: ScoreChange["baseAbilities"];
+        featId?: string;
+      };
+    };
 export type CorrectionOutcome = "saved" | "invalid" | "conflict";
 export type CharacterCorrection = (request: {
   browser: string;
@@ -27,5 +39,27 @@ export function correctDocument(
 ) {
   const { name, ...rest } = document;
   if (!name.trim()) throw Error("Missing character name");
+  if (change.kind === "origin") {
+    const { creationRules, speciesId, backgroundId, increases, featId } =
+      change.choice;
+    const selections = Object.keys(increases).length
+      ? { abilityScoreIncrease: increases }
+      : undefined;
+    return {
+      ...rest,
+      origin: {
+        creationRules,
+        species: {
+          speciesId,
+          selections: creationRules === "2014" ? selections : undefined,
+        },
+        background: {
+          backgroundId,
+          selections: creationRules === "2024" ? selections : undefined,
+          featId,
+        },
+      },
+    };
+  }
   return { ...rest, baseAbilities: change.baseAbilities };
 }

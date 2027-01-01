@@ -280,6 +280,8 @@ const EntrySchema = Type.Union([
       }),
     ),
   }),
+  characterEntry("background", { legacy: Type.Literal(true) }),
+  characterEntry("feat", { originFeat: Type.Literal(true) }),
   characterEntry("background", { abilityScoreIncrease }),
   characterEntry("feat", { abilityScoreIncrease }),
   RuleEntrySchema,

@@ -1,16 +1,62 @@
 import { sessionDeadline } from "./session";
 import { characterDocument, inventory } from "./characterDocument";
 import { definitions } from "./definitions";
-import { InvalidResponse, object, uuid, text } from "./validation";
+import {
+  InvalidResponse,
+  object,
+  uuid,
+  text,
+  array,
+  integer,
+  unique,
+} from "./validation";
 export { InvalidResponse };
 export class InvalidCharacter extends Error {}
 export class InvalidJson extends Error {}
 export class SourceUnavailable extends Error {}
 
+function readOptions(raw: unknown) {
+  const result = array(raw).map((item) => {
+    const row = object(item, [
+      "id",
+      "type",
+      "edition",
+      "speedFeet",
+      "darkvision",
+    ]);
+    const { type } = row;
+    if (type !== "species" && type !== "background" && type !== "feat")
+      throw new InvalidResponse();
+    const basic = {
+      id: text(row.id),
+      edition: text(row.edition),
+      type,
+    } as const;
+    if (type === "species") {
+      if (typeof row.darkvision !== "boolean") throw new InvalidResponse();
+      return {
+        ...basic,
+        speedFeet: integer(row.speedFeet, 0),
+        darkvision: row.darkvision,
+      };
+    }
+    if ("speedFeet" in row || "darkvision" in row) throw new InvalidResponse();
+    return basic;
+  });
+  unique(result);
+  return result;
+}
 function characterDto(value: unknown) {
-  const body = object(value, ["character", "items", "definitions"]);
+  const body = object(value, [
+    "character",
+    "items",
+    "definitions",
+    "originOptions",
+  ]);
   return {
     character: characterDocument(body.character),
+    originOptions:
+      "originOptions" in body ? readOptions(body.originOptions) : undefined,
     items: inventory(body.items),
     definitions: definitions(body.definitions),
   };

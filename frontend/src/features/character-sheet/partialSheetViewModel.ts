@@ -4,6 +4,8 @@ export interface PartialSheetViewModel {
   kind: "partial";
   name: string;
   edition: string;
+  hasOrigin?: boolean;
+  totals?: KnownScores;
   baseAbilities: KnownScores;
   modifiers: KnownScores;
   initiativeBonus?: number;

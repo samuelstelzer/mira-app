@@ -52,7 +52,13 @@ function bonus(value?: number) {
         <div v-for="key in abilityNames" :key="key">
           <dt>{{ t("ability." + key + ".label") }}</dt>
           <dd v-if="sheet.baseAbilities[key] !== undefined">
-            <b>{{ sheet.baseAbilities[key] }}</b>
+            <b>{{ sheet.baseAbilities[key] }}</b><span
+              v-if="
+                sheet.totals && sheet.totals[key] !== sheet.baseAbilities[key]
+              "
+            >
+              → {{ sheet.totals[key] }}</span
+            >
             <span>{{ bonus(sheet.modifiers[key]) }}</span>
           </dd>
           <dd v-else>{{ t("unknown") }}</dd>
@@ -60,7 +66,12 @@ function bonus(value?: number) {
       </dl>
       <h2>{{ t("gaps") }}</h2>
       <ul>
-        <li v-for="gap in ['origin', 'levels', 'health']" :key="gap">
+        <li
+          v-for="gap in sheet.hasOrigin
+            ? ['levels', 'health']
+            : ['origin', 'levels', 'health']"
+          :key="gap"
+        >
           {{ t(gap) }}
         </li>
       </ul>

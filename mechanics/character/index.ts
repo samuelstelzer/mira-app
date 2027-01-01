@@ -91,3 +91,11 @@ export function calculateCharacter(input: CharacterInput) {
     ]),
   };
 }
+
+export {
+  assessOrigin,
+  checkIncrease,
+  partialTotals,
+  type OriginChoice,
+  type OriginOption,
+} from "./origin.ts";

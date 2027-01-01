@@ -15,6 +15,11 @@ export function resolveEntry(owned: readonly string[], target?: string) {
 interface Increase {
   abilityScoreIncrease: Record<string, number>;
 }
+interface Origin {
+  creationRules: string;
+  species: { speciesId: string; selections?: Increase };
+  background: { backgroundId: string; selections?: Increase; featId?: string };
+}
 interface Character {
   contextId: string;
   name: string;
@@ -27,11 +32,7 @@ interface Character {
   baseAbilities: Record<string, number>;
   portraitId?: string;
   illustrationId?: string;
-  origin: {
-    creationRules: string;
-    species: { speciesId: string };
-    background: { backgroundId: string; selections: Increase };
-  };
+  origin: Origin;
   levels: {
     id: string;
     classId: string;
@@ -44,6 +45,7 @@ interface Character {
   }[];
 }
 interface PartialCharacter {
+  origin?: Origin;
   kind: "partial";
   name: string;
   baseAbilities: Partial<
@@ -169,11 +171,17 @@ export async function readCharacter(reader: CharacterReader) {
     if (rule.data.mechanic !== mechanic) throw new Error("Falsche Regel");
     add(rule);
   }
+  if (character.origin) {
+    await include(character.origin.species.speciesId, "species");
+    await include(character.origin.background.backgroundId, "background");
+    if (character.origin.background.featId)
+      await include(character.origin.background.featId, "feat");
+  }
   if ("kind" in character) {
     if (items.length) throw new Error("Unerwarteter Besitz");
     return { character, items, definitions: [...definitions.values()] };
   }
-  const { levels, origin } = character;
+  const { levels } = character;
   unique(items);
   unique(levels);
   unique(
@@ -181,8 +189,6 @@ export async function readCharacter(reader: CharacterReader) {
       level.selections?.feat ? [level.selections.feat] : [],
     ),
   );
-  await include(origin.species.speciesId, "species");
-  await include(origin.background.backgroundId, "background");
   const grants = new Set<string>();
   for (const level of levels) {
     await include(level.classId, "class");

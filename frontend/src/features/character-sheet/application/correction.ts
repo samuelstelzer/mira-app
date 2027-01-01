@@ -1,5 +1,8 @@
 import {
   calculateCharacter,
+  partialTotals,
+  assessOrigin,
+  type OriginChoice,
   calculatePartialCharacter,
   type Ability,
 } from "@mira/character-mechanics";
@@ -10,6 +13,8 @@ import type {
 
 import type {
   ScoreDraft,
+  OriginDraft,
+  CorrectionDraft,
   ScorePreview,
 } from "@/features/character-sheet/correctionViewModel";
 
@@ -29,14 +34,29 @@ export function scoreDraft(sheet: Sheet): ScoreDraft {
     abilityNames.map((key) => [key, String(base[key] ?? "")]),
   );
 }
-export function previewScores(
+export function originChoice(value?: OriginDraft): OriginChoice | undefined {
+  if (value?.creationRules)
+    return { ...value, creationRules: value.creationRules };
+}
+export function guidance(
   sheet: Sheet,
-  draft: ScoreDraft,
-): ScorePreview | undefined {
+  draft?: OriginDraft,
+  fields?: ScoreDraft,
+) {
+  const choice = originChoice(draft);
+  if (!choice) return;
+  return assessOrigin(
+    sheet.originOptions ?? [],
+    choice,
+    (fields && parsedScores(fields, true)) ??
+      ("kind" in sheet ? sheet.baseAbilities : sheet.input.baseAbilities),
+  );
+}
+export function parsedScores(draft: ScoreDraft, partial: boolean) {
   const baseAbilities: Partial<Record<Ability, number>> = {};
   for (const key of abilityNames) {
     const value = draft[key]?.trim();
-    if (!value && "kind" in sheet) continue;
+    if (!value && partial) continue;
     if (
       !value ||
       !/^\d+$/.test(value) ||
@@ -46,22 +66,57 @@ export function previewScores(
       return;
     baseAbilities[key] = Number(value);
   }
+  return baseAbilities;
+}
+export function previewScores(
+  sheet: Sheet,
+  draft: ScoreDraft,
+  origin = sheet.origin,
+): ScorePreview | undefined {
+  const baseAbilities = parsedScores(draft, "kind" in sheet);
+  if (!baseAbilities) return;
   const sources: ScorePreview["sources"] = {};
   try {
     if ("kind" in sheet) {
-      const partial = calculatePartialCharacter(
-        baseAbilities,
-        sheet.initiative,
-      );
+      const totals = partialTotals(baseAbilities, origin);
+      for (const key of abilityNames) {
+        const bonus = origin?.increases[key];
+        if (bonus)
+          sources[key] = [
+            {
+              kind: origin?.creationRules === "2014" ? "species" : "background",
+              value: bonus,
+            },
+          ];
+      }
+      const partial = calculatePartialCharacter(totals, sheet.initiative);
       return {
         baseAbilities,
-        totals: baseAbilities,
+        totals,
         sources,
         initiative: partial.initiativeBonus,
       };
     }
+    const effects =
+      origin && assessOrigin(sheet.originOptions ?? [], origin, baseAbilities);
     const input = {
       ...sheet.input,
+      ...(origin
+        ? {
+            creationRules: origin.creationRules,
+            species: {
+              id: origin.speciesId,
+              speedFeet: effects?.speedFeet ?? sheet.input.species.speedFeet,
+              abilityScoreIncrease:
+                origin.creationRules === "2014" ? origin.increases : undefined,
+            },
+            background: {
+              id: origin.backgroundId,
+              abilityScoreIncrease:
+                origin.creationRules === "2024" ? origin.increases : {},
+            },
+          }
+        : {}),
       baseAbilities: { ...sheet.input.baseAbilities, ...baseAbilities },
     };
     const result = calculateCharacter(input);
@@ -94,6 +149,7 @@ export function previewScores(
       sources,
       initiative: result.initiativeBonus.value,
       armor: result.armorClass.value,
+      speed: result.speedFeet.value,
       hp: result.maxHitPoints?.value,
     };
   } catch {
@@ -101,13 +157,37 @@ export function previewScores(
   }
 }
 
-export function restoreCorrection(raw: string) {
+function savedOrigin(value: unknown): value is OriginDraft {
+  return (
+    !!value &&
+    typeof value === "object" &&
+    "creationRules" in value &&
+    ["", "2014", "2024"].includes(String(value.creationRules)) &&
+    "speciesId" in value &&
+    typeof value.speciesId === "string" &&
+    "backgroundId" in value &&
+    typeof value.backgroundId === "string" &&
+    (!("featId" in value) || typeof value.featId === "string") &&
+    "increases" in value &&
+    !!value.increases &&
+    typeof value.increases === "object" &&
+    !Array.isArray(value.increases) &&
+    Object.entries(value.increases).every(
+      ([k, n]) =>
+        abilityNames.some((key) => key === k) &&
+        typeof n === "number" &&
+        Number.isSafeInteger(n) &&
+        n > 0,
+    )
+  );
+}
+export function restoreCorrection(raw: string): CorrectionDraft {
   const data: unknown = JSON.parse(raw);
   if (
     !data ||
     typeof data !== "object" ||
     !("kind" in data) ||
-    data.kind !== "scores" ||
+    (data.kind !== "scores" && data.kind !== "origin") ||
     !("basis" in data) ||
     typeof data.basis !== "string" ||
     !/^[a-f0-9]{64}$/.test(data.basis)
@@ -132,9 +212,13 @@ export function restoreCorrection(raw: string) {
     (typeof operation !== "string" || !/^[a-f0-9-]{36}$/.test(operation))
   )
     throw Error("Invalid operation");
+  const origin = "origin" in data ? data.origin : undefined;
+  if (data.kind === "origin" && !savedOrigin(origin))
+    throw Error("Invalid origin draft");
   return {
     basis: data.basis,
-    kind: "scores" as const,
+    kind: data.kind,
+    origin: savedOrigin(origin) ? origin : undefined,
     fields: fields("fields" in data && data.fields),
     original: fields("original" in data && data.original),
     operation,

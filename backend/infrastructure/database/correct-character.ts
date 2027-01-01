@@ -9,7 +9,7 @@ import {
 import { digest } from "../session-secrets.ts";
 import { validateOverviewSchema } from "../character-contract.ts";
 import { readSession } from "./sign-in.ts";
-import { versionedSnapshot, readSnapshot } from "./character.ts";
+import { versionedSnapshot } from "./character.ts";
 import type { runtimePool } from "./runtime-pool.ts";
 
 class InvalidChange extends Error {}
@@ -87,7 +87,7 @@ export function correctCharacter(
                 sql`UPDATE app.characters SET data=${JSON.stringify(next)}::jsonb WHERE id=${row.id} AND owner_id=${owner}`,
               );
               try {
-                if (!(await readSnapshot(write, row.id, owner)))
+                if (!(await versionedSnapshot(write, row.id, owner)))
                   throw new InvalidChange();
               } catch (error) {
                 if (error instanceof DrizzleQueryError) throw error;

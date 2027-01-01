@@ -127,9 +127,33 @@ function levels(value: unknown) {
   return entries;
 }
 
+function readOrigin(raw: unknown) {
+  const origin = object(raw, ["creationRules", "species", "background"]);
+  const species = object(origin.species, ["speciesId", "selections"]);
+  const background = object(origin.background, [
+    "backgroundId",
+    "selections",
+    "featId",
+  ]);
+  const rules = origin.creationRules;
+  if (rules !== "2014" && rules !== "2024") throw new InvalidResponse();
+  if (rules === "2014" ? "selections" in background : "selections" in species)
+    throw new InvalidResponse();
+  const source = rules === "2014" ? species : background;
+  return {
+    creationRules: rules,
+    speciesId: text(species.speciesId),
+    backgroundId: text(background.backgroundId),
+    featId: "featId" in background ? text(background.featId) : undefined,
+    increases:
+      "selections" in source
+        ? selections(source.selections).abilityScoreIncrease
+        : {},
+  } as const;
+}
 export function characterDocument(value: unknown) {
   if (value && typeof value === "object" && "kind" in value) {
-    const row = object(value, ["name", "kind", "baseAbilities"]);
+    const row = object(value, ["name", "kind", "baseAbilities", "origin"]);
     if (row.kind !== "partial" || !text(row.name).trim())
       throw new InvalidResponse();
     const scores = object(row.baseAbilities, abilities);
@@ -140,6 +164,7 @@ export function characterDocument(value: unknown) {
       name: text(row.name),
       kind: "partial" as const,
       baseAbilities: known,
+      origin: "origin" in row ? readOrigin(row.origin) : undefined,
     };
   }
   const data = object(value, [
@@ -152,14 +177,7 @@ export function characterDocument(value: unknown) {
     "origin",
     "levels",
   ]);
-  const origin = object(data.origin, [
-    "creationRules",
-    "species",
-    "background",
-  ]);
-  const species = object(origin.species, ["speciesId"]);
-  const background = object(origin.background, ["backgroundId", "selections"]);
-  if (origin.creationRules !== "2024") throw new InvalidResponse();
+
   return {
     name: text(data.name),
     health: "health" in data ? health(data.health) : undefined,
@@ -169,14 +187,7 @@ export function characterDocument(value: unknown) {
     illustrationId:
       "illustrationId" in data ? uuid(data.illustrationId) : undefined,
     baseAbilities: baseAbilities(data.baseAbilities),
-    origin: {
-      creationRules: "2024" as const,
-      species: { speciesId: text(species.speciesId) },
-      background: {
-        backgroundId: text(background.backgroundId),
-        selections: selections(background.selections),
-      },
-    },
+    origin: readOrigin(data.origin),
     levels: levels(data.levels),
   };
 }
