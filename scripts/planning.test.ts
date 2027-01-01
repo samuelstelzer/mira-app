@@ -18,10 +18,10 @@ import { refresh } from "./planning.ts";
 test("check is read-only, sync is repeatable and backs up only changed outputs", (t) => {
   const root = mkdtempSync(join(tmpdir(), "mira-planning-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const views = renderViews(catalog, root);
-  assert.equal(refresh(root, views, false).length, 6);
+  const views = renderViews(catalog);
+  assert.equal(refresh(root, views, false).length, 5);
   assert.deepEqual(readdirSync(root), []);
-  assert.equal(refresh(root, views, true).length, 6);
+  assert.equal(refresh(root, views, true).length, 5);
   const local = join(root, "planning/Local");
   const note = join(local, "Start.md");
   assert.match(readFileSync(note, "utf8"), /!\[\[Local\/Bereiche.base\]\]/);
@@ -54,7 +54,7 @@ test("check is read-only, sync is repeatable and backs up only changed outputs",
 test("changed concept and spec sources invalidate only the dependent views", (t) => {
   const root = mkdtempSync(join(tmpdir(), "mira-planning-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  refresh(root, renderViews(catalog, root), true);
+  refresh(root, renderViews(catalog), true);
   const edited = new Map(docs);
   edited.set(
     "docs/concepts/character.md",
@@ -63,7 +63,7 @@ test("changed concept and spec sources invalidate only the dependent views", (t)
   edited.set(feature, docs.get(feature)!.split("[Spec]")[0]);
   const result = inspectDocs(edited, new Set());
   assert.deepEqual(result.errors, []);
-  const next = renderViews(result.catalog, root);
+  const next = renderViews(result.catalog);
   assert.deepEqual(refresh(root, next, false), [
     "Produktindex.md",
     "Bereiche.base",
@@ -130,7 +130,7 @@ const report =
 
 test("renders numeric feature order, only actual spec links and all areas, including empty and standalone", () => {
   assert.deepEqual(errors, []);
-  const views = renderViews(catalog, "/example");
+  const views = renderViews(catalog);
   const index = views.get("Produktindex.md")!;
   assert.ok(index.indexOf("MIR-2 ·") < index.indexOf("MIR-10 ·"));
   assert.deepEqual(parse(index.split("---")[1]).spec_links, ["MIR-2"]);
@@ -142,7 +142,8 @@ test("renders numeric feature order, only actual spec links and all areas, inclu
     ),
   );
   assert.ok(board.views.some((v) => v.name === "Eigenständige Features"));
-  assert.match(views.get("Feature-Board.md")!, /docs\/concepts\/character.md/);
+  assert.ok(!views.has("Feature-Board.md"));
+  assert.match(views.get("Start.md")!, /Local\/Features\.base\|Features/);
   assert.match(
     parse(views.get("Bereiche.base")!).formulas.concept,
     /Abgestimmt/,
@@ -150,11 +151,10 @@ test("renders numeric feature order, only actual spec links and all areas, inclu
   assert.equal(catalog.features.get("MIR-2")!.status, "backlog");
 });
 
-test("the overview, links and embeds open the same short epic names as the dropdown", () => {
-  const views = renderViews(catalog, "/example");
+test("the overview opens the same short epic names as the dropdown", () => {
+  const views = renderViews(catalog);
   const board = parse(views.get("Features.base")!);
   const overview = parse(views.get("Bereiche.base")!);
-  const lanes = views.get("Feature-Board.md")!;
   for (const name of [
     "A · Charakterverwaltung",
     "Z · Maps",
@@ -162,10 +162,6 @@ test("the overview, links and embeds open the same short epic names as the dropd
   ]) {
     assert.ok(board.views.some((v: { name: string }) => v.name === name));
     assert.ok(overview.formulas.area.includes(JSON.stringify(name)));
-    assert.ok(
-      lanes.includes("[[Local/Features.base#" + name + "|" + name + "]]"),
-    );
-    assert.ok(lanes.includes("![[Local/Features.base#" + name + "]]"));
   }
   assert.equal(
     overview.formulas.board,
@@ -182,16 +178,22 @@ test("a specification in progress needs a linked feature report", () => {
   assert.ok(check(source.split("[[")[0]).length);
   const task = body.replace("kind: task", "kind: task\nstage: specification");
   assert.ok(inspectWork(catalog, new Map([[card, task]])).length);
-  const board = parse(renderViews(catalog, "/example").get("Features.base")!);
-  assert.deepEqual(board.views[0].groupOrder.slice(1, 4), [
-    "Konzept",
-    "In Spezifikation",
-    "Spezifiziert",
+  const board = parse(renderViews(catalog).get("Features.base")!);
+  assert.deepEqual(board.views[0].groupOrder, [
+    "Backlog",
+    "Concept",
+    "In Specification",
+    "Ready",
+    "In Progress",
+    "In Review",
+    "Acceptance",
+    "Ready to Merge",
+    "Done",
   ]);
 });
 
 test("only the combined board repeats the area on each card", () => {
-  const views = renderViews(catalog, "/example");
+  const views = renderViews(catalog);
   const board = parse(views.get("Features.base")!);
   const [all, ...areas] = board.views.filter(
     (view: { type: string }) => view.type === "kanban",
@@ -257,5 +259,40 @@ test("rejects orphaned, misfiled, duplicate and unlinked work and decisions with
   assert.deepEqual(
     inspectWork(completed, new Map([[card, body.replace("backlog", "done")]])),
     [],
+  );
+});
+
+test("delivery requires a linked feature report", () => {
+  for (const state of ["review", "changes-requested", "ready-to-merge"]) {
+    const source = report.replace("decision: acceptance", "delivery: " + state);
+    const check = (note: string) =>
+      inspectWork(catalog, new Map([["Reports/qa.md", note]]));
+    assert.deepEqual(check(source), []);
+    assert.ok(check(source.split("[[")[0]).length);
+    assert.ok(
+      check(source.replace("delivery: " + state, "delivery: typo")).length,
+    );
+  }
+});
+
+test("a pending feature decision needs a backlink, a general decision does not", () => {
+  const pending = report.replace("decision: acceptance\n", "").split("[[")[0];
+  const check = (note: string) =>
+    inspectWork(catalog, new Map([["Reports/question.md", note]]));
+  assert.ok(check(pending).length);
+  assert.deepEqual(check(pending.replace("feature: MIR-2\n", "")), []);
+});
+
+test("each feature has only one current delivery signal", () => {
+  const signal = (state: string) =>
+    report.replace("decision: acceptance", "delivery: " + state);
+  assert.ok(
+    inspectWork(
+      catalog,
+      new Map([
+        ["Reports/a.md", signal("review")],
+        ["Reports/b.md", signal("ready-to-merge")],
+      ]),
+    ).length,
   );
 });

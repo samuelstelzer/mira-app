@@ -9,9 +9,8 @@ formulas:
   feature: file.asLink(id + " · " + title)
   hasSpec: file("Local/Produktindex.md").properties.spec_links.contains(id)
   target: if(release, "Target " + release, "Target offen")
-  tasksFinished: formula.completed && status != "done" && status != "discarded"
-  detail: if(formula.tasksFinished, "Aufgaben abgeschlossen · ", "") + formula.target + if(formula.hasSpec, " · Spec verlinkt", "")
-  compact: id + " · " + formula.target + if(formula.hasSpec, " · Spec", "") + if(formula.tasksFinished, " · Aufgaben abgeschlossen", "")
+  detail: formula.target + if(formula.hasSpec, " · Spec", "") + formula.flags
+  compact: id + " · " + formula.detail
   related: file.backlinks.map(value.asFile()).filter(value && value.properties.feature == id)
   tasks: formula.related.filter(value.inFolder("Local/Tasks") && value.properties.kind == "task").map(value.properties.status)
   specifying: formula.related.filter(value.inFolder("Local/Reports") && value.properties.kind == "report" && value.properties.stage == "specification").length > 0
@@ -19,7 +18,10 @@ formulas:
   counted: formula.tasks.filter(!["inbox", "cancelled"].contains(value))
   completed: formula.counted.length > 0 && formula.counted.filter(value != "done").length == 0
   started: formula.tasks.filter(["in-progress", "review", "blocked", "paused", "done"].contains(value)).length > 0
-  phase: if(status == "done", "Fertig", if(status == "discarded", "Verworfen", if(formula.acceptance, "Abnahme", if(formula.started, "Umsetzung", if(status == "specified", "Spezifiziert", if(formula.specifying, "In Spezifikation", if(status == "concept", "Konzept", "Backlog")))))))
+  delivery: formula.related.filter(value.inFolder("Local/Reports") && value.properties.kind == "report" && value.properties.delivery).map(value.properties.delivery)
+  needsDecision: formula.related.filter(value.properties.waiting_on_me == true).length > 0
+  flags: if(formula.tasks.contains("blocked"), " · Blocked", "") + if(formula.tasks.contains("paused"), " · Paused", "") + if(formula.delivery.contains("changes-requested"), " · Changes Requested", "") + if(formula.needsDecision, " · Needs Decision", "")
+  phase: if(status == "done", "Done", if(status == "discarded", "Discarded", if(formula.delivery.contains("changes-requested"), "In Progress", if(formula.started && !formula.completed, "In Progress", if(formula.acceptance, "Acceptance", if(formula.completed && formula.delivery.length == 1 && formula.delivery.contains("ready-to-merge") && !formula.needsDecision, "Ready to Merge", if(formula.completed || formula.delivery.contains("review"), "In Review", if(status == "specified" && formula.tasks.contains("ready"), "Ready", if(formula.specifying || status == "specified", "In Specification", if(status == "concept", "Concept", "Backlog"))))))))))
 properties:
   formula.feature:
     displayName: Feature
@@ -46,12 +48,14 @@ views:
       direction: ASC
     groupOrder:
       - Backlog
-      - Konzept
-      - In Spezifikation
-      - Spezifiziert
-      - Umsetzung
-      - Abnahme
-      - Fertig
+      - Concept
+      - In Specification
+      - Ready
+      - In Progress
+      - In Review
+      - Acceptance
+      - Ready to Merge
+      - Done
     order:
       - title
       - formula.identity

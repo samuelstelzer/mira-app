@@ -43,6 +43,7 @@ function linksTo(body: string, file: string, target: string) {
 
 export function inspectWork(catalog: Catalog, work: Map<string, string>) {
   const errors: string[] = [];
+  const deliveryOwners = new Set<string>();
   const ids = new Set<string>();
   for (const [file, source] of work) {
     const fail = (reason: string) => errors.push(file + ": " + reason);
@@ -59,6 +60,7 @@ export function inspectWork(catalog: Catalog, work: Map<string, string>) {
         waiting_on_me,
         blocked_reason,
         decision,
+        delivery,
       } = parse(header[1]);
       const task = file.startsWith("Tasks/");
       if (
@@ -104,7 +106,23 @@ export function inspectWork(catalog: Catalog, work: Map<string, string>) {
         if (standalone) continue;
       }
       const acceptance = !task && decision === "acceptance" && waiting_on_me;
-      const needsLink = task || acceptance || stage === "specification";
+      if (
+        delivery !== undefined &&
+        (task ||
+          !["review", "changes-requested", "ready-to-merge"].includes(delivery))
+      )
+        fail("invalid feature delivery state");
+      if (delivery !== undefined && typeof feature === "string") {
+        if (deliveryOwners.has(feature))
+          fail("duplicate delivery signal for " + feature);
+        deliveryOwners.add(feature);
+      }
+      const needsLink =
+        delivery !== undefined ||
+        task ||
+        acceptance ||
+        (waiting_on_me && feature !== undefined) ||
+        stage === "specification";
       if (!needsLink && feature === undefined) continue;
       const owner = catalog.features.get(feature);
       if (!owner) {

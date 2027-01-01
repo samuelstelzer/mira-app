@@ -22,8 +22,15 @@ Each writer records the result of the current assignment at its source, includin
 
 - **PV13 · Specification in progress** When specification work has begun, record the decisions in a local report with `kind: report`, `stage: specification`, `feature` and an internal link to the same feature. This shows “In Spezifikation” until the marker is removed or a later phase takes precedence. Remove the marker when work ends. Use PV8 for outstanding personal decisions. Keep the confirmed feature status under PV6.
 
+## Feature workflow
+
+- **PV14 · Features** Open Local/Features.base for the combined board, epic filters and list. Replace old Feature-Board links with the Features view and archive the old generated note outside the vault. Sync preserves personal Start notes.
+- **PV15 · Planning** Backlog → Concept → In Specification → Ready. A specified feature stays in planning until a task is ready. Started work takes precedence.
+- **PV16 · Delivery** In Progress covers partial delivery. Completing all counted tasks moves the feature to In Review. For a feature without cards, a linked feature report with delivery: review can request review. Maintain one current delivery signal on a linked feature report. Set delivery: changes-requested for rework, then clear it when resolved. Blocked, Paused and Needs Decision appear on cards.
+- **PV17 · Closure** Use PV8 for Acceptance once per whole feature where required. After successful technical checks, independent review and any required acceptance, record delivery: ready-to-merge. Ready to Merge requires completed tasks and no pending decision. Clear outdated signals when work resumes. Set feature status to done only after integration and confirmed closure. Task board columns are derived from task status. Edit status in the note.
+
 ## Local checks
 
 - **PV9 · Refresh** Run `mise run planning:sync` then `mise run planning:check` from the repository root after changing planning sources, local work or decisions. Repeat after changing branches before relying on the local overview. The check is read-only. Invalid sources block refresh. The commands never edit source status, approvals, task files or reports. Reopen Obsidian views after changing backlinks.
-- **PV10 · Generated files** Under `planning/Local/`, sync creates `Start.md` only if missing. It maintains `Produktindex.md`, `Bereiche.base`, `Features.base`, `Feature-Board.md` and `Wartet auf mich.base`. Configure generated views in [the view templates](../scripts/planning/). Keep personal notes outside these five files. Changed outputs are backed up under `.tmp/planning-sync/`. Keep independent vault backups.
+- **PV10 · Generated files** Under `planning/Local/`, sync creates `Start.md` only if missing. It maintains `Produktindex.md`, `Bereiche.base`, `Features.base` and `Wartet auf mich.base`. Configure generated views in [the view templates](../scripts/planning/). Keep personal notes outside these four files. Changed outputs are backed up under `.tmp/planning-sync/`. Keep independent vault backups.
 - **PV11 · Repository checks** Run `mise run docs:check` for versioned records, links, concept owners, feature status prerequisites and synthetic planning tests. The staged hook checks the index. It does not depend on a personal vault.
