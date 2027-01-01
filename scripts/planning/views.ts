@@ -1,7 +1,5 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
 import { parse, stringify } from "yaml";
 import type { Catalog } from "../docs.ts";
 
@@ -53,7 +51,7 @@ function formula(field: string, pairs: string[][], fallback: string) {
   );
 }
 
-export function renderViews(catalog: Catalog, root: string) {
+export function renderViews(catalog: Catalog) {
   const features = [...catalog.features.values()].sort(
     (a, b) => Number(a.id.slice(4)) - Number(b.id.slice(4)),
   );
@@ -113,14 +111,8 @@ export function renderViews(catalog: Catalog, root: string) {
     areas.filter((a) => a.id).map((a) => [a.id, a.name]),
     'if(file.properties.keys().contains("epic"), epic, "Eigenständige Features")',
   );
-  const lanes = [
-    "[[Local/Start|Produktübersicht]] · [[Local/Features.base|Alle Features]] · [[Local/Features.base#Nach Epic|Als Liste]] · [[Local/Wartet auf mich.base|Wartet auf mich]]\n\nKlappe die Bereiche auf, die du vergleichen möchtest. Über den Bereichsnamen öffnest du das Board in voller Breite.",
-  ];
-  const url = (file: string) =>
-    pathToFileURL(resolve(root, file))
-      .href.replaceAll("(", "%28")
-      .replaceAll(")", "%29");
-  for (const { id, name, concept } of areas) {
+  let position = 1;
+  for (const { id, name } of areas) {
     if (
       /[\[\]#|\r\n]/.test(name) ||
       board.views.some((v: { name: string }) => v.name === name)
@@ -132,28 +124,7 @@ export function renderViews(catalog: Catalog, root: string) {
     view.filters.and.push(
       id ? 'epic == "' + id + '"' : '!file.properties.keys().contains("epic")',
     );
-    board.views.splice(lanes.length, 0, view);
-    const ref = "Local/Features.base#" + name;
-    const source = concept ? "[Konzept](" + url(concept.file) + ") · " : "";
-    const scope = id
-      ? "[[Views/Produkt.base#Produktbereiche|Produktbereiche]]"
-      : "[Umfang](" + url("docs/features/standalone.md") + ")";
-    lanes.push(
-      "> [!example]" +
-        (lanes.length === 1 ? "+" : "-") +
-        " [[" +
-        ref +
-        "|" +
-        name +
-        "]]\n> " +
-        source +
-        scope +
-        " · [[" +
-        ref +
-        "|In voller Breite öffnen]]\n>\n> ![[" +
-        ref +
-        "]]",
-    );
+    board.views.splice(position++, 0, view);
   }
   return new Map([
     [
@@ -161,7 +132,7 @@ export function renderViews(catalog: Catalog, root: string) {
       [
         "# Mira · Produktübersicht",
         "",
-        "[[Local/Feature-Board|Feature-Board]] · [[Local/Features.base#Nach Epic|Featureliste]] · [[Roadmap|Roadmap]]",
+        "[[Local/Features.base|Features]] · [[Views/Aufgaben.base#Board|Aufgaben]] · [[Local/Features.base#Nach Epic|Featureliste]] · [[Roadmap|Roadmap]]",
         "",
         "## Wartet auf mich",
         "",
@@ -176,7 +147,6 @@ export function renderViews(catalog: Catalog, root: string) {
     ["Produktindex.md", index],
     ["Bereiche.base", yaml(overview)],
     ["Features.base", yaml(board)],
-    ["Feature-Board.md", lanes.join("\n\n") + "\n"],
     ["Wartet auf mich.base", yaml(template("decisions"))],
   ]);
 }

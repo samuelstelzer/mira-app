@@ -145,7 +145,7 @@ function run(mode: string) {
   if (errors.length) throw Error(errors.join("\n"));
   if (!catalog.features.size || !catalog.epics.size)
     throw Error("Missing planning sources");
-  const views = renderViews(catalog, root);
+  const views = renderViews(catalog);
   const changed = refresh(root, views, mode === "--sync");
   const stale = mode === "--sync" ? refresh(root, views, false) : changed;
   if (stale.length)

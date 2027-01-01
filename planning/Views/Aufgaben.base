@@ -5,6 +5,8 @@ filters:
         - file.inFolder("Local/Tasks")
         - file.inFolder("Local/Reports") && kind == "report" && waiting_on_me == true
 formulas:
+  phase: if(status == "done", "Done", if(status == "review", "In Review", if(status == "ready", "Ready", if(status == "backlog", "Backlog", "In Progress"))))
+  flags: if(status == "blocked", "Blocked", if(status == "paused", "Paused", "")) + if(waiting_on_me == true, " · Needs Decision", "")
   unknown: file.properties.keys().filter(!["kind", "id", "feature", "title", "status", "blocked_reason", "next", "due", "defer_until", "waiting_on_me"].contains(value)).join(", ")
   validFeatureTask: id.isType("string") && feature.isType("string") && /^MIR-[1-9][0-9]*-(00[1-9]|0[1-9][0-9]|[1-9][0-9]{2,})$/.matches(id) && id.startsWith([feature, "-"].join("")) && /^MIR-[1-9][0-9]*$/.matches(feature) && file.folder == ["Local/Tasks", feature].join("/")
   validStandaloneTask: id.isType("string") && !feature && /^MIR-T(00[1-9]|0[1-9][0-9]|[1-9][0-9]{2,})$/.matches(id) && file.folder == "Local/Tasks/Standalone"
@@ -39,18 +41,17 @@ views:
     filters:
       and:
         - kind == "task"
-        - '["backlog", "ready", "in-progress", "blocked", "review", "done"].contains(status)'
+        - '["backlog", "ready", "in-progress", "blocked", "paused", "review", "done"].contains(status)'
     groupBy:
-      property: status
+      property: formula.phase
       direction: ASC
     groupOrder:
-      - backlog
-      - ready
-      - in-progress
-      - blocked
-      - review
-      - done
-    order: [title, id, feature, blocked_reason]
+      - Backlog
+      - Ready
+      - In Progress
+      - In Review
+      - Done
+    order: [title, id, feature, formula.flags, blocked_reason]
   - type: table
     name: Aktiv
     filters:
