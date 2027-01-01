@@ -370,14 +370,31 @@ test("keeps encrypted input locked through offline reload, restart and expiry un
     await expect(field(editor)).toHaveValue("8");
     expect(await drafts(editor)).toEqual(sealed);
     await offlineShell(profile);
+    const offlineRequests: string[] = [];
+    profile.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path.startsWith("/api/"))
+        offlineRequests.push(request.method() + " " + path);
+    });
     const leave = peer.getByRole("button", { name: "Diesen Browser abmelden" });
     await leave.click();
     await peer.getByRole("button", { name: "Abbrechen" }).click();
     await expect(field(editor)).toHaveValue("8");
     await leave.click();
     await peer.getByRole("button", { name: "Trotzdem abmelden" }).click();
+    await expect(
+      peer.getByRole("button", { name: "Abmeldung erneut versuchen" }),
+    ).toBeEnabled();
     for (const tab of [editor, peer]) {
       await expectLocked(tab, sealed);
+      // On reload Chromium can signal "online" to the outgoing document
+      // after Playwright loses network control. Keep only that document offline.
+      await tab.evaluate(() => {
+        const policy = document.createElement("meta");
+        policy.httpEquiv = "Content-Security-Policy";
+        policy.content = "connect-src 'none'";
+        document.head.append(policy);
+      });
       await tab.reload();
       await expectLocked(tab, sealed);
     }
@@ -386,6 +403,7 @@ test("keeps encrypted input locked through offline reload, restart and expiry un
     await editor.close();
     await peer.close();
     await profile.close();
+    expect(offlineRequests).toEqual(["DELETE /api/session"]);
     expect((await session()).authenticated).toBe(true);
     profile = await launch();
     await offlineShell(profile);
