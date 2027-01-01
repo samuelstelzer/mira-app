@@ -75,8 +75,18 @@ ul {
 li + li {
   border-top: var(--panel-border);
 }
-li:not(.related) button {
-  border-radius: 0;
+li:not(.related) {
+  button {
+    border-radius: 0;
+  }
+  &:first-child button {
+    border-start-start-radius: var(--radius-panel);
+    border-start-end-radius: var(--radius-panel);
+  }
+  &:last-child button {
+    border-end-start-radius: var(--radius-panel);
+    border-end-end-radius: var(--radius-panel);
+  }
 }
 .related {
   padding: var(--space-sm) var(--space-md);
@@ -129,10 +139,13 @@ li button {
       var(--color-primary) 12%,
       var(--color-surface)
     );
-    box-shadow: inset 4px 0 var(--color-primary);
+    &:not(:focus-visible) {
+      box-shadow: inset 2px 0 var(--color-primary);
+    }
   }
   &:focus-visible {
-    outline-offset: -6px;
+    outline-width: 2px;
+    outline-offset: -2px;
   }
 }
 .entry {

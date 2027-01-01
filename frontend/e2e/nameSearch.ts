@@ -47,9 +47,12 @@ export async function checkSearch(page: Page) {
   await returnFromRule(page, /Segnen/, "Meersalz");
   const selected = items.getByRole("button", { pressed: true });
   await expect(selected).toHaveText(/✓/);
-  await expect(selected).not.toHaveCSS("box-shadow", "none");
+  await expect(selected).toHaveCSS("box-shadow", "none");
   await expect(selected).toHaveCSS("outline-style", "solid");
+  await expect(selected).toHaveCSS("outline-width", "2px");
+  await expect(selected).toHaveCSS("outline-offset", "-2px");
   await selected.press("Tab");
+  await expect(selected).not.toHaveCSS("box-shadow", "none");
   const next = items.nth(1).getByRole("button");
   await expect(next).toBeFocused();
   await expect(next).toHaveCSS("outline-style", "solid");
