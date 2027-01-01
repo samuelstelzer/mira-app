@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { assessOrigin, checkIncrease } from "../index.ts";
+import { assessLevelIncrease, assessOrigin, checkIncrease } from "../index.ts";
 const ids = [
   "core:species:half-elf:2014",
   "core:species:swiftling:2024",
@@ -96,4 +96,35 @@ it("checks distributions and permanent values before equipment", () => {
   );
   expect(checkIncrease(rule, { dexterity: 2 }, {})).toBe("unverified");
   expect(checkIncrease(rule, { strength: 2 }, base)).toBe("ability");
+});
+
+it("checks a ranger increase against permanent earlier contributions only", () => {
+  const levels = Array.from({ length: 4 }, (_, i) => ({
+    id: String(i),
+    classId: "core:class:ranger:2024",
+  }));
+  const check = (
+    before: number | undefined,
+    increase: Partial<
+      Record<"constitution" | "dexterity" | "strength", number>
+    >,
+  ) => assessLevelIncrease(levels, { constitution: before }, increase);
+  expect(check(18, {}).issue).toBe("open");
+  expect(check(18, { constitution: 2 }).issue).toBeUndefined();
+  expect(check(20, { constitution: 2 })).toMatchObject({
+    issue: "limit",
+    limitKey: "constitution",
+  });
+  expect(check(undefined, { constitution: 2 }).issue).toBe("unverified");
+  expect(check(18, { constitution: 2, dexterity: 1 }).issue).toBe(
+    "distribution",
+  );
+  expect(check(18, { strength: 2 }).issue).toBe("ability");
+  expect(
+    assessLevelIncrease(
+      levels.slice(1),
+      { constitution: 18 },
+      { constitution: 2 },
+    ).issue,
+  ).toBe("source");
 });

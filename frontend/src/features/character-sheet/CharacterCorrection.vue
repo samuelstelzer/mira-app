@@ -65,6 +65,8 @@ const { t } = useI18n({
       input: "Eingabe",
       training: "Ausbildung und Sprachen",
       gain: "Erwerb speichern",
+      levelLimit:
+        "Waldläufer 4 · {ability} würde durch die Attributserhöhung 20 übersteigen. Prüfe den früheren Wert oder die Wahl auf dieser Stufe.",
       limit:
         "{ability} würde mit dem Herkunftsbonus 20 vor Ausrüstung überschreiten. Prüfe den Grundwert.",
       origin: "Herkunft bearbeiten",
@@ -111,6 +113,8 @@ const { t } = useI18n({
       limit:
         "The origin increase would take {ability} above 20 before equipment. Check the base score.",
       origin: "Edit origin",
+      levelLimit:
+        "Ranger 4 · The increase would raise {ability} above 20. Check the earlier score or the choice on this level.",
       edit: "Correct base scores",
       title: "Edit character",
       preview: "Preview",
@@ -315,6 +319,13 @@ const { t } = useI18n({
         {{ t(status) }}
       </p>
       <p v-else-if="blocked" role="status">{{ t("blocked") }}</p>
+      <p v-else-if="levels?.levelLimit" role="alert">
+        {{
+          t("levelLimit", {
+            ability: t("ability." + levels.levelLimit + ".label"),
+          })
+        }}
+      </p>
       <p v-else-if="draft.kind === 'scores' && advice?.limitKey" role="alert">
         {{
           t("limit", { ability: t("ability." + advice.limitKey + ".label") })

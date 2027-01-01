@@ -37,7 +37,11 @@ export type CharacterChange =
         hitPointRoll: number;
       };
     }
-  | { kind: "levels"; levels: RecordedLevel[] }
+  | {
+      kind: "levels";
+      levels: RecordedLevel[];
+      increase?: { levelId: string; values: ScoreChange["baseAbilities"] };
+    }
   | { kind: "training"; edit: TrainingEdit }
   | ScoreChange
   | {
@@ -62,10 +66,13 @@ export type CharacterCorrection = (request: {
 export function correctDocument(
   document: {
     name: string;
-    levels?: (RecordedLevel & { selections?: unknown })[];
+    levels?: (RecordedLevel & {
+      selections?: { feat?: { id: string; featId?: string }; spells?: unknown };
+    })[];
     baseAbilities: Record<string, number | undefined>;
   },
   change: Exclude<CharacterChange, { kind: "training" | "gain" }>,
+  operation?: string,
 ) {
   const { name, ...rest } = document;
   if (!name.trim()) throw Error("Missing character name");
@@ -73,6 +80,14 @@ export function correctDocument(
     const saved = document.levels ?? [];
     if (change.levels.length < saved.length) return;
     const levels = [];
+    if (
+      change.increase &&
+      (!operation ||
+        change.levels.filter(
+          (row) => row.classId === "core:class:ranger:2024",
+        )[3]?.id !== change.increase.levelId)
+    )
+      return;
     const previous = new Map<string, number>(),
       proposed = new Map<string, number>();
     for (const [index, row] of change.levels.entries()) {
@@ -90,6 +105,25 @@ export function correctDocument(
         return;
       const level = { ...prior, ...row };
       if (!row.hitPointMethod) delete level.hitPointMethod;
+      if (change.increase?.levelId === row.id && operation) {
+        const { feat, ...others } = prior?.selections ?? {};
+        const featId = "core:feat:ability-score-improvement:2024";
+        if (feat && feat.featId !== featId) return;
+        const selections = {
+          ...others,
+          ...(Object.keys(change.increase.values).length
+            ? {
+                feat: {
+                  id: feat?.id ?? operation,
+                  featId,
+                  selections: { abilityScoreIncrease: change.increase.values },
+                },
+              }
+            : {}),
+        };
+        if (Object.keys(selections).length) level.selections = selections;
+        else delete level.selections;
+      }
       levels.push(level);
     }
     return { ...rest, levels };

@@ -4,6 +4,7 @@ import {
   calculateCharacter,
   partialTotals,
   partialHitPoints,
+  assessLevelIncrease,
   assessOrigin,
   type OriginChoice,
   calculatePartialCharacter,
@@ -94,17 +95,35 @@ export function parsedScores(draft: ScoreDraft, partial: boolean) {
   }
   return baseAbilities;
 }
+export function levelLimit(
+  sheet: Sheet,
+  fields: ScoreDraft,
+  origin = sheet.origin,
+) {
+  const base = parsedScores(fields, "kind" in sheet);
+  if (!base) return;
+  const levels = "kind" in sheet ? sheet.levels : sheet.input.levels;
+  const feat = levels?.filter(
+    (row) => row.classId === "core:class:ranger:2024",
+  )[3]?.feat;
+  if (levels && feat)
+    return assessLevelIncrease(
+      levels,
+      partialTotals(base, origin),
+      feat.abilityScoreIncrease,
+    ).limitKey;
+}
 export function previewScores(
   sheet: Sheet,
   draft: ScoreDraft,
   origin = sheet.origin,
 ): ScorePreview | undefined {
   const baseAbilities = parsedScores(draft, "kind" in sheet);
-  if (!baseAbilities) return;
+  if (!baseAbilities || levelLimit(sheet, draft, origin)) return;
   const sources: ScorePreview["sources"] = {};
   try {
     if ("kind" in sheet) {
-      const totals = partialTotals(baseAbilities, origin);
+      const totals = partialTotals(baseAbilities, origin, sheet.levels);
       for (const key of abilityNames) {
         const bonus = origin?.increases[key];
         if (bonus)
@@ -114,6 +133,15 @@ export function previewScores(
               value: bonus,
             },
           ];
+        sheet.levels?.forEach((row, index) => {
+          const value = row.feat?.abilityScoreIncrease[key];
+          if (value)
+            (sources[key] ??= []).push({
+              kind: "level",
+              level: index + 1,
+              value,
+            });
+        });
       }
       const partial = calculatePartialCharacter(totals, sheet.initiative);
       return {

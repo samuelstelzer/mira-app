@@ -1408,3 +1408,124 @@ test(
     }
   },
 );
+
+test(
+  "checks level-four increases on permanent scores with or without equipment",
+  { tag: "@levels" },
+  async ({ page }) => {
+    const item = "'00000000-0000-4000-8000-000000000122'";
+    const definition = "'00000000-0000-4000-8000-000000000121'";
+    sql(`INSERT INTO homebrew.entries(id,rule_context_id,type,data) SELECT ${definition},rule_context_id,'item','{"spells":[],"constitutionBonus":2}' FROM app.characters WHERE id=${owner};
+    INSERT INTO app.items(id,character_id,homebrew_entry_id,quantity,equipped,attuned) VALUES(${item},${owner},${definition},1,true,false)`);
+    try {
+      for (const equipped of [true, false]) {
+        for (const value of [18, 20]) {
+          sql(
+            `UPDATE app.items SET equipped=${equipped} WHERE id=${item};UPDATE app.characters SET data=jsonb_set(data #- '{levels,3,selections}','{baseAbilities,constitution}','${value}') WHERE id=${owner}`,
+          );
+          if (page.url() === "about:blank") await open(page);
+          else await page.reload();
+          await button(page, "Stufen korrigieren").click();
+          const field = page.locator(".increase");
+          await expect(field).toContainText("Wahl offen");
+          const con = field.getByLabel(/Konstitution/);
+          await con.selectOption("2");
+          if (value === 18) await expect(correct(page)).toBeEnabled();
+          else {
+            await expect(field).toContainText(
+              "Konstitution würde 20 übersteigen",
+            );
+            await expect(correct(page)).toBeDisabled();
+          }
+          await expect(page.locator(".correction")).not.toContainText(
+            /Prüfe (Wurf|Zuwachs) und Anpassung/,
+          );
+          await field.getByLabel(/Weisheit/).selectOption("1");
+          await expect(field.getByRole("alert")).toContainText(
+            "Verteile entweder",
+          );
+          await expect(page.locator(".correction")).not.toContainText(
+            /Prüfe (Wurf|Zuwachs) und Anpassung/,
+          );
+          await expect(correct(page)).toBeDisabled();
+          await button(page, "Entwurf verwerfen").click();
+        }
+      }
+    } finally {
+      sql(
+        `DELETE FROM app.items WHERE id=${item};DELETE FROM homebrew.entries WHERE id=${definition}`,
+      );
+    }
+  },
+);
+
+test(
+  "records an increase on level four without changing Guide and rechecks the distribution on the server",
+  { tag: "@levels" },
+  async ({ page, browser }) => {
+    sql(
+      "UPDATE app.characters SET data=data #- '{levels,3,selections}' WHERE id=" +
+        owner,
+    );
+    await open(page);
+    await button(page, "Stufen korrigieren").click();
+    const field = page.locator(".increase");
+    await field.getByLabel(/Geschicklichkeit/).selectOption("1");
+    await field.getByLabel(/Weisheit/).selectOption("1");
+    const original = storedLevels();
+    await page.route(
+      "**/api/character",
+      async (route) => {
+        if (route.request().method() !== "PATCH") return route.continue();
+        const input = route.request().postDataJSON();
+        for (const values of [{ dexterity: 2, wisdom: 1 }, { strength: 2 }]) {
+          const response = await route.fetch({
+            postData: {
+              ...input,
+              operation: crypto.randomUUID(),
+              change: {
+                ...input.change,
+                increase: { ...input.change.increase, values },
+              },
+            },
+          });
+          expect(response.status()).toBe(422);
+          expect(storedLevels()).toEqual(original);
+        }
+        await route.continue();
+      },
+      { times: 1 },
+    );
+    await correct(page).click();
+    await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+    await page.reload();
+    await change(page);
+    await expect(
+      page.locator(".effect .line").filter({ hasText: "Geschicklichkeit" }),
+    ).toContainText(/11.*\+2 Hintergrund.*\+1 Stufe 4.*14/);
+    await correct(page).click();
+    await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+    await page.reload();
+    const peer = await browser.newPage({ locale: "de-DE" });
+    try {
+      await open(peer);
+      for (const device of [page, peer]) {
+        await button(device, "Grundwerte korrigieren").click();
+        await expect(device.locator(".effect")).toContainText("Initiative +2");
+        await expect(device.locator(".effect")).toContainText(
+          "Rüstungsklasse 15",
+        );
+        await expect(
+          device.locator(".effect .line").filter({ hasText: "Weisheit" }),
+        ).toContainText(/15$/);
+        await expect(
+          device
+            .locator(".effect .line")
+            .filter({ hasText: "Geschicklichkeit" }),
+        ).toContainText(/11.*\+2 Hintergrund.*\+1 Stufe 4.*14/);
+      }
+    } finally {
+      await peer.close();
+    }
+  },
+);

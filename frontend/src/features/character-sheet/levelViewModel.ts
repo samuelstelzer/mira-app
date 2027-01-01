@@ -1,4 +1,8 @@
+import type { Abilities } from "@/features/character-sheet/overview/characterSheetViewModel";
+type Scores = Partial<Record<keyof Abilities, number>>;
 export interface LevelDraft {
+  increaseId?: string;
+  increases?: Scores;
   id: string;
   classId: string;
   fixed?: boolean;
@@ -24,6 +28,15 @@ export interface LevelComparison {
   rows?: LevelDraft[];
 }
 export interface LevelView {
+  levelLimit?: keyof Abilities;
+  invalidIncrease?: boolean;
+  increase?: {
+    levelId?: string;
+    rule: { abilities: readonly (keyof Abilities)[]; maximum: number };
+    before: Scores;
+    issue?: string;
+    limitKey?: keyof Abilities;
+  };
   comparison?: LevelComparison;
   choices: readonly { id: string; hitDie: number; de: string; en: string }[];
   saved: LevelDraft[];

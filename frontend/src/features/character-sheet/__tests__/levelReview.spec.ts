@@ -66,3 +66,22 @@ it.each([true, false])(
     });
   },
 );
+
+it("does not retarget a removal to a replacement acquisition with the same amounts", () => {
+  const feat = { ...next, increaseId: "x", increases: { constitution: 2 } };
+  const replacement = { ...feat, increaseId: "y" };
+  expect(
+    compareLevels(
+      [first, feat],
+      [first, replacement],
+      [first, { ...feat, increases: {} }],
+    ).rows,
+  ).toBeUndefined();
+  expect(
+    compareLevels(
+      [first, feat],
+      [first, replacement],
+      [first, { ...feat, roll: "6" }],
+    ).rows?.[1],
+  ).toEqual({ ...replacement, roll: "6" });
+});

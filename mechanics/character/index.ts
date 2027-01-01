@@ -93,6 +93,7 @@ export function calculateCharacter(input: CharacterInput) {
 }
 
 export {
+  assessLevelIncrease,
   assessOrigin,
   checkIncrease,
   partialTotals,

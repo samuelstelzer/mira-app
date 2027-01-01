@@ -3004,6 +3004,56 @@
                               }
                             ],
                             "minItems": 1
+                          },
+                          "increase": {
+                            "type": "object",
+                            "required": [
+                              "levelId",
+                              "values"
+                            ],
+                            "properties": {
+                              "levelId": {
+                                "type": "string",
+                                "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                              },
+                              "values": {
+                                "type": "object",
+                                "properties": {
+                                  "strength": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "dexterity": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "constitution": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "intelligence": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "wisdom": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "charisma": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            },
+                            "additionalProperties": false
                           }
                         },
                         "additionalProperties": false
@@ -5026,6 +5076,80 @@
                                   "classId": {
                                     "type": "string",
                                     "minLength": 1
+                                  },
+                                  "selections": {
+                                    "type": "object",
+                                    "required": [
+                                      "feat"
+                                    ],
+                                    "properties": {
+                                      "feat": {
+                                        "type": "object",
+                                        "required": [
+                                          "id",
+                                          "featId",
+                                          "selections"
+                                        ],
+                                        "properties": {
+                                          "id": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                                          },
+                                          "featId": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "selections": {
+                                            "type": "object",
+                                            "required": [
+                                              "abilityScoreIncrease"
+                                            ],
+                                            "properties": {
+                                              "abilityScoreIncrease": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "strength": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 9007199254740991
+                                                  },
+                                                  "dexterity": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 9007199254740991
+                                                  },
+                                                  "constitution": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 9007199254740991
+                                                  },
+                                                  "intelligence": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 9007199254740991
+                                                  },
+                                                  "wisdom": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 9007199254740991
+                                                  },
+                                                  "charisma": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 9007199254740991
+                                                  }
+                                                },
+                                                "additionalProperties": false,
+                                                "minProperties": 1
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "additionalProperties": false
                                   },
                                   "hitPointMethod": {
                                     "type": "string",

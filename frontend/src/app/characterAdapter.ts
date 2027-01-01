@@ -90,6 +90,11 @@ function mapCharacter({
     for (const level of character.levels ?? []) {
       const entry = lookup(level.classId);
       if (
+        level.selections?.feat &&
+        lookup(level.selections.feat.featId)?.type !== "feat"
+      )
+        throw new InvalidResponse();
+      if (
         entry?.type !== "class" ||
         !classOptions?.some(
           (c) => c.id === level.classId && c.hitDie === entry.data.hitDie,
@@ -102,6 +107,14 @@ function mapCharacter({
     if (items.length || used.size !== index.size) throw new InvalidResponse();
     return {
       ...character,
+      levels: character.levels?.map(({ selections, ...row }) => ({
+        ...row,
+        feat: selections?.feat && {
+          id: selections.feat.id,
+          featId: selections.feat.featId,
+          ...selections.feat.selections,
+        },
+      })),
       originOptions,
       classOptions,
       ...(classOptions

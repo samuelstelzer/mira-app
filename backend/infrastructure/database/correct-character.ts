@@ -101,7 +101,7 @@ export function correctCharacter(
                     input.change.edit,
                     input.operation,
                   )
-                : correctDocument(document, input.change);
+                : correctDocument(document, input.change, input.operation);
           if (!next) return record("invalid");
           try {
             await tx.transaction(async (write) => {

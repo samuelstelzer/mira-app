@@ -19,11 +19,14 @@ export function buildPartialSheet({
     baseAbilities,
     edition,
     hasLevels: !!levels?.length,
-    ...(origin
-      ? { hasOrigin: true, totals: partialTotals(baseAbilities, origin) }
+    ...(origin || levels?.some((row) => row.feat)
+      ? {
+          hasOrigin: !!origin,
+          totals: partialTotals(baseAbilities, origin, levels),
+        }
       : {}),
     ...calculatePartialCharacter(
-      partialTotals(baseAbilities, origin),
+      partialTotals(baseAbilities, origin, levels),
       initiative,
     ),
   };

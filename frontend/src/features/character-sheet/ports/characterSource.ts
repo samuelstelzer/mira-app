@@ -42,7 +42,13 @@ export interface PartialCharacterData {
   originOptions?: readonly OriginOption[];
   gainRule?: CharacterInput["rules"]["hitPoints"];
   kind: "partial";
-  levels?: LevelEntry[];
+  levels?: (LevelEntry & {
+    feat?: {
+      id: string;
+      featId: string;
+      abilityScoreIncrease: Partial<CharacterInput["baseAbilities"]>;
+    };
+  })[];
   name: string;
   baseAbilities: Partial<CharacterInput["baseAbilities"]>;
   initiative: CharacterInput["rules"]["initiative"]["ability"];
@@ -68,7 +74,14 @@ export type CorrectionInput = {
           hitPointRoll: number;
         };
       }
-    | { kind: "levels"; levels: LevelEntry[] }
+    | {
+        kind: "levels";
+        levels: LevelEntry[];
+        increase?: {
+          levelId: string;
+          values: Partial<CharacterInput["baseAbilities"]>;
+        };
+      }
     | { kind: "training"; edit: TrainingEdit }
     | { kind: "origin"; choice: OriginChoice }
     | {

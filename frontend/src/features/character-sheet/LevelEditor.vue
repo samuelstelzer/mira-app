@@ -10,6 +10,7 @@ const props = defineProps<{
   first?: boolean;
 }>();
 const emit = defineEmits<{ edit: [rows: LevelDraft[]] }>();
+const { t: globalText } = useI18n({ useScope: "global" });
 const { t, locale } = useI18n({
   useScope: "local",
   messages: {
@@ -24,14 +25,21 @@ const { t, locale } = useI18n({
       level: "Klasse auf Stufe {n}",
       die: "W",
       start: "Würfelmaximum",
+      increase: "Waldläufer 4 · Attributserhöhung",
+      rule: "Einmal +2 oder zweimal +1 auf verschiedene Attribute. Höchstens 20 ohne Ausrüstung.",
+      distribution: "Verteile entweder +2 oder zweimal +1.",
+      limit: "{name} würde 20 übersteigen.",
+      unverified: "Früherer Grundwert fehlt. Grenze ungeklärt.",
+      pending: "Wahl offen",
+      ability: "Dieses Attribut ist nicht zulässig.",
       method: "Erwerbsart",
       fixed: "Festwert",
       roll: "Wurf",
       adjustment: "Anpassung",
       open: "Offen",
       invalid:
-        "Prüfe Wurf und Anpassung. Nur ganze Zahlen ab null sind als Anpassung möglich.",
-      range: "Wurf von 1 bis {die}",
+        "Prüfe Zuwachs und Anpassung. Nur ganze Zahlen ab null sind als Anpassung möglich.",
+      range: "{method} von 1 bis {die}",
       linked: "Mit einer weiteren Entscheidung verknüpft.",
     },
     en: {
@@ -45,14 +53,21 @@ const { t, locale } = useI18n({
       level: "Class at level {n}",
       die: "d",
       start: "Die maximum",
+      increase: "Ranger 4 · Ability score increase",
+      rule: "One +2 or two +1s on distinct abilities. Maximum 20 without equipment.",
+      distribution: "Choose either +2 or two +1s.",
+      limit: "{name} would exceed 20.",
+      unverified: "Earlier score missing. Limit unverified.",
+      pending: "Choice open",
+      ability: "This ability is not eligible.",
       method: "Gain method",
       fixed: "Fixed amount",
       roll: "Roll",
       adjustment: "Adjustment",
       open: "Unknown",
       invalid:
-        "Check the roll and adjustment. Adjustments must be whole numbers of zero or more.",
-      range: "Roll from 1 to {die}",
+        "Check the gain and adjustment. Adjustments must be whole numbers of zero or more.",
+      range: "{method} from 1 to {die}",
       linked: "Linked to another choice.",
     },
   },
@@ -76,6 +91,22 @@ function update(
         i === index ? { ...row, [key]: field.value } : row,
       ),
     );
+}
+function increase(
+  row: LevelDraft,
+  key: keyof NonNullable<LevelDraft["increases"]>,
+  event: Event,
+) {
+  if (!(event.target instanceof HTMLSelectElement)) return;
+  const increases = { ...row.increases };
+  if (event.target.value) increases[key] = Number(event.target.value);
+  else delete increases[key];
+  emit(
+    "edit",
+    props.rows.map((entry) =>
+      entry.id === row.id ? { ...row, increases } : entry,
+    ),
+  );
 }
 function die(row: LevelDraft) {
   return props.view.choices.find((c) => c.id === row.classId)?.hitDie;
@@ -145,11 +176,45 @@ function invalid(row: LevelDraft) {
             @input="update(i, 'adjustment', $event)"
         /></label>
         <small v-if="invalid(row)" role="alert">{{
-          t("range", { die: die(row) })
+          t("range", { method: t(row.fixed ? "fixed" : "roll"), die: die(row) })
         }}</small>
       </template>
       <small v-else>{{ t("start") }} · {{ die(row) }}</small>
       <small v-if="view.protectedIds.includes(row.id)">{{ t("linked") }}</small>
+      <fieldset
+        v-if="view.increase && view.increase.levelId === row.id"
+        class="increase"
+      >
+        <legend>{{ t("increase") }}</legend>
+        <p>{{ t("rule") }}</p>
+        <label v-for="key in view.increase.rule.abilities" :key="key"
+          >{{ globalText("ability." + key + ".label") }} ·
+          {{ view.increase.before[key] ?? "–" }}
+          <select
+            :value="row.increases?.[key] ?? ''"
+            @change="increase(row, key, $event)"
+          >
+            <option value="">–</option>
+            <option value="1">+1</option>
+            <option value="2">+2</option>
+          </select>
+        </label>
+        <p
+          v-if="view.increase.issue"
+          :role="view.invalidIncrease ? 'alert' : 'status'"
+        >
+          {{
+            t(
+              view.increase.issue === "open" ? "pending" : view.increase.issue,
+              {
+                name: view.increase.limitKey
+                  ? globalText("ability." + view.increase.limitKey + ".label")
+                  : "",
+              },
+            )
+          }}
+        </p>
+      </fieldset>
     </div>
     <div class="actions">
       <button
@@ -177,7 +242,14 @@ function invalid(row: LevelDraft) {
       :choices="view.choices"
       preview
     />
-    <p v-else-if="rows.length && !view.preview" role="alert">
+    <p
+      v-else-if="
+        rows.length &&
+        !view.preview &&
+        (view.displaced || (!view.invalidIncrease && !rows.some(invalid)))
+      "
+      role="alert"
+    >
       {{ t(view.displaced ? "displaced" : "invalid") }}
     </p>
   </fieldset>
@@ -209,6 +281,15 @@ small {
   align-items: end;
   padding-block: var(--space-sm);
   border-top: var(--panel-border);
+}
+.increase {
+  grid-column: 1/-1;
+  min-width: 0;
+}
+.increase label {
+  display: inline-block;
+  margin: var(--space-xs);
+  max-width: 100%;
 }
 small {
   grid-column: 1/-1;

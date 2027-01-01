@@ -111,12 +111,51 @@ export function assessOrigin(
     rule,
   };
 }
-export function partialTotals(base: Scores, origin?: OriginChoice) {
+// The pilot's synthetic ranger grants this choice at class level four.
+// Inputs are the permanent scores before that level, never the equipped totals.
+export function assessLevelIncrease(
+  levels: readonly { id: string; classId: string }[],
+  before: Scores,
+  increases: Scores,
+) {
+  const grant = levels.filter(
+    (row) => row.classId === "core:class:ranger:2024",
+  )[3];
+  const rule: IncreaseRule = {
+    abilities: ["dexterity", "constitution", "wisdom"],
+    allowedDistributions: [[2], [1, 1]],
+    maximum: 20,
+  };
+  const limitKey = rule.abilities.find(
+    (key) =>
+      before[key] !== undefined &&
+      before[key] + (increases[key] ?? 0) > rule.maximum &&
+      !!increases[key],
+  );
+  return {
+    levelId: grant?.id,
+    rule,
+    before,
+    limitKey,
+    issue: grant ? checkIncrease(rule, increases, before) : "source",
+  };
+}
+export function partialTotals(
+  base: Scores,
+  origin?: OriginChoice,
+  levels?: readonly { feat?: { abilityScoreIncrease: Scores } }[],
+) {
   const scores = { ...base };
   for (const key of all) {
     const value = base[key];
     if (value !== undefined)
-      scores[key] = value + (origin?.increases[key] ?? 0);
+      scores[key] =
+        value +
+        (origin?.increases[key] ?? 0) +
+        (levels?.reduce(
+          (sum, row) => sum + (row.feat?.abilityScoreIncrease[key] ?? 0),
+          0,
+        ) ?? 0);
   }
   return scores;
 }

@@ -1,4 +1,5 @@
 import {
+  assessLevelIncrease,
   assessOrigin,
   gainLevel,
   partialHitPoints,
@@ -195,11 +196,27 @@ const partialFields = {
     additionalProperties: false,
   }),
 };
+const recordedDecision = closed({
+  ...subsequent.properties,
+  selections: Type.Optional(
+    closed({ feat: closed({ id: uuid, featId: text, selections }) }),
+  ),
+});
 const partial = closed({
   kind: Type.Literal("partial"),
   training: Type.Optional(training),
   origin: Type.Optional(originDocument),
   ...partialFields,
+  levels: Type.Optional(
+    Type.Unsafe<
+      [Type.Static<typeof first>, ...Type.Static<typeof recordedDecision>[]]
+    >(
+      Type.Array(recordedDecision, {
+        prefixItems: [closed(recordedFields)],
+        minItems: 1,
+      }),
+    ),
+  ),
 });
 export const creation = closed({
   ...partialFields,
@@ -219,7 +236,13 @@ export const correction = closed({
         hitPointRoll: positive,
       }),
     }),
-    closed({ kind: Type.Literal("levels"), levels: recordedLevels }),
+    closed({
+      kind: Type.Literal("levels"),
+      levels: recordedLevels,
+      increase: Type.Optional(
+        closed({ levelId: uuid, values: partialFields.baseAbilities }),
+      ),
+    }),
     closed({
       kind: Type.Literal("training"),
       edit: Type.Union([
@@ -454,6 +477,23 @@ function checkHealth({
     if (issue && issue !== "open" && issue !== "unverified")
       throw Error("Invalid origin: " + issue);
   }
+  const before = partialTotals(character.baseAbilities, choice);
+  const recorded = character.levels ?? [];
+  for (const row of recorded) {
+    const feat = row.selections?.feat;
+    if (!feat || row.classId === "trail:class:pathfinder:2024") continue;
+    const assessment = assessLevelIncrease(
+      recorded,
+      before,
+      feat.selections.abilityScoreIncrease,
+    );
+    if (
+      feat.featId !== "core:feat:ability-score-improvement:2024" ||
+      assessment.levelId !== row.id ||
+      (assessment.issue && assessment.issue !== "unverified")
+    )
+      throw Error("Invalid level increase");
+  }
   const rules = definitions
     .filter((d) => d.type === "rule")
     .map(({ id, data }) => ({ id, ...data }));
@@ -462,7 +502,11 @@ function checkHealth({
     const initiative = rules.find((r) => r.mechanic === "initiative");
     if (!initiative || items.length)
       throw new Error("Ungültige Berechnungsgrundlagen");
-    const totals = partialTotals(character.baseAbilities, choice);
+    const totals = partialTotals(
+      character.baseAbilities,
+      choice,
+      recorded.map((row) => ({ feat: row.selections?.feat?.selections })),
+    );
     calculatePartialCharacter(totals, initiative.ability);
     if (!hitPoints) return;
     if (character.levels)

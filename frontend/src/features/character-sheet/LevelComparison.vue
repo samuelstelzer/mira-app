@@ -40,6 +40,9 @@ function describe(row: LevelDraft | undefined, number: number) {
     name,
     t(row.fixed ? "fixed" : "roll") + " " + (row.roll || "–"),
     t("adjust") + " " + (row.adjustment || "–"),
+    ...Object.entries(row.increases ?? {}).map(
+      ([key, n]) => t("ability." + key + ".label") + " +" + n,
+    ),
   ].join(" · ");
 }
 </script>

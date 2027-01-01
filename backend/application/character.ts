@@ -53,7 +53,7 @@ export interface RecordedLevel {
   hitPointRollAdjustment?: number | "unknown";
 }
 interface PartialCharacter {
-  levels?: RecordedLevel[];
+  levels?: Character["levels"];
   origin?: Origin;
   kind: "partial";
   name: string;

@@ -1,5 +1,9 @@
 import { it, expect } from "vitest";
 import { ranger, rogue } from "@/features/character-sheet/__stories__/ranger";
+import {
+  previewScores,
+  scoreDraft,
+} from "@/features/character-sheet/application/correction";
 import { levelView } from "@/features/character-sheet/application/levels";
 it("previews the first rogue level from the last four ranger levels", () => {
   const view = levelView(undefined, ranger, rogue);
@@ -92,4 +96,56 @@ it("keeps a fixed amount distinct from a roll and rejects a missing fixed amount
   const first = levelView(undefined, ranger).saved[0];
   if (!first) throw Error("missing starting level");
   expect(levelView([first, { ...fixed, roll: "" }]).preview).toBeUndefined();
+});
+
+it("leaves an unknown earlier score unverified and keeps partial contributions separate", () => {
+  const sheet = {
+    kind: "partial" as const,
+    initiative: "dexterity" as const,
+    name: "Nel",
+    edition: "2024",
+    baseAbilities: {},
+    classOptions: ranger.classOptions,
+    levels: [...ranger.input.levels],
+  };
+  const rows = levelView(undefined, sheet).saved.map((row, i) =>
+    i === 3 ? { ...row, increases: { constitution: 2 } } : row,
+  );
+  expect(levelView(rows, sheet).increase?.issue).toBe("unverified");
+  expect(
+    levelView(rows, { ...sheet, baseAbilities: { constitution: 20 } }).preview,
+  ).toBeUndefined();
+});
+
+it("checks existing increases again before previewing a base correction", () => {
+  const sheet = {
+    kind: "partial" as const,
+    initiative: "dexterity" as const,
+    name: "Nel",
+    edition: "2024",
+    baseAbilities: { constitution: 18 },
+    classOptions: ranger.classOptions,
+    levels: ranger.input.levels.map((row, i) => ({
+      ...row,
+      feat:
+        i === 3
+          ? {
+              id: "feat",
+              featId: "core:feat:ability-score-improvement:2024",
+              abilityScoreIncrease: { constitution: 2 },
+            }
+          : undefined,
+    })),
+  };
+  expect(previewScores(sheet, scoreDraft(sheet))?.totals.constitution).toBe(20);
+  expect(previewScores(sheet, { constitution: "19" })).toBeUndefined();
+});
+it("blocks the draft when an unsaved increase would move to another source", () => {
+  const rows = levelView(undefined, ranger).saved.map((row, i) =>
+    i === 3
+      ? { ...row, classId: rogue.classId, increases: { constitution: 2 } }
+      : row,
+  );
+  expect(levelView(rows, ranger).displaced).toBe(true);
+  expect(levelView(rows, ranger).preview).toBeUndefined();
 });

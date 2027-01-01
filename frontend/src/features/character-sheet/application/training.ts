@@ -41,7 +41,7 @@ export function trainingView(
   const scores =
     "kind" in sheet
       ? calculatePartialCharacter(
-          partialTotals(sheet.baseAbilities, sheet.origin),
+          partialTotals(sheet.baseAbilities, sheet.origin, sheet.levels),
           sheet.initiative,
         ).modifiers
       : Object.fromEntries(

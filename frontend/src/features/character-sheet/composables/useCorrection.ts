@@ -1,4 +1,5 @@
 import {
+  changedIncrease,
   gainInput,
   levelView,
   compareLevels,
@@ -13,6 +14,7 @@ import type {
   PartialCharacterData,
 } from "@/features/character-sheet/ports/characterSource";
 import {
+  levelLimit,
   parsedScores,
   reviewedDecision,
   reviewScores,
@@ -47,7 +49,14 @@ export function useCorrection(
   });
   const levels = computed(() => {
     const value = draft.value;
-    const view = levelView(value?.levels, inputs(), value?.gain);
+    const sheet = inputs();
+    const view = levelView(value?.levels, sheet, value?.gain);
+    if (sheet && value && (value.kind === "scores" || value.kind === "origin"))
+      view.levelLimit = levelLimit(
+        sheet,
+        value.fields,
+        originChoice(value.origin),
+      );
     if (value?.originalLevels && value.basis !== source.correction?.basis) {
       const input = value.gain
         ? [...value.originalLevels, value.gain]
@@ -335,7 +344,11 @@ export function useCorrection(
       change: value.gain
         ? { kind: "gain", level: gainInput(value.gain) }
         : value.levels
-          ? { kind: "levels", levels: history(value.levels) }
+          ? {
+              kind: "levels",
+              levels: history(value.levels),
+              increase: changedIncrease(value.levels, value.originalLevels),
+            }
           : value.training
             ? { kind: "training", edit: value.training }
             : choice

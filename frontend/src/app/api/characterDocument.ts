@@ -100,7 +100,7 @@ function method(data: Record<string, unknown>): { hitPointMethod?: "fixed" } {
     throw new InvalidResponse();
   return { hitPointMethod: "fixed" as const };
 }
-export function recordedLevels(raw: unknown) {
+export function recordedLevels(raw: unknown, saved = false) {
   const result = array(raw).map((value, index) => {
     const row = object(
       value,
@@ -108,6 +108,7 @@ export function recordedLevels(raw: unknown) {
         ? [
             "id",
             "classId",
+            ...(saved ? ["selections"] : []),
             "hitPointMethod",
             "hitPointRoll",
             "hitPointRollAdjustment",
@@ -115,8 +116,7 @@ export function recordedLevels(raw: unknown) {
         : ["id", "classId"],
     );
     return {
-      id: uuid(row.id),
-      classId: text(row.classId),
+      ...level(row),
       ...(index
         ? {
             ...method(row),
@@ -131,6 +131,13 @@ export function recordedLevels(raw: unknown) {
   });
   if (!result.length) throw new InvalidResponse();
   unique(result);
+  if (result.some((entry) => entry.selections?.spells))
+    throw new InvalidResponse();
+  unique(
+    result.flatMap((entry) =>
+      entry.selections?.feat ? [entry.selections.feat] : [],
+    ),
+  );
   return result;
 }
 function levels(value: unknown) {
@@ -251,7 +258,7 @@ export function characterDocument(value: unknown) {
       name: text(row.name),
       kind: "partial" as const,
       baseAbilities: known,
-      ...("levels" in row ? { levels: recordedLevels(row.levels) } : {}),
+      ...("levels" in row ? { levels: recordedLevels(row.levels, true) } : {}),
       ...("training" in row ? { training: training(row.training) } : {}),
       origin: "origin" in row ? readOrigin(row.origin) : undefined,
     };
