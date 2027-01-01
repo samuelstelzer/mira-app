@@ -1,4 +1,8 @@
-import { creation, responses } from "../infrastructure/character-contract.ts";
+import {
+  creation,
+  correction,
+  responses,
+} from "../infrastructure/character-contract.ts";
 import {
   categories,
   entries,
@@ -438,6 +442,45 @@ export const openapi = {
       },
     },
     "/api/character": {
+      patch: {
+        operationId: "correctCharacter",
+        description:
+          "Correct a named section on the authorised sheet. Bind the operation UUID to this target, the last read basis and the submitted change. Read again after confirmation.",
+        parameters: [
+          {
+            in: "header",
+            name: "Origin",
+            required: true,
+            schema: { type: "string" },
+          },
+          {
+            in: "header",
+            name: "X-Mira-Request",
+            required: true,
+            schema: { type: "string", const: "correct-character" },
+          },
+          ...["X-Mira-Session", "X-Mira-Character"].map((name) => ({
+            in: "header",
+            name,
+            required: true,
+            schema: signOutId,
+          })),
+        ],
+        requestBody: {
+          required: true,
+          content: { "application/json": { schema: correction } },
+        },
+        responses: {
+          204: { description: "Correction saved" },
+          400: error("invalid_request"),
+          401: error("session_changed"),
+          403: forbidden,
+          404: error("character_missing"),
+          409: error("character_changed"),
+          422: error("correction_invalid"),
+          503: error("source_unavailable"),
+        },
+      },
       post: {
         operationId: "createFirstCharacter",
         description:
@@ -511,6 +554,11 @@ export const openapi = {
               "X-Mira-Character": {
                 required: true,
                 schema: { type: "string", pattern: "^[a-f0-9]{64}$" },
+              },
+              "X-Mira-Basis": {
+                required: true,
+                schema: signOutId,
+                description: "Opaque revision of the authorised snapshot",
               },
               "X-Mira-Damage-Key": {
                 required: true,

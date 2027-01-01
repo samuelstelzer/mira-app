@@ -8,6 +8,7 @@ defineProps<{
   connection: "connected" | "disconnected" | "uncertain";
   refreshing: boolean;
   hasDraft?: boolean;
+  correction?: "correctionPending" | "correctionDraft";
 }>();
 const emit = defineEmits<{ refresh: [] }>();
 const { t, locale } = useI18n();
@@ -80,7 +81,15 @@ function refresh() {
         <dd>{{ t("unknown") }}</dd>
         <dt>{{ t("pending") }}</dt>
         <dd>
-          {{ t(pending ? "unconfirmedSave" : hasDraft ? "draft" : "none") }}
+          {{
+            [
+              pending ? t("unconfirmedSave") : "",
+              hasDraft ? t("draft") : "",
+              correction ? t(correction) : "",
+            ]
+              .filter(Boolean)
+              .join(" · ") || t("none")
+          }}
         </dd>
       </dl>
       <button type="button" :disabled="refreshing" @click="refresh">

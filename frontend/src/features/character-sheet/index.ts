@@ -6,6 +6,7 @@ export type {
 export {
   CharacterReadError,
   type CharacterSource,
+  type CorrectionInput,
   type FirstSaveInput,
   type CharacterData,
 } from "@/features/character-sheet/ports/characterSource";

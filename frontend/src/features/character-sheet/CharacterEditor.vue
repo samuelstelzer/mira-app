@@ -10,6 +10,9 @@ import { abilityNames } from "@/features/character-sheet/overview/characterSheet
 
 const props = defineProps<{
   draft: CharacterDraftViewModel;
+  correction?: boolean;
+  disabled?: boolean;
+  complete?: boolean;
   state?: SaveStateViewModel;
   comparison?: SavedEntryViewModel;
 }>();
@@ -27,6 +30,7 @@ const { t } = useI18n({
       missing: "Gib deiner Figur einen Namen.",
       required: "Pflichtfeld",
       scores: "Grundwerte",
+      complete: "Trage alle sechs Werte vor Boni ein.",
       hint: "Trage die Werte vor Boni ein. Unbekannte Werte kannst du frei lassen.",
       status:
         "Dieser Entwurf bleibt nur in diesem Tab. Beim Neuladen oder Schließen geht er verloren.",
@@ -59,6 +63,7 @@ const { t } = useI18n({
       missing: "Give your character a name.",
       required: "Required",
       scores: "Base scores",
+      complete: "Enter all six scores before bonuses.",
       hint: "Enter scores before bonuses. Leave unknown scores blank.",
       status:
         "This draft stays in this tab only. Reloading or closing the tab discards it.",
@@ -85,7 +90,7 @@ const { t } = useI18n({
   },
 });
 const locked = computed(
-  () => props.state === "saving" || props.state === "unknown",
+  () => props.disabled || props.state === "saving" || props.state === "unknown",
 );
 const invalid = computed(() =>
   abilityNames.filter((key) => {
@@ -116,34 +121,37 @@ function edit(
 </script>
 
 <template>
-  <main>
+  <component :is="correction ? 'div' : 'main'" class="editor">
     <section>
-      <h1>{{ t("title") }}</h1>
-      <label for="character-name"
-        >{{ t("name") }} <span>{{ t("required") }}</span></label
-      >
-      <input
-        ref="name"
-        :disabled="locked"
-        id="character-name"
-        autocomplete="off"
-        required
-        :value="draft.name"
-        :aria-invalid="missing"
-        :aria-describedby="missing ? 'name-error' : undefined"
-        @input="edit('name', $event)"
-        @blur="touched = true"
-        @keydown.enter="touched = true"
-      />
-      <p
-        id="name-error"
-        :class="{ reserved: !missing }"
-        :role="missing ? 'alert' : undefined"
-      >
-        {{ t("missing") }}
-      </p>
+      <slot name="heading" />
+      <template v-if="!correction">
+        <h1>{{ t("title") }}</h1>
+        <label for="character-name"
+          >{{ t("name") }} <span>{{ t("required") }}</span></label
+        >
+        <input
+          ref="name"
+          :disabled="locked"
+          id="character-name"
+          autocomplete="off"
+          required
+          :value="draft.name"
+          :aria-invalid="missing"
+          :aria-describedby="missing ? 'name-error' : undefined"
+          @input="edit('name', $event)"
+          @blur="touched = true"
+          @keydown.enter="touched = true"
+        />
+        <p
+          id="name-error"
+          :class="{ reserved: !missing }"
+          :role="missing ? 'alert' : undefined"
+        >
+          {{ t("missing") }}
+        </p>
+      </template>
       <h2 id="base-scores">{{ t("scores") }}</h2>
-      <p id="score-help">{{ t("hint") }}</p>
+      <p id="score-help">{{ t(complete ? "complete" : "hint") }}</p>
       <div
         class="scores"
         role="group"
@@ -163,61 +171,64 @@ function edit(
         </label>
       </div>
       <p v-if="invalid.length" role="alert">{{ t("invalidScore") }}</p>
-      <label class="choice"
-        ><input
-          type="checkbox"
-          :checked="draft.rules"
-          :disabled="locked"
-          @change="choose"
-        />
-        <span
-          >{{ t("selection") }}<small>{{ t("source") }}</small></span
-        ></label
-      >
-      <footer>
-        <p v-if="state" :role="locked ? 'status' : 'alert'">
-          {{ t(state, { name: draft.name }) }}
-        </p>
-        <p v-else>{{ t("status") }}</p>
-        <div v-if="state === 'conflict' && comparison" class="comparison">
-          <h2>{{ t("saved", { name: comparison.name }) }}</h2>
-          <p v-if="!Object.keys(comparison.baseAbilities).length">
-            {{ t("noScores") }}
-          </p>
-          <template v-for="key in abilityNames" :key="key">
-            <p v-if="comparison.baseAbilities[key] !== undefined">
-              {{ t("ability." + key + ".label") }}
-              {{ comparison.baseAbilities[key] }}
-            </p>
-          </template>
-        </div>
-        <button type="button" :disabled="locked" @click="$emit('discard')">
-          {{ t("discard") }}
-        </button>
-        <button
-          type="button"
-          class="save"
-          :disabled="
-            locked ||
-            state === 'conflict' ||
-            state === 'peer' ||
-            state === 'refreshing' ||
-            state === 'offline' ||
-            !draft.name?.trim() ||
-            !draft.rules ||
-            invalid.length > 0
-          "
-          @click="$emit('save')"
+      <slot v-if="correction" />
+      <template v-else>
+        <label class="choice"
+          ><input
+            type="checkbox"
+            :checked="draft.rules"
+            :disabled="locked"
+            @change="choose"
+          />
+          <span
+            >{{ t("selection") }}<small>{{ t("source") }}</small></span
+          ></label
         >
-          {{ t("save") }}
-        </button>
-      </footer>
+        <footer>
+          <p v-if="state" :role="locked ? 'status' : 'alert'">
+            {{ t(state, { name: draft.name }) }}
+          </p>
+          <p v-else>{{ t("status") }}</p>
+          <div v-if="state === 'conflict' && comparison" class="comparison">
+            <h2>{{ t("saved", { name: comparison.name }) }}</h2>
+            <p v-if="!Object.keys(comparison.baseAbilities).length">
+              {{ t("noScores") }}
+            </p>
+            <template v-for="key in abilityNames" :key="key">
+              <p v-if="comparison.baseAbilities[key] !== undefined">
+                {{ t("ability." + key + ".label") }}
+                {{ comparison.baseAbilities[key] }}
+              </p>
+            </template>
+          </div>
+          <button type="button" :disabled="locked" @click="$emit('discard')">
+            {{ t("discard") }}
+          </button>
+          <button
+            type="button"
+            class="save"
+            :disabled="
+              locked ||
+              state === 'conflict' ||
+              state === 'peer' ||
+              state === 'refreshing' ||
+              state === 'offline' ||
+              !draft.name?.trim() ||
+              !draft.rules ||
+              invalid.length > 0
+            "
+            @click="$emit('save')"
+          >
+            {{ t("save") }}
+          </button>
+        </footer>
+      </template>
     </section>
-  </main>
+  </component>
 </template>
 
 <style scoped lang="scss">
-main {
+.editor {
   padding: clamp(1rem, 5dvh, 4rem) var(--page-gutter) var(--space-md);
 }
 section {

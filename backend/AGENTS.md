@@ -34,3 +34,5 @@ Read the [repo rules](../AGENTS.md), [quality matrix](../docs/development/qualit
 - **BE-8** Follow the [testing guide](../docs/development/testing.md). Keep focused tests next to their owner in `__tests__/`. Run `mise run backend:test`. Test domain decisions directly, use cases with fake ports and HTTP mapping in process.
 - **BE-9** Use isolated PostgreSQL for persistence, migrations and the API-to-database path. Check the new OpenAPI contract and its consumers together. Verify actual discovery and execution. Keep missing checks open.
 - **BE-901** Run `mise run test:roles`, `mise run test:migration` and `mise run test:import` for changes to migrations or database permissions. Use the isolated Compose setup only. Check relational constraints with direct synthetic SQL and grants with actual logins.
+
+- **BE-412** Keep [corrections](../docs/adr/0056-character-corrections.md) scoped to their input group. Recheck the session, ownership and basis in the write transaction. Validate the resulting snapshot before recording success.

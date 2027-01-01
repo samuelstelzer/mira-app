@@ -7,6 +7,7 @@ import {
 import {
   fetchCharacter,
   postCharacter,
+  patchCharacter,
   storedCreation,
   InvalidResponse,
   InvalidCharacter,
@@ -276,8 +277,51 @@ export function personalCharacter(
         }
         target = result.reference;
         const character = mapCharacter(result.dto);
-        if (original === session && drafts)
+        if (original === session && drafts) {
           source.damage = drafts.open(target, result.damageKey);
+          const reference = target;
+          const basis = result.basis;
+
+          source.correction = {
+            ...drafts.open(reference, result.damageKey, "correction"),
+            basis,
+            operation: () => crypto.randomUUID(),
+            async submit(input) {
+              try {
+                requireCurrent(nonce);
+                if (
+                  localStorage.getItem(accessKey) !== session ||
+                  !navigator.onLine ||
+                  Date.now() >= result.deadline
+                )
+                  return "blocked";
+                const remove = damageAtRequest(session);
+                const outcome = await patchCharacter(session, reference, input);
+                requireCurrent(nonce);
+                if (localStorage.getItem(accessKey) !== session)
+                  return "blocked";
+                if (outcome === "denied") {
+                  const change = remove((ref) => ref === reference);
+                  if (change.recheck.length)
+                    notify({
+                      kind: "recheck",
+                      references: change.recheck,
+                      excluded: change.removed,
+                    });
+                  else notify({ kind: "denied", reference });
+                  return "blocked";
+                }
+                if (outcome === "expired") {
+                  notify({ kind: "expired" });
+                  return "blocked";
+                }
+                return outcome;
+              } catch {
+                return "unknown";
+              }
+            },
+          };
+        }
         notify({
           kind: "sheet",
           reference: target,

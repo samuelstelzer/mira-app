@@ -49,32 +49,44 @@ export function damageTab() {
         tab = claimTab(lifetime);
       }
       const id = await tab;
-      const prefix = "mira:personal:" + session + ":damage:";
+      const prefix = "mira:personal:" + session + ":";
       const suffix = ":" + id;
-      const targets = Object.keys(localStorage)
-        .filter((key) => key.startsWith(prefix) && key.endsWith(suffix))
-        .map((key) => key.slice(prefix.length, -suffix.length))
-        .filter((ref) => /^[a-f0-9]{64}$/.test(ref));
+      const targets = new Set(
+        Object.keys(localStorage)
+          .filter((key) => key.startsWith(prefix) && key.endsWith(suffix))
+          .map(
+            (key) =>
+              key
+                .slice(prefix.length, -suffix.length)
+                .match(/^(?:damage|correction):([a-f0-9]{64})$/)?.[1],
+          )
+          .filter((ref) => ref !== undefined),
+      );
       return {
-        target: targets.length === 1 ? targets[0] : undefined,
-        open(target: string, secret: string) {
-          return damageStorage(session, id, target, secret, pending);
+        target: targets.size === 1 ? [...targets][0] : undefined,
+        open(
+          target: string,
+          secret: string,
+          purpose: "damage" | "correction" = "damage",
+        ) {
+          return sheetStorage(session, id, target, secret, pending, purpose);
         },
       };
     },
   };
 }
 
-function damageStorage(
+function sheetStorage(
   session: string,
   tab: string,
   target: string,
   secret: string,
   pending: Map<string, Promise<void>>,
+  purpose: "damage" | "correction",
 ) {
   const nonce = currentNonce();
   function nameFor(owner: string) {
-    return "mira:personal:" + owner + ":damage:" + target + ":" + tab;
+    return "mira:personal:" + owner + ":" + purpose + ":" + target + ":" + tab;
   }
   const name = nameFor(session);
   const { encrypt, decrypt } = protectedInput(secret);

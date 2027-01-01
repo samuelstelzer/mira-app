@@ -23,6 +23,8 @@ const ownSchema = backend("infrastructure/compendium/homebrew.ts");
 const artifact = backend("infrastructure/compendium/artifact.ts");
 const character = backend("application/character.ts");
 const contract = backend("infrastructure/character-contract.ts");
+const correction = backend("application/correct-character.ts");
+const correctionStore = backend("infrastructure/database/correct-character.ts");
 const characterReader = backend("infrastructure/database/character.ts");
 const characterSeed = backend("infrastructure/database/seed-character.ts");
 const catalogue = backend("application/catalogue.ts");
@@ -95,6 +97,21 @@ export default [
       },
       { from: character, allow: { to: [homebrew, rules] } },
       {
+        from: correctionStore,
+        allow: {
+          to: [
+            database,
+            characterReader,
+            correction,
+            contract,
+            runtimePool,
+            sessionStore,
+            signIn,
+            sessionSecrets,
+          ],
+        },
+      },
+      {
         from: backend("infrastructure/database/create-character.ts"),
         allow: {
           to: [
@@ -142,7 +159,15 @@ export default [
       { from: backend("app/seed-character.ts"), allow: { to: characterSeed } },
       {
         from: route,
-        allow: { to: [external("fastify"), character, contract, sessionApi] },
+        allow: {
+          to: [
+            external("fastify"),
+            character,
+            correction,
+            contract,
+            sessionApi,
+          ],
+        },
       },
       { from: openapi, allow: { to: [contract, catalogueContract] } },
       {
@@ -165,6 +190,7 @@ export default [
             signIn,
             route,
             characterReader,
+            correctionStore,
             catalogueReader,
             catalogueRoute,
             backend("infrastructure/database/create-character.ts"),

@@ -1,5 +1,9 @@
 -- Isolierter Rückweg zu DB17–DB21 ohne Anwendungsobjekte.
 BEGIN;
+DROP TRIGGER advance_character_revision ON app.characters;
+DROP FUNCTION app.advance_character_revision();
+DROP TABLE app.correction_receipts;
+REVOKE SELECT (revision), UPDATE (data) ON app.characters FROM mira_app;
 DROP TABLE app.creation_receipts;
 REVOKE INSERT (id) ON app.rule_contexts FROM mira_app;
 REVOKE INSERT (rule_context_id,namespace,version) ON app.rule_context_packages FROM mira_app;

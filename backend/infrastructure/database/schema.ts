@@ -270,6 +270,24 @@ export const creationReceipts = app.table(
   ],
 );
 
+export const correctionReceipts = app.table(
+  "correction_receipts",
+  {
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => accounts.id),
+    operation: uuid().notNull(),
+    fingerprint: text().notNull(),
+    outcome: text().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.ownerId, t.operation] }),
+    check(
+      "correction_outcome",
+      sql`${t.outcome} IN ('saved','invalid','conflict')`,
+    ),
+  ],
+);
 export const characters = app.table(
   "characters",
   {

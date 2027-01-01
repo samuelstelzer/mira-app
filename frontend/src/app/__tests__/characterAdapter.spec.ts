@@ -5,6 +5,7 @@ import { characterResponse } from "./characterResponse";
 
 const session = "a".repeat(64);
 const headers = {
+  "X-Mira-Basis": "d".repeat(64),
   "X-Mira-Damage-Key": "c".repeat(64),
   "X-Mira-Remaining-Ms": "1000",
   "X-Mira-Character": "b".repeat(64),
@@ -29,6 +30,20 @@ describe("characterAdapter", () => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
   });
+  it.each(["", "malformed"])(
+    "rejects a missing or invalid correction basis %s",
+    async (basis) => {
+      const responseHeaders = new Headers(headers);
+      if (basis) responseHeaders.set("X-Mira-Basis", basis);
+      else responseHeaders.delete("X-Mira-Basis");
+      vi.stubGlobal("fetch", async () =>
+        Response.json(characterResponse(), { headers: responseHeaders }),
+      );
+      await expect(
+        characterAdapter.read(new AbortController().signal),
+      ).rejects.toMatchObject({ reason: "contract" });
+    },
+  );
   it.each([200, 204, 404])(
     "protects a new draft while rechecking an older exclusion (%s)",
     async (status) => {

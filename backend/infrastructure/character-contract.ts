@@ -119,6 +119,17 @@ export const creation = closed({
   ruleSet: text,
   version: text,
 });
+export const correction = closed({
+  operation: uuid,
+  basis: Type.String({ pattern: "^[a-f0-9]{64}$" }),
+  change: closed({
+    kind: Type.Literal("scores"),
+    baseAbilities: partialFields.baseAbilities,
+  }),
+});
+export function parseCorrection(value: unknown) {
+  if (Value.Check(correction, value)) return value;
+}
 export function parseCreation(value: unknown) {
   if (Value.Check(creation, value)) return value;
 }

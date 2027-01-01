@@ -50,6 +50,57 @@ describe("first save", () => {
       await api.close();
     }
   }
+  it("only sends a closed correction to its authenticated target", async () => {
+    const target = "f".repeat(64);
+    const input = {
+      operation: body.operation,
+      basis: "a".repeat(64),
+      change: { kind: "scores", baseAbilities: { dexterity: 11 } },
+    };
+    const api = characterApi(
+      async () => ({ kind: "unauthorized" }),
+      undefined,
+      {
+        origin,
+        save: async () => ({ kind: "rules" }),
+        correct: async (request) => {
+          expect(request.target).toBe(target);
+          expect(request.input).toEqual(input);
+          return "saved";
+        },
+      },
+    );
+    const send = (payload: object, extra: Record<string, string> = {}) =>
+      api.inject({
+        url: "/api/character",
+        method: "PATCH",
+        headers: {
+          ...headers,
+          "x-mira-character": target,
+          "x-mira-request": "correct-character",
+          ...extra,
+        },
+        payload,
+      });
+    try {
+      expect((await send(input)).statusCode).toBe(204);
+      expect((await send(input, { origin: "null" })).statusCode).toBe(403);
+      expect(
+        (await send(input, { "x-mira-character": "bad" })).statusCode,
+      ).toBe(404);
+      expect(
+        (
+          await send({
+            ...input,
+            change: { kind: "scores", abilities: { dexterity: 14 } },
+          })
+        ).statusCode,
+      ).toBe(400);
+      expect((await send({ ...input, owner: target })).statusCode).toBe(400);
+    } finally {
+      await api.close();
+    }
+  });
   it("accepts reconciliation with the same closed request and session", async () => {
     const result = await submit(body, {
       "x-mira-request": "reconcile-character",

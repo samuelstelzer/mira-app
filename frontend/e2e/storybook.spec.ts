@@ -945,3 +945,11 @@ for (const [story, expected] of [
     });
   });
 }
+
+import { checkCorrection } from "./check-correction";
+test("shows the correction and its sources", async ({ page }, info) => {
+  await page.goto(
+    "/iframe.html?id=spielansicht-korrektur--scores&viewMode=story",
+  );
+  await checkCorrection(page, info, "scores");
+});

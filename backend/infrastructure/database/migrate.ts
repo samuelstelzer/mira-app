@@ -158,6 +158,17 @@ async function assertMigrationTarget(client: Client) {
       "Zieldatenbank ist nicht leer und die Sitzungssperre passt nicht zum Journal",
     );
 
+  const corrections = await client.query(`SELECT
+    EXISTS(SELECT FROM pg_class WHERE relnamespace='app'::regnamespace AND relname='correction_receipts' AND relowner=current_user::regrole AND relkind='r') AS receipts,
+    EXISTS(SELECT FROM pg_trigger WHERE tgrelid=to_regclass('app.characters') AND tgname='advance_character_revision' AND tgenabled='O' AND tgfoid=to_regprocedure('app.advance_character_revision()')) AS trigger`);
+  if (
+    corrections.rows[0].receipts !== applied.length >= 14 ||
+    corrections.rows[0].trigger !== applied.length >= 14
+  )
+    throw new Error(
+      "Zieldatenbank ist nicht leer und die Korrekturen passen nicht zum Journal",
+    );
+
   const receipts = await client.query(`
     SELECT count(*) AS present, count(*) FILTER (WHERE relkind='r' AND relowner=current_user::regrole) AS owned
     FROM pg_class WHERE relnamespace='app'::regnamespace AND relname='creation_receipts'`);

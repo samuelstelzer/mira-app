@@ -17,6 +17,12 @@ Send `POST /api/character` with both session cookies, the exact origin, `X-Mira-
 
 After a fresh session check and account read, send the same body to the same endpoint with `X-Mira-Request: reconcile-character`. This [receipt check](../../docs/adr/0055-creation-recovery.md) has no write effect. On 200 fetch the current authorised sheet by reference. Only `404 creation_absent` with a fresh empty account permits automatically resending the original creation. On `410 creation_removed` clear the unavailable target. On `409 character_exists` preserve input for review, and on `422 rules_unavailable` offer correction. Keep an unresolved request protected and offer retry while automatic checks continue.
 
+### Correction API
+
+Use the opaque `X-Mira-Basis` from the authenticated read. Send `PATCH /api/character` on the same origin with `X-Mira-Request: correct-character`, `X-Mira-Session` and `X-Mira-Character`. Include an operation UUID, the basis and a closed change. For `scores` send all known base abilities. A full character needs all six. Preserve all granting choices and inventory.
+
+[Verify the original operation](../../docs/adr/0056-character-corrections.md) under the same identity and body after an uncertain result. On 204 refresh the sheet. A 409 requires comparison, a 422 withdraws the preview and retains the input. A 401 hides the input and a 404 removes the unavailable target. A transport failure leaves confirmation open.
+
 ## Enter what the paper sheet says
 
 - **R05 · Scores and origin** Enter the six base ability scores. Keep increases with their granting choices. Select creation rules, species, background and their decisions under [RULE-070](../domains/characters.md#identity-and-origin). Distinguish creation rules from the general rule set and the mechanical background from biography. A paper total alone cannot establish the base or its increases.

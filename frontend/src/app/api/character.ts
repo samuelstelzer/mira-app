@@ -53,7 +53,10 @@ export async function fetchCharacter(
   if (response.status === 200) {
     const reference = response.headers.get("X-Mira-Character");
     const damageKey = response.headers.get("X-Mira-Damage-Key");
+    const basis = response.headers.get("X-Mira-Basis");
     if (
+      !basis ||
+      !/^[a-f0-9]{64}$/.test(basis) ||
       !damageKey ||
       !/^[a-f0-9]{64}$/.test(damageKey) ||
       !reference ||
@@ -64,6 +67,7 @@ export async function fetchCharacter(
     return {
       kind: "sheet",
       damageKey,
+      basis,
       reference,
       deadline: deadline(),
       dto: characterDto(body),
@@ -170,5 +174,40 @@ export async function postCharacter(
     if (response.status === 422 && code === "rules_unavailable")
       return "rules" as const;
   }
+  throw new InvalidResponse();
+}
+
+export async function patchCharacter(
+  session: string,
+  target: string,
+  input: unknown,
+) {
+  const response = await fetch("/api/character", {
+    method: "PATCH",
+    mode: "same-origin",
+    cache: "no-store",
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
+    headers: {
+      "X-Mira-Session": session,
+      "X-Mira-Character": target,
+      "X-Mira-Request": "correct-character",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(input),
+  });
+  if (response.status === 204) return "saved" as const;
+  const { code } = object(await response.json(), ["code"]);
+  if (response.status === 401 && code === "session_changed")
+    return "expired" as const;
+  if (response.status === 404 && code === "character_missing")
+    return "denied" as const;
+  if (response.status === 409 && code === "character_changed")
+    return "conflict" as const;
+  if (
+    (response.status === 422 && code === "correction_invalid") ||
+    (response.status === 400 && code === "invalid_request")
+  )
+    return "invalid" as const;
   throw new InvalidResponse();
 }

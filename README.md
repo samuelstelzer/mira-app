@@ -45,7 +45,7 @@ Open [Mira](http://127.0.0.1:5173) when both servers are ready. Reload to verify
 
 ## Development
 
-For checks or Storybook alone, install workspace dependencies with `mise run dependencies`. Use `mise run check` for the local suite, `mise run test:e2e` for the isolated application and `mise run storybook:dev` for [Storybook](http://127.0.0.1:6006). See [prerequisites and separate checks](docs/development/quality.md).
+For checks or Storybook alone, install workspace dependencies with `mise run dependencies`. Use `mise run test:e2e correction` for [saved sheet corrections](specs/features/character-editing.md#correction-api). Use `mise run check` for the local suite, `mise run test:e2e` for the isolated application and `mise run storybook:dev` for [Storybook](http://127.0.0.1:6006). See [prerequisites and separate checks](docs/development/quality.md).
 
 To start the servers individually, keep `mise run backend:dev` and `mise run frontend:dev` in [separate shells](docs/development/database.md#separate-servers).
 

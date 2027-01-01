@@ -20,13 +20,13 @@ owners=$(query mira_migrator -c "SELECT DISTINCT pg_get_userbyid(owner) FROM (
     WHERE nspname IN ('app','homebrew','compendium','drizzle')) AS objects")
 [ "$owners" = mira_owner ] || { echo "Eigentümer: $owners" >&2; exit 1; }
 
-for relation in app.creation_receipts app.registration_approvals app.characters app.items app.rule_contexts app.rule_context_packages app.rule_context_rule_sets homebrew.entries homebrew.entry_references; do
+for relation in app.correction_receipts app.creation_receipts app.registration_approvals app.characters app.items app.rule_contexts app.rule_context_packages app.rule_context_rule_sets homebrew.entries homebrew.entry_references; do
     schema=${relation%.*}
     table=${relation#*.}
     key=rule_context_id
     case "$table" in
         registration_approvals|characters|items|rule_contexts|entries) key=id ;;
-        creation_receipts) key=operation ;;
+        correction_receipts|creation_receipts) key=operation ;;
         entry_references) key=source_id ;;
     esac
     query mira_migrator -c 'SET ROLE mira_owner' -c "ALTER TABLE $relation ADD COLUMN hidden text"
@@ -41,7 +41,12 @@ for relation in app.creation_receipts app.registration_approvals app.characters 
             FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
             WHERE n.nspname='$schema' AND c.relname='$table'")
         case "$role:$table" in
-            mira_app:creation_receipts|mira_app:characters|mira_app:rule_contexts|mira_app:rule_context_packages|mira_app:rule_context_rule_sets)
+            mira_app:characters)
+                deny "$role" "INSERT INTO $relation(hidden) VALUES ('x')"
+                deny "$role" "UPDATE $relation SET hidden='x'"
+                deny "$role" "UPDATE $relation SET revision=2"
+                writable=$(query "$role" -c "SELECT NOT (array_agg(column_name::text ORDER BY column_name)=ARRAY['data']) FROM information_schema.column_privileges WHERE table_schema='app' AND table_name='characters' AND grantee='mira_app' AND privilege_type='UPDATE'") ;;
+            mira_app:correction_receipts|mira_app:creation_receipts|mira_app:rule_contexts|mira_app:rule_context_packages|mira_app:rule_context_rule_sets)
                 deny "$role" "INSERT INTO $relation(hidden) VALUES ('x')"
                 writable=$(query "$role" -c "SELECT has_any_column_privilege('$relation','UPDATE')") ;;
             *) deny "$role" "INSERT INTO $relation DEFAULT VALUES" ;;
@@ -61,6 +66,10 @@ deny mira_app 'UPDATE app.characters SET owner_id=gen_random_uuid()'
 deny mira_importer 'SELECT owner_id FROM app.characters'
 for relation in app.items app.characters; do
     for field in created_at updated_at revision; do
+        if [ "$relation:$field" = app.characters:revision ]; then
+            query mira_app -c 'SELECT revision FROM app.characters' >/dev/null
+            continue
+        fi
         deny mira_app "SELECT $field FROM $relation"
     done
 done

@@ -61,6 +61,22 @@ export async function readSnapshot(
   return result;
 }
 
+export async function versionedSnapshot(
+  db: Pick<ReturnType<typeof drizzle>, "execute">,
+  id: string,
+  owner: string,
+) {
+  const snapshot = await readSnapshot(db, id, owner);
+  if (!snapshot) return;
+  const row = (
+    await db.execute<{ revision: string }>(
+      sql`SELECT jsonb_build_array(c.revision,c.rule_context_id,r.revision)::text AS revision FROM app.characters c JOIN app.rule_contexts r ON c.rule_context_id=r.id WHERE c.id=${id} AND c.owner_id=${owner}`,
+    )
+  ).rows[0];
+  if (!row) return;
+  return { snapshot, basis: digest(JSON.stringify([row.revision, snapshot])) };
+}
+
 class InvalidSnapshot extends Error {}
 
 export function characterStore(
@@ -106,14 +122,14 @@ export function characterStore(
           const id = rows.find((row) => row.reference === entry)?.id;
           if (!id) throw new InvalidSnapshot();
           try {
-            const snapshot = await readSnapshot(tx, id, owner);
-            if (!snapshot) throw new InvalidSnapshot();
+            const version = await versionedSnapshot(tx, id, owner);
+            if (!version) throw new InvalidSnapshot();
             return {
               kind: "sheet",
               reference: entry,
               owner,
               id,
-              snapshot,
+              ...version,
             } as const;
           } catch (error) {
             if (error instanceof DrizzleQueryError) throw error;
@@ -152,6 +168,7 @@ export function characterStore(
       return {
         kind: "sheet",
         reference: result.reference,
+        basis: result.basis,
         damageKey: damageKey(browser, result.owner, result.reference),
         snapshot: result.snapshot,
         remainingMs,

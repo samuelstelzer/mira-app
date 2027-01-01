@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
+import CharacterCorrection from "./CharacterCorrection.vue";
+import { useCorrection } from "@/features/character-sheet/composables/useCorrection";
 import PartialSheet from "./PartialSheet.vue";
 import CharacterSheet from "./CharacterSheet.vue";
 import DamagePreview from "./DamagePreview.vue";
@@ -11,8 +13,23 @@ const props = defineProps<{
   pending?: boolean;
   entryRefresh?: boolean;
 }>();
-const { character, loadedAt, problem, isLoading, retry, source } =
-  useCharacterSheet(() => props.covered);
+const {
+  inputs,
+  character,
+  loadedAt,
+  problem,
+  isLoading,
+  retry,
+  refreshAfterWrite,
+  source,
+} = useCharacterSheet(() => props.covered);
+const correction = useCorrection(
+  source,
+  () => (props.covered ? undefined : inputs.value),
+  () =>
+    !!props.covered || isLoading.value || !!problem.value || !!props.pending,
+  refreshAfterWrite,
+);
 const { t, locale } = useI18n();
 const { draft, restoring, failed, reserve, update } = useDamageDraft(
   source,
@@ -29,7 +46,18 @@ const { draft, restoring, failed, reserve, update } = useDamageDraft(
     <p v-if="problem && (character || !isLoading)" role="alert">
       {{ t(problem) }}
       <span v-if="loadedAt && !pending && problem === 'network'">{{
-        t(draft ? "draft" : "noPending")
+        [
+          draft ? t("draft") : "",
+          correction.draft.value
+            ? t(
+                correction.draft.value.operation
+                  ? "correctionPending"
+                  : "correctionDraft",
+              )
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" · ") || t("noPending")
       }}</span>
       <span v-if="loadedAt">
         {{ t("stale") }}
@@ -61,6 +89,13 @@ const { draft, restoring, failed, reserve, update } = useDamageDraft(
     :pending="pending"
     :refreshing="isLoading"
     :has-draft="!!draft"
+    :correction="
+      correction.draft.value
+        ? correction.draft.value.operation
+          ? 'correctionPending'
+          : 'correctionDraft'
+        : undefined
+    "
     :connection="
       problem === 'network'
         ? 'disconnected'
@@ -69,6 +104,23 @@ const { draft, restoring, failed, reserve, update } = useDamageDraft(
           : 'connected'
     "
     @refresh="retry"
+  />
+  <CharacterCorrection
+    v-if="!covered && character && correction.enabled.value"
+    :draft="correction.draft.value"
+    :preview="correction.preview.value"
+    :current="correction.current.value"
+    :status="correction.status.value"
+    :locked="correction.locked.value"
+    :complete="!('kind' in character)"
+    :blocked="isLoading || !!problem || pending"
+    :stale="correction.stale.value"
+    :can-submit="correction.canSubmit.value"
+    @begin="correction.begin"
+    @edit="correction.edit"
+    @discard="correction.discard"
+    @submit="correction.submit()"
+    @retry="retry"
   />
   <KeepAlive v-if="problem !== 'missing'">
     <PartialSheet

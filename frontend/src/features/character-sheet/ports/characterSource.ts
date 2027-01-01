@@ -36,7 +36,23 @@ export interface FirstSaveInput {
   ruleSet: string;
   version: string;
 }
+export type CorrectionInput = {
+  operation: string;
+  basis: string;
+  change: {
+    kind: "scores";
+    baseAbilities: Partial<CharacterInput["baseAbilities"]>;
+  };
+};
+export interface CorrectionSource extends DamageSource {
+  basis: string;
+  operation(): string;
+  submit(
+    input: CorrectionInput,
+  ): Promise<"saved" | "invalid" | "conflict" | "unknown" | "blocked">;
+}
 export interface CharacterSource {
+  correction?: CorrectionSource;
   damage?: DamageSource;
   create?: (input: FirstSaveInput) => Promise<void>;
   scope?: string[];

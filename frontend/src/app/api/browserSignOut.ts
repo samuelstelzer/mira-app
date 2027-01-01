@@ -110,18 +110,23 @@ export function reservation(record: string | null) {
   return record?.match(/^[a-f0-9-]{36}:/)?.[0];
 }
 
+function sheetRecord(id: string, key: string) {
+  return (
+    key.startsWith(prefix(id) + "damage:") ||
+    key.startsWith(prefix(id) + "correction:")
+  );
+}
 // A late denial cannot revoke work started after the request. Recheck access
 // if a reservation changed, including a replacement under the same name.
 export function damageAtRequest(id: string) {
-  const start = prefix(id) + "damage:";
-  const keys = () => personalKeys(id).filter((key) => key.startsWith(start));
+  const keys = () => personalKeys(id).filter((key) => sheetRecord(id, key));
   const token = (key: string) => reservation(localStorage.getItem(key));
   const before = new Map(keys().map((key) => [key, token(key)]));
   return function forget(excluded: (target: string) => boolean) {
     const removed = new Set<string>();
     const recheck = new Set<string>();
     for (const key of keys()) {
-      const [target] = key.slice(start.length).split(":");
+      const [target] = key.slice(prefix(id).length).split(":").slice(1);
       if (!target || !excluded(target)) continue;
       if (!before.has(key) || before.get(key) !== token(key)) {
         recheck.add(target);
@@ -156,8 +161,7 @@ export async function clearPersonal(
       // Only a verified timeout return may carry protected drafts forward.
       if (
         returning &&
-        (key.startsWith(prefix(id) + "damage:") ||
-          key.startsWith(entryPrefix(id)))
+        (sheetRecord(id, key) || key.startsWith(entryPrefix(id)))
       )
         continue;
       localStorage.removeItem(key);
@@ -188,13 +192,7 @@ export async function transferCreation(
 export function transferDrafts(id: string, returning: string) {
   for (const key of personalKeys(id)) {
     const value = localStorage.getItem(key);
-    if (
-      !value ||
-      !(
-        key.startsWith(prefix(id) + "damage:") ||
-        key.startsWith(entryPrefix(id))
-      )
-    )
+    if (!value || !(sheetRecord(id, key) || key.startsWith(entryPrefix(id))))
       continue;
     // Both session references have equal length. Don't require space for a
     // second copy of the ciphertext when returning with storage at quota.

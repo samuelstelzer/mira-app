@@ -133,9 +133,13 @@ test("validates the actual inventory parent and ignores forged roles, owners and
   }
   expect((await read(other, samId)).status()).toBe(401);
   for (const origin of ["https://elsewhere.example.test", String(baseURL)]) {
+    const headers = { origin, "X-Mira-Session": joId };
+    const data = { owner: jo, role: "DM", character: a, name: "Changed" };
+    const unmarked = await other.request.patch(sheet, { headers, data });
+    expect(unmarked.status()).toBe(403);
     const forged = await other.request.patch(sheet, {
-      headers: { origin, "X-Mira-Session": joId },
-      data: { owner: jo, role: "DM", character: a, name: "Changed" },
+      headers: { ...headers, "X-Mira-Request": "correct-character" },
+      data,
     });
     expect(forged.status()).toBe(origin === baseURL ? 404 : 403);
   }
