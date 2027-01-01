@@ -1,3 +1,4 @@
+import { checkConsumed } from "./spellComponents";
 import { test, expect } from "@playwright/test";
 import { checkPreview } from "./spellPreview";
 import { checkSources } from "./spellGrants";
@@ -127,20 +128,11 @@ test("keeps Nera's list readable and selectable in both languages and themes", a
         await expect(detail).toContainText(
           en ? "Celestial Lights · p. 23" : "Himmelslichter · S. 17",
         );
-        await expect(
-          detail
-            .getByRole("region", { name: en ? "Components" : "Komponenten" })
-            .locator("dd"),
-        ).toHaveText(
-          en
-            ? ["Required", "Not required", "Star sand", "Unknown", "Consumed"]
-            : [
-                "Erforderlich",
-                "Nicht erforderlich",
-                "Sternensand",
-                "Unbekannt",
-                "Wird verbraucht",
-              ],
+        await checkConsumed(
+          detail.getByRole("region", {
+            name: en ? "Components" : "Komponenten",
+          }),
+          en,
         );
         await expect(detail.locator("blockquote")).toContainText(
           en ? "Speak the name of a star." : "Sprich den Namen eines Sterns.",
@@ -197,6 +189,11 @@ test("keeps Nera's list readable and selectable in both languages and themes", a
         });
         await minimal.click();
         const article = page.getByRole("article");
+        await expect(
+          article.getByRole("region", {
+            name: en ? "Components" : "Komponenten",
+          }),
+        ).toHaveCount(0);
         await expect(article.locator("dl,blockquote")).toHaveCount(0);
         await expect(article).toContainText(
           en ? "Rank unknown" : "Rang unbekannt",
@@ -237,14 +234,14 @@ test("keeps gaps readable next to confirmed values at 320px", async ({
   for (const [name, value] of [
     [/Sternenpfad/, "5 GM"],
     [/Funkenflug/, "Strittig"],
-    [/Mondspur/, "Nicht erforderlich"],
+    [/Mondspur/, "Wird verbraucht"],
     [/Nachtwache/, "Aus Nutzungsgründen eingeschränkt"],
   ] as const) {
     await page.getByRole("button", { name }).click();
     const detail = page.getByRole("article");
     await expect(
-      detail.getByRole("region", { name: "Komponenten" }).locator("dd").nth(3),
-    ).toHaveText(value);
+      detail.getByRole("region", { name: "Komponenten" }),
+    ).toContainText(value);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(320);
@@ -260,7 +257,7 @@ test("keeps gaps readable next to confirmed values at 320px", async ({
         path: test.info().outputPath("restricted.jpg"),
         fullPage: true,
       });
-    await detail.getByRole("button").click();
+    await detail.getByRole("button", { name: "Zurück zu den Zaubern" }).click();
   }
 });
 test("keeps a German citation without German wording", async ({ page }) => {

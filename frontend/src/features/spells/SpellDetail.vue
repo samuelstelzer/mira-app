@@ -84,7 +84,7 @@ defineExpose({ focus: () => back.value?.focus({ preventScroll: true }) });
         :language="language"
       />
       <section v-if="spell.components" :aria-label="t('components')">
-        <small>{{ t("components") }}</small>
+        <small>{{ t("toCast") }}</small>
         <SpellComponents :components="spell.components" :language="language" />
       </section>
       <section v-if="evidence.length" :aria-label="t('materialEvidence')">

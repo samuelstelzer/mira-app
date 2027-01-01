@@ -1,3 +1,4 @@
+import { checkConsumed, checkSymbols } from "./spellComponents";
 import { test, expect, type Page } from "@playwright/test";
 import { checkPreview } from "./spellPreview";
 import { checkSources } from "./spellGrants";
@@ -208,7 +209,11 @@ if (scenario === "invalidSpell") {
           path: test.info().outputPath(`attack-${en ? "en" : "de"}.jpg`),
           fullPage: true,
         });
-        await detail.getByRole("button").click();
+        await detail
+          .getByRole("button", {
+            name: en ? "Back to spells" : "Zurück zu den Zaubern",
+          })
+          .click();
         await page
           .getByRole("button", { name: en ? /Star Path/ : /Sternenpfad/ })
           .click();
@@ -237,7 +242,11 @@ if (scenario === "invalidSpell") {
           path: test.info().outputPath(`healing-${en ? "en" : "de"}.jpg`),
           fullPage: true,
         });
-        await detail.getByRole("button").click();
+        await detail
+          .getByRole("button", {
+            name: en ? "Back to spells" : "Zurück zu den Zaubern",
+          })
+          .click();
         await page
           .getByRole("button", { name: en ? /Night Watch/ : /Nachtwache/ })
           .click();
@@ -251,8 +260,18 @@ if (scenario === "invalidSpell") {
         await expect(detail).toContainText(
           en ? "Watches · p. 27" : "Wachen · S. 21",
         );
-        await detail.getByRole("button").click();
+        await detail
+          .getByRole("button", {
+            name: en ? "Back to spells" : "Zurück zu den Zaubern",
+          })
+          .click();
       }
+    });
+  }
+  for (const width of [320, 1280]) {
+    test("explains spell symbols at " + width + "px", async ({ page }) => {
+      await page.goto("/#/spells");
+      await checkSymbols(page, width);
     });
   }
   test("finds Nera's prepared variant on one snapshot", async ({ page }) => {
@@ -328,20 +347,7 @@ if (scenario === "invalidSpell") {
     await expect(detail).toContainText("Wege durch die Nacht (2017)");
     await expect(detail).toContainText("Himmelslichter · S. 17");
     const components = detail.getByRole("region", { name: "Komponenten" });
-    await expect(components.locator("dt")).toHaveText([
-      "Verbal",
-      "Gesten",
-      "Material",
-      "Mindestwert",
-      "Verbrauch",
-    ]);
-    await expect(components.locator("dd")).toHaveText([
-      "Erforderlich",
-      "Nicht erforderlich",
-      "Sternensand",
-      "Unbekannt",
-      "Wird verbraucht",
-    ]);
+    await checkConsumed(components, false);
     await expect(detail.getByRole("blockquote")).toContainText(
       "Der Sternensand verglüht dabei.",
     );
@@ -405,22 +411,31 @@ if (scenario === "invalidSpell") {
       [/Sternenlicht/, "Sternensand", "Unbekannt", "Wird verbraucht"],
       [/Funkenflug/, "Feuerstein", "Strittig", "Unbekannt"],
       [/Nachtwache/, "Feder", restricted, restricted],
-      [/Mondspur/, "Kreide", "Nicht erforderlich", "Wird verbraucht"],
+      [/Mondspur/, "Kreide", "", "Wird verbraucht"],
     ] as const) {
       await page.getByRole("button", { name }).click();
       await expect(detail).toHaveAccessibleName(name);
-      const values = detail
-        .getByRole("region", { name: "Komponenten" })
-        .locator("dd");
-      await expect(values.nth(2)).toHaveText(material);
-      await expect(values.nth(3)).toHaveText(value);
-      await expect(values.nth(4)).toHaveText(consumption);
+      const section = detail.getByRole("region", { name: "Komponenten" });
+      await expect(section.getByRole("strong")).toHaveText(material);
+      if (!value) await expect(section).not.toContainText("Mindestwert");
+      else
+        await expect(section).toContainText(
+          value === "5 GM" ? "Mindestens 5 GM" : "Mindestwert · " + value,
+        );
+      await expect(section).toContainText(
+        consumption === "Wird verbraucht" || consumption === "Bleibt erhalten"
+          ? consumption
+          : "Verbrauch · " + consumption,
+      );
       if (value !== "5 GM") await expect(detail).not.toContainText("GM");
       if (material !== "Sternensand")
         await expect(detail.locator("blockquote")).toHaveCount(0);
     }
     await page.getByRole("button", { name: /Nebelruf/ }).click();
     await expect(detail).toContainText("Am See · S. 34");
+    await expect(
+      detail.getByRole("region", { name: "Komponenten" }),
+    ).toHaveCount(0);
     await expect(detail.locator("dl")).toHaveCount(0);
   });
   test("restores the filtered trigger after editing the desktop list and changing language", async ({

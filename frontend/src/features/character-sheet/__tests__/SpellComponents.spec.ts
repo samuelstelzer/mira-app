@@ -14,7 +14,7 @@ function page(grantKey: string) {
 describe("Spell requirements on the sheet", () => {
   it.each([
     ["unknown", "Unbekannt"],
-    ["notRequired", "Nicht erforderlich"],
+    ["notRequired", ""],
     ["disputed", "Strittig"],
     ["restricted", "Aus Nutzungsgründen eingeschränkt"],
   ] as const)(
@@ -37,16 +37,14 @@ describe("Spell requirements on the sheet", () => {
       });
       try {
         const detail = sheet.get('[aria-label="Komponenten"]');
-        expect(detail.findAll("dt").map((term) => term.text())).toEqual([
-          "Verbal",
-          "Gesten",
-          "Material",
-        ]);
-        expect(detail.findAll("dd").map((value) => value.text())).toEqual([
-          "Erforderlich",
-          "Nicht erforderlich",
-          label,
-        ]);
+        expect(
+          detail.findAll("button").map((btn) => btn.attributes("aria-label")),
+        ).toEqual(["Verbal"]);
+        expect(detail.text()).not.toMatch(
+          /Gesten|Mindestwert|Verbrauch|Erforderlich/,
+        );
+        if (label) expect(detail.text()).toContain("Material · " + label);
+        else expect(detail.text()).not.toContain("Material");
       } finally {
         sheet.unmount();
       }
@@ -61,7 +59,7 @@ describe("Spell requirements on the sheet", () => {
       "Aus Nutzungsgründen eingeschränkt",
       "Aus Nutzungsgründen eingeschränkt",
     ],
-    ["moonTrace", "Kreide", "Nicht erforderlich", "Wird verbraucht"],
+    ["moonTrace", "Kreide", "", "Wird verbraucht"],
     ["hiddenPath", "Kristall", "5 GM", "Bleibt erhalten"],
   ] as const)(
     "keeps the minimum and consumption distinct for %s",
@@ -71,25 +69,76 @@ describe("Spell requirements on the sheet", () => {
         global: { plugins: [createSheetI18n("de")] },
       });
       try {
-        const fields = Object.fromEntries(
-          sheet
-            .get("article")
-            .findAll("dt")
-            .map((term) => [
-              term.text(),
-              term.element.nextElementSibling?.textContent?.trim(),
-            ]),
+        const section = sheet.get('[aria-label="Komponenten"]');
+        expect(section.get("strong").text()).toBe(name);
+        const info = section.text().replace(/\s/g, " ");
+        if (value === "5 GM") {
+          expect(info).toContain("Mindestens 5 GM");
+          expect(section.get("span small").text()).toBe("GM");
+        } else if (value) expect(info).toContain("Mindestwert · " + value);
+        else expect(info).not.toContain("Mindestwert");
+        expect(info).toContain(
+          consumption === "Wird verbraucht" || consumption === "Bleibt erhalten"
+            ? consumption
+            : "Verbrauch · " + consumption,
         );
-        expect(fields).toMatchObject({
-          Material: name,
-          Mindestwert: value,
-          Verbrauch: consumption,
-        });
+        expect(section.find("p svg").exists()).toBe(
+          consumption === "Wird verbraucht",
+        );
       } finally {
         sheet.unmount();
       }
     },
   );
+  it("only declares confirmed absence and keeps unresolved components and German fallback text readable", async () => {
+    const grant = nera.spells?.find((row) => row.grantKey === "guidingLight");
+    if (!grant) throw Error();
+    const absent = {
+      verbal: "notRequired",
+      somatic: "notRequired",
+      material: { status: "notRequired" },
+    } as const;
+    const sheet = mount(CharacterSheet, {
+      props: {
+        character: createSheetBuilder()({
+          ...nera,
+          spells: [{ ...grant, components: absent }],
+        }),
+        page: page(grant.grantKey),
+      },
+      global: { plugins: [createSheetI18n("en")] },
+    });
+    try {
+      const view = sheet.get('[aria-label="Components"]');
+      expect(view.text()).toContain("No components required");
+      await sheet.setProps({
+        character: createSheetBuilder()({
+          ...nera,
+          spells: [
+            {
+              ...grant,
+              components: {
+                ...absent,
+                verbal: "unknown",
+                somatic: "disputed",
+                displayWording: { de: "Ein Zeichen." },
+              },
+            },
+          ],
+        }),
+      });
+      const unresolved = sheet.get('[aria-label="Components"]');
+      expect(unresolved.text()).toContain("Verbal · Unknown");
+      expect(unresolved.text()).toContain("Somatic · Disputed");
+      expect(unresolved.text()).not.toContain("No components required");
+      expect(unresolved.findAll("button")).toHaveLength(0);
+      expect(unresolved.get('blockquote[lang="de"]').text()).toContain(
+        "DE · Ein Zeichen.",
+      );
+    } finally {
+      sheet.unmount();
+    }
+  });
   it("drops previous amounts and approved wording when changing spells", async () => {
     const sheet = mount(CharacterSheet, {
       props: {
@@ -99,7 +148,7 @@ describe("Spell requirements on the sheet", () => {
       global: { plugins: [createSheetI18n("de")] },
     });
     try {
-      expect(sheet.get("article").text()).toContain("5 GM");
+      expect(sheet.get("article").text().replace(/\s/g, " ")).toContain("5 GM");
       await sheet.setProps({ page: page("guidingLight") });
       const partial = sheet.get("article").text();
       expect(partial).not.toContain("GM");
@@ -108,7 +157,7 @@ describe("Spell requirements on the sheet", () => {
       const minimal = sheet.get("article");
       expect(minimal.text()).toContain("Am See");
       expect(minimal.text()).not.toContain("Sternensand");
-      expect(minimal.find("dl").exists()).toBe(false);
+      expect(minimal.find('[aria-label="Komponenten"]').exists()).toBe(false);
     } finally {
       sheet.unmount();
     }

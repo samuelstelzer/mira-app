@@ -65,6 +65,9 @@ Apply the [spell and grant rules](../domains/spells.md) to each grant independen
 - **Z01 · Identity** Name, variant, edition, rank and school.
 - **Z02 · Casting** Casting time, range, area and duration.
 - **Z03 · Requirements** Verbal, somatic and material components, minimum value and consumption. Show a known material even if its minimum value is unknown.
+- **ZK3a · To cast** In the selected spell detail, show confirmed requirements as symbols in verbal, somatic and material order. Use the speaking profile, hand and pouch without letters or separators. Name each button in the current language. Show its name on hover, keyboard focus or tap. Let the reader dismiss it with Escape, a second tap or by leaving the control. Clear names when changing spells.
+- **ZK4 · Material** Keep unresolved requirements explicit in text. Say no components are required only when all three are confirmed absent. Show the known material with its minimum if applicable. Use a warning symbol and words for consumption and a quiet label for retention. Distinguish an unresolved minimum from unresolved consumption, mark language fallback and preserve approved wording and sources. These details neither authorize casting nor spend material.
+- **ZK5 · Checks** Exercise consumed and retained materials with both themes and languages at 320 and 1280 px. Check touch, hover, keyboard focus, enlarged text, switching spells and returning to the list.
 - **Z04 · Properties** Concentration, ritual and restrictions.
 - **Z05 · Effect** Description, conditions, damage types, healing, formulas and scaling.
 - **Z06 · Character** Grant, preparation, favorite, casting ability, availability, costs and applicable attack bonus or save DC. Retain the sheet's rank preview and cost selection for the relevant grant.
