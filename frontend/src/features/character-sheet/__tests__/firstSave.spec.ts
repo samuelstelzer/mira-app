@@ -22,3 +22,26 @@ describe("firstSave", () => {
     expect(firstSave({ ...draft, ...fields })).toBeUndefined();
   });
 });
+
+it("keeps the original level identities and both unanswered gain inputs", () => {
+  const levels = [
+    { id: "1", classId: "paths:class:paladin:2024", roll: "", adjustment: "" },
+    { id: "2", classId: "paths:class:warlock:2024", roll: "", adjustment: "" },
+  ];
+  const input = { name: "Nel", rules: true, dexterity: "16", levels };
+  expect(firstSave(input)?.levels).toEqual([
+    { id: "1", classId: levels[0]?.classId },
+    {
+      id: "2",
+      classId: levels[1]?.classId,
+      hitPointRoll: "unknown",
+      hitPointRollAdjustment: "unknown",
+    },
+  ]);
+  expect(
+    firstSave({
+      ...input,
+      levels: levels.map((row, i) => (i ? { ...row, roll: "9" } : row)),
+    }),
+  ).toBeUndefined();
+});

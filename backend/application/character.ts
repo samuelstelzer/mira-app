@@ -44,7 +44,14 @@ interface Character {
     };
   }[];
 }
+export interface RecordedLevel {
+  id: string;
+  classId: string;
+  hitPointRoll?: number | "unknown";
+  hitPointRollAdjustment?: number | "unknown";
+}
 interface PartialCharacter {
+  levels?: RecordedLevel[];
   origin?: Origin;
   kind: "partial";
   name: string;
@@ -68,6 +75,7 @@ export type CharacterCreation = (request: {
   input: {
     name: string;
     baseAbilities: PartialCharacter["baseAbilities"];
+    levels?: RecordedLevel[];
     operation: string;
     ruleSet: string;
     version: string;
@@ -179,9 +187,8 @@ export async function readCharacter(reader: CharacterReader) {
   }
   if ("kind" in character) {
     if (items.length) throw new Error("Unerwarteter Besitz");
-    return { character, items, definitions: [...definitions.values()] };
   }
-  const { levels } = character;
+  const levels: Character["levels"] = character.levels ?? [];
   unique(items);
   unique(levels);
   unique(

@@ -957,3 +957,155 @@ for (const resolution of ["draft", "discard", "apply"])
       }
     },
   );
+
+async function addLanguage(peer: Page) {
+  await train(peer);
+  await button(peer, "Bestehendes nachtragen").click();
+  await peer
+    .getByRole("combobox", { name: "Art", exact: true })
+    .selectOption("language");
+  await peer.getByLabel("Bezeichnung").fill("Gnomisch");
+  await correct(peer).click();
+  await expect(peer.getByText("Änderung gespeichert.")).toBeVisible();
+}
+test(
+  "keeps a level edit for review after a concurrent language change",
+  { tag: "@levels" },
+  async ({ page, browser }) => {
+    const peer = await browser.newPage({ locale: "de-DE" });
+    try {
+      await open(page);
+      await open(peer);
+      const requests: string[] = [];
+      page.on("request", (r) => {
+        if (r.method() === "PATCH") requests.push(String(r.postData()));
+      });
+      await button(page, "Stufen korrigieren").click();
+      const roll = page.getByLabel("Wurf", { exact: true }).last();
+      const previous = await roll.inputValue();
+      const changeTo = previous === "5" ? "6" : "5";
+      await roll.fill(changeTo);
+      await addLanguage(peer);
+      const saved = sheet();
+      const languages = trainingBook();
+      await page.reload();
+      await expect(page.locator(".level-comparison")).toContainText(
+        "Wurf " + changeTo,
+      );
+      await expect(
+        page.getByText(/Gespeicherte Sprachen.*Gnomisch/),
+      ).toBeVisible();
+      await expect(correct(page)).toBeDisabled();
+      await button(page, "Entwurf behalten").click();
+      await expect(roll).toHaveValue(changeTo);
+      await expect(correct(page)).toBeEnabled();
+      expect(sheet()).toBe(saved);
+      expect(requests).toEqual([]);
+      await correct(page).click();
+      await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+      expect(requests).toHaveLength(1);
+      expect(trainingBook()).toEqual(languages);
+      await peer.reload();
+      await button(peer, "Stufen korrigieren").click();
+      await expect(peer.getByLabel("Wurf", { exact: true }).last()).toHaveValue(
+        changeTo,
+      );
+    } finally {
+      await peer.close();
+    }
+  },
+);
+test(
+  "records twelve existing levels with open rolls and corrects one class without replacing levels",
+  { tag: "@levels" },
+  async ({ page, browser }, info) => {
+    await page.goto("/sheet");
+    await login(page, "Levels@example.test");
+    await button(page, "Figur erfassen").click();
+    await page.getByRole("checkbox", { name: /Standard 2024/ }).check();
+    await page.getByLabel("Name der Figur").fill("Nel");
+    await dex(page).fill("16");
+    for (let i = 0; i < 12; i++)
+      await page
+        .getByRole("button", {
+          name: i < 8 ? /Paladin eintragen/ : /Hexenmeister eintragen/,
+        })
+        .click();
+    const summary = page.locator(".level-summary");
+    await expect(summary).toContainText("Stufe 12 · Übungsbonus +4");
+    await expect(summary).toContainText("Paladin 8 · 8W10");
+    await expect(summary).toContainText("Hexenmeister 4 · 4W8");
+    await expect(summary).toContainText("Offene Zuwächse · 11");
+    await page.route("**/api/character", async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      const body = route.request().postDataJSON();
+      const counts = () =>
+        sql(
+          "SELECT (SELECT count(*) FROM app.characters),(SELECT count(*) FROM app.rule_contexts),(SELECT count(*) FROM app.rule_context_packages)",
+        );
+      const initial = counts();
+      for (const fields of [{ classId: "missing" }, { hitPointRoll: 47 }]) {
+        const bad = structuredClone(body);
+        bad.operation = crypto.randomUUID();
+        Object.assign(bad.levels[1], fields);
+        expect((await route.fetch({ postData: bad })).status()).toBe(422);
+        expect(counts()).toBe(initial);
+      }
+      const response = await route.fetch();
+      expect(response.status()).toBe(200);
+      const saved = counts();
+      expect((await route.fetch()).status()).toBe(200);
+      body.levels[1].classId = "paths:class:warlock:2024";
+      expect((await route.fetch({ postData: body })).status()).toBe(409);
+      expect(counts()).toBe(saved);
+      return route.fulfill({ response });
+    });
+    await button(page, "Figur speichern").click();
+    await expect(page.getByRole("heading", { name: "Nel" })).toBeVisible();
+    await expect(page.locator(".initiative")).toContainText("+3");
+    const levels = () =>
+      JSON.parse(
+        sql("SELECT data->'levels' FROM app.characters WHERE name='Nel'"),
+      ) as { id: string; classId: string }[];
+    const before = levels();
+    expect(before[0]).not.toHaveProperty("hitPointRoll");
+    for (const row of before.slice(1))
+      expect(row).toMatchObject({
+        hitPointRoll: "unknown",
+        hitPointRollAdjustment: "unknown",
+      });
+    await button(page, "Stufen korrigieren").click();
+    await page
+      .getByRole("combobox", { name: "Klasse auf Stufe 2", exact: true })
+      .selectOption("paths:class:warlock:2024");
+    await expect(summary).toContainText("Anrufung (5)");
+    await checkCorrection(page, info, "levels");
+    await correct(page).tap();
+    await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+    expect(levels()).toEqual(
+      before.map((r, i) =>
+        i === 1 ? { ...r, classId: "paths:class:warlock:2024" } : r,
+      ),
+    );
+    const peer = await browser.newPage({ locale: "de-DE" });
+    try {
+      await peer.goto("/sheet");
+      await login(peer, "Levels@example.test");
+      await expect(peer.locator(".level-summary")).toContainText(
+        "Hexenmeister 5 · 5W8",
+      );
+      await peer.reload();
+      await expect(peer.locator(".level-summary")).toContainText(
+        "Paladin 7 · 7W10",
+      );
+      await expect(peer.locator(".level-summary")).toContainText(
+        "Anrufung (5)",
+      );
+      expect(
+        (await peer.locator(".level-summary").innerText()).match(/Anrufung/g),
+      ).toHaveLength(1);
+    } finally {
+      await peer.close();
+    }
+  },
+);

@@ -59,7 +59,17 @@ async function setup(
   if (!model) throw Error("Inactive correction scope");
   await flushPromises();
   const operations = () => submit.mock.calls.map(([input]) => input.operation);
-  return { save, model, load, operations, available, blocked, refresh, sheet };
+  return {
+    save,
+    model,
+    load,
+    operations,
+    available,
+    blocked,
+    refresh,
+    sheet,
+    store: source.correction,
+  };
 }
 
 it("checks each abandoned operation once after a successful save", async () => {
@@ -156,4 +166,19 @@ it("seals a reapplication as a new pending operation without the previous decisi
   expect(restored.operation).not.toBe(prior.operation);
   expect(operations()).toEqual([prior.operation, restored.operation]);
   expect(restored.fields.dexterity).toBe("11");
+});
+
+it("keeps a level edit for review on a new basis without submitting", async () => {
+  const { model, operations, refresh, store } = await setup("saved");
+  model.begin("levels");
+  const saved = model.levels.value.saved;
+  model.changeLevels(
+    saved.map((row, i) => (i === 1 ? { ...row, roll: "4" } : row)),
+  );
+  store.basis = "b".repeat(64);
+  await refresh();
+  model.review();
+  expect(model.draft.value?.basis).toBe(store.basis);
+  expect(model.draft.value?.levels?.[1]?.roll).toBe("4");
+  expect(operations()).toEqual([]);
 });

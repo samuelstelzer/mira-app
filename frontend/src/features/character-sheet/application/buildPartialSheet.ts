@@ -11,12 +11,14 @@ export function buildPartialSheet({
   initiative,
   edition,
   origin,
+  levels,
 }: PartialCharacterData): PartialSheetViewModel {
   return {
     kind: "partial",
     name,
     baseAbilities,
     edition,
+    hasLevels: !!levels?.length,
     ...(origin
       ? { hasOrigin: true, totals: partialTotals(baseAbilities, origin) }
       : {}),

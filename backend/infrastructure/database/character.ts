@@ -9,7 +9,11 @@ import type { runtimePool } from "./runtime-pool.ts";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { sql, DrizzleQueryError } from "drizzle-orm";
 import { contextReader } from "./rule-context.ts";
-import { parseCharacter, validateOverview } from "../character-contract.ts";
+import {
+  parseCharacter,
+  validateOverview,
+  allowedClasses,
+} from "../character-contract.ts";
 import {
   readCharacter,
   resolveEntry,
@@ -88,8 +92,18 @@ export async function versionedSnapshot(
  ON (p.namespace,p.version,i.id,i.type,i.edition)=(supported.namespace,supported.version,supported.id,supported.type,supported.edition)
  WHERE c.id=${id} AND c.owner_id=${owner}
  ORDER BY e.entry_id`);
+  const classes = await db.execute<{
+    id: string;
+    hitDie: number;
+  }>(sql`SELECT i.id,(e.data->>'hitDie')::integer AS "hitDie" FROM app.characters c
+ JOIN app.rule_context_packages p ON p.rule_context_id=c.rule_context_id
+ JOIN compendium.package_entries e USING(namespace,version)
+ JOIN compendium.entry_identities i ON i.id=e.entry_id
+ WHERE c.id=${id} AND c.owner_id=${owner} AND i.type='class' AND i.edition='2024'
+ AND (p.namespace,p.version) IN (('core','C'),('paths','A')) ORDER BY i.id`);
   const snapshot = {
     ...current,
+    classOptions: allowedClasses(classes.rows),
     originOptions: options.rows.map(
       ({ id, type, edition, speed, darkvision }) => ({
         id,

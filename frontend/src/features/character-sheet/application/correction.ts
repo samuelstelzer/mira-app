@@ -1,3 +1,4 @@
+import { validDraftRows } from "./levels";
 import { isTrainingEdit } from "./training";
 import {
   calculateCharacter,
@@ -213,7 +214,8 @@ export function restoreCorrection(raw: string): CorrectionDraft {
     !("kind" in data) ||
     (data.kind !== "scores" &&
       data.kind !== "origin" &&
-      data.kind !== "training") ||
+      data.kind !== "training" &&
+      data.kind !== "levels") ||
     !("basis" in data) ||
     typeof data.basis !== "string" ||
     !/^[a-f0-9]{64}$/.test(data.basis)
@@ -249,6 +251,13 @@ export function restoreCorrection(raw: string): CorrectionDraft {
   )
     throw Error("Invalid operation");
   const origin = "origin" in data ? data.origin : undefined;
+  const originalLevels =
+    "originalLevels" in data ? data.originalLevels : undefined;
+  if (originalLevels !== undefined && !validDraftRows(originalLevels))
+    throw Error("Invalid original levels");
+  const levels = "levels" in data ? data.levels : undefined;
+  if (data.kind === "levels" ? !validDraftRows(levels) : levels !== undefined)
+    throw Error("Invalid history");
   const training = "training" in data ? data.training : undefined;
   if (
     training !== undefined &&
@@ -262,6 +271,8 @@ export function restoreCorrection(raw: string): CorrectionDraft {
   return {
     basis: data.basis,
     kind: data.kind,
+    originalLevels,
+    levels: validDraftRows(levels) ? levels : undefined,
     training: isTrainingEdit(training) ? training : undefined,
     origin: savedOrigin(origin) ? origin : undefined,
     fields: fields("fields" in data && data.fields),

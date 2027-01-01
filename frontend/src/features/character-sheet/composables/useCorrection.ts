@@ -1,3 +1,9 @@
+import {
+  levelView,
+  compareLevels,
+  history,
+} from "@/features/character-sheet/application/levels";
+import type { LevelDraft } from "@/features/character-sheet/levelViewModel";
 import { trainingView } from "@/features/character-sheet/application/training";
 import { computed, ref, watch } from "vue";
 import type {
@@ -7,6 +13,7 @@ import type {
 } from "@/features/character-sheet/ports/characterSource";
 import {
   parsedScores,
+  reviewedDecision,
   reviewScores,
   previewScores,
   restoreCorrection,
@@ -36,6 +43,21 @@ export function useCorrection(
   const current = computed(() => {
     const data = inputs();
     return data ? scoreDraft(data) : {};
+  });
+  const levels = computed(() => {
+    const value = draft.value;
+    const view = levelView(value?.levels, inputs());
+    if (
+      value?.originalLevels &&
+      value.levels &&
+      value.basis !== source.correction?.basis
+    )
+      view.comparison = compareLevels(
+        value.originalLevels,
+        view.saved,
+        value.levels,
+      );
+    return view;
   });
   const options = computed(() => inputs()?.originOptions);
   const savedOrigin = computed(() => inputs()?.origin);
@@ -101,16 +123,20 @@ export function useCorrection(
       !stale.value &&
       !locked.value &&
       status.value !== "storage" &&
-      (draft.value?.kind === "training"
-        ? !!proposedTraining.value
-        : draft.value?.kind === "origin"
-          ? JSON.stringify(draft.value.origin) !==
-            JSON.stringify(savedOrigin.value)
-          : Object.entries({ ...current.value, ...draft.value?.fields }).some(
-              ([key]) =>
-                Reflect.get(current.value, key) !==
-                Reflect.get(draft.value?.fields ?? {}, key),
-            )),
+      (draft.value?.kind === "levels"
+        ? !!levels.value.preview &&
+          JSON.stringify(draft.value.levels) !==
+            JSON.stringify(levels.value.saved)
+        : draft.value?.kind === "training"
+          ? !!proposedTraining.value
+          : draft.value?.kind === "origin"
+            ? JSON.stringify(draft.value.origin) !==
+              JSON.stringify(savedOrigin.value)
+            : Object.entries({ ...current.value, ...draft.value?.fields }).some(
+                ([key]) =>
+                  Reflect.get(current.value, key) !==
+                  Reflect.get(draft.value?.fields ?? {}, key),
+              )),
   );
   let generation = 0;
   watch(
@@ -183,6 +209,8 @@ export function useCorrection(
     }
     const value: CorrectionDraft = {
       kind,
+      originalLevels: kind === "levels" ? levels.value.saved : undefined,
+      levels: kind === "levels" ? levels.value.saved : undefined,
       origin:
         kind === "origin"
           ? (savedOrigin.value ?? {
@@ -201,7 +229,10 @@ export function useCorrection(
     void persist(value);
   }
   function update(
-    patch: Pick<Partial<CorrectionDraft>, "training" | "origin" | "fields">,
+    patch: Pick<
+      Partial<CorrectionDraft>,
+      "training" | "origin" | "fields" | "levels"
+    >,
   ) {
     if (!draft.value || locked.value) return;
     status.value = undefined;
@@ -212,6 +243,9 @@ export function useCorrection(
       decision: decision === "invalid" ? undefined : decision,
     };
     void persist(draft.value);
+  }
+  function changeLevels(levels: LevelDraft[]) {
+    if (draft.value?.kind === "levels") update({ levels });
   }
   function changeTraining(training: TrainingEdit) {
     if (draft.value?.kind === "training") update({ training });
@@ -224,11 +258,21 @@ export function useCorrection(
   }
   function review() {
     if (!draft.value || locked.value || blocked() || !source.correction) return;
-    const reviewed = reviewScores(
-      draft.value,
-      current.value,
-      source.correction.basis,
-    );
+    const basis = source.correction.basis;
+    const value = draft.value;
+    const rows = levels.value.comparison?.rows;
+    const reviewed: CorrectionDraft | undefined =
+      value.kind === "levels"
+        ? rows && {
+            ...value,
+            basis,
+            originalLevels: levels.value.saved,
+            levels: rows,
+            fields: current.value,
+            original: current.value,
+            decision: reviewedDecision(value.decision),
+          }
+        : reviewScores(value, current.value, basis);
     if (!reviewed) return;
     draft.value = reviewed;
     status.value = reviewed.decision === "invalid" ? "invalid" : undefined;
@@ -273,11 +317,13 @@ export function useCorrection(
     const outcome = await store.submit({
       operation,
       basis: value.basis,
-      change: value.training
-        ? { kind: "training", edit: value.training }
-        : choice
-          ? { kind: "origin", choice }
-          : { kind: "scores", baseAbilities: scores },
+      change: value.levels
+        ? { kind: "levels", levels: history(value.levels) }
+        : value.training
+          ? { kind: "training", edit: value.training }
+          : choice
+            ? { kind: "origin", choice }
+            : { kind: "scores", baseAbilities: scores },
     });
     if (active !== generation) return;
     if (outcome === "blocked" || outcome === "unknown") {
@@ -321,6 +367,8 @@ export function useCorrection(
   });
   return {
     draft,
+    levels,
+    changeLevels,
     training,
     proposedTraining,
     changeTraining,

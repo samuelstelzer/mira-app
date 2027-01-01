@@ -133,3 +133,25 @@ export const Conflict: StoryObj<typeof meta> = {
     preview: undefined,
   },
 };
+
+import { levelView } from "@/features/character-sheet/application/levels";
+
+const rows = Array.from({ length: 12 }, (_, i) => ({
+  id: String(i),
+  classId: i < 8 ? "paths:class:paladin:2024" : "paths:class:warlock:2024",
+  roll: "",
+  adjustment: "",
+}));
+export const Levels: StoryObj<typeof meta> = {
+  args: {
+    ...Scores.args,
+    levels: levelView(rows),
+    draft: {
+      kind: "levels",
+      levels: rows,
+      basis: "a".repeat(64),
+      fields: current,
+      original: current,
+    },
+  },
+};

@@ -67,9 +67,11 @@ function bonus(value?: number) {
       <h2>{{ t("gaps") }}</h2>
       <ul>
         <li
-          v-for="gap in sheet.hasOrigin
-            ? ['levels', 'health']
-            : ['origin', 'levels', 'health']"
+          v-for="gap in [
+            ...(!sheet.hasOrigin ? ['origin'] : []),
+            ...(!sheet.hasLevels ? ['levels'] : []),
+            'health',
+          ]"
           :key="gap"
         >
           {{ t(gap) }}

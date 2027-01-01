@@ -96,6 +96,11 @@ export default [
         },
       },
       { from: character, allow: { to: [homebrew, rules] } },
+      { from: correction, allow: { to: character } },
+      {
+        from: backend("application/__tests__/correct-character.spec.ts"),
+        allow: { to: [correction, external("vitest")] },
+      },
       {
         from: correctionStore,
         allow: {

@@ -1,3 +1,4 @@
+import type { LevelDraft } from "./levelViewModel";
 import type { Abilities } from "@/features/character-sheet/overview/characterSheetViewModel";
 type Ability = keyof Abilities;
 export type ScoreDraft = Partial<Record<Ability, string>>;
@@ -63,7 +64,9 @@ export interface TrainingView extends Training {
 }
 export interface CorrectionDraft {
   basis: string;
-  kind: "scores" | "origin" | "training";
+  kind: "scores" | "origin" | "training" | "levels";
+  originalLevels?: LevelDraft[];
+  levels?: LevelDraft[];
   training?: TrainingEdit;
   origin?: OriginDraft;
   fields: ScoreDraft;

@@ -1,5 +1,7 @@
 import type {
   CharacterInput,
+  ClassDie,
+  LevelEntry,
   OriginChoice,
   OriginOption,
   Training,
@@ -14,6 +16,7 @@ export interface DamageSource {
 
 export interface CharacterData {
   training?: Training;
+  classOptions?: readonly ClassDie[];
   origin?: OriginChoice;
   originOptions?: readonly OriginOption[];
   name: string;
@@ -34,15 +37,18 @@ export interface CharacterData {
 
 export interface PartialCharacterData {
   training?: Training;
+  classOptions?: readonly ClassDie[];
   origin?: OriginChoice;
   originOptions?: readonly OriginOption[];
   kind: "partial";
+  levels?: LevelEntry[];
   name: string;
   baseAbilities: Partial<CharacterInput["baseAbilities"]>;
   initiative: CharacterInput["rules"]["initiative"]["ability"];
   edition: string;
 }
 export interface FirstSaveInput {
+  levels?: LevelEntry[];
   name: string;
   baseAbilities: Partial<CharacterInput["baseAbilities"]>;
   ruleSet: string;
@@ -52,6 +58,7 @@ export type CorrectionInput = {
   operation: string;
   basis: string;
   change:
+    | { kind: "levels"; levels: LevelEntry[] }
     | { kind: "training"; edit: TrainingEdit }
     | { kind: "origin"; choice: OriginChoice }
     | {

@@ -1,3 +1,4 @@
+import { proficiencyBonus } from "./levels.ts";
 import type { Ability, AbilityScores } from "@mira/creature-mechanics";
 export interface TrainingValue {
   category: "skill" | "save" | "tool" | "other" | "language";
@@ -125,6 +126,7 @@ export function trainingBonus(
       .map((entry) => ranks[entry.rank]),
   );
   if (!multiplier) return mod;
-  if (!level || level > 20) return;
-  return mod + Math.floor(multiplier * (2 + Math.floor((level - 1) / 4)));
+  const proficiency = proficiencyBonus(level);
+  if (proficiency === undefined) return;
+  return mod + Math.floor(multiplier * proficiency);
 }

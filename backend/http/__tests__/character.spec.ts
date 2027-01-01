@@ -295,6 +295,22 @@ describe("parseCharacter", () => {
     name: "Nera",
     baseAbilities: { dexterity: 16 },
   };
+  it("keeps explicit gaps in an ordered partial history and requires both historical fields", () => {
+    const history = {
+      ...partial,
+      levels: [
+        level,
+        { ...next, hitPointRoll: "unknown", hitPointRollAdjustment: "unknown" },
+      ],
+    };
+    expect(parseCharacter(history, 2)).toEqual(history);
+    expect(() =>
+      parseCharacter(
+        { ...partial, levels: [level, { ...next, hitPointRoll: undefined }] },
+        2,
+      ),
+    ).toThrow();
+  });
   it("accepts known scores without requiring an origin or level in format two", () => {
     expect(parseCharacter(partial, 2)).toEqual(partial);
   });

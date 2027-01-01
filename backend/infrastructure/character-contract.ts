@@ -1,9 +1,12 @@
 import {
   assessOrigin,
+  summarizeLevels,
+  standardClasses,
   checkTraining,
   editTraining,
   type TrainingEdit,
   type Training,
+  type LevelEntry,
   partialTotals,
   calculateHealth,
   calculatePartialCharacter,
@@ -167,7 +170,19 @@ const character = closed({
     [Type.Static<typeof first>, ...Type.Static<typeof subsequent>[]]
   >(Type.Array(subsequent, { prefixItems: [first], minItems: 1 })),
 });
+const recordedFields = { id: uuid, classId: text };
+const recordedLevels = Type.Unsafe<LevelEntry[]>(
+  Type.Array(
+    closed({
+      ...recordedFields,
+      hitPointRoll: subsequent.properties.hitPointRoll,
+      hitPointRollAdjustment: subsequent.properties.hitPointRollAdjustment,
+    }),
+    { prefixItems: [closed(recordedFields)], minItems: 1 },
+  ),
+);
 const partialFields = {
+  levels: Type.Optional(recordedLevels),
   name: Type.String({ pattern: "\\S" }),
   baseAbilities: Type.Partial(closed(abilities), {
     additionalProperties: false,
@@ -189,6 +204,7 @@ export const correction = closed({
   operation: uuid,
   basis: Type.String({ pattern: "^[a-f0-9]{64}$" }),
   change: Type.Union([
+    closed({ kind: Type.Literal("levels"), levels: recordedLevels }),
     closed({
       kind: Type.Literal("training"),
       edit: Type.Union([
@@ -339,6 +355,9 @@ const definition = Type.Union([
   }),
 ]);
 export const overview = closed({
+  classOptions: Type.Optional(
+    Type.Array(closed({ id: text, hitDie: positive })),
+  ),
   originOptions: Type.Optional(
     Type.Array(
       Type.Union([
@@ -368,8 +387,21 @@ export function validateOverviewSchema(value: unknown) {
   return value;
 }
 
+export function allowedClasses(entries: { id: string; hitDie: number }[]) {
+  return entries.filter((row) =>
+    standardClasses.some((c) => row.id === c.id && row.hitDie === c.hitDie),
+  );
+}
 export function validateOverview(value: unknown) {
   const snapshot = validateOverviewSchema(value);
+  const levels = snapshot.character.levels;
+  if (levels && "kind" in snapshot.character) {
+    const classes = snapshot.definitions
+      .filter((d) => d.type === "class")
+      .map((d) => ({ id: d.id, hitDie: d.data.hitDie }));
+    summarizeLevels(levels, classes);
+    if (snapshot.classOptions) summarizeLevels(levels, snapshot.classOptions);
+  }
   if (snapshot.character.training) checkTraining(snapshot.character.training);
   checkHealth(snapshot);
 }

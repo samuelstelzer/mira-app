@@ -94,6 +94,32 @@ function hitPointBonus(value: unknown) {
   };
 }
 
+export function recordedLevels(raw: unknown) {
+  const result = array(raw).map((value, index) => {
+    const row = object(
+      value,
+      index
+        ? ["id", "classId", "hitPointRoll", "hitPointRollAdjustment"]
+        : ["id", "classId"],
+    );
+    return {
+      id: uuid(row.id),
+      classId: text(row.classId),
+      ...(index
+        ? {
+            hitPointRoll: historicalValue(row.hitPointRoll, 1),
+            hitPointRollAdjustment: historicalValue(
+              row.hitPointRollAdjustment,
+              0,
+            ),
+          }
+        : {}),
+    };
+  });
+  if (!result.length) throw new InvalidResponse();
+  unique(result);
+  return result;
+}
 function levels(value: unknown) {
   const [first, ...later] = array(value);
   const fields = ["id", "classId", "selections"];
@@ -198,6 +224,7 @@ export function characterDocument(value: unknown) {
       "baseAbilities",
       "origin",
       "training",
+      "levels",
     ]);
     if (row.kind !== "partial" || !text(row.name).trim())
       throw new InvalidResponse();
@@ -209,6 +236,7 @@ export function characterDocument(value: unknown) {
       name: text(row.name),
       kind: "partial" as const,
       baseAbilities: known,
+      ...("levels" in row ? { levels: recordedLevels(row.levels) } : {}),
       ...("training" in row ? { training: training(row.training) } : {}),
       origin: "origin" in row ? readOrigin(row.origin) : undefined,
     };

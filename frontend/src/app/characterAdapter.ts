@@ -34,6 +34,7 @@ function mapCharacter({
   items,
   definitions,
   originOptions,
+  classOptions,
 }: CharacterDto) {
   const index = new Map(definitions.map((entry) => [entry.id, entry]));
   const used = new Set<string>();
@@ -86,10 +87,23 @@ function mapCharacter({
       throw new InvalidResponse();
   }
   if ("kind" in character) {
+    for (const level of character.levels ?? []) {
+      const entry = lookup(level.classId);
+      if (
+        entry?.type !== "class" ||
+        !classOptions?.some(
+          (c) => c.id === level.classId && c.hitDie === entry.data.hitDie,
+        ) ||
+        (typeof level.hitPointRoll === "number" &&
+          level.hitPointRoll > entry.data.hitDie)
+      )
+        throw new InvalidResponse();
+    }
     if (items.length || used.size !== index.size) throw new InvalidResponse();
     return {
       ...character,
       originOptions,
+      classOptions,
       initiative: initiative.data.ability,
       edition: set.edition,
     };
@@ -136,6 +150,7 @@ function mapCharacter({
   let armored = false;
   const result = {
     name: character.name,
+    ...(classOptions ? { classOptions } : {}),
     ...(character.training ? { training: character.training } : {}),
     ...(originOptions ? { origin, originOptions } : {}),
     spells: levels.flatMap(({ classId, selections }) =>

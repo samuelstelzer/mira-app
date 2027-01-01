@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { LevelView } from "./levelViewModel";
+import LevelEditor from "./LevelEditor.vue";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import type {
@@ -10,11 +12,13 @@ import { abilityNames } from "@/features/character-sheet/overview/characterSheet
 
 const props = defineProps<{
   draft: CharacterDraftViewModel;
+  levels?: LevelView;
   correction?: boolean;
   showScores?: boolean;
   disabled?: boolean;
   complete?: boolean;
   state?: SaveStateViewModel;
+  unavailable?: "peer" | "offline" | "refreshing";
   comparison?: SavedEntryViewModel;
 }>();
 const emit = defineEmits<{
@@ -92,6 +96,11 @@ const { t } = useI18n({
 });
 const locked = computed(
   () => props.disabled || props.state === "saving" || props.state === "unknown",
+);
+const status = computed(() =>
+  locked.value || props.state === "conflict"
+    ? props.state
+    : (props.unavailable ?? props.state),
 );
 const invalid = computed(() =>
   abilityNames.filter((key) => {
@@ -188,9 +197,20 @@ function edit(
             >{{ t("selection") }}<small>{{ t("source") }}</small></span
           ></label
         >
+        <LevelEditor
+          v-if="levels && draft.rules"
+          :rows="draft.levels ?? []"
+          :view="levels"
+          :hidden-preview="
+            state === 'invalid' || state === 'rules' || state === 'conflict'
+          "
+          :disabled="locked"
+          first
+          @edit="$emit('edit', { ...draft, levels: $event })"
+        />
         <footer>
-          <p v-if="state" :role="locked ? 'status' : 'alert'">
-            {{ t(state, { name: draft.name }) }}
+          <p v-if="status" :role="locked ? 'status' : 'alert'">
+            {{ t(status, { name: draft.name }) }}
           </p>
           <p v-else>{{ t("status") }}</p>
           <div v-if="state === 'conflict' && comparison" class="comparison">
@@ -214,11 +234,12 @@ function edit(
             :disabled="
               locked ||
               state === 'conflict' ||
-              state === 'peer' ||
-              state === 'refreshing' ||
-              state === 'offline' ||
+              status === 'peer' ||
+              status === 'refreshing' ||
+              status === 'offline' ||
               !draft.name?.trim() ||
               !draft.rules ||
+              (!!draft.levels?.length && !levels?.preview) ||
               invalid.length > 0
             "
             @click="$emit('save')"

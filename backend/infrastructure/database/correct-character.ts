@@ -82,7 +82,16 @@ export function correctCharacter(
             return outcome;
           };
           if (before.basis !== input.basis) return record("conflict");
-          const document = validateOverviewSchema(before.snapshot).character;
+          const { character: document, classOptions } = validateOverviewSchema(
+            before.snapshot,
+          );
+          if (
+            input.change.kind === "levels" &&
+            input.change.levels.some(
+              (row) => !classOptions?.some((c) => c.id === row.classId),
+            )
+          )
+            return record("invalid");
           const next =
             input.change.kind === "training"
               ? correctedTraining(document, input.change.edit, input.operation)

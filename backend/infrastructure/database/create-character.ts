@@ -7,7 +7,7 @@ import {
 } from "../../application/character.ts";
 import { sessionActive } from "../../application/sign-in.ts";
 import { digest } from "../session-secrets.ts";
-import { readSnapshot } from "./character.ts";
+import { readSnapshot, versionedSnapshot } from "./character.ts";
 import { readSession } from "./sign-in.ts";
 import type { runtimePool } from "./runtime-pool.ts";
 
@@ -53,6 +53,16 @@ export function firstCharacter(
             name,
             Object.entries(baseAbilities).sort(),
             selection ?? { ruleSet: input.ruleSet, version: input.version },
+            ...(input.levels
+              ? [
+                  input.levels.map((l) => [
+                    l.id,
+                    l.classId,
+                    l.hitPointRoll,
+                    l.hitPointRollAdjustment,
+                  ]),
+                ]
+              : []),
           ]),
         );
         const prior = (
@@ -116,11 +126,24 @@ export function firstCharacter(
             await creation.execute(
               sql`INSERT INTO app.rule_context_rule_sets(rule_context_id,compendium_entry_id) VALUES(${context},${ruleSet})`,
             );
-            const data = JSON.stringify({ kind: "partial", baseAbilities });
+            if (input.levels) {
+              const paths = await creation.execute(
+                sql`SELECT FROM compendium.package_entries WHERE namespace='paths' AND version='A' LIMIT 1`,
+              );
+              if (!paths.rowCount) throw new InvalidRules();
+              await creation.execute(
+                sql`INSERT INTO app.rule_context_packages(rule_context_id,namespace,version) VALUES(${context},'paths','A')`,
+              );
+            }
+            const data = JSON.stringify({
+              kind: "partial",
+              baseAbilities,
+              levels: input.levels,
+            });
             await creation.execute(sql`INSERT INTO app.characters(id,owner_id,rule_context_id,name,data,schema_version,creation_id,creation_digest)
  VALUES(${id},${owner},${context},${name},${data}::jsonb,2,${operation},${fingerprint})`);
             try {
-              if (!(await readSnapshot(creation, id, owner)))
+              if (!(await versionedSnapshot(creation, id, owner)))
                 throw new InvalidRules();
             } catch (error) {
               if (error instanceof DrizzleQueryError) throw error;

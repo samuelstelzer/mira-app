@@ -1,5 +1,9 @@
 import { sessionDeadline } from "./session";
-import { characterDocument, inventory } from "./characterDocument";
+import {
+  characterDocument,
+  inventory,
+  recordedLevels,
+} from "./characterDocument";
 import { definitions } from "./definitions";
 import {
   InvalidResponse,
@@ -52,9 +56,17 @@ function characterDto(value: unknown) {
     "items",
     "definitions",
     "originOptions",
+    "classOptions",
   ]);
   return {
     character: characterDocument(body.character),
+    classOptions:
+      "classOptions" in body
+        ? array(body.classOptions).map((v) => {
+            const row = object(v, ["id", "hitDie"]);
+            return { id: text(row.id), hitDie: integer(row.hitDie, 1) };
+          })
+        : undefined,
     originOptions:
       "originOptions" in body ? readOptions(body.originOptions) : undefined,
     items: inventory(body.items),
@@ -142,6 +154,7 @@ export async function fetchCharacter(
 }
 
 export interface CreationDto {
+  levels?: ReturnType<typeof recordedLevels>;
   operation: string;
   name: string;
   ruleSet: string;
@@ -165,6 +178,7 @@ export function storedCreation(raw: string): CreationDto {
     "ruleSet",
     "version",
     "baseAbilities",
+    "levels",
   ]);
   const partial = characterDocument({
     kind: "partial",
@@ -173,6 +187,7 @@ export function storedCreation(raw: string): CreationDto {
   });
   return {
     name: partial.name,
+    ...("levels" in value ? { levels: recordedLevels(value.levels) } : {}),
     baseAbilities: partial.baseAbilities,
     ruleSet: text(value.ruleSet),
     version: text(value.version),

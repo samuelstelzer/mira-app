@@ -271,9 +271,7 @@ for (const keep of [true, false])
         .click();
       if (keep) await expect(panel(page)).toContainText("32 / 60");
       else await expect(field(page)).toHaveCount(0);
-      await expect(page.locator("main header b,strong").first()).toHaveText(
-        "40",
-      );
+      await expect(page.locator("main header b")).toHaveText(["40", "0"]);
       expect(stored()).toBe(updated);
     },
   );

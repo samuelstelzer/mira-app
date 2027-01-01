@@ -2,6 +2,7 @@
 import { useI18n } from "vue-i18n";
 import { ref, watch } from "vue";
 import type {
+  LevelViewModel,
   SaveStateViewModel,
   SavedEntryViewModel,
   CharacterDraftViewModel,
@@ -10,8 +11,10 @@ import { CharacterEditor } from "@/features/character-sheet/ui";
 const props = defineProps<{
   state: "empty" | "multiple" | "denied" | "expired";
   draft?: CharacterDraftViewModel;
+  levels?: LevelViewModel;
   storageError?: boolean;
   saveState?: SaveStateViewModel;
+  unavailable?: "peer" | "offline" | "refreshing";
   pending?: boolean;
   comparison?: SavedEntryViewModel;
 }>();
@@ -75,7 +78,9 @@ const { t } = useI18n({
   <CharacterEditor
     v-if="state === 'empty' && draft && !storageError"
     :draft="draft"
+    :levels="levels"
     :state="saveState"
+    :unavailable="unavailable"
     :comparison="comparison"
     @save="$emit('save', draft)"
     @edit="$emit('edit', $event)"

@@ -108,3 +108,11 @@ export {
   type TrainingEdit,
   type TrainingValue,
 } from "./training.ts";
+
+export {
+  availableClasses,
+  standardClasses,
+  summarizeLevels,
+  type LevelEntry,
+  type ClassDie,
+} from "./levels.ts";

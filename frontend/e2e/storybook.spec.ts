@@ -979,3 +979,10 @@ test("compares competing score drafts", async ({ page }, info) => {
     "Keep draft",
   ]);
 });
+
+test("shows recorded levels and their gaps", async ({ page }, info) => {
+  await page.goto(
+    "/iframe.html?id=spielansicht-korrektur--levels&viewMode=story",
+  );
+  await checkCorrection(page, info, "levels");
+});

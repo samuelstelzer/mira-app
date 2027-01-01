@@ -1,3 +1,4 @@
+export type { LevelView as LevelViewModel } from "./levelViewModel";
 export type {
   CharacterDraftViewModel,
   SavedEntryViewModel,

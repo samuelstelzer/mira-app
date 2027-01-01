@@ -49,7 +49,16 @@ test("creates one partial character and reopens the same sheet on another device
   await expect(save(page)).toBeDisabled();
   await rules(page).check();
   await page.setViewportSize({ width: 320, height: 800 });
+  const choices = page.getByRole("button", { name: /eintragen$/ });
+  await expect(choices).toHaveCount(4);
   await rules(page).press("Tab");
+  for (const choice of await choices.all()) {
+    await expect(choice).toBeFocused();
+    await page.keyboard.press("Tab");
+  }
+  await expect(
+    page.getByRole("button", { name: "Entwurf verwerfen" }),
+  ).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(save(page)).toBeFocused();
   await expect(save(page)).not.toHaveCSS("outline-style", "none");
@@ -75,6 +84,35 @@ test("creates one partial character and reopens the same sheet on another device
   } finally {
     await peer.close();
   }
+});
+test("keeps a rejected first level out of the preview across reconnect", async ({
+  page,
+  context,
+}) => {
+  const email = "MissingPaths@example.test";
+  await draft(page, email);
+  await page.getByRole("button", { name: /Paladin eintragen/ }).click();
+  const summary = page.locator(".level-summary");
+  await expect(summary).toContainText("Paladin 1");
+  const rejected = page.waitForResponse(
+    (response) =>
+      response.request().headers()["x-mira-request"] === "create-character",
+  );
+  await save(page).click();
+  expect((await rejected).status()).toBe(422);
+  const notice = page.getByText(/gewählte Regelsatz ist nicht verfügbar/);
+  await expect(notice).toBeVisible();
+  await expect(summary).toHaveCount(0);
+  await context.setOffline(true);
+  await expect(save(page)).toBeDisabled();
+  await expect(summary).toHaveCount(0);
+  await context.setOffline(false);
+  await expect(save(page)).toBeEnabled();
+  await expect(notice).toBeVisible();
+  await expect(summary).toHaveCount(0);
+  await dex(page).fill("15");
+  await expect(summary).toContainText("Paladin 1");
+  expect(row(email)).toBe("");
 });
 test("waits for the session and a fresh empty account on reconnect", async ({
   page,

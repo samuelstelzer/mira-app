@@ -161,6 +161,14 @@ for (const [file, source] of [
   [server, 'import "../infrastructure/database/create-character.ts"'],
   ["infrastructure/database/create-character.ts", 'import "./character.ts"'],
   [character, 'import "./rule-context.ts"'],
+  [
+    "application/correct-character.ts",
+    'import type {RecordedLevel} from "./character.ts"',
+  ],
+  [
+    "application/__tests__/correct-character.spec.ts",
+    'import "../correct-character.ts"',
+  ],
   [route, 'import "fastify"'],
   [route, 'import "./session.ts"'],
   [characterReader, 'import "./sign-in.ts"'],
@@ -308,6 +316,10 @@ for (const [file, source] of [
   [character, 'import "typebox"'],
   [character, 'import "../infrastructure/character-contract.ts"'],
   [character, 'import "drizzle-orm"'],
+  [
+    "application/correct-character.ts",
+    'import "../infrastructure/database/character.ts"',
+  ],
   [characterReader, 'import "fastify"'],
   [characterReader, 'import "./owner.ts"'],
   [characterSeed, 'import "./migrate.ts"'],

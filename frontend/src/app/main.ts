@@ -33,6 +33,7 @@ import {
   recordActivity,
 } from "./sessionAdapter";
 import type {
+  LevelViewModel,
   CharacterDraftViewModel,
   SaveStateViewModel,
   FirstSaveInput,
@@ -342,7 +343,23 @@ function startPersonal() {
               String(value),
             ]),
           );
-          draft.value = { name, rules: true, ...values };
+          draft.value = {
+            name,
+            rules: true,
+            ...values,
+            levels: result.input.levels?.map(
+              ({ id, classId, hitPointRoll, hitPointRollAdjustment }) => ({
+                id,
+                classId,
+                roll:
+                  typeof hitPointRoll === "number" ? String(hitPointRoll) : "",
+                adjustment:
+                  typeof hitPointRollAdjustment === "number"
+                    ? String(hitPointRollAdjustment)
+                    : "",
+              }),
+            ),
+          };
           try {
             warning.update(id, true);
           } catch {
@@ -352,15 +369,6 @@ function startPersonal() {
         saveState.value = result.reason;
         if (binding.target) review.value = true;
         else access.restoreEntry(id);
-      }
-      function status(): SaveStateViewModel | undefined {
-        const state = saveState.value;
-        if (state === "saving" || state === "unknown" || state === "conflict")
-          return state;
-        if (pending.value) return "peer";
-        if (!online.value) return "offline";
-        if (access.entryRefresh.value) return "refreshing";
-        return state;
       }
       const checking = shallowRef(false);
       const retry = shallowRef<() => void>();
@@ -435,30 +443,44 @@ function startPersonal() {
             })
           : null,
         access.state.value
-          ? h(AsyncFirstSave, null, {
-              default: ({
-                save,
-              }: {
-                save: (draft: CharacterDraftViewModel) => Promise<void>;
-              }) =>
-                h(AccountEntry, {
-                  onSave: save,
-                  pending: pending.value,
-                  saveState: status(),
-                  comparison: access.comparison.value?.saved,
-                  state: access.state.value ?? "expired",
-                  draft:
-                    access.state.value === "empty" ? draft.value : undefined,
-                  storageError: storageError.value,
-                  onEdit: edit,
-                  onDiscard: () =>
-                    saveState.value === "conflict"
-                      ? access.open(props.session)
-                      : discard(),
-                  onBack:
-                    access.state.value === "expired" ? props.recheck : reset,
-                }),
-            })
+          ? h(
+              AsyncFirstSave,
+              { draft: draft.value },
+              {
+                default: ({
+                  save,
+                  levels,
+                }: {
+                  levels: LevelViewModel;
+                  save: (draft: CharacterDraftViewModel) => Promise<void>;
+                }) =>
+                  h(AccountEntry, {
+                    onSave: save,
+                    levels,
+                    pending: pending.value,
+                    saveState: saveState.value,
+                    unavailable: pending.value
+                      ? "peer"
+                      : !online.value
+                        ? "offline"
+                        : access.entryRefresh.value
+                          ? "refreshing"
+                          : undefined,
+                    comparison: access.comparison.value?.saved,
+                    state: access.state.value ?? "expired",
+                    draft:
+                      access.state.value === "empty" ? draft.value : undefined,
+                    storageError: storageError.value,
+                    onEdit: edit,
+                    onDiscard: () =>
+                      saveState.value === "conflict"
+                        ? access.open(props.session)
+                        : discard(),
+                    onBack:
+                      access.state.value === "expired" ? props.recheck : reset,
+                  }),
+              },
+            )
           : h(AsyncCharacterSheet, {
               covered: props.covered,
               pending: pending.value,

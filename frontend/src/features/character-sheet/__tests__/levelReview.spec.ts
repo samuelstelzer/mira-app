@@ -1,0 +1,50 @@
+import { it, expect } from "vitest";
+import { compareLevels } from "@/features/character-sheet/application/levels";
+import { restoreCorrection } from "@/features/character-sheet/application/correction";
+
+const first = { id: "a", classId: "one", roll: "", adjustment: "" };
+const next = { id: "b", classId: "two", roll: "3", adjustment: "0" };
+const extra = { id: "c", classId: "two", roll: "5", adjustment: "0" };
+const original = [first, next];
+const edited = [first, { ...next, roll: "4" }];
+it("compares changed levels and retains an independent adjustment and a later level", () => {
+  const current = [first, { ...next, roll: "2", adjustment: "1" }, extra];
+  const result = compareLevels(original, current, edited);
+  expect(result.rows).toEqual([
+    first,
+    { ...next, roll: "4", adjustment: "1" },
+    extra,
+  ]);
+  expect(result.changes).toEqual([
+    { number: 2, original: next, current: current[1], input: edited[1] },
+    { number: 3, current: extra },
+  ]);
+});
+it("refuses to relocate an existing choice or a new level after a concurrent addition", () => {
+  expect(compareLevels(original, [next, first], edited).rows).toBeUndefined();
+  expect(
+    compareLevels(
+      original,
+      [...original, extra],
+      [...original, { ...extra, id: "d" }],
+    ).rows,
+  ).toBeUndefined();
+  expect(compareLevels(original, original, [...original, extra]).rows).toEqual([
+    ...original,
+    extra,
+  ]);
+});
+it("restores the original levels separately from the changed roll", () => {
+  const draft = {
+    kind: "levels",
+    originalLevels: original,
+    levels: edited,
+    original: {},
+    fields: {},
+    basis: "a".repeat(64),
+  };
+  expect(restoreCorrection(JSON.stringify(draft))).toMatchObject(draft);
+  expect(() =>
+    restoreCorrection(JSON.stringify({ ...draft, originalLevels: [null] })),
+  ).toThrow();
+});

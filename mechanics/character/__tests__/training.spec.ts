@@ -62,3 +62,9 @@ it("keeps gains distinct and an independent grant on removal", () => {
     ),
   ).toThrow();
 });
+
+it.each([20, 21])("retains the last proficiency step at level %i", (level) =>
+  expect(
+    trainingBonus(book, "save", "dexterity", { dexterity: 3 }, level),
+  ).toBe(9),
+);

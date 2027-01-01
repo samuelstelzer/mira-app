@@ -49,7 +49,8 @@ export function trainingView(
             ([key, row]) => [key, row.modifier.value],
           ),
         );
-  const level = "kind" in sheet ? undefined : sheet.input.levels.length;
+  const level =
+    "kind" in sheet ? sheet.levels?.length : sheet.input.levels.length;
   for (const { category, target } of [...book.entries, ...book.grants]) {
     if (category === "skill" || category === "save")
       bonuses[category + ":" + target] = trainingBonus(

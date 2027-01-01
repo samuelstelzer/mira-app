@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
+import type { LevelDraft, LevelView } from "./levelViewModel";
+import LevelEditor from "./LevelEditor.vue";
+import LevelComparison from "./LevelComparison.vue";
+import LevelSummary from "./LevelSummary.vue";
 import TrainingEditor from "./TrainingEditor.vue";
 import OriginEditor from "./OriginEditor.vue";
 import CharacterEditor from "./CharacterEditor.vue";
@@ -16,6 +20,7 @@ import type {
 } from "./correctionViewModel";
 defineProps<{
   draft?: CorrectionDraft;
+  levels?: LevelView;
   training?: TrainingView;
   proposedTraining?: TrainingView;
   options?: readonly OriginOption[];
@@ -36,6 +41,7 @@ defineEmits<{
   edit: [fields: ScoreDraft];
   training: [change: TrainingEdit];
   discard: [];
+  levels: [rows: LevelDraft[]];
   review: [];
   submit: [];
   retry: [];
@@ -44,6 +50,7 @@ const { t } = useI18n({
   useScope: "local",
   messages: {
     de: {
+      levels: "Stufen korrigieren",
       changed:
         "Der Bogen hat sich geändert. Vergleiche deinen Entwurf mit dem aktuellen Stand.",
       keep: "Entwurf behalten",
@@ -84,12 +91,13 @@ const { t } = useI18n({
       basis: "Ursprünglich {original} · Gespeichert {current}",
     },
     en: {
+      levels: "Correct levels",
       changed:
-        "The sheet has changed. Compare your draft with the latest scores.",
+        "The sheet has changed. Compare your draft with the saved values.",
       keep: "Keep draft",
       review: "Review new preview",
       apply: "Apply again",
-      take: "Use saved scores",
+      take: "Use saved values",
       languages: "Saved languages",
       input: "Input",
       training: "Training and languages",
@@ -150,6 +158,21 @@ const { t } = useI18n({
       >
         {{ t("training") }}
       </button>
+      <button
+        v-if="
+          levels?.choices.length && (!levels.saved.length || levels.summary)
+        "
+        type="button"
+        :disabled="locked || blocked"
+        @click="$emit('begin', 'levels')"
+      >
+        {{ t("levels") }}
+      </button>
+      <LevelSummary
+        v-if="levels?.summary"
+        :summary="levels.summary"
+        :choices="levels.choices"
+      />
       <OriginEditor
         v-if="savedOrigin"
         :choice="savedOrigin"
@@ -179,6 +202,14 @@ const { t } = useI18n({
         :disabled="locked"
         @edit="$emit('origin', $event)"
       />
+      <LevelEditor
+        v-if="draft.levels && levels"
+        :rows="draft.levels"
+        :view="levels"
+        :hidden-preview="stale || status === 'invalid'"
+        :disabled="locked"
+        @edit="$emit('levels', $event)"
+      />
       <TrainingEditor
         v-if="draft.kind === 'training' && training"
         :book="training"
@@ -187,7 +218,10 @@ const { t } = useI18n({
         :change="draft.training"
         @edit="$emit('training', $event)"
       />
-      <div v-if="preview && !stale && draft.kind !== 'training'" class="effect">
+      <div
+        v-if="preview && !stale && !draft.levels && draft.kind !== 'training'"
+        class="effect"
+      >
         <h3>{{ t("preview") }}</h3>
         <div v-for="key in abilityNames" :key="key" class="line">
           <span>{{ t("ability." + key + ".label") }}</span>
@@ -223,6 +257,7 @@ const { t } = useI18n({
         <p v-if="status === 'invalid' || status === 'storage'" role="alert">
           {{ t(status) }}
         </p>
+        <LevelComparison v-if="draft.levels && levels" :view="levels" />
         <template v-for="key in abilityNames" :key="key"
           ><p
             v-if="
@@ -253,7 +288,7 @@ const { t } = useI18n({
       <p v-else-if="!preview && !draft.origin" role="alert">{{ t("check") }}</p>
       <p
         v-if="
-          draft.kind === 'scores' &&
+          (draft.kind === 'scores' || draft.originalLevels) &&
           training &&
           (stale || draft.decision === 'reviewed')
         "
@@ -273,14 +308,20 @@ const { t } = useI18n({
         <button type="button" :disabled="locked" @click="$emit('discard')">
           {{
             t(
-              stale && draft.kind === "scores" && !draft.decision
+              stale &&
+                (draft.kind === "scores" || draft.originalLevels) &&
+                !draft.decision
                 ? "take"
                 : "discard",
             )
           }}
         </button>
         <button
-          v-if="stale && !locked && draft.kind === 'scores'"
+          v-if="
+            stale &&
+            !locked &&
+            (draft.kind === 'scores' || levels?.comparison?.rows)
+          "
           type="button"
           :disabled="blocked"
           @click="$emit('review')"

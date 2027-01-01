@@ -1,3 +1,4 @@
+import type { RecordedLevel } from "./character.ts";
 export interface TrainingValue {
   category: "skill" | "save" | "tool" | "other" | "language";
   target: string;
@@ -27,6 +28,7 @@ type ScoreChange = {
   >;
 };
 export type CharacterChange =
+  | { kind: "levels"; levels: RecordedLevel[] }
   | { kind: "training"; edit: TrainingEdit }
   | ScoreChange
   | {
@@ -49,11 +51,38 @@ export type CharacterCorrection = (request: {
 }) => Promise<CorrectionOutcome | "unauthorized" | "denied">;
 
 export function correctDocument(
-  document: { name: string; baseAbilities: Record<string, number | undefined> },
+  document: {
+    name: string;
+    levels?: (RecordedLevel & { selections?: unknown })[];
+    baseAbilities: Record<string, number | undefined>;
+  },
   change: Exclude<CharacterChange, { kind: "training" }>,
 ) {
   const { name, ...rest } = document;
   if (!name.trim()) throw Error("Missing character name");
+  if (change.kind === "levels") {
+    const saved = document.levels ?? [];
+    if (change.levels.length < saved.length) return;
+    const levels = [];
+    const previous = new Map<string, number>(),
+      proposed = new Map<string, number>();
+    for (const [index, row] of change.levels.entries()) {
+      const prior = saved[index];
+      if (prior)
+        previous.set(prior.classId, (previous.get(prior.classId) ?? 0) + 1);
+      proposed.set(row.classId, (proposed.get(row.classId) ?? 0) + 1);
+      if (
+        prior &&
+        (row.id !== prior.id ||
+          (prior.selections &&
+            (prior.classId !== row.classId ||
+              previous.get(row.classId) !== proposed.get(row.classId))))
+      )
+        return;
+      levels.push({ ...prior, ...row });
+    }
+    return { ...rest, levels };
+  }
   if (change.kind === "origin") {
     const { creationRules, speciesId, backgroundId, increases, featId } =
       change.choice;

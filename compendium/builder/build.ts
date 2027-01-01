@@ -5,17 +5,24 @@ import { buildDirectory } from "./directory.ts";
 const [stand, ...extra] = process.argv.slice(2);
 if (
   !stand ||
-  !["A", "B", "C", "origin", "trail", "lantern", "lantern-old"].includes(
-    stand,
-  ) ||
+  ![
+    "A",
+    "B",
+    "C",
+    "origin",
+    "paths",
+    "trail",
+    "lantern",
+    "lantern-old",
+  ].includes(stand) ||
   extra.length
 )
   throw new Error(
-    "Select one source: A, B, C, origin, trail, lantern or lantern-old",
+    "Select one source: A, B, C, origin, paths, trail, lantern or lantern-old",
   );
 const namespace = stand.startsWith("lantern")
   ? "lantern"
-  : stand === "origin" || stand === "trail"
+  : stand === "paths" || stand === "origin" || stand === "trail"
     ? stand
     : "core";
 const directory = resolve(
@@ -32,7 +39,7 @@ const artifactName =
     ? "lantern-J"
     : stand === "lantern-old"
       ? "lantern-A"
-      : stand === "origin" || stand === "trail"
+      : stand === "paths" || stand === "origin" || stand === "trail"
         ? stand + "-A"
         : "core-" + stand;
 const output = resolve(dist, artifactName);
