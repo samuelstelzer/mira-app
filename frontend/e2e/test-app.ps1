@@ -39,6 +39,7 @@ if ('Nera' -in $cases -or 'Catalogue' -in $cases -or 'Spells' -in $cases) {
     Invoke-IsolatedTask '' @('run','builder:build','lantern-old')
 }
 if ('Catalogue' -in $cases -or 'Nera' -in $cases -or 'invalidSpell' -in $cases) { Invoke-IsolatedTask '' @('run','builder:build','trail') }
+if ('Catalogue' -in $cases) { Invoke-IsolatedTask '' @('run','builder:build','tidebook') }
 foreach ($scenario in $cases) {
     Write-Output "Mira scenario: $scenario"
     $project = "mira-app-test-$([guid]::NewGuid().ToString('N'))"
@@ -82,6 +83,7 @@ SELECT count(*)>0 FROM app.sign_in_failures WHERE cardinality(failures)=5;
             Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/lantern-A.json')
             Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/lantern-K.json')
             if ($scenario -eq 'Catalogue') {
+                Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/tidebook-A.json')
                 Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/trail-A.json')
             }
             if ($scenario -eq 'Spells') {

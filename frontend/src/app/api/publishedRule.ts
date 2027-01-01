@@ -1,4 +1,5 @@
 import { array, integer, InvalidResponse, object, text } from "./validation";
+import { equipmentForms } from "./readingProperties";
 import { spellComponents } from "./spellComponents";
 
 function label(value: unknown) {
@@ -107,7 +108,7 @@ function relatedVariants(value: unknown, id: string) {
     };
   });
 }
-function publishedRule(value: unknown, id: string) {
+function publishedRule(value: unknown, id: string, from?: "catalogue") {
   const row = object(value, [
     "id",
     "de",
@@ -119,6 +120,7 @@ function publishedRule(value: unknown, id: string) {
     "description",
     "editorialCredit",
     "related",
+    "forms",
     "components",
     "sources",
   ]);
@@ -128,7 +130,7 @@ function publishedRule(value: unknown, id: string) {
   if (
     row.id !== id ||
     (!de && !en) ||
-    (category !== "spell" && category !== "class")
+    (category !== "spell" && category !== "class" && category !== "equipment")
   )
     throw new InvalidResponse();
   const base = {
@@ -139,6 +141,39 @@ function publishedRule(value: unknown, id: string) {
     en,
     sources: array(row.sources).map(citation),
   } as const;
+  if (category === "equipment") {
+    const source = base.sources[0];
+    const description = localized(row.description, label);
+    if (
+      !from ||
+      !de ||
+      !en ||
+      !description.de ||
+      !description.en ||
+      base.sources.length !== 1 ||
+      !source ||
+      source.notes ||
+      source.notice ||
+      !source.locations.de?.section ||
+      !source.locations.en?.section ||
+      !source.locations.de.page ||
+      !source.locations.en.page ||
+      source.locations.de.url ||
+      source.locations.en.url ||
+      "hitDie" in row ||
+      "rank" in row ||
+      "components" in row ||
+      "editorialCredit" in row ||
+      "related" in row
+    )
+      throw new InvalidResponse();
+    return {
+      ...base,
+      description,
+      ...("forms" in row ? { forms: equipmentForms(row.forms) } : {}),
+    };
+  }
+  if ("forms" in row) throw new InvalidResponse();
   if (category === "class") {
     if (
       "rank" in row ||
@@ -183,5 +218,5 @@ export async function fetchPublishedRule(
   if (response.status === 404 || response.status === 500)
     return response.status;
   if (response.status !== 200) throw new Error("Read failed");
-  return publishedRule(await response.json(), id);
+  return publishedRule(await response.json(), id, from);
 }

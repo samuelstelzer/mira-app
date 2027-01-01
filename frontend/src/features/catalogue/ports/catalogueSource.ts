@@ -1,3 +1,12 @@
+type PropertyGap = {
+  status: "unknown" | "absent" | "restricted" | "disputed" | "varies";
+};
+type MeasuredValue = { value: number } | PropertyGap;
+interface EquipmentForm {
+  name: { de: string; en: string };
+  weightKg: MeasuredValue;
+  costGoldPieces: MeasuredValue;
+}
 type Gap = "unknown" | "disputed" | "restricted";
 type Requirement = "required" | "notRequired" | Gap;
 type ComponentText = { de: string; en?: string };
@@ -17,7 +26,8 @@ interface SpellComponents {
 
 interface PublishedRuleData {
   id: string;
-  category: "spell" | "class";
+  category: Category;
+  forms?: EquipmentForm[];
   de: string | null;
   en: string | null;
   edition: string;
@@ -60,7 +70,7 @@ interface PublishedRuleData {
   }[];
 }
 
-export type Category = "spell" | "class";
+export type Category = "spell" | "class" | "equipment";
 interface CatalogueChoice {
   id: string;
   category: Category;

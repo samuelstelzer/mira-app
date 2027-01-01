@@ -1,0 +1,65 @@
+{
+  "sources": [
+    {
+      "publicationId": "tidebook:publication:guide",
+      "translations": {
+        "de": {
+          "section": "Fokusformen",
+          "page": 12
+        },
+        "en": {
+          "section": "Focus forms",
+          "page": 15
+        }
+      }
+    }
+  ],
+  "translations": {
+    "de": {
+      "name": "Gezeitenfokus",
+      "description": "Das Gewicht und der Preis richten sich nach der Form. Die Angaben gelten für einen einzelnen Fokus (ohne Hülle)."
+    },
+    "en": {
+      "name": "Tidal focus",
+      "description": "Weight and cost depend on the form. Values are for one focus (without a case)."
+    }
+  },
+  "forms": [
+    {
+      "name": {
+        "de": "Kristall",
+        "en": "Crystal"
+      },
+      "weightKg": {
+        "value": 0.5
+      },
+      "costGoldPieces": {
+        "value": 10
+      }
+    },
+    {
+      "name": {
+        "de": "Stab",
+        "en": "Staff"
+      },
+      "weightKg": {
+        "value": 2
+      },
+      "costGoldPieces": {
+        "value": 5
+      }
+    },
+    {
+      "name": {
+        "de": "Muschel",
+        "en": "Shell"
+      },
+      "weightKg": {
+        "status": "restricted"
+      },
+      "costGoldPieces": {
+        "status": "unknown"
+      }
+    }
+  ]
+}

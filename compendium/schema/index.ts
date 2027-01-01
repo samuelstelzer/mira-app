@@ -268,7 +268,57 @@ const ItemEntrySchema = closedObject({
   data: ItemDataSchema,
 });
 
-function characterEntry<const T extends string, P extends Type.TProperties>(
+const propertyGap = closedObject({
+  status: Type.Union([...gap, Type.Literal("absent"), Type.Literal("varies")]),
+});
+const readingLocation = closedObject({ section: noteText, page: positive });
+const readingTranslation = closedObject({
+  name: noteText,
+  description: noteText,
+});
+const readingEvidence = {
+  sources: Type.Array(
+    closedObject({
+      publicationId: reference({
+        expectedType: "publication",
+        relationship: "citation",
+      }),
+      translations: closedObject({ de: readingLocation, en: readingLocation }),
+    }),
+    { minItems: 1, maxItems: 1 },
+  ),
+  translations: closedObject({
+    de: readingTranslation,
+    en: readingTranslation,
+  }),
+};
+const form = closedObject({
+  name: closedObject({ de: noteText, en: noteText }),
+  weightKg: Type.Union([
+    closedObject({
+      value: Type.Number({ minimum: 0, maximum: Number.MAX_SAFE_INTEGER }),
+    }),
+    propertyGap,
+  ]),
+  costGoldPieces: Type.Union([
+    closedObject({
+      value: Type.Number({
+        minimum: 0,
+        maximum: Number.MAX_SAFE_INTEGER,
+        multipleOf: 1,
+      }),
+    }),
+    propertyGap,
+  ]),
+});
+const forms = Type.Refine(Type.Array(form, { minItems: 1 }), (rows) =>
+  (["de", "en"] as const).every(
+    (lang) =>
+      new Set(rows.map((row) => row.name[lang].trim())).size === rows.length,
+  ),
+);
+
+function editionEntry<const T extends string, P extends Type.TProperties>(
   type: T,
   properties: P,
 ) {
@@ -281,10 +331,14 @@ function characterEntry<const T extends string, P extends Type.TProperties>(
 }
 const abilityScoreIncrease = Type.Array(positive, { minItems: 1 });
 const EntrySchema = Type.Union([
-  characterEntry("species", {
+  editionEntry("equipment", {
+    ...readingEvidence,
+    forms: Type.Optional(forms),
+  }),
+  editionEntry("species", {
     speedFeet: Type.Number({ minimum: 0, multipleOf: 1 }),
   }),
-  characterEntry("class", {
+  editionEntry("class", {
     hitDie: positive,
     translations: Type.Optional(
       closedObject({
@@ -293,8 +347,8 @@ const EntrySchema = Type.Union([
       }),
     ),
   }),
-  characterEntry("background", { abilityScoreIncrease }),
-  characterEntry("feat", { abilityScoreIncrease }),
+  editionEntry("background", { abilityScoreIncrease }),
+  editionEntry("feat", { abilityScoreIncrease }),
   RuleEntrySchema,
   RuleSetEntrySchema,
   PublicationEntrySchema,

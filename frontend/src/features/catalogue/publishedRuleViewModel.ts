@@ -1,3 +1,4 @@
+import type { EquipmentForm } from "./propertyViewModel";
 type Gap = "unknown" | "disputed" | "restricted";
 type Requirement = "required" | "notRequired" | Gap;
 type ComponentText = { de: string; en?: string };
@@ -16,7 +17,8 @@ interface SpellComponents {
 }
 
 export interface PublishedRule {
-  category: "spell" | "class";
+  category: "spell" | "class" | "equipment";
+  forms?: EquipmentForm[];
   de: string | null;
   en: string | null;
   edition: string;

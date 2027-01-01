@@ -51,7 +51,7 @@ export function registerCatalogue(api: FastifyInstance, read: CatalogueReader) {
       }
     },
   );
-  for (const category of [undefined, "spell", "class"] as const) {
+  for (const category of [undefined, "spell", "class", "equipment"] as const) {
     api.get(
       category ? "/api/catalogue/" + category : "/api/catalogue",
       async (_, reply) => {

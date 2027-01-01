@@ -341,7 +341,7 @@ function startPublic() {
           onOpen: openCategory,
         }),
       },
-      ...(["spell", "class"] as const).map((category) => ({
+      ...(["spell", "class", "equipment"] as const).map((category) => ({
         path: "/catalogue/" + category,
         component: AsyncCatalogue,
         props: () => ({

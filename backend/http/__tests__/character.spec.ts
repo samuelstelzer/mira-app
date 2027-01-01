@@ -107,6 +107,7 @@ describe("openapi", () => {
     "/api/catalogue",
     "/api/catalogue/spell",
     "/api/catalogue/class",
+    "/api/catalogue/equipment",
     "/api/name-search",
     "/api/rules/{id}",
   ])("documents cross-site rejection for %s", (path) => {

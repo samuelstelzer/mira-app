@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { readCatalogue, searchNames, readPublishedRule } from "../catalogue.ts";
+import {
+  readCatalogue,
+  searchNames,
+  readPublishedRule,
+  InvalidPublishedRule,
+} from "../catalogue.ts";
 
 const spell = {
   namespace: "lantern",
@@ -542,4 +547,94 @@ describe("readPublishedRule", () => {
       "Invalid published rule",
     );
   });
+});
+
+describe("catalogue reading grants", () => {
+  const publicationId = "tidebook:publication:guide";
+  const citation = {
+    publicationId,
+    publication: {},
+    locations: {
+      de: { section: "Formen", page: 12 },
+      en: { section: "Forms", page: 15 },
+    },
+  };
+  const focus = {
+    id: "tidebook:equipment:focus:2024",
+    namespace: "tidebook",
+    version: "A",
+    type: "equipment",
+    edition: "2024",
+    conceptId: null,
+    publicationId,
+    source: "Tidebook",
+    de: "Fokus",
+    en: "Focus",
+    citations: [citation],
+    description: { de: "Ohne Hülle.", en: "Without a case." },
+    forms: [
+      {
+        name: { de: "Kristall", en: "Crystal" },
+        weightKg: { value: 0.5 },
+        costGoldPieces: { value: 10 },
+      },
+    ],
+  };
+  const variants = async () => [
+    focus,
+    { ...focus, version: "B" },
+    { ...focus, id: "other" },
+  ];
+  it("counts the approved revision once", async () => {
+    expect(await readCatalogue(variants)).toEqual([
+      { id: "equipment", count: 1 },
+    ]);
+  });
+  it("omits forms from the list", async () => {
+    expect((await readCatalogue(variants, "equipment"))[0]).not.toHaveProperty(
+      "forms",
+    );
+  });
+  it("excludes the focus from search", async () => {
+    expect(await searchNames(variants, "Focus")).toEqual([]);
+  });
+  it("denies direct focus reads from search", async () => {
+    expect(await readPublishedRule(variants, focus.id)).toBeNull();
+  });
+  it("returns the exact cited focus", async () => {
+    expect(
+      await readPublishedRule(variants, focus.id, "catalogue"),
+    ).toMatchObject({
+      forms: focus.forms,
+      description: focus.description,
+    });
+  });
+  it("preserves wording when forms are missing", async () => {
+    const result = await readPublishedRule(
+      async () => [{ ...focus, forms: undefined }],
+      focus.id,
+      "catalogue",
+    );
+    expect(result).not.toHaveProperty("forms");
+    expect(result).toMatchObject({ description: focus.description });
+  });
+  it.each(
+    [
+      [],
+      [{ ...citation, publicationId: "other" }],
+      [{ ...citation, publication: null }],
+      [citation, citation],
+    ].map((citations) => ({ citations })),
+  )(
+    "rejects missing or ambiguous evidence $citations",
+    async ({ citations }) => {
+      await expect(
+        readPublishedRule(
+          async () => [{ ...focus, citations }],
+          focus.id,
+          "catalogue",
+        ),
+      ).rejects.toThrow(InvalidPublishedRule);
+    },
+  );
 });

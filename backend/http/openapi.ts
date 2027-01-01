@@ -356,6 +356,7 @@ export const openapi = {
     },
     "/api/catalogue": catalogue("listCategories", categories),
     "/api/catalogue/spell": catalogue("listSpells", entries),
+    "/api/catalogue/equipment": catalogue("listEquipment", entries),
     "/api/catalogue/class": catalogue("listClasses", entries),
     "/api/rules/{id}": {
       get: {

@@ -54,7 +54,7 @@ export function sessionApi(
       request.url !== previewPath &&
       !(
         request.method === "GET" &&
-        /^\/api\/(?:catalogue(?:\/(?:spell|class))?|name-search|rules\/[^/?]+)(?:\?|$)/.test(
+        /^\/api\/(?:catalogue(?:\/(?:spell|class|equipment))?|name-search|rules\/[^/?]+)(?:\?|$)/.test(
           request.url,
         )
       )

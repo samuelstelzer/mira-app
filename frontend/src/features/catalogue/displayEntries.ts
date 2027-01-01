@@ -14,7 +14,7 @@ export interface Entry {
         language: "de" | "en";
         kind: "alternative" | "historical";
       };
-  category?: "spell" | "class";
+  category?: "spell" | "class" | "equipment";
   exact?: boolean;
 }
 export function displayEntries(entries: readonly Entry[], locale: string) {

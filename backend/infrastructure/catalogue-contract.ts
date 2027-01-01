@@ -1,6 +1,13 @@
 import Type from "typebox";
 const text = Type.String({ pattern: "\\S" });
-const category = Type.Union([Type.Literal("spell"), Type.Literal("class")]);
+const searchCategory = Type.Union([
+  Type.Literal("spell"),
+  Type.Literal("class"),
+]);
+const category = Type.Union([
+  ...searchCategory.anyOf,
+  Type.Literal("equipment"),
+]);
 export const categories = Type.Array(
   Type.Object(
     { id: category, count: Type.Integer({ minimum: 0 }) },
@@ -26,7 +33,12 @@ export const entries = Type.Array(
     ),
   ]),
 );
-const result = { id: text, category, exact: Type.Boolean(), ...variant };
+const result = {
+  id: text,
+  category: searchCategory,
+  exact: Type.Boolean(),
+  ...variant,
+};
 const recordedName = Type.Object(
   {
     name: text,
@@ -154,32 +166,72 @@ const source = closed({
     en: Type.Optional(location),
   }),
 });
-export const publishedRule = closed({
-  related: Type.Optional(
-    Type.Array(
-      closed({
-        id: text,
-        edition: text,
-        de: optionalName,
-        en: optionalName,
-        source: optionalName,
-      }),
-    ),
-  ),
-  editorialCredit: Type.Optional(text),
+const propertyGap = closed({
+  status: Type.Union([...gap, Type.Literal("absent"), Type.Literal("varies")]),
+});
+const form = closed({
+  name: closed({ de: text, en: text }),
+  weightKg: Type.Union([
+    closed({
+      value: Type.Number({ minimum: 0, maximum: Number.MAX_SAFE_INTEGER }),
+    }),
+    propertyGap,
+  ]),
+  costGoldPieces: Type.Union([
+    closed({
+      value: Type.Integer({ minimum: 0, maximum: Number.MAX_SAFE_INTEGER }),
+    }),
+    propertyGap,
+  ]),
+});
+const readingLocation = closed({ section: text, page: positive });
+const readingFields = {
   id: text,
   edition: text,
-  category,
-  de: optionalName,
-  en: optionalName,
-  rank: Type.Optional(Type.Integer({ minimum: 0, maximum: 9 })),
-  hitDie: Type.Optional(positive),
-  components: Type.Optional(spellComponents),
-  description: Type.Optional(
-    closed({ de: Type.Optional(text), en: Type.Optional(text) }),
+  de: text,
+  en: text,
+  description: closed({ de: text, en: text }),
+  sources: Type.Array(
+    closed({
+      publication: source.properties.publication,
+      locations: closed({ de: readingLocation, en: readingLocation }),
+    }),
+    { minItems: 1, maxItems: 1 },
   ),
-  sources: Type.Array(source),
-});
+};
+export const publishedRule = Type.Union([
+  closed({
+    ...readingFields,
+    category: Type.Literal("equipment"),
+    forms: Type.Optional(Type.Array(form, { minItems: 1 })),
+  }),
+  closed({
+    related: Type.Optional(
+      Type.Array(
+        closed({
+          id: text,
+          edition: text,
+          de: optionalName,
+          en: optionalName,
+          source: optionalName,
+        }),
+      ),
+    ),
+    editorialCredit: Type.Optional(text),
+    id: text,
+    edition: text,
+    category: searchCategory,
+    de: optionalName,
+    en: optionalName,
+    rank: Type.Optional(Type.Integer({ minimum: 0, maximum: 9 })),
+    hitDie: Type.Optional(positive),
+    components: Type.Optional(spellComponents),
+    description: Type.Optional(
+      closed({ de: Type.Optional(text), en: Type.Optional(text) }),
+    ),
+    sources: Type.Array(source),
+  }),
+]);
 export const ruleUnavailable = closed({
   code: Type.Literal("rule_unavailable"),
 });

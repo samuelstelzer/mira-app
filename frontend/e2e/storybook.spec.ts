@@ -9,6 +9,7 @@ import {
   checkBrokenSwitch,
 } from "./catalogueVariant";
 import { catalogueReturnTests } from "./catalogueReturn";
+import { checkForms } from "./catalogueProperties";
 import { checkCatalogueReading } from "./catalogueReading";
 import { checkReadingFont } from "./cataloguePresentation";
 import {
@@ -241,6 +242,12 @@ test.describe("catalogue choices", () => {
   }
   for (const width of [320, 1280]) {
     for (const theme of ["dark", "light"] as const) {
+      test("compares focus forms " + width + " " + theme, async ({ page }) => {
+        await page.goto(
+          "/iframe.html?id=katalog-eigenschaften--fokus&viewMode=story",
+        );
+        await checkForms(page, width, theme);
+      });
       test("reads catalogue gaps " + width + " " + theme, async ({ page }) => {
         await page.goto("/iframe.html?id=katalog--kategorien&viewMode=story");
         await page.getByRole("button", { name: "Zauber 9" }).tap();

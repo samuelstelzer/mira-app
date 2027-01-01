@@ -2,6 +2,7 @@
 import { computed, watchEffect } from "vue";
 import { useI18n } from "vue-i18n";
 import type { PublishedRule } from "./publishedRuleViewModel";
+import EquipmentForms from "./EquipmentForms.vue";
 import PublishedComponents from "./PublishedComponents.vue";
 import { citationFor } from "./citationFor";
 import PublishedCitation from "./PublishedCitation.vue";
@@ -15,6 +16,8 @@ const { locale, t } = useI18n({
     de: {
       spell: "Zauber",
       class: "Klasse",
+      equipment: "Gegenstand",
+      forms: "Fokusformen",
       rank: "Rang {rank}",
       unknown: "Rang unbekannt",
       die: "Trefferwürfel W{die}",
@@ -30,6 +33,8 @@ const { locale, t } = useI18n({
     en: {
       spell: "Spell",
       class: "Class",
+      equipment: "Item",
+      forms: "Focus forms",
       rank: "Rank {rank}",
       unknown: "Rank unknown",
       die: "Hit die d{die}",
@@ -93,7 +98,7 @@ const wording = computed(() =>
       >
         {{ t("only") }}
       </p>
-      <p v-else>
+      <p v-else-if="rule.category === 'spell'">
         {{
           rule.rank === undefined
             ? t("unknown")
@@ -101,6 +106,10 @@ const wording = computed(() =>
         }}
       </p>
     </header>
+    <section v-if="rule.forms">
+      <h2>{{ t("forms") }}</h2>
+      <EquipmentForms :forms="rule.forms" :language="language" />
+    </section>
     <section v-if="rule.components">
       <h2>{{ t("components") }}</h2>
       <PublishedComponents :components="rule.components" :language="language" />

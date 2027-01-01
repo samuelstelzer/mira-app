@@ -23,7 +23,7 @@ export function catalogueReader(
       ? sql`
       e.data->'reviewedTranslation' AS "reviewedTranslation",
       e.data->'rank' AS rank, e.data->'hitDie' AS "hitDie",
-      e.data->'components' AS components,
+      e.data->'components' AS components, e.data->'forms' AS forms,
       jsonb_strip_nulls(jsonb_build_object(
         'de',e.data #>> '{translations,de,description}',
         'en',e.data #>> '{translations,en,description}')) AS description,

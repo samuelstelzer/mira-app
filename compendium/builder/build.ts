@@ -5,14 +5,18 @@ import { buildDirectory } from "./directory.ts";
 const [stand, ...extra] = process.argv.slice(2);
 if (
   !stand ||
-  !["A", "B", "C", "trail", "lantern", "lantern-old"].includes(stand) ||
+  !["A", "B", "C", "trail", "tidebook", "lantern", "lantern-old"].includes(
+    stand,
+  ) ||
   extra.length
 )
-  throw new Error("Select one source: A, B, C, trail, lantern or lantern-old");
+  throw new Error(
+    "Select one source: A, B, C, trail, tidebook, lantern or lantern-old",
+  );
 const namespace = stand.startsWith("lantern")
   ? "lantern"
-  : stand === "trail"
-    ? "trail"
+  : stand === "trail" || stand === "tidebook"
+    ? stand
     : "core";
 const directory = resolve(
   import.meta.dirname,
@@ -28,8 +32,8 @@ const artifactName =
     ? "lantern-K"
     : stand === "lantern-old"
       ? "lantern-A"
-      : stand === "trail"
-        ? "trail-A"
+      : stand === "trail" || stand === "tidebook"
+        ? stand + "-A"
         : "core-" + stand;
 const output = resolve(dist, artifactName);
 writeFileSync(output + ".json", artifact.bytes);
