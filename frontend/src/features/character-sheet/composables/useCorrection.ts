@@ -126,6 +126,17 @@ export function useCorrection(
     },
     { immediate: true },
   );
+  // A peer may have closed since the last read. A successful refresh or
+  // releasing this draft can make a submitted operation available. Finishing
+  // an empty lookup must not trigger another lookup.
+  watch(
+    [inputs, blocked, () => !!draft.value],
+    ([sheet, unavailable, current], [previous]) => {
+      if (previous && sheet && !unavailable && !current && !restoring.value)
+        void restore(generation);
+    },
+    { flush: "post" },
+  );
   async function restore(active: number) {
     if (!source.correction) return;
     restoring.value = true;
@@ -258,7 +269,6 @@ export function useCorrection(
       if (cleared && active === generation) {
         draft.value = undefined;
         status.value = "saved";
-        await restore(active);
       }
       return;
     } else {

@@ -730,7 +730,10 @@ for (const scenario of [
               sessionStorage.getItem("mira:damage-tab"),
             ),
           ).toBeNull();
-          return;
+          expect(requests).toHaveLength(1);
+          await first.close();
+          await button(page, "Verbunden").click();
+          await button(page, "Jetzt aktualisieren").click();
         }
         if (restart) {
           await expect(page.getByLabel("E-Mail-Adresse")).toBeVisible();
@@ -768,6 +771,81 @@ for (const scenario of [
       } finally {
         await profile.close();
       }
+    },
+  );
+}
+
+for (const delivered of [false, true]) {
+  test(
+    "checks two abandoned corrections exactly once after " +
+      (delivered ? "success" : "discarding a conflict"),
+    async ({ page, context }) => {
+      const submitted: string[] = [];
+      const checked: string[] = [];
+      const outcomes: number[] = [];
+      const outstanding = (view: Page) =>
+        view.evaluate(
+          () =>
+            Object.keys(localStorage).filter((key) =>
+              key.includes(":correction:"),
+            ).length,
+        );
+      async function interrupt(tab: Page, value: string) {
+        await change(tab, value);
+        await tab.route("**/api/character", async (route) => {
+          const req = route.request();
+          if (req.method() !== "PATCH") return route.continue();
+          submitted.push(String(req.postData()));
+          if (delivered) expect((await route.fetch()).status()).toBe(204);
+          return route.abort();
+        });
+        await correct(tab).click();
+        await expect(tab.getByText(/Speicherung unbestätigt/)).toBeVisible();
+      }
+      await open(page);
+      await interrupt(page, "11");
+      const peer = await context.newPage();
+      await peer.goto("/sheet");
+      await interrupt(peer, "12");
+      expect(await outstanding(peer)).toBe(2);
+      await page.close();
+      await peer.close();
+      expect(submitted).toHaveLength(2);
+      expect(new Set(submitted).size).toBe(2);
+      if (!delivered)
+        sql("UPDATE app.characters SET revision=revision+1 WHERE id=" + owner);
+      const before = sheet();
+      const view = await context.newPage();
+      view.on("request", (req) => {
+        if (req.method() === "PATCH") checked.push(String(req.postData()));
+      });
+      view.on("response", (response) => {
+        if (response.request().method() === "PATCH")
+          outcomes.push(response.status());
+      });
+      await view.goto("/sheet");
+      if (delivered) {
+        await expect.poll(() => outstanding(view)).toBe(0);
+        await expect(view.getByText("Änderung gespeichert.")).toBeVisible();
+      } else {
+        const conflict = view.getByText(/gespeicherte Bogen hat sich geändert/);
+        await expect(conflict).toBeVisible();
+        const first = await dex(view).inputValue();
+        expect(["11", "12"]).toContain(first);
+        expect(checked).toHaveLength(1);
+        expect(await outstanding(view)).toBe(2);
+        await button(view, "Entwurf verwerfen").click();
+        await expect(dex(view)).toHaveValue(first === "11" ? "12" : "11");
+        await expect(conflict).toBeVisible();
+        await expect(correct(view)).toBeDisabled();
+        expect(await outstanding(view)).toBe(1);
+        await button(view, "Entwurf verwerfen").click();
+        await expect(button(view, "Grundwerte korrigieren")).toBeEnabled();
+        expect(await outstanding(view)).toBe(0);
+      }
+      expect(checked.sort()).toEqual(submitted.sort());
+      expect(outcomes).toEqual(delivered ? [204, 204] : [409, 409]);
+      expect(sheet()).toBe(before);
     },
   );
 }
