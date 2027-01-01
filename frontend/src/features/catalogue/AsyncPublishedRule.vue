@@ -173,7 +173,7 @@ watch(
           {{ code === "de" ? "Deutsch" : "English" }}
         </button>
       </div>
-      <PublishedRuleDetail :rule="data" :language="language" />
+      <PublishedRuleDetail :key="data.id" :rule="data" :language="language" />
       <nav
         v-if="data.related?.length"
         ref="navigation"

@@ -394,8 +394,8 @@ describe("AsyncPublishedRule", () => {
       await wrapper.get("button:not(.back)").trigger("click");
       await vi.waitFor(() => wrapper.get("article"));
       expect(wrapper.get("h1").text()).toBe("Mondschutz");
-      expect(wrapper.get("article").text()).toContain("EN · Maps (2018)");
-      expect(wrapper.get("article").text()).toContain("Stars · p. 17");
+      expect(wrapper.get("article").text()).toContain("Maps (2018)");
+      expect(wrapper.get("article").text()).toContain("EN · Stars · p. 17");
       expect(wrapper.get("a").attributes("href")).toBe(
         "https://example.org/stars",
       );

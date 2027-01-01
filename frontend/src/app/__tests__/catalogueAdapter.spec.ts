@@ -16,6 +16,16 @@ describe("catalogueAdapter", () => {
             translations: { en: { name: "Atlas", abbreviation: "A" } },
           },
           locations: {},
+          notice: {
+            rightsHolder: "North Press",
+            license: "Sample licence",
+            allowCollapse: true,
+            de: [{ text: "Bearbeitet." }],
+            en: [
+              { text: "Adapted." },
+              { text: "Terms", url: "https://example.org/terms" },
+            ],
+          },
           notes: [
             { kind: "conclusion", credit: "Mira", de: "Licht", en: "Light" },
           ],
@@ -31,6 +41,34 @@ describe("catalogueAdapter", () => {
       signal,
       cache: "no-store",
     });
+  });
+  it.each([
+    { allowCollapse: "yes" },
+    { en: [] },
+    { de: [{ text: "" }] },
+    { license: " " },
+    { html: "<b>" },
+  ])("rejects malformed or ambiguous notices %#", async (change) => {
+    const source = {
+      publication: {
+        year: 2024,
+        translations: { en: { name: "Atlas", abbreviation: "A" } },
+      },
+      locations: {},
+      notice: {
+        rightsHolder: "Press",
+        license: "Licence",
+        de: [{ text: "Text" }],
+        en: [{ text: "Text" }],
+        ...change,
+      },
+    };
+    vi.stubGlobal("fetch", async () =>
+      Response.json({ ...rule, sources: [source] }),
+    );
+    await expect(
+      catalogueAdapter.read({ id: "opaque" }, signal),
+    ).rejects.toMatchObject({ reason: "contract" });
   });
   it("keeps the translation credit and the precise related variant", async () => {
     const data = {

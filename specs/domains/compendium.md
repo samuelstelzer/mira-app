@@ -16,6 +16,8 @@ One optional sibling Markdown document per language and entry, e.g. `2024.de.md`
 
 A spell citation can carry `notes` for that source. Each note identifies an official clarification (`clarification`), a summary (`summary`) or an editorial conclusion (`conclusion`), with a nonblank `credit` and separate German and English texts (`de`, `en`). Read these only with permission for both the content and that publication. Keep the published wording separate.
 
+A citation may also carry a source-specific `notice` under the same content and publication permissions. Keep `rightsHolder` and `license` visible. Each language (`de`, `en`) supplies ordered text parts with optional explicit link targets (`url`). Preserve the wording, separators and attribution. Only set `allowCollapse` to true after confirming that the full notice may be folded for this use. A missing or false value keeps it visible.
+
 A spell citation can document `recordedNames` for that variant. Each record requires a nonblank `name`, `language` (`de` or `en`), `kind` (`alternative` or `historical`) and explicit `access` (`public` or `restricted`). The builder omits restricted records before hashing. The importer rejects packages containing them. Only [name search](../features/name-search.md) exposes the matching record, subject to the entry's reading grant.
 
 Describe editorial changes in translated `adaptation` text. Validate optional `adaptation.sourceId` at build time against the permitted sources. Reject unknown, ambiguous or wrong-type originals. At runtime show the explanation even if no link can resolve. Store provenance only in JSONB without foreign keys. A required relation to the same ID still requires separate validation.

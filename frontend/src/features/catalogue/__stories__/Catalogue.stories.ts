@@ -101,7 +101,26 @@ function detail(entry: (typeof spells)[number]): CatalogueData {
           de: "Eine Glocke läutet auf dem nächsten Hügel.",
           en: "A bell rings on the nearest hill.",
         },
-        sources: [{ ...hill, locations: { en: { page: 31 } } }],
+        sources: [
+          {
+            ...hill,
+            locations: { en: { page: 31 } },
+            notice: {
+              rightsHolder: "Hill Press",
+              license: "Almanac Licence",
+              de: [
+                {
+                  text: "Aus dem Hill Almanac von Hill Press. Übersetzung von Mira. Dieser Hinweis bleibt sichtbar.",
+                },
+              ],
+              en: [
+                {
+                  text: "From the Hill Almanac by Hill Press. Translated by Mira. Keep this notice visible.",
+                },
+              ],
+            },
+          },
+        ],
       },
     };
   if (id === "lantern:spell:moon-ward:2014")
@@ -220,6 +239,35 @@ function detail(entry: (typeof spells)[number]): CatalogueData {
         sources: [
           {
             publication: sea,
+            notice: {
+              rightsHolder: "Salzverlag",
+              license: "Atlas-Lizenz 1.0",
+              allowCollapse: true,
+              de: [
+                {
+                  text: "Aus dem Salzatlas des Salzverlags. ",
+                },
+                {
+                  text: "Atlas-Lizenz 1.0",
+                  url: "https://example.org/lizenz#atlas",
+                },
+                {
+                  text: "\n\nAbsätze neu gesetzt. Die Redaktion hat die Übersetzung geprüft. Keine Gewähr für die Vollständigkeit.",
+                },
+              ],
+              en: [
+                {
+                  text: "From the Salt Atlas by Salzverlag. ",
+                },
+                {
+                  text: "Atlas licence 1.0",
+                  url: "https://example.org/licence#atlas",
+                },
+                {
+                  text: "\n\nParagraphs reformatted. Translation reviewed by the editors. Completeness is not guaranteed.",
+                },
+              ],
+            },
             locations: {
               de: {
                 page: 17,

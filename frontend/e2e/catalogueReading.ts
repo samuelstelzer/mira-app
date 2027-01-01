@@ -39,8 +39,12 @@ export async function checkCatalogueReading(
     "500",
   );
   await expect(back).toHaveCSS("font-weight", "600");
-  await expect(article).toContainText("EN · Hill Almanac");
+  await expect(article).toContainText("Hill Almanac");
   await expect(article).toContainText("EN · p. 31");
+  await expect(article.locator("details")).toHaveCount(0);
+  await expect(
+    article.getByText(/Dieser Hinweis bleibt sichtbar/),
+  ).toBeVisible();
   await capture("editorial");
   const original = page.url();
   const length = await page.evaluate(() => history.length);
@@ -51,10 +55,15 @@ export async function checkCatalogueReading(
   await expect(english).toHaveAttribute("aria-pressed", "true");
   await expect(article).toHaveAttribute("lang", "en");
   await expect(article).toContainText("English original");
+  await expect(article.getByText(/Keep this notice visible/)).toBeVisible();
   await expect(article).toContainText("A bell rings");
   await checkReadingFont(article.getByText(/A bell rings/), width, theme);
   await expect(article).toContainText("Hill Almanac");
-  await expect(article).not.toContainText(/Mira|Salzatlas|Sea salt/);
+  await expect(article.getByRole("heading", { name: /Mira/ })).toHaveCount(0);
+  await expect(article).toContainText(
+    "Translated by Mira. Keep this notice visible.",
+  );
+  await expect(article).not.toContainText(/Salzatlas|Sea salt/);
   await expect(back).toHaveAccessibleName("Zurück zur Kategorie");
   expect(page.url()).toBe(original);
   expect(await page.evaluate(() => history.length)).toBe(length);
@@ -115,7 +124,30 @@ export async function checkCatalogueReading(
     "Consumed",
   ]);
   await expect(article).toContainText("Tides · p. 23");
+  const source = article.getByRole("listitem").getByRole("link");
+  const summary = article.locator("summary");
+  const licence = article.locator("details a");
+  await expect(source).toHaveAttribute(
+    "href",
+    "https://example.org/salt-atlas/tides",
+  );
+  await expect(source).toHaveAccessibleName(/Salt Atlas.*Tides.*external link/);
+  await expect(source).not.toContainText("PDF");
+  await expect(summary).toContainText("Salzverlag · Atlas-Lizenz 1.0");
+  await expect(licence).toBeHidden();
   await capture("minimum-en");
+  await summary.press("Enter");
+  await expect(licence).toBeVisible();
+  await expect(licence).toHaveAttribute(
+    "href",
+    "https://example.org/licence#atlas",
+  );
+  await expect(
+    article.getByText(/Completeness is not guaranteed/),
+  ).toBeVisible();
+  await capture("notice-en");
+  await summary.press("Space");
+  await expect(licence).toBeHidden();
   await language.getByRole("button", { name: "Deutsch" }).tap();
   await expect(article).toContainText("Zauber · 2024");
   await expect(article.locator("dt")).toHaveText([
@@ -133,8 +165,29 @@ export async function checkCatalogueReading(
     "Wird verbraucht",
   ]);
   await expect(article).toContainText("Gezeiten · S. 17");
+  await expect(source).toHaveAccessibleName(
+    /PDF.*Salzatlas.*Gezeiten.*externer Link/,
+  );
+  await expect(source).toHaveAttribute(
+    "href",
+    "https://example.org/salzatlas.pdf#page=17",
+  );
+  await expect(source).not.toHaveAttribute("download");
   await expect(back).toHaveAccessibleName("Back to category");
   await capture("minimum-de");
+  await summary.tap();
+  await expect(licence).toBeVisible();
+  await expect(licence).toHaveAttribute(
+    "href",
+    "https://example.org/lizenz#atlas",
+  );
+  await expect(
+    article.getByText(/Keine Gewähr für die Vollständigkeit/),
+  ).toBeVisible();
+  await expect(article).not.toContainText("https://");
+  await capture("notice-de");
+  await summary.tap();
+  await expect(licence).toBeHidden();
   await back.press("Enter");
   await expect(
     page.getByRole("button", { name: /Bless.*2024.*Salt Atlas/ }),

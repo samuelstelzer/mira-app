@@ -2,9 +2,9 @@
 import { computed, watchEffect } from "vue";
 import { useI18n } from "vue-i18n";
 import ReferenceLink from "@/shared/ReferenceLink.vue";
-import type { PublishedRule } from "./publishedRuleViewModel";
+import type { Citation } from "./citationFor";
 const props = defineProps<{
-  source: PublishedRule["sources"][number];
+  citation: Citation;
   language: "de" | "en";
 }>();
 const { t, locale } = useI18n({
@@ -17,6 +17,7 @@ const { t, locale } = useI18n({
       summary: "Zusammenfassung",
       conclusion: "Redaktioneller Schluss",
       pageNumber: "S. {page}",
+      missing: "Kein Fundort erfasst",
     },
     en: {
       revision: "Revision\u00a0{revision}",
@@ -24,44 +25,29 @@ const { t, locale } = useI18n({
       summary: "Summary",
       conclusion: "Editorial conclusion",
       pageNumber: "p. {page}",
+      missing: "No location recorded",
     },
   },
 });
-const citation = computed(() => {
-  const { publication, locations } = props.source;
-  const other = props.language === "de" ? "en" : "de";
-  const hasLocation = (language: "de" | "en") => {
-    const place = locations[language];
-    return place?.section || place?.page || place?.url;
-  };
-  // Page numbers belong to a particular language edition.
-  const locationLanguage =
-    !hasLocation(props.language) && hasLocation(other) ? other : props.language;
-  const titleLanguage = publication.translations[locationLanguage]
-    ? locationLanguage
-    : locationLanguage === "de"
-      ? "en"
-      : "de";
-  return {
-    title: publication.translations[titleLanguage],
-    titleLanguage,
-    location: locations[locationLanguage],
-    locationLanguage,
-  };
-});
-const location = computed(() => citation.value.location);
+const source = computed(() => props.citation.source);
+const location = computed(() => props.citation.location);
 watchEffect(() => {
   locale.value = props.language;
 });
 </script>
 <template>
-  <p>
+  <p class="citation">
     <ReferenceLink
       row
       :href="location?.url"
       :language="citation.locationLanguage"
     >
-      <span v-if="citation.titleLanguage !== language"
+      <template v-if="citation.number">{{ citation.number }} · </template>
+      <span
+        v-if="
+          citation.titleLanguage !== language &&
+          (!location || citation.titleLanguage !== citation.locationLanguage)
+        "
         >{{ citation.titleLanguage.toUpperCase() }} ·
       </span>
       <span :lang="citation.titleLanguage"
@@ -72,11 +58,9 @@ watchEffect(() => {
         {{ t("revision", { revision: source.publication.revision }) }}</template
       >
       <span v-if="location" class="location" :lang="citation.locationLanguage">
-        <template v-if="citation.locationLanguage !== language"
-          >{{ citation.locationLanguage.toUpperCase() }} ·
-        </template>
         {{
           [
+            citation.locationLanguage.toUpperCase(),
             location.section,
             location.page &&
               t(
@@ -89,6 +73,7 @@ watchEffect(() => {
             .join(" · ")
         }}
       </span>
+      <span v-else class="location">{{ t("missing") }}</span>
     </ReferenceLink>
   </p>
   <div v-for="(note, index) in source.notes" :key="index" class="note">
@@ -99,6 +84,11 @@ watchEffect(() => {
 <style scoped lang="scss">
 p {
   margin: var(--space-xs) 0 0;
+}
+.citation {
+  margin: 0;
+  font: var(--font-control);
+  font-size: 0.9375rem;
 }
 .note {
   margin: var(--space-md) 0;
@@ -111,6 +101,8 @@ strong {
 }
 .location {
   display: block;
-  font: var(--font-control);
+  font: var(--font-small);
+  color: var(--color-text);
+  margin-top: var(--space-xs);
 }
 </style>

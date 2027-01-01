@@ -54,6 +54,7 @@ describe("reference collector", () => {
   describe.each([
     ["union inside an array", Type.Array(Type.Union([target, Type.Null()]))],
     ["string intersection", Type.String({ allOf: [target] })],
+    ["boolean intersection", Type.Boolean({ allOf: [target] })],
     [
       "union intersection",
       Type.Union([Type.Literal("a"), Type.Literal("b")], { allOf: [target] }),

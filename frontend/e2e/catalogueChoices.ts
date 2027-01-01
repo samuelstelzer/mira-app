@@ -127,6 +127,14 @@ export async function checkEvidence(
     await expect(article).toContainText(text);
   await expect(article).toContainText("Revision 2");
   await expect(article).toContainText("Hill Almanac");
+  const citations = article
+    .getByRole("list", { name: en ? "Sources" : "Fundstellen" })
+    .getByRole("listitem");
+  await expect(citations).toHaveCount(2);
+  await expect(citations.first()).toContainText(en ? "p. 14" : "S. 12");
+  await expect(citations.last()).toContainText(
+    en ? "No location recorded" : "Kein Fundort erfasst",
+  );
   await expect(article.getByRole("button")).toHaveCount(0);
   const back = page.getByRole("button", {
     name: en ? "Back to category" : "Zurück zur Kategorie",

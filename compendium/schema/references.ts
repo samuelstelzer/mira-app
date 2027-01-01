@@ -40,7 +40,11 @@ export function collector(schema: Type.TSchema): Collect {
         result.push({ ...field, targetId: value });
     };
   }
-  if (Type.IsNumber(schema) || Type.IsLiteral(schema)) {
+  if (
+    Type.IsNumber(schema) ||
+    Type.IsBoolean(schema) ||
+    Type.IsLiteral(schema)
+  ) {
     checkChildren(schema);
     return () => {};
   }

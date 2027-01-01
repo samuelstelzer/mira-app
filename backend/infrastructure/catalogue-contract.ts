@@ -114,7 +114,19 @@ const spellComponents = closed({
   displayWording: Type.Optional(componentText),
 });
 
+const noticeText = Type.Array(closed({ text, url: Type.Optional(text) }), {
+  minItems: 1,
+});
 const source = closed({
+  notice: Type.Optional(
+    closed({
+      rightsHolder: text,
+      license: text,
+      allowCollapse: Type.Optional(Type.Boolean()),
+      de: noticeText,
+      en: noticeText,
+    }),
+  ),
   notes: Type.Optional(
     Type.Array(
       closed({

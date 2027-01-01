@@ -5,7 +5,24 @@
     "credit": "Mira"
   },
   "sources": [
-    { "publicationId": "lantern:publication:hill", "translations": { "en": { "page": 31 } } }
+    {
+      "publicationId": "lantern:publication:hill",
+      "translations": { "en": { "page": 31 } },
+      "notice": {
+        "rightsHolder": "Hill Press",
+        "license": "Almanac Licence",
+        "de": [
+          {
+            "text": "Aus dem Hill Almanac von Hill Press. Übersetzung von Mira. Dieser Hinweis bleibt sichtbar."
+          }
+        ],
+        "en": [
+          {
+            "text": "From the Hill Almanac by Hill Press. Translated by Mira. Keep this notice visible."
+          }
+        ]
+      }
+    }
   ],
   "translations": {
     "de": { "name": "Segnen" },

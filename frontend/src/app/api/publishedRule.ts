@@ -33,8 +33,39 @@ function readingNote(value: unknown) {
     en: label(row.en),
   } as const;
 }
+function noticeText(value: unknown) {
+  const parts = array(value);
+  if (!parts.length) throw new InvalidResponse();
+  return parts.map((item) => {
+    const part = object(item, ["text", "url"]);
+    return {
+      text: label(part.text),
+      ...("url" in part ? { url: label(part.url) } : {}),
+    };
+  });
+}
+function readingNotice(value: unknown) {
+  const row = object(value, [
+    "rightsHolder",
+    "license",
+    "allowCollapse",
+    "de",
+    "en",
+  ]);
+  if ("allowCollapse" in row && typeof row.allowCollapse !== "boolean")
+    throw new InvalidResponse();
+  return {
+    rightsHolder: label(row.rightsHolder),
+    license: label(row.license),
+    ...(typeof row.allowCollapse === "boolean"
+      ? { allowCollapse: row.allowCollapse }
+      : {}),
+    de: noticeText(row.de),
+    en: noticeText(row.en),
+  };
+}
 function citation(value: unknown) {
-  const row = object(value, ["publication", "locations", "notes"]);
+  const row = object(value, ["publication", "locations", "notes", "notice"]);
   const publication = object(row.publication, [
     "year",
     "translations",
@@ -54,6 +85,7 @@ function citation(value: unknown) {
         : {}),
     },
     ...("notes" in row ? { notes: array(row.notes).map(readingNote) } : {}),
+    ...("notice" in row ? { notice: readingNotice(row.notice) } : {}),
     locations: localized(row.locations, location),
   };
 }

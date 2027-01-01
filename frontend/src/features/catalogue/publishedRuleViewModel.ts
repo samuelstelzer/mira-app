@@ -33,6 +33,13 @@ export interface PublishedRule {
     source: string | null;
   }[];
   sources: {
+    notice?: {
+      rightsHolder: string;
+      license: string;
+      allowCollapse?: boolean;
+      de: { text: string; url?: string }[];
+      en: { text: string; url?: string }[];
+    };
     notes?: {
       kind: "clarification" | "summary" | "conclusion";
       credit: string;

@@ -1987,6 +1987,71 @@
                           "locations"
                         ],
                         "properties": {
+                          "notice": {
+                            "type": "object",
+                            "required": [
+                              "rightsHolder",
+                              "license",
+                              "de",
+                              "en"
+                            ],
+                            "properties": {
+                              "rightsHolder": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              "license": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              "allowCollapse": {
+                                "type": "boolean"
+                              },
+                              "de": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "text"
+                                  ],
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                      "pattern": "\\S"
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "pattern": "\\S"
+                                    }
+                                  },
+                                  "additionalProperties": false
+                                },
+                                "minItems": 1
+                              },
+                              "en": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "text"
+                                  ],
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                      "pattern": "\\S"
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "pattern": "\\S"
+                                    }
+                                  },
+                                  "additionalProperties": false
+                                },
+                                "minItems": 1
+                              }
+                            },
+                            "additionalProperties": false
+                          },
                           "notes": {
                             "type": "array",
                             "items": {

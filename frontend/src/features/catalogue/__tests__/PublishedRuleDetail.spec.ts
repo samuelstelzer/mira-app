@@ -87,3 +87,97 @@ describe("PublishedRuleDetail", () => {
     );
   });
 });
+
+const notice = {
+  rightsHolder: "North Press",
+  license: "Atlas licence",
+  de: [
+    { text: "Bearbeitet. " },
+    { text: "Lizenz", url: "https://example.org/de" },
+  ],
+  en: [{ text: "Adapted." }],
+};
+const atlas = {
+  publication: {
+    year: 2018,
+    translations: { de: { name: "Atlas" }, en: { name: "Maps" } },
+  },
+  locations: {
+    de: { page: 17, section: "Sterne" },
+    en: { page: 22, section: "Stars" },
+  },
+};
+function render(sources: PublishedRule["sources"]) {
+  return detail({ sources });
+}
+
+describe("citations and notices", () => {
+  it("matches the notice to the second of two locations in the same book", async () => {
+    const view = render([
+      atlas,
+      {
+        ...atlas,
+        locations: { en: { page: 9 } },
+        notice: { ...notice, allowCollapse: true },
+      },
+    ]);
+    for (const language of ["de", "en"] as const) {
+      await view.setProps({ language });
+      const label = "2 · Maps (2018)";
+      expect(view.findAll("li")[1]?.text()).toContain(label);
+      expect(view.get("summary").text()).toContain(label);
+      expect(view.findAll("li")[1]?.text()).toContain("EN · p. 9");
+    }
+  });
+  it("keeps editions and their notices separate in reading order", async () => {
+    const view = render([
+      { ...atlas, notice: { ...notice, allowCollapse: true } },
+      {
+        publication: { year: 2019, translations: { en: { name: "Other" } } },
+        locations: { en: { page: 9 } },
+        notice: { ...notice, rightsHolder: "South Press" },
+      },
+    ]);
+    const rows = view.findAll("li");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]?.text()).toContain("Sterne · S. 17");
+    expect(rows[1]?.text()).toContain("EN · p. 9");
+    expect(view.text().indexOf("Other")).toBeLessThan(
+      view.text().indexOf("North Press"),
+    );
+    expect(view.findAll("details")).toHaveLength(1);
+    expect(view.get("summary").text()).toContain("North Press");
+    expect(view.get("summary").text()).toContain("Atlas licence");
+    expect(view.get("details").text()).not.toContain("South Press");
+    expect(view.text()).toContain("South Press");
+    expect(view.get("details a").attributes("href")).toBe(
+      "https://example.org/de",
+    );
+    await view.setProps({ language: "en" });
+    expect(view.text()).toContain("Stars · p. 22");
+    expect(view.text()).not.toContain("S. 17");
+    expect(view.get("details").text()).toContain("Adapted.");
+  });
+  it("retains a publication without a location and never activates notice prose", () => {
+    const view = render([
+      {
+        ...atlas,
+        locations: {},
+        notice: {
+          ...notice,
+          allowCollapse: false,
+          de: [{ text: "Hinweis", url: "javascript:void(0)" }],
+        },
+      },
+    ]);
+    expect(view.get("li").text()).toContain("Atlas (2018)");
+    expect(view.get("li").text()).toContain("Kein Fundort erfasst");
+    expect(view.find("details, a").exists()).toBe(false);
+    expect(view.text()).toContain("Hinweis");
+  });
+  it("keeps a missing citation distinct from a missing location", () => {
+    const view = render([]);
+    expect(view.text()).toContain("Keine Fundstelle erfasst.");
+    expect(view.find("ul, details").exists()).toBe(false);
+  });
+});

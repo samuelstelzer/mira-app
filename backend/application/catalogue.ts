@@ -10,7 +10,7 @@ interface Selection {
 const commonGrants: Selection[] = [
   {
     namespace: "lantern",
-    version: "J",
+    version: "K",
     type: "spell",
     publications: ["lantern:publication:sea", "lantern:publication:hill"],
     ids: [
@@ -81,6 +81,7 @@ export interface CatalogueRow {
     publication: unknown;
     locations: unknown;
     notes?: unknown;
+    notice?: unknown;
   }[];
   recordedNames?: readonly (RecordedName & {
     access: "public" | "restricted";
@@ -228,17 +229,22 @@ export async function readPublishedRule(
   if (rows.length !== 1 || !row.edition?.trim() || (!row.de && !row.en))
     throw new InvalidPublishedRule();
   const content = publishedContent.has(id);
+  const seen = new Set<string>();
   const sources = (row.citations ?? []).flatMap(
-    ({ publicationId, publication, locations, notes }) => {
+    ({ publicationId, publication, locations, notes, notice }) => {
       if (!grant.publications.includes(publicationId)) return [];
       if (!publication) throw new InvalidPublishedRule();
-      return [
-        {
-          publication,
-          locations,
-          ...(content && notes != null ? { notes } : {}),
-        },
-      ];
+      const source = {
+        publication,
+        locations,
+        ...(content && notes != null ? { notes } : {}),
+        ...(content && notice != null ? { notice } : {}),
+      };
+      // JSONB supplies consistent key order within this read. Compare only permitted fields.
+      const key = JSON.stringify([publicationId, source]);
+      if (seen.has(key)) return [];
+      seen.add(key);
+      return [source];
     },
   );
   const base = {

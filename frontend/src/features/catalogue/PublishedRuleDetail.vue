@@ -3,7 +3,9 @@ import { computed, watchEffect } from "vue";
 import { useI18n } from "vue-i18n";
 import type { PublishedRule } from "./publishedRuleViewModel";
 import PublishedComponents from "./PublishedComponents.vue";
+import { citationFor } from "./citationFor";
 import PublishedCitation from "./PublishedCitation.vue";
+import PublicationNotice from "./PublicationNotice.vue";
 
 const props = defineProps<{ rule: PublishedRule; language: "de" | "en" }>();
 const { locale, t } = useI18n({
@@ -20,6 +22,7 @@ const { locale, t } = useI18n({
       official: "Offizielle Übersetzung",
       editorial: "Redaktionelle Übersetzung · {credit}",
       sources: "Fundstellen",
+      notices: "Herkunft und Lizenz",
       missing: "Keine Fundstelle erfasst.",
       components: "Komponenten",
       only: "Nur Name und Fundstelle sind erfasst.",
@@ -34,6 +37,7 @@ const { locale, t } = useI18n({
       official: "Official translation",
       editorial: "Editorial translation · {credit}",
       sources: "Sources",
+      notices: "Source and licence",
       missing: "No citation recorded.",
       components: "Components",
       only: "Only the name and citation are recorded.",
@@ -44,6 +48,22 @@ watchEffect(() => {
   locale.value = props.language;
 });
 const language = computed(() => props.language);
+const citations = computed(() =>
+  props.rule.sources.map((source, index, sources) =>
+    citationFor(
+      source,
+      language.value,
+      sources.length > 1 ? index + 1 : undefined,
+    ),
+  ),
+);
+const notices = computed(() =>
+  citations.value.flatMap((citation) =>
+    citation.source.notice
+      ? [{ citation, notice: citation.source.notice }]
+      : [],
+  ),
+);
 const other = computed(() => (language.value === "en" ? "de" : "en"));
 const name = computed(() =>
   props.rule[language.value] ? language.value : other.value,
@@ -102,10 +122,19 @@ const wording = computed(() =>
     <section>
       <h2>{{ t("sources") }}</h2>
       <p v-if="!rule.sources.length">{{ t("missing") }}</p>
-      <PublishedCitation
-        v-for="(source, index) in rule.sources"
+      <ul v-else :aria-label="t('sources')">
+        <li v-for="(citation, index) in citations" :key="index">
+          <PublishedCitation :citation="citation" :language="language" />
+        </li>
+      </ul>
+    </section>
+    <section v-if="notices.length">
+      <h2>{{ t("notices") }}</h2>
+      <PublicationNotice
+        v-for="({ citation, notice }, index) in notices"
         :key="index"
-        :source="source"
+        :citation="citation"
+        :notice="notice"
         :language="language"
       />
     </section>
@@ -152,5 +181,15 @@ small {
 }
 section p {
   white-space: pre-line;
+}
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+li + li {
+  margin-top: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: var(--panel-border);
 }
 </style>

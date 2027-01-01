@@ -86,6 +86,37 @@ function citedSpell(source: unknown) {
   return { ...spell, data: { ...spell.data, sources: [source] } };
 }
 
+describe("citation notices", () => {
+  const notice = {
+    rightsHolder: "North Press",
+    license: "Sample licence",
+    de: [{ text: "Bearbeitet." }],
+    en: [
+      { text: "Adapted." },
+      { text: "Terms", url: "https://example.org/terms" },
+    ],
+  };
+  it("keeps an inline notice unless folding is explicitly allowed", () => {
+    expect(isEntry(citedSpell({ ...citation, notice }))).toBe(true);
+    expect(
+      isEntry(
+        citedSpell({ ...citation, notice: { ...notice, allowCollapse: true } }),
+      ),
+    ).toBe(true);
+  });
+  it.each([
+    { rightsHolder: " " },
+    { license: "" },
+    { de: [] },
+    { en: [{ text: " " }] },
+    { allowCollapse: "yes" },
+    { de: [{ text: "Terms", url: "" }] },
+  ])("rejects incomplete or ambiguous evidence %#", (change) => {
+    expect(
+      isEntry(citedSpell({ ...citation, notice: { ...notice, ...change } })),
+    ).toBe(false);
+  });
+});
 describe("attributed reading notes", () => {
   const note = {
     kind: "conclusion",

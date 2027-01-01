@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { externalReference } from "./externalReference";
 
 const props = withDefaults(
   defineProps<{
@@ -13,13 +14,8 @@ const props = withDefaults(
 
 const target = computed(() => {
   const { href, kind } = props;
+  if (kind === "external") return externalReference(href);
   if (!href || /[\s\\]/u.test(href)) return;
-  if (kind === "external") {
-    if (!/^https?:\/\/[^/?#]/i.test(href) || !URL.canParse(href)) return;
-    const url = new URL(href);
-    if (url.username || url.password) return;
-    return { href, pdf: /\.pdf$/i.test(url.pathname) };
-  }
   if (!/^\/(?!\/)/.test(href) && !(kind === "internal" && /^#.+/.test(href)))
     return;
   return { href, pdf: /^\/[^?#]*\.pdf(?:[?#]|$)/i.test(href) };

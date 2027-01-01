@@ -188,7 +188,7 @@ WHERE namespace='grants' AND version='A' AND entry_id='grants:item:lantern'
 & "$PSScriptRoot/test-character.ps1"
 & "$PSScriptRoot/test-citations.ps1"
 foreach ($stand in 'lantern-old','lantern') {
-    $version = if ($stand -eq 'lantern-old') { 'A' } else { 'J' }
+    $version = if ($stand -eq 'lantern-old') { 'A' } else { 'K' }
     $artifact = "compendium/dist/lantern-$version.json"
     Invoke-TestCommand @('run','builder:build',$stand)
     $hash = (Get-FileHash $artifact).Hash
@@ -196,22 +196,22 @@ foreach ($stand in 'lantern-old','lantern') {
     if ((Get-FileHash $artifact).Hash -cne $hash) { throw "Lantern $version nicht reproduzierbar." }
     Invoke-PackageImport $artifact
 }
-$publications = Invoke-OwnerSql "SELECT count(DISTINCT target_id) FROM compendium.entry_references WHERE namespace='lantern' AND version='J' AND relationship='citation' AND source_id <> 'lantern:spell:sealed:2024'"
+$publications = Invoke-OwnerSql "SELECT count(DISTINCT target_id) FROM compendium.entry_references WHERE namespace='lantern' AND version='K' AND relationship='citation' AND source_id <> 'lantern:spell:sealed:2024'"
 if ($publications -ne 2) { throw 'Zwei Publikationen erwartet' }
 $citations = Invoke-OwnerSql @"
 SELECT count(DISTINCT target_id) FROM compendium.entry_references
-WHERE namespace='lantern' AND version='J' AND relationship='citation' AND source_id='lantern:spell:bless:2014'
+WHERE namespace='lantern' AND version='K' AND relationship='citation' AND source_id='lantern:spell:bless:2014'
 "@
 if ($citations -ne 2) { throw 'Expected two citations for a single Bless variant' }
 $detail = Invoke-OwnerSql @"
 SELECT concat_ws('|',data #>> '{components,material,name,de}',data #>> '{sources,0,translations,en,page}',data #>> '{translations,de,description}')
-FROM compendium.package_entries WHERE namespace='lantern' AND version='J' AND entry_id='lantern:spell:bless:2024'
+FROM compendium.package_entries WHERE namespace='lantern' AND version='K' AND entry_id='lantern:spell:bless:2024'
 "@
 if ($detail.Trim() -cne 'Meersalz|23|Ein Kreis aus Salz leuchtet bis zur nächsten Gezeitenwende.') { throw 'Published detail missing' }
 $evidence = Invoke-OwnerSql @"
 SELECT concat_ws('|',s.data #>> '{components,material,name,de}',s.data #>> '{sources,0,notes,2,kind}',p.data->>'revision')
 FROM compendium.package_entries s JOIN compendium.package_entries p USING(namespace,version)
-WHERE s.namespace='lantern' AND s.version='J' AND s.entry_id='lantern:spell:bless:2014'
+WHERE s.namespace='lantern' AND s.version='K' AND s.entry_id='lantern:spell:bless:2014'
 AND p.entry_id=s.data #>> '{sources,0,publicationId}'
 "@
 if ($evidence -cne 'Muschelschale|conclusion|2') { throw 'Missing 2014 evidence' }
@@ -219,24 +219,24 @@ $names = Invoke-OwnerSql @"
 SELECT string_agg(n->>'name', '|' ORDER BY (n->>'name') COLLATE "C")
 FROM compendium.package_entries e,
      jsonb_path_query(e.data, '$.sources[*].recordedNames[*]') AS n
-WHERE namespace='lantern' AND version='J' AND entry_id='lantern:spell:moon-ward:2014'
+WHERE namespace='lantern' AND version='K' AND entry_id='lantern:spell:moon-ward:2014'
 "@
 if ($names -cne 'Lunar Guard|Lunar Guard|Silberhort|Silver Shelter') { throw 'Belegte Namen stimmen nicht überein' }
 $translation = Invoke-OwnerSql @"
 SELECT concat_ws('|', data #>> '{reviewedTranslation,credit}',data #>> '{sources,0,translations,en,page}',left(data #>> '{translations,en,description}',15))
-FROM compendium.package_entries WHERE namespace='lantern' AND version='J' AND entry_id='lantern:spell:moon-ward:2024'
+FROM compendium.package_entries WHERE namespace='lantern' AND version='K' AND entry_id='lantern:spell:moon-ward:2024'
 "@
 if ($translation -cne 'Mira|71|A silver circle') { throw 'Missing reviewed translation or original' }
 $hill = Invoke-OwnerSql @"
 SELECT concat_ws('|',data #>> '{reviewedTranslation,credit}',data #>> '{reviewedTranslation,text}',data #>> '{translations,en,description}')
-FROM compendium.package_entries WHERE namespace='lantern' AND version='J' AND entry_id='lantern:spell:hill-bless:2024'
+FROM compendium.package_entries WHERE namespace='lantern' AND version='K' AND entry_id='lantern:spell:hill-bless:2024'
 AND data #>> '{translations,de,description}' IS NULL
 "@
 if ($hill.Trim() -cne 'Mira|Eine Glocke läutet auf dem nächsten Hügel.|A bell rings on the nearest hill.') { throw 'Missing Hill Almanac translation or original' }
 $wards = Invoke-OwnerSql @"
 SELECT string_agg(i.edition, '|' ORDER BY i.edition)
 FROM compendium.package_entries e JOIN compendium.entry_identities i ON i.id=e.entry_id
-WHERE e.namespace='lantern' AND e.version='J' AND e.data->>'conceptId'='lantern:concept:moon-ward'
+WHERE e.namespace='lantern' AND e.version='K' AND e.data->>'conceptId'='lantern:concept:moon-ward'
 AND e.data #>> '{translations,en,name}'='Moon Ward'
 "@
 if ($wards -cne '2014|2024') { throw 'Beide Mondschutz-Varianten erwartet' }

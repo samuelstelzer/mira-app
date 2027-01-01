@@ -4,14 +4,45 @@
   "sources": [
     {
       "publicationId": "lantern:publication:sea",
+      "notice": {
+        "rightsHolder": "Salzverlag",
+        "license": "Atlas-Lizenz 1.0",
+        "allowCollapse": true,
+        "de": [
+          {
+            "text": "Aus dem Salzatlas des Salzverlags. "
+          },
+          {
+            "text": "Atlas-Lizenz 1.0",
+            "url": "https://example.org/lizenz#atlas"
+          },
+          {
+            "text": "\n\nAbsätze neu gesetzt. Die Redaktion hat die Übersetzung geprüft. Keine Gewähr für die Vollständigkeit."
+          }
+        ],
+        "en": [
+          {
+            "text": "From the Salt Atlas by Salzverlag. "
+          },
+          {
+            "text": "Atlas licence 1.0",
+            "url": "https://example.org/licence#atlas"
+          },
+          {
+            "text": "\n\nParagraphs reformatted. Translation reviewed by the editors. Completeness is not guaranteed."
+          }
+        ]
+      },
       "translations": {
         "de": {
           "section": "Gezeiten",
-          "page": 17
+          "page": 17,
+          "url": "https://example.org/salzatlas.pdf#page=17"
         },
         "en": {
           "section": "Tides",
-          "page": 23
+          "page": 23,
+          "url": "https://example.org/salt-atlas/tides"
         }
       }
     }

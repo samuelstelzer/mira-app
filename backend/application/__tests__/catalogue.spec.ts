@@ -7,7 +7,7 @@ const spell = {
   edition: "2024",
   conceptId: null,
   source: "Salt Atlas",
-  version: "J",
+  version: "K",
   id: "lantern:spell:bless:2024",
   type: "spell",
   de: "Segnen",
@@ -309,6 +309,34 @@ describe("readPublishedRule", () => {
     description: { en: "Light" },
     citations: [citation],
   };
+  it("shows a repeated citation once and retains distinct pages, notices and publications", async () => {
+    const notice = {
+      rightsHolder: "Atlas",
+      license: "Example",
+      de: [{ text: "Hinweis" }],
+      en: [{ text: "Notice" }],
+    };
+    const first = { ...citation, notice };
+    const second = { ...first, locations: { en: { page: 17 } } };
+    const other = { ...first, notice: { ...notice, license: "Alternative" } };
+    const citations = [
+      first,
+      second,
+      structuredClone(first),
+      other,
+      { ...first, publicationId: "lantern:publication:hill" },
+    ];
+    const result = await readPublishedRule(
+      async () => [{ ...entry, citations }],
+      spell.id,
+    );
+    expect(result?.sources).toMatchObject([
+      { locations: first.locations, notice },
+      { locations: second.locations, notice },
+      { locations: other.locations, notice: other.notice },
+      { locations: first.locations, notice },
+    ]);
+  });
   it("reads the credited Hill Almanac translation only through the catalogue", async () => {
     const id = "lantern:spell:hill-bless:2024";
     const rows = async () => [
@@ -338,6 +366,12 @@ describe("readPublishedRule", () => {
   });
   it("keeps catalogue evidence and related choices within its own grants", async () => {
     const id = "lantern:spell:bless:2014";
+    const notice = {
+      rightsHolder: "Atlas",
+      license: "Example",
+      de: [{ text: "Hinweis" }],
+      en: [{ text: "Notice" }],
+    };
     const notes = [
       { kind: "summary", credit: "Mira", de: "Licht", en: "Light" },
     ];
@@ -347,8 +381,13 @@ describe("readPublishedRule", () => {
       id,
       edition: "2014",
       citations: [
-        { ...citation, notes },
-        { ...citation, publicationId: "private", notes },
+        { ...citation, notes, notice },
+        {
+          ...citation,
+          publicationId: "private",
+          notes,
+          notice: { ...notice, rightsHolder: "Hidden" },
+        },
       ],
     };
     const rows = async () => [
@@ -370,8 +409,17 @@ describe("readPublishedRule", () => {
       edition: "2014",
       description: { en: "Light" },
       related: [{ id: spell.id }],
-      sources: [{ notes }],
+      sources: [{ notes, notice }],
     });
+    const nameOnly = "lantern:spell:beacon:2024";
+    const limited = await readPublishedRule(
+      async () => [{ ...current, id: nameOnly }],
+      nameOnly,
+      "catalogue",
+    );
+    expect(limited?.sources).toEqual([
+      { publication: citation.publication, locations: citation.locations },
+    ]);
   });
   it("offers only explicitly related permitted variants in the selected revision", async () => {
     const ward = {

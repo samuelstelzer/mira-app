@@ -130,7 +130,20 @@ const recordedName = closedObject({
   access: Type.Union([Type.Literal("public"), Type.Literal("restricted")]),
 });
 const noteText = Type.String({ pattern: "\\S" });
+const noticeText = Type.Array(
+  closedObject({ text: noteText, url: Type.Optional(noteText) }),
+  { minItems: 1 },
+);
 const citation = closedObject({
+  notice: Type.Optional(
+    closedObject({
+      rightsHolder: noteText,
+      license: noteText,
+      allowCollapse: Type.Optional(Type.Boolean()),
+      de: noticeText,
+      en: noticeText,
+    }),
+  ),
   notes: Type.Optional(
     Type.Array(
       closedObject({
