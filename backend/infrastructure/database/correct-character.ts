@@ -9,6 +9,7 @@ import {
 import { digest } from "../session-secrets.ts";
 import {
   validateOverviewSchema,
+  advance,
   correctedTraining,
 } from "../character-contract.ts";
 import { readSession } from "./sign-in.ts";
@@ -82,9 +83,8 @@ export function correctCharacter(
             return outcome;
           };
           if (before.basis !== input.basis) return record("conflict");
-          const { character: document, classOptions } = validateOverviewSchema(
-            before.snapshot,
-          );
+          const snapshot = validateOverviewSchema(before.snapshot);
+          const { character: document, classOptions } = snapshot;
           if (
             input.change.kind === "levels" &&
             input.change.levels.some(
@@ -93,9 +93,15 @@ export function correctCharacter(
           )
             return record("invalid");
           const next =
-            input.change.kind === "training"
-              ? correctedTraining(document, input.change.edit, input.operation)
-              : correctDocument(document, input.change);
+            input.change.kind === "gain"
+              ? advance(snapshot, input.change.level)
+              : input.change.kind === "training"
+                ? correctedTraining(
+                    document,
+                    input.change.edit,
+                    input.operation,
+                  )
+                : correctDocument(document, input.change);
           if (!next) return record("invalid");
           try {
             await tx.transaction(async (write) => {

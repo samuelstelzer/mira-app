@@ -1,3 +1,4 @@
+import { abilityModifier } from "@mira/creature-mechanics";
 export interface LevelEntry {
   id: string;
   classId: string;
@@ -125,4 +126,28 @@ export function summarizeLevels(
     grants,
     proficiency: proficiencyBonus(total),
   };
+}
+
+export function gainLevel(
+  gain: { id: string; classId: string; hitPointRoll: number },
+  classes: readonly ClassDie[],
+  permanentScore: number | undefined,
+  minimum: number,
+) {
+  const option = classes.find((c) => c.id === gain.classId);
+  const roll = gain.hitPointRoll;
+  if (
+    !option ||
+    !Number.isSafeInteger(roll) ||
+    roll < 1 ||
+    roll > option.hitDie ||
+    permanentScore === undefined
+  )
+    return;
+  const hitPointRollAdjustment = Math.max(
+    0,
+    minimum - roll - abilityModifier(permanentScore),
+  );
+  if (!Number.isSafeInteger(hitPointRollAdjustment)) return;
+  return { ...gain, hitPointRollAdjustment };
 }

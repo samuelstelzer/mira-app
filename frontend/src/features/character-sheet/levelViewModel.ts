@@ -26,6 +26,9 @@ export interface LevelView {
   choices: readonly { id: string; hitDie: number; de: string; en: string }[];
   saved: LevelDraft[];
   protectedIds: string[];
+  displaced?: boolean;
   summary?: LevelSummary;
   preview?: LevelSummary;
+  canGain?: boolean;
+  adjustment?: number;
 }

@@ -28,6 +28,10 @@ type ScoreChange = {
   >;
 };
 export type CharacterChange =
+  | {
+      kind: "gain";
+      level: { id: string; classId: string; hitPointRoll: number };
+    }
   | { kind: "levels"; levels: RecordedLevel[] }
   | { kind: "training"; edit: TrainingEdit }
   | ScoreChange
@@ -56,7 +60,7 @@ export function correctDocument(
     levels?: (RecordedLevel & { selections?: unknown })[];
     baseAbilities: Record<string, number | undefined>;
   },
-  change: Exclude<CharacterChange, { kind: "training" }>,
+  change: Exclude<CharacterChange, { kind: "training" | "gain" }>,
 ) {
   const { name, ...rest } = document;
   if (!name.trim()) throw Error("Missing character name");

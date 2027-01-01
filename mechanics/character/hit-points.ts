@@ -1,3 +1,5 @@
+import { abilityModifier } from "@mira/creature-mechanics";
+import type { LevelEntry } from "./levels.ts";
 import type { CharacterInput } from "./input.ts";
 import { result, type Calculation, type Step } from "./results.ts";
 
@@ -89,4 +91,34 @@ export function calculateHitPoints(
     hitPointsByLevel.push(maxHitPoints);
   }
   return { hitPointsByLevel, maxHitPoints };
+}
+
+export function partialHitPoints(
+  levels: readonly LevelEntry[],
+  classes: CharacterInput["classes"],
+  rule: CharacterInput["rules"]["hitPoints"],
+  score?: number,
+) {
+  const [first, ...rest] = levels;
+  if (!first || score === undefined) return;
+  const modifier = result("permanentModifier", abilityModifier(score), []);
+  const total = calculateHitPoints(
+    [
+      { id: first.id, classId: first.classId },
+      ...rest.map((row) => ({
+        id: row.id,
+        classId: row.classId,
+        hitPointRoll: row.hitPointRoll ?? ("unknown" as const),
+        hitPointRollAdjustment:
+          row.hitPointRollAdjustment ?? ("unknown" as const),
+      })),
+    ],
+    classes,
+    rule,
+    modifier,
+    undefined,
+  ).maxHitPoints?.value;
+  if (total !== undefined && total < 0)
+    throw new RangeError("Invalid hit points");
+  return total;
 }

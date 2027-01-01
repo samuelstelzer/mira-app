@@ -40,6 +40,7 @@ export interface PartialCharacterData {
   classOptions?: readonly ClassDie[];
   origin?: OriginChoice;
   originOptions?: readonly OriginOption[];
+  gainRule?: CharacterInput["rules"]["hitPoints"];
   kind: "partial";
   levels?: LevelEntry[];
   name: string;
@@ -58,6 +59,10 @@ export type CorrectionInput = {
   operation: string;
   basis: string;
   change:
+    | {
+        kind: "gain";
+        level: { id: string; classId: string; hitPointRoll: number };
+      }
     | { kind: "levels"; levels: LevelEntry[] }
     | { kind: "training"; edit: TrainingEdit }
     | { kind: "origin"; choice: OriginChoice }

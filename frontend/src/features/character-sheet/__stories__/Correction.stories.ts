@@ -155,3 +155,18 @@ export const Levels: StoryObj<typeof meta> = {
     },
   },
 };
+
+import { ranger, rogue } from "./ranger";
+export const Gain: StoryObj<typeof meta> = {
+  args: {
+    ...Scores.args,
+    levels: levelView(undefined, ranger, rogue),
+    draft: {
+      kind: "gain",
+      gain: rogue,
+      basis: "a".repeat(64),
+      fields: current,
+      original: current,
+    },
+  },
+};

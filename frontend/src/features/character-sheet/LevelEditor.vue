@@ -14,6 +14,8 @@ const { t, locale } = useI18n({
   useScope: "local",
   messages: {
     de: {
+      displaced:
+        "Diese Änderung würde eine verknüpfte Entscheidung auf eine andere Klassenstufe verschieben. Behalte die bisherige Klassenstufe bei.",
       title: "Bestehende Stufen",
       hint: "In Reihenfolge eintragen. Unbekannte Würfe und Anpassungen bleiben leer.",
       source: "Mit Stufen gilt zusätzlich das Testpaket paths A.",
@@ -31,6 +33,8 @@ const { t, locale } = useI18n({
       linked: "Mit einer weiteren Entscheidung verknüpft.",
     },
     en: {
+      displaced:
+        "This would move a linked choice to a different class level. Keep its original class level.",
       title: "Existing levels",
       hint: "Enter in order. Leave unknown rolls and adjustments blank.",
       source: "Entering levels also selects the paths A test package.",
@@ -153,7 +157,7 @@ function invalid(row: LevelDraft) {
       preview
     />
     <p v-else-if="rows.length && !view.preview" role="alert">
-      {{ t("invalid") }}
+      {{ t(view.displaced ? "displaced" : "invalid") }}
     </p>
   </fieldset>
 </template>

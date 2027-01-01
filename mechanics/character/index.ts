@@ -112,7 +112,10 @@ export {
 export {
   availableClasses,
   standardClasses,
+  gainLevel,
   summarizeLevels,
   type LevelEntry,
   type ClassDie,
 } from "./levels.ts";
+
+export { partialHitPoints } from "./hit-points.ts";

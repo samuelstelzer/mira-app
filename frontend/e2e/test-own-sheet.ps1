@@ -39,7 +39,7 @@ INSERT INTO app.accounts(id,email,password_hash)
     if ($scenario -eq 'correction') {
         Invoke-IsolatedTask '' @('run','builder:build','paths')
         Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/paths-A.json')
-        Invoke-AccessSql "INSERT INTO app.rule_context_packages SELECT rule_context_id,'paths','A' FROM app.characters WHERE name='Nera'; INSERT INTO app.accounts(id,email,password_hash) SELECT gen_random_uuid(),'Levels@example.test',password_hash FROM app.accounts WHERE email='Jo@example.test'"
+        Invoke-AccessSql "INSERT INTO app.rule_context_packages SELECT rule_context_id,'paths','A' FROM app.characters WHERE name='Nera'; INSERT INTO app.accounts(id,email,password_hash) SELECT gen_random_uuid(),label,password_hash FROM app.accounts CROSS JOIN (VALUES ('Levels@example.test'), ('Known@example.test')) AS names(label) WHERE email='Jo@example.test'"
         Invoke-IsolatedTask '' @('run','builder:build','origin')
         Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/origin-A.json')
         Invoke-AccessSql "INSERT INTO app.rule_context_packages SELECT rule_context_id,'origin','A' FROM app.characters WHERE name='Nera'"

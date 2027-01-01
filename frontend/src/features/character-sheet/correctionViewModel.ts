@@ -64,7 +64,8 @@ export interface TrainingView extends Training {
 }
 export interface CorrectionDraft {
   basis: string;
-  kind: "scores" | "origin" | "training" | "levels";
+  kind: "scores" | "origin" | "training" | "levels" | "gain";
+  gain?: LevelDraft;
   originalLevels?: LevelDraft[];
   levels?: LevelDraft[];
   training?: TrainingEdit;

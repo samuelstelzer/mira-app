@@ -104,6 +104,16 @@ function mapCharacter({
       ...character,
       originOptions,
       classOptions,
+      ...(classOptions
+        ? {
+            gainRule: {
+              id: hp.id,
+              firstLevel: hp.data.firstLevel,
+              ability: hp.data.ability,
+              gainMinimum: hp.data.gainMinimum,
+            },
+          }
+        : {}),
       initiative: initiative.data.ability,
       edition: set.edition,
     };

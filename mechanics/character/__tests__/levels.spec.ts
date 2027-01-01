@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { summarizeLevels, standardClasses } from "../index.ts";
+import { gainLevel, summarizeLevels, standardClasses } from "../index.ts";
 const paladin = "paths:class:paladin:2024";
 const warlock = "paths:class:warlock:2024";
 const row = (i: number) => ({
@@ -56,3 +56,32 @@ it("checks each class and every known die even after a gap", () => {
   ).toThrow();
   expect(() => summarizeLevels([...rows, row(1)], standardClasses)).toThrow();
 });
+
+it("rolls the first level of a second class normally", () => {
+  const gain = {
+    id: "new",
+    classId: "paths:class:rogue:2024",
+    hitPointRoll: 4,
+  };
+  expect(gainLevel(gain, standardClasses, 14, 1)).toEqual({
+    ...gain,
+    hitPointRollAdjustment: 0,
+  });
+  expect(
+    gainLevel({ ...gain, hitPointRoll: 1 }, standardClasses, 8, 1)
+      ?.hitPointRollAdjustment,
+  ).toBe(1);
+});
+it.each([0, 47, 1.5, NaN])(
+  "rejects a gain with a roll of %s",
+  (hitPointRoll) => {
+    expect(
+      gainLevel(
+        { id: "next", classId: paladin, hitPointRoll },
+        standardClasses,
+        14,
+        1,
+      ),
+    ).toBeUndefined();
+  },
+);

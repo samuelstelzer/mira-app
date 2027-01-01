@@ -3,6 +3,7 @@ import { isTrainingEdit } from "./training";
 import {
   calculateCharacter,
   partialTotals,
+  partialHitPoints,
   assessOrigin,
   type OriginChoice,
   calculatePartialCharacter,
@@ -120,6 +121,15 @@ export function previewScores(
         totals,
         sources,
         initiative: partial.initiativeBonus,
+        hp:
+          sheet.gainRule && sheet.levels && sheet.classOptions
+            ? partialHitPoints(
+                sheet.levels,
+                sheet.classOptions,
+                sheet.gainRule,
+                totals[sheet.gainRule.ability],
+              )
+            : undefined,
       };
     }
     const effects =
@@ -215,6 +225,7 @@ export function restoreCorrection(raw: string): CorrectionDraft {
     (data.kind !== "scores" &&
       data.kind !== "origin" &&
       data.kind !== "training" &&
+      data.kind !== "gain" &&
       data.kind !== "levels") ||
     !("basis" in data) ||
     typeof data.basis !== "string" ||
@@ -251,6 +262,9 @@ export function restoreCorrection(raw: string): CorrectionDraft {
   )
     throw Error("Invalid operation");
   const origin = "origin" in data ? data.origin : undefined;
+  const gains = "gain" in data ? [data.gain] : [];
+  if (!validDraftRows(gains) || gains.length !== (data.kind === "gain" ? 1 : 0))
+    throw Error("Invalid gain draft");
   const originalLevels =
     "originalLevels" in data ? data.originalLevels : undefined;
   if (originalLevels !== undefined && !validDraftRows(originalLevels))
@@ -271,6 +285,7 @@ export function restoreCorrection(raw: string): CorrectionDraft {
   return {
     basis: data.basis,
     kind: data.kind,
+    gain: gains[0],
     originalLevels,
     levels: validDraftRows(levels) ? levels : undefined,
     training: isTrainingEdit(training) ? training : undefined,

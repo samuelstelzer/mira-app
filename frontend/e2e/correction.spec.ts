@@ -1109,3 +1109,224 @@ test(
     }
   },
 );
+
+function fourLevels() {
+  sql("UPDATE app.characters SET data=data #- '{levels,4}' WHERE id=" + owner);
+}
+const storedLevels = () =>
+  JSON.parse(
+    sql("SELECT data->'levels' FROM app.characters WHERE id=" + owner),
+  ) as { id: string; classId: string; hitPointRoll?: number }[];
+async function beginGain(page: Page, classId: string) {
+  fourLevels();
+  await open(page);
+  await expect(page.locator(".level-summary")).toContainText(
+    "Max. Trefferpunkte · 36",
+  );
+  await button(page, "Stufe hinzufügen").click();
+  await page
+    .getByRole("combobox", { name: "Klasse", exact: true })
+    .selectOption(classId);
+  return page.getByLabel("Trefferwurf");
+}
+test(
+  "adds one rogue level and corrects its roll under the same level identity",
+  { tag: "@levels" },
+  async ({ page, browser }, info) => {
+    const roll = await beginGain(page, "paths:class:rogue:2024");
+    const before = storedLevels();
+    await roll.fill("4");
+    const preview = page.locator(".level-summary");
+    await expect(preview).toContainText("Stufe 5 · Übungsbonus +3");
+    await expect(preview).toContainText("Waldläufer 4 · 4W10");
+    await expect(preview).toContainText("Schurke 1 · 1W8");
+    await expect(preview).toContainText("Max. Trefferpunkte · 42");
+    await checkCorrection(page, info, "gain", [
+      "Aufstieg bestätigen",
+      "Confirm level",
+    ]);
+    const bodies: string[] = [];
+    await page.route("**/api/character", async (route) => {
+      if (route.request().method() !== "PATCH") return route.continue();
+      bodies.push(String(route.request().postData()));
+      if (bodies.length === 1) {
+        const response = await route.fetch();
+        expect(response.status()).toBe(204);
+        return route.abort();
+      }
+      return route.continue();
+    });
+    await button(page, "Aufstieg bestätigen").tap();
+    await expect(page.getByText(/Speicherung unbestätigt/)).toBeVisible();
+    await expect(roll).toBeDisabled();
+    await expect(button(page, "Stufen korrigieren")).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+    expect(bodies).toEqual([bodies[0], bodies[0]]);
+    const saved = storedLevels();
+    expect(saved.slice(0, 4)).toEqual(before);
+    expect(saved).toHaveLength(5);
+    expect(saved[4]).toMatchObject({
+      hitPointRoll: 4,
+      hitPointRollAdjustment: 0,
+    });
+    await button(page, "Stufen korrigieren").click();
+    await page.getByLabel("Wurf", { exact: true }).last().fill("5");
+    await expect(preview).toContainText("Max. Trefferpunkte · 43");
+    await correct(page).click();
+    await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+    expect(storedLevels()).toEqual([
+      ...before,
+      { ...saved[4], hitPointRoll: 5 },
+    ]);
+    const peer = await browser.newPage({ locale: "de-DE" });
+    try {
+      await open(peer);
+      await expect(peer.locator(".level-summary")).toContainText(
+        "Max. Trefferpunkte · 43",
+      );
+    } finally {
+      await peer.close();
+    }
+  },
+);
+test(
+  "rejects an impossible gain and accepts one corrected roll once",
+  { tag: "@levels" },
+  async ({ page }) => {
+    const roll = await beginGain(page, "core:class:ranger:2024");
+    const before = storedLevels();
+    const save = button(page, "Aufstieg bestätigen");
+    await roll.fill("47");
+    await expect(save).toBeDisabled();
+    await expect(page.getByRole("alert")).toContainText("1 bis 10");
+    await roll.fill("7");
+    let first = true;
+    await page.route("**/api/character", async (route) => {
+      if (route.request().method() !== "PATCH") return route.continue();
+      if (first) {
+        first = false;
+        const input = route.request().postDataJSON();
+        input.change.level.hitPointRoll = 47;
+        expect(
+          (
+            await route.fetch({
+              postData: {
+                ...input,
+                change: { ...input.change, exception: true },
+              },
+            })
+          ).status(),
+        ).toBe(400);
+        const response = await route.fetch({ postData: input });
+        expect(response.status()).toBe(422);
+        return route.fulfill({ response });
+      }
+      const response = await route.fetch();
+      expect(response.status()).toBe(204);
+      expect((await route.fetch()).status()).toBe(204);
+      return route.fulfill({ response });
+    });
+    await save.click();
+    await expect(page.getByRole("alert")).toContainText("Aufstieg abgelehnt");
+    await expect(page.locator(".level-summary")).toHaveCount(0);
+    expect(storedLevels()).toEqual(before);
+    await roll.fill("6");
+    await expect(page.locator(".level-summary")).toContainText(
+      "Max. Trefferpunkte · 44",
+    );
+    await save.click();
+    await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+    await page.reload();
+    await expect(page.locator(".level-summary")).toContainText(
+      "Zusätzlicher Angriff (5)",
+    );
+    expect(storedLevels()).toHaveLength(5);
+    expect(storedLevels()[4]).toMatchObject({
+      hitPointRoll: 6,
+      hitPointRollAdjustment: 0,
+    });
+  },
+);
+
+test(
+  "recomputes known maximum hit points from a first partial save and a corrected gain",
+  { tag: "@levels" },
+  async ({ page }) => {
+    await page.goto("/sheet");
+    await login(page, "Known@example.test");
+    await button(page, "Figur erfassen").click();
+    await page.getByRole("checkbox", { name: /Standard 2024/ }).check();
+    await page.getByLabel("Name der Figur").fill("Rian");
+    await page.getByLabel("Konstitution", { exact: true }).fill("14");
+    const add = page.getByRole("button", { name: /Waldläufer eintragen/ });
+    await add.click();
+    for (const roll of ["6", "5", "7"]) {
+      await add.click();
+      await page.getByLabel("Wurf", { exact: true }).last().fill(roll);
+      await page.getByLabel("Anpassung", { exact: true }).last().fill("0");
+    }
+    await button(page, "Figur speichern").click();
+    const summary = page.locator(".level-summary");
+    await expect(summary).toContainText("Max. Trefferpunkte · 36");
+    await button(page, "Stufe hinzufügen").click();
+    await page
+      .getByRole("combobox", { name: "Klasse", exact: true })
+      .selectOption("paths:class:rogue:2024");
+    await page.getByLabel("Trefferwurf").fill("4");
+    await button(page, "Aufstieg bestätigen").click();
+    await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+    await expect(summary).toContainText("Max. Trefferpunkte · 42");
+    await button(page, "Stufen korrigieren").click();
+    await page.getByLabel("Wurf", { exact: true }).last().fill("5");
+    await correct(page).click();
+    await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+    await page.reload();
+    await expect(summary).toContainText("Max. Trefferpunkte · 43");
+  },
+);
+
+test(
+  "reapplies a rejected gain once after a concurrent language change",
+  { tag: "@levels" },
+  async ({ page, browser }) => {
+    const peer = await browser.newPage({ locale: "de-DE" });
+    try {
+      const roll = await beginGain(page, "paths:class:rogue:2024");
+      await roll.fill("4");
+      await open(peer);
+      await addLanguage(peer);
+      const stored = trainingBook();
+      const before = storedLevels();
+      const operations: string[] = [];
+      const outcomes: number[] = [];
+      page.on("response", (response) => {
+        if (response.request().method() === "PATCH") {
+          operations.push(String(response.request().postDataJSON().operation));
+          outcomes.push(response.status());
+        }
+      });
+      await button(page, "Aufstieg bestätigen").click();
+      await expect(button(page, "Neue Vorschau prüfen")).toBeEnabled();
+      await page.reload();
+      await expect(page.locator(".level-comparison")).toContainText("Schurke");
+      await expect(
+        page.getByText(/Gespeicherte Sprachen.*Gnomisch/),
+      ).toBeVisible();
+      await button(page, "Neue Vorschau prüfen").click();
+      await expect(page.locator(".level-summary")).toContainText(
+        "Max. Trefferpunkte · 42",
+      );
+      expect(outcomes).toEqual([409]);
+      expect(storedLevels()).toEqual(before);
+      await button(page, "Erneut anwenden").click();
+      await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+      expect(outcomes).toEqual([409, 204]);
+      expect(new Set(operations).size).toBe(2);
+      expect(storedLevels()).toHaveLength(5);
+      expect(trainingBook()).toEqual(stored);
+    } finally {
+      await peer.close();
+    }
+  },
+);

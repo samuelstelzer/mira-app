@@ -1,5 +1,7 @@
 import {
   assessOrigin,
+  gainLevel,
+  partialHitPoints,
   summarizeLevels,
   standardClasses,
   checkTraining,
@@ -38,11 +40,14 @@ const abilities = {
   wisdom: positive,
   charisma: positive,
 };
-const ability = Type.Union(
-  (Object.keys(abilities) as (keyof typeof abilities)[]).map((key) =>
-    Type.Literal(key),
-  ),
-);
+const ability = Type.Union([
+  Type.Literal("strength"),
+  Type.Literal("dexterity"),
+  Type.Literal("constitution"),
+  Type.Literal("intelligence"),
+  Type.Literal("wisdom"),
+  Type.Literal("charisma"),
+]);
 const selections = closed({
   abilityScoreIncrease: Type.Object(
     {
@@ -204,6 +209,10 @@ export const correction = closed({
   operation: uuid,
   basis: Type.String({ pattern: "^[a-f0-9]{64}$" }),
   change: Type.Union([
+    closed({
+      kind: Type.Literal("gain"),
+      level: closed({ ...recordedFields, hitPointRoll: positive }),
+    }),
     closed({ kind: Type.Literal("levels"), levels: recordedLevels }),
     closed({
       kind: Type.Literal("training"),
@@ -442,17 +451,28 @@ function checkHealth({
   const rules = definitions
     .filter((d) => d.type === "rule")
     .map(({ id, data }) => ({ id, ...data }));
+  const hitPoints = rules.find((d) => d.mechanic === "hitPoints");
   if ("kind" in character) {
     const initiative = rules.find((r) => r.mechanic === "initiative");
     if (!initiative || items.length)
       throw new Error("Ungültige Berechnungsgrundlagen");
-    calculatePartialCharacter(
-      partialTotals(character.baseAbilities, choice),
-      initiative.ability,
-    );
-    return;
+    const totals = partialTotals(character.baseAbilities, choice);
+    calculatePartialCharacter(totals, initiative.ability);
+    if (!hitPoints) return;
+    if (character.levels)
+      partialHitPoints(
+        character.levels,
+        definitions
+          .filter((d) => d.type === "class")
+          .map((d) => ({ id: d.id, ...d.data })),
+        hitPoints,
+        totals[hitPoints.ability],
+      );
+    return {
+      permanent: totals[hitPoints.ability],
+      minimum: hitPoints.gainMinimum,
+    };
   }
-  const hitPoints = rules.find((d) => d.mechanic === "hitPoints");
   const abilityScoreMaximum = rules.find(
     (d) => d.mechanic === "abilityScoreMaximum",
   );
@@ -469,7 +489,7 @@ function checkHealth({
       feat: feat && { id: feat.id, featId: feat.featId, ...feat.selections },
     };
   }
-  calculateHealth({
+  const result = calculateHealth({
     health,
     hitPointBonus,
     baseAbilities,
@@ -493,6 +513,31 @@ function checkHealth({
       .filter((d) => d.type === "item")
       .map((d) => ({ id: d.id, ...d.data })),
   });
+  return {
+    permanent: result.abilities[hitPoints.ability].permanentScore.value,
+    minimum: hitPoints.gainMinimum,
+  };
+}
+export function advance(
+  snapshot: Type.Static<typeof overview>,
+  gain: { id: string; classId: string; hitPointRoll: number },
+) {
+  const { name, ...document } = snapshot.character;
+  if (
+    !name ||
+    !document.levels?.length ||
+    document.levels.some((row) => row.id === gain.id)
+  )
+    return;
+  const basis = checkHealth(snapshot);
+  if (!basis) return;
+  const level = gainLevel(
+    gain,
+    snapshot.classOptions ?? [],
+    basis.permanent,
+    basis.minimum,
+  );
+  if (level) return { ...document, levels: [...document.levels, level] };
 }
 
 function failure(code: string) {

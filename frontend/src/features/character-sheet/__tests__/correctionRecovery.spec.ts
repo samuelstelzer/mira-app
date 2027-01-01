@@ -1,6 +1,7 @@
 import { it, expect, vi, onTestFinished } from "vitest";
 import { effectScope, nextTick, shallowRef } from "vue";
 import { flushPromises } from "@vue/test-utils";
+import { ranger, rogue } from "@/features/character-sheet/__stories__/ranger";
 import { mira } from "@/features/character-sheet/__stories__/mira";
 import { useCorrection } from "@/features/character-sheet/composables/useCorrection";
 import {
@@ -168,6 +169,33 @@ it("seals a reapplication as a new pending operation without the previous decisi
   expect(restored.fields.dexterity).toBe("11");
 });
 
+it.each(["levels", "gain"] as const)(
+  "does not reactivate a rejected %s input during comparison",
+  async (kind) => {
+    const { model, sheet, store, operations } = await setup("invalid");
+    sheet.value = ranger;
+    await flushPromises();
+    model.begin(kind);
+    if (kind === "gain") model.changeGain(rogue);
+    else
+      model.changeLevels(
+        model.levels.value.saved.map((row, i) =>
+          i === 1 ? { ...row, roll: "4" } : row,
+        ),
+      );
+    await model.submit();
+    expect(model.status.value).toBe("invalid");
+    store.basis = "b".repeat(64);
+    sheet.value = { ...ranger };
+    await flushPromises();
+    model.review();
+    expect(model.draft.value?.basis).toBe(store.basis);
+    expect(model.status.value).toBe("invalid");
+    expect(model.canSubmit.value).toBe(false);
+    expect(operations()).toHaveLength(1);
+  },
+);
+
 it("keeps a level edit for review on a new basis without submitting", async () => {
   const { model, operations, refresh, store } = await setup("saved");
   model.begin("levels");
@@ -181,4 +209,24 @@ it("keeps a level edit for review on a new basis without submitting", async () =
   expect(model.draft.value?.basis).toBe(store.basis);
   expect(model.draft.value?.levels?.[1]?.roll).toBe("4");
   expect(operations()).toEqual([]);
+});
+
+it("reviews a rejected gain against the new sheet before a separate confirmation", async () => {
+  const { model, sheet, operations, store } = await setup("conflict");
+  sheet.value = ranger;
+  await flushPromises();
+  model.begin("gain");
+  model.changeGain(rogue);
+  await model.submit();
+  expect(operations()).toHaveLength(1);
+  store.basis = "b".repeat(64);
+  sheet.value = { ...ranger };
+  await flushPromises();
+  model.review();
+  expect(model.draft.value?.decision).toBe("reviewed");
+  expect(model.draft.value?.gain).toEqual(rogue);
+  expect(model.levels.value.preview?.hp).toBe(42);
+  expect(operations()).toHaveLength(1);
+  await model.submit();
+  expect(new Set(operations()).size).toBe(2);
 });

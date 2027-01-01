@@ -986,3 +986,13 @@ test("shows recorded levels and their gaps", async ({ page }, info) => {
   );
   await checkCorrection(page, info, "levels");
 });
+
+test("previews a first rogue level", async ({ page }, info) => {
+  await page.goto(
+    "/iframe.html?id=spielansicht-korrektur--gain&viewMode=story",
+  );
+  await checkCorrection(page, info, "gain", [
+    "Aufstieg bestätigen",
+    "Confirm level",
+  ]);
+});

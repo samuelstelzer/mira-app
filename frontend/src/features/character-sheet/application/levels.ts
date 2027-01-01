@@ -1,4 +1,7 @@
 import {
+  gainLevel,
+  partialHitPoints,
+  partialTotals,
   calculateCharacter,
   availableClasses,
   summarizeLevels,
@@ -86,7 +89,21 @@ function summary(
   if (!levels.length) return;
   try {
     const result = summarizeLevels(levels, choices);
-    if (!sheet || "kind" in sheet) return result;
+    if (!sheet) return result;
+    if ("kind" in sheet) {
+      const rule = sheet.gainRule;
+      return {
+        ...result,
+        hp:
+          rule &&
+          partialHitPoints(
+            levels,
+            choices,
+            rule,
+            partialTotals(sheet.baseAbilities, sheet.origin)[rule.ability],
+          ),
+      };
+    }
     const [first, ...rest] = levels;
     if (!first) return;
     const existing = sheet.input.levels;
@@ -109,7 +126,31 @@ function summary(
     return;
   }
 }
-export function levelView(rows?: LevelDraft[], sheet?: Sheet): LevelView {
+export function gainInput({ id, classId, roll }: LevelDraft) {
+  return { id, classId, hitPointRoll: /^\d+$/.test(roll) ? Number(roll) : NaN };
+}
+function gainBasis(sheet: Sheet) {
+  if ("kind" in sheet) {
+    const rule = sheet.gainRule;
+    if (rule)
+      return {
+        score: partialTotals(sheet.baseAbilities, sheet.origin)[rule.ability],
+        minimum: rule.gainMinimum,
+      };
+    return;
+  }
+  const rule = sheet.input.rules.hitPoints;
+  return {
+    score: calculateCharacter(sheet.input).abilities[rule.ability]
+      .permanentScore.value,
+    minimum: rule.gainMinimum,
+  };
+}
+export function levelView(
+  rows?: LevelDraft[],
+  sheet?: Sheet,
+  gain?: LevelDraft,
+): LevelView {
   const choices = availableClasses(
     sheet?.classOptions ?? (sheet ? [] : undefined),
   );
@@ -138,12 +179,35 @@ export function levelView(rows?: LevelDraft[], sheet?: Sheet): LevelView {
           )
           .map((row) => row.id)
       : [];
+  const displaced =
+    rows &&
+    protectedIds.some((id) => {
+      const index = saved.findIndex((row) => row.id === id);
+      const source = saved[index]?.classId;
+      const rank = (entries: LevelDraft[]) =>
+        entries.slice(0, index + 1).filter((row) => row.classId === source)
+          .length;
+      return source !== rows[index]?.classId || rank(saved) !== rank(rows);
+    });
+  const basis =
+    sheet && saved.length && choices.length ? gainBasis(sheet) : undefined;
+  const addition =
+    gain &&
+    basis &&
+    gainLevel(gainInput(gain), choices, basis.score, basis.minimum);
   return {
     choices,
+    canGain: basis?.score !== undefined,
+    adjustment: addition?.hitPointRollAdjustment,
     saved,
     protectedIds,
+    displaced,
     summary: summary(history(saved), choices, sheet),
-    preview: rows && summary(history(rows), choices, sheet),
+    preview: displaced
+      ? undefined
+      : addition
+        ? summary([...history(saved), addition], choices, sheet)
+        : rows && summary(history(rows), choices, sheet),
   };
 }
 export function validDraftRows(rows: unknown): rows is LevelDraft[] {

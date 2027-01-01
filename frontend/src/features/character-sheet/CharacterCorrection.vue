@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 import type { LevelDraft, LevelView } from "./levelViewModel";
+import LevelGain from "./LevelGain.vue";
 import LevelEditor from "./LevelEditor.vue";
 import LevelComparison from "./LevelComparison.vue";
 import LevelSummary from "./LevelSummary.vue";
@@ -42,6 +43,7 @@ defineEmits<{
   training: [change: TrainingEdit];
   discard: [];
   levels: [rows: LevelDraft[]];
+  gain: [row: LevelDraft];
   review: [];
   submit: [];
   retry: [];
@@ -50,6 +52,8 @@ const { t } = useI18n({
   useScope: "local",
   messages: {
     de: {
+      advance: "Stufe hinzufügen",
+      saveLevel: "Aufstieg bestätigen",
       levels: "Stufen korrigieren",
       changed:
         "Der Bogen hat sich geändert. Vergleiche deinen Entwurf mit dem aktuellen Stand.",
@@ -91,6 +95,8 @@ const { t } = useI18n({
       basis: "Ursprünglich {original} · Gespeichert {current}",
     },
     en: {
+      advance: "Add level",
+      saveLevel: "Confirm level",
       levels: "Correct levels",
       changed:
         "The sheet has changed. Compare your draft with the saved values.",
@@ -168,6 +174,14 @@ const { t } = useI18n({
       >
         {{ t("levels") }}
       </button>
+      <button
+        v-if="levels?.summary && levels.canGain"
+        type="button"
+        :disabled="locked || blocked"
+        @click="$emit('begin', 'gain')"
+      >
+        {{ t("advance") }}
+      </button>
       <LevelSummary
         v-if="levels?.summary"
         :summary="levels.summary"
@@ -202,6 +216,15 @@ const { t } = useI18n({
         :disabled="locked"
         @edit="$emit('origin', $event)"
       />
+      <LevelGain
+        v-if="draft.gain && levels"
+        :view="levels"
+        :gain="draft.gain"
+        :disabled="locked"
+        :rejected="status === 'invalid'"
+        :stale="stale"
+        @edit="$emit('gain', $event)"
+      />
       <LevelEditor
         v-if="draft.levels && levels"
         :rows="draft.levels"
@@ -219,7 +242,13 @@ const { t } = useI18n({
         @edit="$emit('training', $event)"
       />
       <div
-        v-if="preview && !stale && !draft.levels && draft.kind !== 'training'"
+        v-if="
+          preview &&
+          !stale &&
+          !draft.gain &&
+          !draft.levels &&
+          draft.kind !== 'training'
+        "
         class="effect"
       >
         <h3>{{ t("preview") }}</h3>
@@ -257,7 +286,10 @@ const { t } = useI18n({
         <p v-if="status === 'invalid' || status === 'storage'" role="alert">
           {{ t(status) }}
         </p>
-        <LevelComparison v-if="draft.levels && levels" :view="levels" />
+        <LevelComparison
+          v-if="(draft.levels || draft.gain) && levels"
+          :view="levels"
+        />
         <template v-for="key in abilityNames" :key="key"
           ><p
             v-if="
@@ -276,7 +308,10 @@ const { t } = useI18n({
           </p></template
         >
       </template>
-      <p v-else-if="status" :role="locked ? 'status' : 'alert'">
+      <p
+        v-else-if="status && !(draft.gain && status === 'invalid')"
+        :role="locked ? 'status' : 'alert'"
+      >
         {{ t(status) }}
       </p>
       <p v-else-if="blocked" role="status">{{ t("blocked") }}</p>
@@ -285,7 +320,9 @@ const { t } = useI18n({
           t("limit", { ability: t("ability." + advice.limitKey + ".label") })
         }}
       </p>
-      <p v-else-if="!preview && !draft.origin" role="alert">{{ t("check") }}</p>
+      <p v-else-if="!preview && !draft.origin && !draft.gain" role="alert">
+        {{ t("check") }}
+      </p>
       <p
         v-if="
           (draft.kind === 'scores' || draft.originalLevels) &&
@@ -346,9 +383,11 @@ const { t } = useI18n({
             t(
               draft.decision === "reviewed" && !stale
                 ? "apply"
-                : draft.training?.action === "gain"
-                  ? "gain"
-                  : "confirm",
+                : draft.gain
+                  ? "saveLevel"
+                  : draft.training?.action === "gain"
+                    ? "gain"
+                    : "confirm",
             )
           }}
         </button>
