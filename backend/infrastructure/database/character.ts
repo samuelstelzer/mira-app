@@ -35,16 +35,11 @@ export async function readSnapshot(
  SELECT name,rule_context_id AS "contextId",data,schema_version AS version FROM app.characters WHERE id=${id} AND owner_id=${owner}`)
       ).rows[0];
       if (!row) return;
-      if (
-        row.version !== 1 ||
-        !row.data ||
-        typeof row.data !== "object" ||
-        "name" in row.data
-      )
+      if (!row.data || typeof row.data !== "object" || "name" in row.data)
         throw new Error("Ungültiges Charakterdokument");
       return {
         contextId: row.contextId,
-        ...parseCharacter({ name: row.name, ...row.data }),
+        ...parseCharacter({ name: row.name, ...row.data }, row.version),
       };
     },
     async items() {

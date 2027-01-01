@@ -11,6 +11,69 @@ import {
 } from "../../application/character.ts";
 import { characterApi } from "../character.ts";
 
+describe("first save", () => {
+  const body = {
+    operation: "01234567-1234-4234-8234-012345678901",
+    name: "Nera",
+    baseAbilities: { dexterity: 16 },
+    ruleSet: "core:rule-set:standard:2024",
+    version: "C",
+  };
+  const origin = "https://example.test";
+  const headers = {
+    origin,
+    "x-mira-request": "create-character",
+    "x-mira-session": "c".repeat(64),
+    cookie:
+      "__Host-mira-browser=" +
+      "a".repeat(64) +
+      "; __Host-mira-session=" +
+      "b".repeat(64),
+  };
+  async function submit(payload: object, extra: Record<string, string> = {}) {
+    const api = characterApi(
+      async () => ({ kind: "unauthorized" }),
+      undefined,
+      {
+        origin,
+        save: async () => ({ kind: "saved", reference: "d".repeat(64) }),
+      },
+    );
+    try {
+      return await api.inject({
+        method: "POST",
+        url: "/api/character",
+        headers: { ...headers, ...extra },
+        payload,
+      });
+    } finally {
+      await api.close();
+    }
+  }
+  it("confirms the saved reference", async () => {
+    expect((await submit(body)).json()).toEqual({ reference: "d".repeat(64) });
+  });
+  it.each([
+    { name: " " },
+    { owner: "me" },
+    { baseAbilities: { dexterity: 0 } },
+    { baseAbilities: { dexterity: 1.5 } },
+    { baseAbilities: { unknown: 2 } },
+    { operation: "bad" },
+    { ruleSet: undefined },
+  ])("refuses invalid input %j", async (fields) => {
+    expect((await submit({ ...body, ...fields })).statusCode).toBe(400);
+  });
+  it.each([
+    ["origin", "https://other.test", 403],
+    ["x-mira-request", "", 403],
+    ["x-mira-session", "", 401],
+    ["cookie", "", 401],
+    ["x-mira-character", "target", 400],
+  ] as const)("checks %s", async (key, value, status) => {
+    expect((await submit(body, { [key]: value })).statusCode).toBe(status);
+  });
+});
 describe("characterApi", () => {
   const cases: [CharacterRead, number, string][] = [
     [async () => ({ kind: "unauthorized" }), 401, "session_changed"],
@@ -169,6 +232,26 @@ describe("parseCharacter", () => {
   ])("rejects malformed health %j", (health) => {
     expect(() => parseCharacter({ ...data, health })).toThrow();
   });
+  const partial = {
+    kind: "partial",
+    name: "Nera",
+    baseAbilities: { dexterity: 16 },
+  };
+  it("accepts known scores without requiring an origin or level in format two", () => {
+    expect(parseCharacter(partial, 2)).toEqual(partial);
+  });
+  it.each([
+    [1, partial],
+    [2, data],
+    [2, { ...partial, levels: [] }],
+    [2, { ...partial, name: " " }],
+    [2, { ...partial, baseAbilities: { wisdom: 0 } }],
+  ] as const)(
+    "rejects a mismatched or invalid format %i document %j",
+    (version, value) => {
+      expect(() => parseCharacter(value, version)).toThrow();
+    },
+  );
   const grant = { grantKey: "light", spellId: "opaque", prepared: false };
   it("preserves preparation at its granting level", () => {
     const row = {

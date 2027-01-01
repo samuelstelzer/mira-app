@@ -158,6 +158,8 @@ const characterSeed = "infrastructure/database/seed-character.ts";
 const contract = "infrastructure/character-contract.ts";
 for (const [file, source] of [
   [contract, 'import {calculateHealth} from "@mira/character-mechanics"'],
+  [server, 'import "../infrastructure/database/create-character.ts"'],
+  ["infrastructure/database/create-character.ts", 'import "./character.ts"'],
   [character, 'import "./rule-context.ts"'],
   [route, 'import "fastify"'],
   [route, 'import "./session.ts"'],
@@ -263,6 +265,9 @@ for (const [file, source] of [
 
 for (const [file, source] of [
   [command, 'import {isEntry} from "@mira/compendium-schema"'],
+  [route, 'import "@mira/character-mechanics"'],
+  [character, 'import "../../mechanics/character/abilities.ts"'],
+  [route, 'import "../infrastructure/database/create-character.ts"'],
   [server, 'import "./seed-character.ts"'],
   [server, 'import "../infrastructure/database/seed-character.ts"'],
   [server, 'import "./seed-sign-in.ts"'],
@@ -398,6 +403,10 @@ await checkImport(eslint, migration, 'import "./missing.ts"', [
   "boundaries/no-unknown-dependencies",
 ]);
 
+assert.equal(
+  import.meta.resolve("@mira/character-mechanics"),
+  new URL("../mechanics/character/index.ts", import.meta.url).href,
+);
 assert.equal(
   import.meta.resolve("@mira/compendium-schema"),
   new URL("../compendium/schema/index.ts", import.meta.url).href,

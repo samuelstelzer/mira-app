@@ -46,6 +46,7 @@ try {
         body,
       ),
     );
+    assert.ok("levels" in body.character);
     assert.equal(
       body.character.name,
       expected === "T02" ? "Mira Thalwind" : "Probe",
@@ -59,7 +60,7 @@ try {
       charisma: 8,
     });
     assert.deepEqual(
-      body.character.levels.map((l) =>
+      ("levels" in body.character ? body.character.levels : []).map((l) =>
         "hitPointRoll" in l
           ? [l.hitPointRoll, l.hitPointRollAdjustment]
           : [undefined, undefined],

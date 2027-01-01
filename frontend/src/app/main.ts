@@ -11,19 +11,27 @@ import {
 } from "vue";
 import PlayFrame from "./PlayFrame.vue";
 import AccountEntry from "./AccountEntry.vue";
-import { createSheetTab } from "./characterAdapter";
+import { createSheetTab, saveCharacter, hasCreation } from "./characterAdapter";
 import { personalAccess } from "./personalAccess";
 import {
   AsyncCharacterSheet,
+  AsyncFirstSave,
   characterSourceKey,
   createSheetI18n,
 } from "@/features/character-sheet/ui";
 import { AsyncSignIn, sessionSourceKey } from "@/features/auth/ui";
 import {
   createSessionAdapter,
-  recordActivity,
   sessionAdapter,
+  entryWarning,
+  recordActivity,
 } from "./sessionAdapter";
+import type {
+  CharacterDraftViewModel,
+  SaveStateViewModel,
+  FirstSaveInput,
+  SavedEntryViewModel,
+} from "@/features/character-sheet";
 import ConnectionNotice from "./ConnectionNotice.vue";
 import {
   type RouteLocationNormalized,
@@ -75,15 +83,38 @@ function reset() {
   startPersonal();
 }
 function startPersonal() {
+  const draft = shallowRef<CharacterDraftViewModel>();
+  const saveState = shallowRef<SaveStateViewModel>();
+  const creationRevision = shallowRef(0);
+  const storageError = shallowRef(false);
+  const warning = entryWarning();
+  function discard() {
+    draft.value = undefined;
+    saveState.value = undefined;
+    storageError.value = false;
+    try {
+      warning.clear();
+    } catch {
+      // An unreadable marker still triggers the conservative sign-out warning.
+    }
+  }
   const match = location.hash.match(/^#character=(.*)$/);
   if (match || location.hash === "#/sheet")
     history.replaceState(null, "", "/sheet");
-  const access = personalAccess(
+  const access = personalAccess<SavedEntryViewModel>(
     match
       ? /^[a-f0-9]{64}$/.test(match[1] ?? "")
         ? match[1]
         : "invalid"
       : undefined,
+    undefined,
+    discard,
+    () => {
+      if (!draft.value) return false;
+      if (saveState.value !== "saving" && saveState.value !== "unknown")
+        saveState.value = "conflict";
+      return true;
+    },
   );
   const Account = {
     props: {
@@ -92,14 +123,57 @@ function startPersonal() {
       recheck: { type: Function, required: true as const },
     },
     setup(props: { covered: boolean; session: string; recheck: () => void }) {
-      provide(
-        characterSourceKey,
-        tab.character(
-          access.bind(props.session, () => {
-            if (sessions.exit.hasWork(props.session)) props.recheck();
-          }),
-        ),
+      const source = tab.character(
+        access.bind(props.session, () => {
+          if (sessions.exit.hasWork(props.session)) props.recheck();
+        }),
       );
+      const online = shallowRef(navigator.onLine);
+      const pending = shallowRef(hasCreation(props.session));
+      function sync() {
+        online.value = navigator.onLine;
+        pending.value = hasCreation(props.session);
+      }
+      // Storage events only reach other documents. A sign-out warning can
+      // remount this account while its previous instance awaits a reply.
+      watch(creationRevision, sync, { flush: "sync" });
+      for (const event of ["online", "offline", "storage"])
+        addEventListener(event, sync);
+      onUnmounted(() => {
+        for (const event of ["online", "offline", "storage"])
+          removeEventListener(event, sync);
+      });
+      source.create = async (input: FirstSaveInput) => {
+        const id = props.session;
+        const original = draft.value;
+        if (
+          !original ||
+          props.covered ||
+          !access.canSave(id) ||
+          pending.value ||
+          !navigator.onLine ||
+          ["saving", "unknown", "conflict"].includes(saveState.value ?? "")
+        )
+          return;
+        saveState.value = "saving";
+        const result = await saveCharacter(id, input);
+        creationRevision.value++;
+        if (original !== draft.value) return;
+        if (typeof result === "object") {
+          access.open(id, result.reference);
+          return;
+        }
+        if (result === "expired") {
+          saveState.value = undefined;
+          access.expire(id);
+          return;
+        }
+        if (result === "conflict") access.refreshEntry(id);
+        // A competing tab owns the pending request. Follow its storage events.
+        saveState.value =
+          result === "offline" || result === "pending" ? undefined : result;
+      };
+      provide(characterSourceKey, source);
       watch(
         () => props.covered,
         (hidden) => {
@@ -107,7 +181,12 @@ function startPersonal() {
         },
       );
       function navigation(e: Event) {
-        if (props.covered || !e.isTrusted || !access.loaded.value) return;
+        if (
+          props.covered ||
+          !e.isTrusted ||
+          (!access.loaded.value && access.state.value !== "empty")
+        )
+          return;
         // Local previews and sign-out decisions must not renew the session.
         if (
           e.target instanceof Element &&
@@ -180,24 +259,79 @@ function startPersonal() {
           );
         viewing.value = false;
       });
-      return () =>
-        access.state.value
-          ? h(AccountEntry, {
-              state: access.state.value,
-              onBack: access.state.value === "expired" ? props.recheck : reset,
+      function edit(next: CharacterDraftViewModel) {
+        if (props.covered || access.state.value !== "empty") return;
+        try {
+          warning.update(props.session, Object.values(next).some(Boolean));
+          storageError.value = false;
+          draft.value = next;
+          if (saveState.value !== "conflict") saveState.value = undefined;
+        } catch {
+          storageError.value = true;
+        }
+      }
+      function status(): SaveStateViewModel | undefined {
+        const state = saveState.value;
+        if (state === "saving" || state === "unknown" || state === "conflict")
+          return state;
+        if (pending.value) return "peer";
+        if (!online.value) return "offline";
+        if (access.entryRefresh.value) return "refreshing";
+        return state;
+      }
+      return () => [
+        !props.covered &&
+        access.interrupted.value &&
+        (access.loaded.value || access.state.value === "empty")
+          ? h(ConnectionNotice)
+          : null,
+        access.state.value === "empty" &&
+        access.entryRefresh.value === "account"
+          ? h(AsyncCharacterSheet, {
+              entryRefresh: true,
+              covered: props.covered,
             })
-          : [
-              !props.covered && access.interrupted.value && access.loaded.value
-                ? h(ConnectionNotice)
-                : null,
-              h(AsyncCharacterSheet, { covered: props.covered }),
-            ];
+          : null,
+        access.state.value
+          ? h(AsyncFirstSave, null, {
+              default: ({
+                save,
+              }: {
+                save: (draft: CharacterDraftViewModel) => Promise<void>;
+              }) =>
+                h(AccountEntry, {
+                  onSave: save,
+                  pending: pending.value,
+                  saveState: status(),
+                  comparison: access.comparison.value?.saved,
+                  state: access.state.value ?? "expired",
+                  draft:
+                    access.state.value === "empty" ? draft.value : undefined,
+                  storageError: storageError.value,
+                  onEdit: edit,
+                  onDiscard: () =>
+                    saveState.value === "conflict"
+                      ? access.open(props.session)
+                      : discard(),
+                  onBack:
+                    access.state.value === "expired" ? props.recheck : reset,
+                }),
+            })
+          : h(AsyncCharacterSheet, {
+              covered: props.covered,
+              pending: pending.value,
+            }),
+      ];
     },
   };
   const sessions = createSessionAdapter(access.checked);
   app = createApp({
     setup() {
-      onUnmounted(access.dispose);
+      addEventListener("online", access.reconnect);
+      onUnmounted(() => {
+        removeEventListener("online", access.reconnect);
+        access.dispose();
+      });
       watchEffect(() => {
         document.documentElement.lang = i18n.global.locale.value;
         document.title = viewing.value

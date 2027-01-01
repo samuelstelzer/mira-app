@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n";
 
 defineProps<{
   loadedAt: Date;
+  pending?: boolean;
   connection: "connected" | "disconnected" | "uncertain";
   refreshing: boolean;
   hasDraft?: boolean;
@@ -78,7 +79,9 @@ function refresh() {
         <dt>{{ t("lastSave") }}</dt>
         <dd>{{ t("unknown") }}</dd>
         <dt>{{ t("pending") }}</dt>
-        <dd>{{ t(hasDraft ? "draft" : "none") }}</dd>
+        <dd>
+          {{ t(pending ? "unconfirmedSave" : hasDraft ? "draft" : "none") }}
+        </dd>
       </dl>
       <button type="button" :disabled="refreshing" @click="refresh">
         {{ t("refresh") }}

@@ -11,7 +11,7 @@ import {
   accessKey,
   damageAtRequest,
   clearPersonal,
-  transferDamage,
+  transferDrafts,
   browserSignOut,
   currentNonce,
   reserveSignOut,
@@ -19,6 +19,7 @@ import {
 } from "@/app/api/browserSignOut";
 
 const lockName = "mira-session";
+export { entryWarning } from "@/app/api/browserSignOut";
 export async function recordActivity(session: string, target?: string) {
   const nonce = currentNonce();
   if (localStorage.getItem(accessKey) !== session) return "expired" as const;
@@ -67,7 +68,7 @@ export function createSessionAdapter(
         await clearPersonal(previous, returning);
         requireCurrent(nonce);
         timeout.throwIfAborted();
-        if (returning) transferDamage(previous, returning);
+        if (returning) transferDrafts(previous, returning);
       } catch {
         // Keep the previous reference so the next check retries cleanup.
         throw new SessionCleanupError();

@@ -43,6 +43,44 @@ interface Character {
     };
   }[];
 }
+interface PartialCharacter {
+  kind: "partial";
+  name: string;
+  baseAbilities: Partial<
+    Record<
+      | "strength"
+      | "dexterity"
+      | "constitution"
+      | "intelligence"
+      | "wisdom"
+      | "charisma",
+      number
+    >
+  >;
+}
+export type CharacterCreation = (request: {
+  browser: string;
+  token: string;
+  session: string;
+  input: {
+    name: string;
+    baseAbilities: PartialCharacter["baseAbilities"];
+    operation: string;
+    ruleSet: string;
+    version: string;
+  };
+}) => Promise<
+  | { kind: "unauthorized" | "conflict" | "rules" }
+  | { kind: "saved"; reference: string }
+>;
+
+export function selectedRules({
+  ruleSet,
+  version,
+}: Parameters<CharacterCreation>[0]["input"]) {
+  if (ruleSet === "core:rule-set:standard:2024" && version === "C")
+    return { namespace: "core", version, ruleSet };
+}
 interface Item {
   id: string;
   definitionId: string;
@@ -52,7 +90,9 @@ interface Item {
   quantity: number;
 }
 export interface CharacterReader extends RuleContextReader {
-  character(): Promise<Character | undefined>;
+  character(): Promise<
+    Character | (PartialCharacter & { contextId: string }) | undefined
+  >;
   items(): Promise<Item[]>;
 }
 interface ResolvedDefinition {
@@ -87,16 +127,7 @@ export async function readCharacter(reader: CharacterReader) {
   const row = await reader.character();
   if (!row) return;
   const { contextId, ...character } = row;
-  const { levels, origin } = character;
   const items = await reader.items();
-  unique(items);
-  unique(levels);
-  unique(
-    levels.flatMap((level) =>
-      level.selections?.feat ? [level.selections.feat] : [],
-    ),
-  );
-
   const definitions = new Map<string, ResolvedDefinition>();
   function add({ identity: { id, type, edition }, data }: Definition) {
     definitions.set(id, {
@@ -137,6 +168,18 @@ export async function readCharacter(reader: CharacterReader) {
     if (rule.data.mechanic !== mechanic) throw new Error("Falsche Regel");
     add(rule);
   }
+  if ("kind" in character) {
+    if (items.length) throw new Error("Unerwarteter Besitz");
+    return { character, items, definitions: [...definitions.values()] };
+  }
+  const { levels, origin } = character;
+  unique(items);
+  unique(levels);
+  unique(
+    levels.flatMap((level) =>
+      level.selections?.feat ? [level.selections.feat] : [],
+    ),
+  );
   await include(origin.species.speciesId, "species");
   await include(origin.background.backgroundId, "background");
   const grants = new Set<string>();

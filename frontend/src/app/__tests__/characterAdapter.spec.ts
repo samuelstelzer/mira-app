@@ -10,11 +10,16 @@ const headers = {
   "X-Mira-Character": "b".repeat(64),
 };
 let characterAdapter: ReturnType<typeof personalCharacter>;
-function read(body: unknown, status = 200) {
+function readAny(body: unknown, status = 200) {
   vi.stubGlobal("fetch", async () => Response.json(body, { status, headers }));
   return characterAdapter.read(new AbortController().signal);
 }
 
+async function read(body: unknown, status = 200) {
+  const sheet = await readAny(body, status);
+  if (!("input" in sheet)) throw Error("Expected complete sheet");
+  return sheet;
+}
 describe("characterAdapter", () => {
   beforeEach(() => {
     characterAdapter = personalCharacter({ session, notify: () => {} });
@@ -150,6 +155,19 @@ describe("characterAdapter", () => {
     expect(input.health).toEqual(health);
     expect(input.hitPointBonus).toEqual({ perLevel: 2 });
     expect(calculateCharacter(input).maxHitPoints).toBeUndefined();
+  });
+  it("retains a partial sheet and the selected initiative source", async () => {
+    const definitions = characterResponse().definitions.filter((d) =>
+      ["rule", "rule-set"].includes(d.type),
+    );
+    const character = {
+      kind: "partial",
+      name: "Nera",
+      baseAbilities: { dexterity: 16 },
+    };
+    await expect(
+      readAny({ character, items: [], definitions }),
+    ).resolves.toMatchObject({ ...character, initiative: "wisdom" });
   });
   it("discards a late positive response without revoking a possibly extended session", async () => {
     vi.useFakeTimers();

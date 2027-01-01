@@ -1,4 +1,4 @@
-import { responses } from "../infrastructure/character-contract.ts";
+import { creation, responses } from "../infrastructure/character-contract.ts";
 import {
   categories,
   entries,
@@ -414,6 +414,44 @@ export const openapi = {
       },
     },
     "/api/character": {
+      post: {
+        operationId: "createFirstCharacter",
+        description:
+          "Create only for an empty account with both session cookies. Supply a fresh operation UUID and an explicit rule set and core package version. An identical committed request returns the same reference.",
+        parameters: [
+          {
+            in: "header",
+            name: "X-Mira-Session",
+            required: true,
+            schema: signOutId,
+          },
+          {
+            in: "header",
+            name: "Origin",
+            required: true,
+            schema: { type: "string" },
+          },
+          {
+            in: "header",
+            name: "X-Mira-Request",
+            required: true,
+            schema: { type: "string", const: "create-character" },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: { "application/json": { schema: creation } },
+        },
+        responses: {
+          200: response("Saved character", object({ reference: signOutId })),
+          400: error("invalid_request"),
+          401: error("session_changed"),
+          403: forbidden,
+          409: error("character_exists"),
+          422: error("rules_unavailable"),
+          503: unavailable,
+        },
+      },
       get: {
         operationId: "readCharacter",
         description:

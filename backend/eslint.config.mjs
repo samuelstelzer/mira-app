@@ -95,6 +95,20 @@ export default [
       },
       { from: character, allow: { to: [homebrew, rules] } },
       {
+        from: backend("infrastructure/database/create-character.ts"),
+        allow: {
+          to: [
+            database,
+            characterReader,
+            character,
+            runtimePool,
+            sessionStore,
+            signIn,
+            sessionSecrets,
+          ],
+        },
+      },
+      {
         from: backend("application/__tests__/character.spec.ts"),
         allow: { to: [character, external("vitest")] },
       },
@@ -153,6 +167,7 @@ export default [
             characterReader,
             catalogueReader,
             catalogueRoute,
+            backend("infrastructure/database/create-character.ts"),
             sessionApi,
             sessionStore,
             sessionSecrets,

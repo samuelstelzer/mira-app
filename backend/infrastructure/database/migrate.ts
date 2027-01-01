@@ -158,6 +158,14 @@ async function assertMigrationTarget(client: Client) {
       "Zieldatenbank ist nicht leer und die Sitzungssperre passt nicht zum Journal",
     );
 
+  const creation = await client.query(`
+    SELECT count(*)::int AS columns FROM information_schema.columns WHERE table_schema='app'
+    AND table_name='characters' AND column_name IN ('creation_id','creation_digest')`);
+  if (creation.rows[0].columns !== (applied.length >= 12 ? 2 : 0))
+    throw new Error(
+      "Zieldatenbank ist nicht leer und die Erstanlage passt nicht zum Journal",
+    );
+
   // Migration 0001 introduces the importer's only write operation.
   const installer = await client.query(`
     SELECT proowner = current_user::regrole AND prosecdef AS owned

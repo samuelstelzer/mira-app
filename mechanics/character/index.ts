@@ -1,3 +1,8 @@
+import {
+  abilityModifier,
+  type Ability,
+  type AbilityScores,
+} from "@mira/creature-mechanics";
 import type { CharacterInput } from "./input.ts";
 import { calculateAbilities, mapAbilities } from "./abilities.ts";
 import { calculateHitPoints } from "./hit-points.ts";
@@ -12,6 +17,21 @@ export type {
 export type { CharacterInput } from "./input.ts";
 export type { Calculation, Step, Source } from "./results.ts";
 export type CharacterResult = ReturnType<typeof calculateCharacter>;
+
+export function calculatePartialCharacter(
+  base: Partial<AbilityScores>,
+  initiative: Ability,
+) {
+  const modifiers: Partial<Record<Ability, number>> = {};
+  for (const key of Object.keys(mapAbilities(() => undefined)) as Ability[]) {
+    const value = base[key];
+    if (value === undefined) continue;
+    if (!Number.isSafeInteger(value) || value < 1)
+      throw new RangeError("Invalid base score");
+    modifiers[key] = abilityModifier(value);
+  }
+  return { modifiers, initiativeBonus: modifiers[initiative] };
+}
 
 type HealthInput = Omit<CharacterInput, "rules"> & {
   rules: Pick<CharacterInput["rules"], "hitPoints" | "abilityScoreMaximum">;

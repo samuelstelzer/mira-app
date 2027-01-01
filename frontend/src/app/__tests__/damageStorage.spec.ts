@@ -4,7 +4,7 @@ import { damageTab } from "@/app/api/damage";
 import {
   accessKey,
   damageAtRequest,
-  transferDamage,
+  transferDrafts,
 } from "@/app/api/browserSignOut";
 
 const original = "a".repeat(64);
@@ -86,7 +86,7 @@ it("checks tab ownership again when returning from the back-forward cache", asyn
 });
 it("finishes a pending edit under its verified replacement session", async () => {
   const { tab, resume, writing } = await delayedEdit();
-  transferDamage(original, next);
+  transferDrafts(original, next);
   localStorage.setItem(accessKey, next);
   const reopened = (await tab.bind(next)).open(target, secret);
   const loading = reopened.load();

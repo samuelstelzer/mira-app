@@ -7,6 +7,8 @@ export function createSheetI18n(language: string) {
     fallbackLocale: "de",
     messages: {
       de: {
+        unconfirmedSave:
+          "Speicherung unbestätigt. Der Auftrag bleibt gesichert.",
         title: "Mira · Charakterbogen",
         overview: "Übersicht",
         spells: "Zauber",
@@ -66,6 +68,7 @@ export function createSheetI18n(language: string) {
         retry: "Erneut versuchen",
       },
       en: {
+        unconfirmedSave: "Save unconfirmed. Your request is stored.",
         title: "Mira · Character Sheet",
         overview: "Overview",
         spells: "Spells",

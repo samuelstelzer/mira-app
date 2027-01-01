@@ -1,29 +1,34 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
+import PartialSheet from "./PartialSheet.vue";
 import CharacterSheet from "./CharacterSheet.vue";
 import DamagePreview from "./DamagePreview.vue";
 import { useDamageDraft } from "@/features/character-sheet/composables/useDamageDraft";
 import ConnectionStatus from "./ConnectionStatus.vue";
 import { useCharacterSheet } from "@/features/character-sheet/composables/useCharacterSheet";
-const props = defineProps<{ covered?: boolean }>();
+const props = defineProps<{
+  covered?: boolean;
+  pending?: boolean;
+  entryRefresh?: boolean;
+}>();
 const { character, loadedAt, problem, isLoading, retry, source } =
   useCharacterSheet(() => props.covered);
 const { t, locale } = useI18n();
 const { draft, restoring, failed, reserve, update } = useDamageDraft(
   source,
-  () => !props.covered && !!character.value,
+  () => !props.covered && !!character.value && !("kind" in character.value),
 );
 </script>
 
 <template>
   <component
     v-if="!covered && (!character || problem)"
-    :is="character ? 'aside' : 'main'"
+    :is="character || entryRefresh ? 'aside' : 'main'"
     class="request-state"
   >
     <p v-if="problem && (character || !isLoading)" role="alert">
       {{ t(problem) }}
-      <span v-if="loadedAt && problem === 'network'">{{
+      <span v-if="loadedAt && !pending && problem === 'network'">{{
         t(draft ? "draft" : "noPending")
       }}</span>
       <span v-if="loadedAt">
@@ -43,9 +48,17 @@ const { draft, restoring, failed, reserve, update } = useDamageDraft(
       {{ t("retry") }}
     </button>
   </component>
+  <p
+    v-if="!covered && character && pending"
+    role="status"
+    class="request-state"
+  >
+    {{ t("unconfirmedSave") }}
+  </p>
   <ConnectionStatus
     v-if="!covered && character && loadedAt"
     :loaded-at="loadedAt"
+    :pending="pending"
     :refreshing="isLoading"
     :has-draft="!!draft"
     :connection="
@@ -58,10 +71,17 @@ const { draft, restoring, failed, reserve, update } = useDamageDraft(
     @refresh="retry"
   />
   <KeepAlive v-if="problem !== 'missing'">
-    <CharacterSheet v-if="!covered && character" :character="character">
+    <PartialSheet
+      v-if="!covered && character && 'kind' in character"
+      :sheet="character"
+    />
+    <CharacterSheet
+      v-else-if="!covered && character && 'spells' in character"
+      :character="character"
+    >
       <template #damage>
         <DamagePreview
-          v-if="character && !covered"
+          v-if="character && !covered && 'spells' in character"
           :basis="{
             current: character.currentHitPoints,
             temporary: character.temporaryHitPoints,

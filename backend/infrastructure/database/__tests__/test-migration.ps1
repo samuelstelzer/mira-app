@@ -118,6 +118,14 @@ $snapshot = Get-RowSnapshotSql $tables
 $dropRegistration = 'DROP TABLE app.registration_sources, app.registration_links, app.registration_approvals;'
 $forgetOwnership = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[8].when);"
 $forgetProfiles = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[9].when);"
+$dropCreation = "REVOKE INSERT (id) ON app.rule_contexts FROM mira_app;
+REVOKE INSERT (rule_context_id,namespace,version) ON app.rule_context_packages FROM mira_app;
+REVOKE INSERT (rule_context_id,compendium_entry_id) ON app.rule_context_rule_sets FROM mira_app;
+REVOKE INSERT (id,owner_id,rule_context_id,name,data,schema_version) ON app.characters FROM mira_app;
+ALTER TABLE app.characters DROP COLUMN creation_id, DROP COLUMN creation_digest; DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[11].when);"
+Invoke-OwnerSql 'ALTER TABLE app.characters DROP COLUMN creation_id'
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql ($dropCreation.Replace('DROP COLUMN creation_id, ', ''))
 $forgetReturn = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[10].when);"
 $dropReturn = "DROP TRIGGER end_suspended_sessions ON app.accounts; DROP FUNCTION app.end_suspended_sessions(); ALTER TABLE app.sign_in_sessions DROP COLUMN return_from; $forgetReturn"
 $dropProfiles = "$dropReturn DROP TABLE app.account_profiles; $forgetProfiles"
@@ -131,7 +139,7 @@ Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[9])',$($journal[9].when)); DROP TABLE app.account_profiles"
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql $forgetProfiles
-$dropOwnership = "$dropProfiles ALTER TABLE app.characters DROP COLUMN owner_id; $forgetOwnership"
+$dropOwnership = "$dropCreation $dropProfiles ALTER TABLE app.characters DROP COLUMN owner_id; $forgetOwnership"
 Invoke-OwnerSql $forgetOwnership
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[8])',$($journal[8].when))"

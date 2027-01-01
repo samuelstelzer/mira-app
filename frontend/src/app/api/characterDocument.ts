@@ -128,6 +128,20 @@ function levels(value: unknown) {
 }
 
 export function characterDocument(value: unknown) {
+  if (value && typeof value === "object" && "kind" in value) {
+    const row = object(value, ["name", "kind", "baseAbilities"]);
+    if (row.kind !== "partial" || !text(row.name).trim())
+      throw new InvalidResponse();
+    const scores = object(row.baseAbilities, abilities);
+    const known: Partial<ReturnType<typeof baseAbilities>> = {};
+    for (const key of abilities)
+      if (key in scores) known[key] = integer(scores[key], 1);
+    return {
+      name: text(row.name),
+      kind: "partial" as const,
+      baseAbilities: known,
+    };
+  }
   const data = object(value, [
     "name",
     "health",

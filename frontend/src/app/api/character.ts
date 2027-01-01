@@ -90,3 +90,53 @@ export async function fetchCharacter(
   }
   throw new InvalidResponse();
 }
+
+export interface CreationDto {
+  operation: string;
+  name: string;
+  ruleSet: string;
+  version: string;
+  baseAbilities: Partial<
+    Record<
+      | "strength"
+      | "dexterity"
+      | "constitution"
+      | "intelligence"
+      | "wisdom"
+      | "charisma",
+      number
+    >
+  >;
+}
+export async function postCharacter(session: string, input: CreationDto) {
+  const response = await fetch("/api/character", {
+    method: "POST",
+    cache: "no-store",
+    mode: "same-origin",
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
+    headers: {
+      "Content-Type": "application/json",
+      "X-Mira-Session": session,
+      "X-Mira-Request": "create-character",
+    },
+    body: JSON.stringify(input),
+  });
+  const body: unknown = await response.json();
+  if (response.status === 200) {
+    const { reference } = object(body, ["reference"]);
+    if (typeof reference === "string" && /^[a-f0-9]{64}$/.test(reference))
+      return { reference };
+  } else {
+    const { code } = object(body, ["code"]);
+    if (response.status === 409 && code === "character_exists")
+      return "conflict" as const;
+    if (response.status === 401 && code === "session_changed")
+      return "expired" as const;
+    if (response.status === 400 && code === "invalid_request")
+      return "invalid" as const;
+    if (response.status === 422 && code === "rules_unavailable")
+      return "rules" as const;
+  }
+  throw new InvalidResponse();
+}

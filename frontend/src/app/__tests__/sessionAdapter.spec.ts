@@ -4,6 +4,7 @@ import {
   createSessionAdapter,
   sessionAdapter,
   recordActivity,
+  entryWarning,
 } from "@/app/sessionAdapter";
 
 describe("sessionAdapter", () => {
@@ -27,6 +28,70 @@ describe("sessionAdapter", () => {
   afterEach(() => {
     localStorage.clear();
     vi.unstubAllGlobals();
+  });
+  describe("given an unfinished character in another tab", () => {
+    const old = "a".repeat(64),
+      current = "b".repeat(64);
+    async function replace(returnFrom: string | null) {
+      request.mockResolvedValueOnce(
+        Response.json({
+          authenticated: true,
+          signOutId: current,
+          remainingMs: 10000,
+          returnFrom,
+        }),
+      );
+      await sessionAdapter.read(new AbortController().signal);
+    }
+    beforeEach(() => localStorage.setItem("mira:access", old));
+    it("refuses a stale sign-out after a peer has resumed the draft", async () => {
+      entryWarning().update(old, true);
+      await replace(old);
+      expect(sessionAdapter.exit.lock(old)).toBe("stale");
+      expect(sessionAdapter.exit.pending()).toBeNull();
+      expect(sessionAdapter.exit.hasWork(current)).toBe(true);
+    });
+    it("moves a draft marker without requiring another storage slot", async () => {
+      entryWarning().update(old, true);
+      const store = localStorage.setItem.bind(localStorage);
+      const write = vi
+        .spyOn(Storage.prototype, "setItem")
+        .mockImplementation((key, value) => {
+          if (
+            key.startsWith("mira:personal:" + current) &&
+            sessionAdapter.exit.hasWork(old)
+          )
+            throw new DOMException("Full", "QuotaExceededError");
+          store(key, value);
+        });
+      try {
+        await replace(old);
+        expect(sessionAdapter.exit.hasWork(current)).toBe(true);
+      } finally {
+        write.mockRestore();
+      }
+    });
+    it("carries warnings across a verified return until each tab discards its draft", async () => {
+      const first = entryWarning(),
+        second = entryWarning();
+      first.update(old, false);
+      expect(sessionAdapter.exit.hasWork(old)).toBe(false);
+      first.update(old, true);
+      second.update(old, true);
+      await replace(old);
+      first.clear();
+      expect(sessionAdapter.exit.hasWork(current)).toBe(true);
+      second.clear();
+      expect(sessionAdapter.exit.hasWork(current)).toBe(false);
+    });
+    it("drops previous warnings on account change and rejects late input", async () => {
+      const tab = entryWarning();
+      tab.update(old, true);
+      await replace(null);
+      expect(() => tab.update(old, true)).toThrow();
+      expect(sessionAdapter.exit.hasWork(current)).toBe(false);
+      expect(sessionAdapter.exit.hasWork(old)).toBe(false);
+    });
   });
   describe("activity", () => {
     const id = "a".repeat(64);

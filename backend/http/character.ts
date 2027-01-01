@@ -3,12 +3,17 @@ import Fastify from "fastify";
 import {
   SourceUnavailable,
   type CharacterRead,
+  type CharacterCreation,
 } from "../application/character.ts";
-import { validateOverviewSchema } from "../infrastructure/character-contract.ts";
+import {
+  parseCreation,
+  validateOverviewSchema,
+} from "../infrastructure/character-contract.ts";
 
 export function characterApi(
   read: CharacterRead,
   api = Fastify({ exposeHeadRoutes: false }),
+  creation?: { origin: string; save: CharacterCreation },
 ) {
   api.get("/api/character", async (request, reply) => {
     reply.header("Cache-Control", "no-store");
@@ -55,5 +60,49 @@ export function characterApi(
       return reply.code(500).send({ code: "character_invalid" });
     }
   });
+  if (creation)
+    api.post("/api/character", async (request, reply) => {
+      reply.header("Cache-Control", "no-store");
+      const headers = request.headers;
+      if (
+        headers.origin !== creation.origin ||
+        headers["x-mira-request"] !== "create-character"
+      )
+        return reply.code(403).send({ code: "forbidden" });
+      const browser = readCookie(headers.cookie, "__Host-mira-browser");
+      const token = readCookie(headers.cookie, "__Host-mira-session");
+      const session = headers["x-mira-session"];
+      const unauthorized = () =>
+        reply.code(401).send({ code: "session_changed" });
+      if (
+        !browser ||
+        !token ||
+        typeof session !== "string" ||
+        !/^[a-f0-9]{64}$/.test(session)
+      )
+        return unauthorized();
+      const input = parseCreation(request.body);
+      if (
+        !input ||
+        headers["x-mira-character"] !== undefined ||
+        headers["x-mira-item"] !== undefined
+      )
+        return reply.code(400).send({ code: "invalid_request" });
+      try {
+        const result = await creation.save({ input, browser, token, session });
+        switch (result.kind) {
+          case "unauthorized":
+            return unauthorized();
+          case "conflict":
+            return reply.code(409).send({ code: "character_exists" });
+          case "rules":
+            return reply.code(422).send({ code: "rules_unavailable" });
+          case "saved":
+            return { reference: result.reference };
+        }
+      } catch {
+        return reply.code(503).send({ code: "unavailable" });
+      }
+    });
   return api;
 }

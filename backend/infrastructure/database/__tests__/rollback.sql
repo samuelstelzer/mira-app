@@ -1,5 +1,10 @@
 -- Isolierter Rückweg zu DB17–DB21 ohne Anwendungsobjekte.
 BEGIN;
+REVOKE INSERT (id) ON app.rule_contexts FROM mira_app;
+REVOKE INSERT (rule_context_id,namespace,version) ON app.rule_context_packages FROM mira_app;
+REVOKE INSERT (rule_context_id,compendium_entry_id) ON app.rule_context_rule_sets FROM mira_app;
+REVOKE INSERT (id,owner_id,rule_context_id,name,data,schema_version) ON app.characters FROM mira_app;
+ALTER TABLE app.characters DROP COLUMN creation_id, DROP COLUMN creation_digest;
 DROP TRIGGER end_suspended_sessions ON app.accounts;
 DROP FUNCTION app.end_suspended_sessions();
 DROP TABLE app.account_profiles;
