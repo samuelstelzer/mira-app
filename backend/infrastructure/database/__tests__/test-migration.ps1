@@ -269,6 +269,72 @@ Invoke-Migration
 Assert-Journal
 $backfill = Invoke-OwnerSql "SELECT count(*) FROM app.creation_receipts r JOIN app.characters c ON (c.owner_id,c.creation_id,c.creation_digest,c.id)=(r.owner_id,r.operation,r.fingerprint,r.character_id) WHERE r.outcome='saved'"
 if ($backfill -ne '1' -or (Invoke-OwnerSql 'SELECT count(*) FROM app.creation_receipts') -ne '1') { throw '0012 übernahm die Erstanlage nicht eindeutig.' }
+# Exercise the actual constraints without modifying the backfill or repeat snapshot.
+Invoke-OwnerSql @'
+BEGIN;
+DO $body$
+DECLARE
+ original app.characters%ROWTYPE;
+ other uuid := gen_random_uuid();
+ ctx uuid := gen_random_uuid();
+ second_id uuid := gen_random_uuid();
+ invalid text;
+BEGIN
+ SELECT * INTO STRICT original FROM app.characters WHERE creation_id IS NOT NULL;
+ BEGIN
+   UPDATE app.characters SET creation_digest=NULL WHERE id=original.id;
+   RAISE EXCEPTION 'Missing creation digest accepted';
+ EXCEPTION WHEN check_violation THEN NULL; END;
+ BEGIN
+   UPDATE app.characters SET creation_id=NULL WHERE id=original.id;
+   RAISE EXCEPTION 'Unpaired creation digest accepted';
+ EXCEPTION WHEN check_violation THEN NULL; END;
+ INSERT INTO app.accounts(id,email,password_hash) VALUES(other,'Separate@example.test','fixture');
+ INSERT INTO app.rule_contexts(id) VALUES(ctx);
+ INSERT INTO app.characters(id,owner_id,rule_context_id,name,data,schema_version,creation_id,creation_digest)
+ VALUES(second_id,other,ctx,'Second',original.data,original.schema_version,original.creation_id,original.creation_digest);
+ BEGIN
+   UPDATE app.characters SET owner_id=original.owner_id WHERE id=second_id;
+   RAISE EXCEPTION 'Duplicate owner creation accepted';
+ EXCEPTION WHEN unique_violation THEN NULL; END;
+
+ INSERT INTO app.creation_receipts VALUES(other,original.creation_id,'second','saved',second_id);
+ BEGIN
+   INSERT INTO app.creation_receipts VALUES(other,original.creation_id,'again','rules',NULL);
+   RAISE EXCEPTION 'Duplicate creation receipt accepted';
+ EXCEPTION WHEN unique_violation THEN NULL; END;
+ BEGIN
+   INSERT INTO app.creation_receipts VALUES(gen_random_uuid(),gen_random_uuid(),'missing','conflict',NULL);
+   RAISE EXCEPTION 'Unknown creation owner accepted';
+ EXCEPTION WHEN foreign_key_violation THEN NULL; END;
+ FOREACH invalid IN ARRAY ARRAY['saved','rules','conflict','unknown'] LOOP
+   BEGIN
+     INSERT INTO app.creation_receipts VALUES(other,gen_random_uuid(),'bad',invalid,
+       CASE WHEN invalid='saved' THEN NULL ELSE second_id END);
+     RAISE EXCEPTION 'Invalid creation outcome accepted: %',invalid;
+   EXCEPTION WHEN check_violation THEN NULL; END;
+ END LOOP;
+
+ INSERT INTO app.correction_receipts VALUES
+   (original.owner_id,original.creation_id,'original','saved'),
+   (other,original.creation_id,'other','invalid'),
+   (other,gen_random_uuid(),'conflict','conflict');
+ BEGIN
+   INSERT INTO app.correction_receipts VALUES(other,original.creation_id,'again','saved');
+   RAISE EXCEPTION 'Duplicate correction receipt accepted';
+ EXCEPTION WHEN unique_violation THEN NULL; END;
+ BEGIN
+   INSERT INTO app.correction_receipts VALUES(gen_random_uuid(),gen_random_uuid(),'missing','invalid');
+   RAISE EXCEPTION 'Unknown correction owner accepted';
+ EXCEPTION WHEN foreign_key_violation THEN NULL; END;
+ BEGIN
+   INSERT INTO app.correction_receipts VALUES(other,gen_random_uuid(),'bad','rules');
+   RAISE EXCEPTION 'Invalid correction outcome accepted';
+ EXCEPTION WHEN check_violation THEN NULL; END;
+END $body$;
+ROLLBACK;
+'@
+Write-Output 'Eigentümerbindung, Operationsidentität, Spaltenpaare und Belegzustände für 0011 bis 0013 bestanden'
 $allRows = Get-RowSnapshotSql ($tables + $characterTables + $signInTables + $registrationTables + 'app.creation_receipts' + 'app.correction_receipts')
 $beforeRepeat = @(Invoke-OwnerSql $allRows)
 foreach ($table in ($signInTables + $registrationTables)) {
