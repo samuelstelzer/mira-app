@@ -122,20 +122,24 @@ export function useCorrection(
       draft.value = undefined;
       status.value = undefined;
       if (!show || !source.correction) return;
-      restoring.value = true;
-      try {
-        const raw = await source.correction.load();
-        if (generation !== active || !raw) return;
-        draft.value = restoreCorrection(raw);
-        if (draft.value.operation) status.value = "unknown";
-      } catch {
-        if (generation === active) status.value = "storage";
-      } finally {
-        if (generation === active) restoring.value = false;
-      }
+      await restore(active);
     },
     { immediate: true },
   );
+  async function restore(active: number) {
+    if (!source.correction) return;
+    restoring.value = true;
+    try {
+      const raw = await source.correction.load();
+      if (generation !== active || !raw) return;
+      draft.value = restoreCorrection(raw);
+      status.value = draft.value.operation ? "unknown" : draft.value.decision;
+    } catch {
+      if (generation === active) status.value = "storage";
+    } finally {
+      if (generation === active) restoring.value = false;
+    }
+  }
   async function persist(value?: CorrectionDraft) {
     const store = source.correction;
     if (!store || !enabled.value) return false;
@@ -179,19 +183,19 @@ export function useCorrection(
   function changeTraining(training: TrainingEdit) {
     if (draft.value?.kind !== "training" || locked.value) return;
     status.value = undefined;
-    draft.value = { ...draft.value, training };
+    draft.value = { ...draft.value, decision: undefined, training };
     void persist(draft.value);
   }
   function editOrigin(origin: OriginDraft) {
     if (draft.value?.kind !== "origin" || locked.value) return;
     status.value = undefined;
-    draft.value = { ...draft.value, origin };
+    draft.value = { ...draft.value, decision: undefined, origin };
     void persist(draft.value);
   }
   function edit(fields: ScoreDraft) {
     if (!draft.value || locked.value) return;
     status.value = undefined;
-    draft.value = { ...draft.value, fields };
+    draft.value = { ...draft.value, decision: undefined, fields };
     void persist(draft.value);
   }
   async function discard() {
@@ -254,7 +258,7 @@ export function useCorrection(
       }
       return;
     } else {
-      const restored = { ...value, operation: undefined };
+      const restored = { ...value, operation: undefined, decision: outcome };
       draft.value = restored;
       status.value = outcome;
       await persist(restored);

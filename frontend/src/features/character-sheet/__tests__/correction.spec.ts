@@ -2,6 +2,7 @@ import { it, expect } from "vitest";
 import { mira } from "@/features/character-sheet/__stories__/mira";
 import {
   scoreDraft,
+  restoreCorrection,
   previewScores,
 } from "@/features/character-sheet/application/correction";
 it("recomputes the score and derived effects without changing its sources", () => {
@@ -23,4 +24,16 @@ it("never guesses bases from totals", () => {
   expect(
     previewScores(mira, { ...scoreDraft(mira), strength: "1e1" }),
   ).toBeUndefined();
+});
+
+it("restores the rejection together with the editable input", () => {
+  const original = scoreDraft(mira);
+  const draft = {
+    kind: "scores",
+    basis: "a".repeat(64),
+    original,
+    fields: { ...original, dexterity: "11" },
+    decision: "invalid",
+  };
+  expect(restoreCorrection(JSON.stringify(draft))).toMatchObject(draft);
 });

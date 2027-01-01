@@ -143,6 +143,10 @@ test("withdraws a rejected preview, keeps the draft offline and waits for a new 
   await correct(page).click();
   await expect(page.getByText(/Korrektur abgelehnt/)).toBeVisible();
   await expect(page.locator(".effect")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText(/Korrektur abgelehnt/)).toBeVisible();
+  await expect(correct(page)).toBeDisabled();
+  await expect(page.locator(".effect")).toHaveCount(0);
   await expect(dex(page)).toHaveValue("11");
   await context.setOffline(true);
   await expect(page.locator(".request-state")).toContainText(

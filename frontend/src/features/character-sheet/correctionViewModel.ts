@@ -69,4 +69,5 @@ export interface CorrectionDraft {
   fields: ScoreDraft;
   original: ScoreDraft;
   operation?: string;
+  decision?: "invalid" | "conflict";
 }

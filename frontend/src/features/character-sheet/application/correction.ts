@@ -209,10 +209,19 @@ export function restoreCorrection(raw: string): CorrectionDraft {
       throw Error("Invalid scores");
     return value;
   };
+  const decision = "decision" in data ? data.decision : undefined;
+  if (
+    decision !== undefined &&
+    decision !== "invalid" &&
+    decision !== "conflict"
+  )
+    throw Error("Invalid decision");
   const operation = "operation" in data ? data.operation : undefined;
   if (
     operation !== undefined &&
-    (typeof operation !== "string" || !/^[a-f0-9-]{36}$/.test(operation))
+    (decision !== undefined ||
+      typeof operation !== "string" ||
+      !/^[a-f0-9-]{36}$/.test(operation))
   )
     throw Error("Invalid operation");
   const origin = "origin" in data ? data.origin : undefined;
@@ -234,5 +243,6 @@ export function restoreCorrection(raw: string): CorrectionDraft {
     fields: fields("fields" in data && data.fields),
     original: fields("original" in data && data.original),
     operation,
+    decision,
   };
 }
