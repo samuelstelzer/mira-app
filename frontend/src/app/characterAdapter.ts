@@ -139,7 +139,7 @@ function mapCharacter({
   )
     throw new InvalidResponse();
   function level(row: (typeof levels)[number]) {
-    const { id, classId, selections } = row;
+    const { id, classId, selections, specialization } = row;
     const levelClass = lookup(classId);
     if (
       levelClass?.type !== "class" ||
@@ -148,12 +148,13 @@ function mapCharacter({
         row.hitPointRoll > levelClass.data.hitDie)
     )
       throw new InvalidResponse();
-    if (!selections?.feat) return { id, classId };
+    if (!selections?.feat) return { id, classId, specialization };
     const feat = selections.feat;
     if (lookup(feat.featId)?.type !== "feat") throw new InvalidResponse();
     return {
       id,
       classId,
+      specialization,
       feat: {
         id: feat.id,
         featId: feat.featId,

@@ -1,6 +1,20 @@
 import type { Abilities } from "@/features/character-sheet/overview/characterSheetViewModel";
 type Scores = Partial<Record<keyof Abilities, number>>;
+export interface PathChoice {
+  levelId: string;
+  subclass?: string;
+  technique?: string;
+  classTechnique?: string;
+}
+export interface PathView extends PathChoice {
+  required?: string;
+  reaction?: string;
+  language?: string;
+  pending: boolean;
+  passive?: string;
+}
 export interface LevelDraft {
+  specialization?: PathChoice;
   increaseId?: string;
   increases?: Scores;
   id: string;
@@ -28,6 +42,9 @@ export interface LevelComparison {
   rows?: LevelDraft[];
 }
 export interface LevelView {
+  path?: PathView;
+  priorPath?: PathView;
+  languageSources?: string[];
   levelLimit?: keyof Abilities;
   invalidIncrease?: boolean;
   increase?: {

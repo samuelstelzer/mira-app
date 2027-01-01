@@ -111,6 +111,8 @@ export {
 } from "./training.ts";
 
 export {
+  rangerSpecialization,
+  type Specialization,
   availableClasses,
   standardClasses,
   gainLevel,

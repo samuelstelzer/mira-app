@@ -1,11 +1,31 @@
 import { it, expect } from "vitest";
-import { compareLevels } from "@/features/character-sheet/application/levels";
+import {
+  compareLevels,
+  normalizeChoices,
+  changedIncrease,
+  changedSpecialization,
+} from "@/features/character-sheet/application/levels";
 import { restoreCorrection } from "@/features/character-sheet/application/correction";
 
 const first = { id: "a", classId: "one", roll: "", adjustment: "" };
 const next = { id: "b", classId: "two", roll: "3", adjustment: "0" };
 const extra = { id: "c", classId: "two", roll: "5", adjustment: "0" };
 const original = [first, next];
+it("keeps explicit removals of already saved choices", () => {
+  const prior = [
+    { ...first, specialization: { levelId: "a", subclass: "warden" } },
+    { ...next, increaseId: "x", increases: { wisdom: 2 } },
+  ];
+  const rows = normalizeChoices(
+    [
+      { ...first, specialization: { levelId: "a" } },
+      { ...next, increaseId: "x", increases: {} },
+    ],
+    prior,
+  );
+  expect(changedIncrease(rows, prior)).toEqual({ levelId: "b", values: {} });
+  expect(changedSpecialization(rows, prior)).toEqual({ levelId: "a" });
+});
 const edited = [first, { ...next, roll: "4" }];
 it("compares changed levels and retains an independent adjustment and a later level", () => {
   const current = [first, { ...next, roll: "2", adjustment: "1" }, extra];

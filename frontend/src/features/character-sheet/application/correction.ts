@@ -1,4 +1,4 @@
-import { validDraftRows } from "./levels";
+import { levelOrigin, validDraftRows } from "./levels";
 import { isTrainingEdit } from "./training";
 import {
   calculateCharacter,
@@ -109,7 +109,7 @@ export function levelLimit(
   if (levels && feat)
     return assessLevelIncrease(
       levels,
-      partialTotals(base, origin),
+      partialTotals(base, origin ?? levelOrigin(sheet)),
       feat.abilityScoreIncrease,
     ).limitKey;
 }

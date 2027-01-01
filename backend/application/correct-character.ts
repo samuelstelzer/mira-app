@@ -39,6 +39,12 @@ export type CharacterChange =
     }
   | {
       kind: "levels";
+      specialization?: {
+        levelId: string;
+        subclass?: string;
+        technique?: string;
+        classTechnique?: string;
+      };
       levels: RecordedLevel[];
       increase?: { levelId: string; values: ScoreChange["baseAbilities"] };
     }
@@ -67,7 +73,13 @@ export function correctDocument(
   document: {
     name: string;
     levels?: (RecordedLevel & {
-      selections?: { feat?: { id: string; featId?: string }; spells?: unknown };
+      subclass?: { selections: { technique: string } };
+      selections?: {
+        subclass?: string;
+        technique?: string;
+        feat?: { id: string; featId?: string };
+        spells?: unknown;
+      };
     })[];
     baseAbilities: Record<string, number | undefined>;
   },
@@ -86,6 +98,13 @@ export function correctDocument(
         change.levels.filter(
           (row) => row.classId === "core:class:ranger:2024",
         )[3]?.id !== change.increase.levelId)
+    )
+      return;
+    const path = change.specialization;
+    if (
+      path &&
+      change.levels.filter((row) => row.classId === "core:class:ranger:2024")[2]
+        ?.id !== path.levelId
     )
       return;
     const previous = new Map<string, number>(),
@@ -123,6 +142,18 @@ export function correctDocument(
         };
         if (Object.keys(selections).length) level.selections = selections;
         else delete level.selections;
+      }
+      if (path?.levelId === row.id) {
+        const answers = { ...level.selections };
+        if (path.subclass) answers.subclass = path.subclass;
+        else delete answers.subclass;
+        if (path.classTechnique) answers.technique = path.classTechnique;
+        else delete answers.technique;
+        if (Object.keys(answers).length) level.selections = answers;
+        else delete level.selections;
+        if (path.technique)
+          level.subclass = { selections: { technique: path.technique } };
+        else delete level.subclass;
       }
       levels.push(level);
     }

@@ -1529,3 +1529,80 @@ test(
     }
   },
 );
+
+test(
+  "replaces a subclass without transferring the reaction or removing a second language grant",
+  { tag: "@levels" },
+  async ({ page, browser }, info) => {
+    sql(
+      `UPDATE app.characters SET data=jsonb_set(data,'{training,grants}',(data#>'{training,grants}') || '[{"category":"language","target":"Sylvan","rank":"trained","source":"Guide"}]') WHERE id=${owner}`,
+    );
+    await open(page);
+    const edit = button(page, "Stufen korrigieren");
+    const path = page.locator(".path");
+    const select = path.getByLabel("Unterklasse");
+    const saved = page.getByText("Änderung gespeichert.");
+    await edit.click();
+    await path.getByLabel("Klassentechnik").selectOption("trail");
+    await select.selectOption("warden");
+    await expect(path).toContainText("Reaktionswahl offen");
+    await path.getByLabel("Reaktionswahl").selectOption("ward");
+    await correct(page).click();
+    await expect(saved).toBeVisible();
+    const original = storedLevels();
+    expect(original[2]).toMatchObject({
+      selections: { subclass: "warden", technique: "trail" },
+      subclass: { selections: { technique: "ward" } },
+    });
+    await edit.click();
+    await select.selectOption("scout");
+    await expect(path).toContainText("Entfällt · Wache · Abfangen");
+    await expect(path).toContainText("Sylvan bleibt über Guide");
+    await expect(path).toContainText("Gelände erkunden");
+    await page.setViewportSize({ width: 320, height: 900 });
+    await path.screenshot({ path: info.outputPath("subclass-loss.png") });
+    await button(page, "Entwurf verwerfen").click();
+    await path.locator("summary").click();
+    await expect(path.getByText("Schutz für einen Verbündeten")).toBeVisible();
+    expect(storedLevels()).toEqual(original);
+    await edit.click();
+    await select.selectOption("mirror");
+    await expect(path).toContainText("Reaktionswahl offen");
+    await expect(path.locator("summary")).toHaveCount(0);
+    await select.selectOption("scout");
+    await page.route(
+      "**/api/character",
+      async (route) => {
+        const input = route.request().postDataJSON();
+        input.operation = crypto.randomUUID();
+        input.change.specialization.technique = "ward";
+        const rejected = await route.fetch({ postData: input });
+        expect(rejected.status()).toBe(422);
+        expect(storedLevels()).toEqual(original);
+        await route.continue();
+      },
+      { times: 1 },
+    );
+    await correct(page).click();
+    await expect(saved).toBeVisible();
+    await page.reload();
+    const peer = await browser.newPage({ locale: "de-DE" });
+    try {
+      await open(peer);
+      for (const device of [page, peer]) {
+        await expect(device.locator(".path")).toContainText(
+          "Klassentechnik · Spur lesen",
+        );
+        await expect(device.locator(".path")).toContainText("Gelände erkunden");
+        await expect(device.locator(".path summary")).toHaveCount(0);
+        expect(storedLevels()[2]).not.toHaveProperty("subclass");
+        await button(device, "Ausbildung und Sprachen").click();
+        const grants = device.locator(".grant").filter({ hasText: "Sylvan" });
+        await expect(grants).toHaveCount(1);
+        await expect(grants).toContainText("Guide");
+      }
+    } finally {
+      await peer.close();
+    }
+  },
+);

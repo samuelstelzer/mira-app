@@ -4,7 +4,10 @@ import {
   previewScores,
   scoreDraft,
 } from "@/features/character-sheet/application/correction";
-import { levelView } from "@/features/character-sheet/application/levels";
+import {
+  levelView,
+  validLevelChoices,
+} from "@/features/character-sheet/application/levels";
 it("previews the first rogue level from the last four ranger levels", () => {
   const view = levelView(undefined, ranger, rogue);
   expect(view.summary?.hp).toBe(36);
@@ -149,3 +152,82 @@ it("blocks the draft when an unsaved increase would move to another source", () 
   expect(levelView(rows, ranger).displaced).toBe(true);
   expect(levelView(rows, ranger).preview).toBeUndefined();
 });
+
+it("retains a partial increase with an unknown starting score but rejects a known excess", () => {
+  const sheet = {
+    kind: "partial" as const,
+    initiative: "dexterity" as const,
+    edition: "2024",
+    name: "Nia",
+    baseAbilities: {},
+    levels: ranger.input.levels.map((row, i) =>
+      i === 3
+        ? {
+            ...row,
+            feat: {
+              id: "choice",
+              featId: "core:feat:ability-score-improvement:2024",
+              abilityScoreIncrease: { constitution: 2 },
+            },
+          }
+        : row,
+    ),
+  };
+  expect(validLevelChoices(sheet)).toBe(true);
+  expect(
+    validLevelChoices({ ...sheet, baseAbilities: { constitution: 20 } }),
+  ).toBe(false);
+});
+
+it.each(["2014", "2024"] as const)(
+  "uses the saved %s origin without editable options in the read, choice and score checks",
+  (creationRules) => {
+    const [first, ...rest] = ranger.input.levels;
+    const bonus = { dexterity: 2 };
+    const sheet = {
+      ...ranger,
+      input: {
+        ...ranger.input,
+        creationRules,
+        species: {
+          ...ranger.input.species,
+          abilityScoreIncrease: creationRules === "2014" ? bonus : undefined,
+        },
+        background: {
+          ...ranger.input.background,
+          abilityScoreIncrease: creationRules === "2024" ? bonus : {},
+        },
+        baseAbilities: { ...ranger.input.baseAbilities, dexterity: 16 },
+        levels: [
+          first,
+          ...rest.map((row, i) =>
+            i === 2
+              ? {
+                  ...row,
+                  feat: {
+                    id: "choice",
+                    featId: "core:feat:ability-score-improvement:2024",
+                    abilityScoreIncrease: bonus,
+                  },
+                }
+              : row,
+          ),
+        ] as const,
+      },
+    };
+    expect(validLevelChoices(sheet)).toBe(true);
+    const over = {
+      ...sheet,
+      input: {
+        ...sheet.input,
+        baseAbilities: { ...sheet.input.baseAbilities, dexterity: 18 },
+      },
+    };
+    expect(validLevelChoices(over)).toBe(false);
+    expect(levelView(undefined, over).increase?.issue).toBe("limit");
+    expect(levelView(undefined, sheet).increase?.before.dexterity).toBe(18);
+    expect(
+      previewScores(sheet, { ...scoreDraft(sheet), dexterity: "18" }),
+    ).toBeUndefined();
+  },
+);

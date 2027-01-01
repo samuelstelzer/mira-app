@@ -168,3 +168,48 @@ export function gainLevel(
   if (!Number.isSafeInteger(hitPointRollAdjustment)) return;
   return { ...gain, hitPointRollAdjustment };
 }
+
+// Synthetic choices for the third ranger level of core C. Each reaction
+// has its own key even if the two names shown to the player coincide.
+export interface Specialization {
+  levelId: string;
+  subclass?: string;
+  technique?: string;
+  classTechnique?: string;
+}
+export function rangerSpecialization(
+  levels: readonly { id: string; classId: string }[],
+  choice: Specialization,
+) {
+  const grant = levels.filter(
+    (row) => row.classId === "core:class:ranger:2024",
+  )[2];
+  if (!grant || choice.levelId !== grant.id) return;
+  const { subclass, technique, classTechnique } = choice;
+  if (
+    classTechnique !== undefined &&
+    classTechnique !== "trail" &&
+    classTechnique !== "watch"
+  )
+    return;
+  if (
+    subclass !== undefined &&
+    !["warden", "mirror", "scout"].includes(subclass)
+  )
+    return;
+  const required =
+    subclass === "warden"
+      ? "ward"
+      : subclass === "mirror"
+        ? "reflect"
+        : undefined;
+  if (technique !== undefined && technique !== required) return;
+  return {
+    ...choice,
+    required,
+    pending: !!required && !technique,
+    reaction: technique,
+    language: subclass === "warden" ? "Sylvan" : undefined,
+    passive: subclass === "scout" ? "explore" : undefined,
+  };
+}

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 import type { LevelDraft, LevelView } from "./levelViewModel";
+import RangerChoice from "./RangerChoice.vue";
 import LevelGain from "./LevelGain.vue";
 import LevelEditor from "./LevelEditor.vue";
 import LevelComparison from "./LevelComparison.vue";
@@ -190,6 +191,12 @@ const { t } = useI18n({
         v-if="levels?.summary"
         :summary="levels.summary"
         :choices="levels.choices"
+      />
+      <RangerChoice
+        v-if="
+          levels?.path && (levels.path.subclass || levels.path.classTechnique)
+        "
+        :path="levels.path"
       />
       <OriginEditor
         v-if="savedOrigin"

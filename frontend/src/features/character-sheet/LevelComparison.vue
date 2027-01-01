@@ -7,6 +7,13 @@ const { t, locale } = useI18n({
   messages: {
     de: {
       title: "Stufe {n}",
+      ward: "Schutz",
+      reflect: "Umlenken",
+      warden: "Wache",
+      mirror: "Spiegel",
+      scout: "Kundschafter",
+      trail: "Spur lesen",
+      watch: "Ausschau",
       old: "Ursprünglich",
       saved: "Gespeichert",
       input: "Eingabe",
@@ -18,6 +25,13 @@ const { t, locale } = useI18n({
     },
     en: {
       title: "Level {n}",
+      ward: "Protection",
+      reflect: "Redirect",
+      warden: "Warden",
+      mirror: "Mirror",
+      scout: "Scout",
+      trail: "Read tracks",
+      watch: "Lookout",
       old: "Original",
       saved: "Saved",
       input: "Input",
@@ -40,6 +54,11 @@ function describe(row: LevelDraft | undefined, number: number) {
     name,
     t(row.fixed ? "fixed" : "roll") + " " + (row.roll || "–"),
     t("adjust") + " " + (row.adjustment || "–"),
+    ...[
+      row.specialization?.classTechnique,
+      row.specialization?.subclass,
+      row.specialization?.technique,
+    ].flatMap((value) => (value ? [t(value)] : [])),
     ...Object.entries(row.increases ?? {}).map(
       ([key, n]) => t("ability." + key + ".label") + " +" + n,
     ),

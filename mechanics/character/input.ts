@@ -1,3 +1,4 @@
+import type { Specialization } from "./levels.ts";
 import type {
   Ability,
   AbilityScores,
@@ -10,6 +11,7 @@ interface Achievement {
   readonly abilityScoreIncrease: Partial<AbilityScores>;
 }
 interface Level {
+  readonly specialization?: Specialization;
   readonly id: string;
   readonly classId: string;
   readonly feat?: Achievement;

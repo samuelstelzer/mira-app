@@ -1,4 +1,5 @@
 import {
+  rangerSpecialization,
   gainLevel,
   assessLevelIncrease,
   partialHitPoints,
@@ -19,6 +20,74 @@ import type {
   PartialCharacterData,
 } from "@/features/character-sheet/ports/characterSource";
 type Sheet = CharacterData | PartialCharacterData;
+// The complete sheet retains its origin even when the editor has no options.
+export function levelOrigin(sheet: Sheet) {
+  if (sheet.origin || "kind" in sheet) return sheet.origin;
+  const { creationRules, species, background } = sheet.input;
+  const source = creationRules === "2014" ? species : background;
+  return {
+    creationRules,
+    speciesId: species.id,
+    backgroundId: background.id,
+    increases: source.abilityScoreIncrease ?? {},
+  };
+}
+export function validLevelChoices(sheet: Sheet) {
+  const levels = "kind" in sheet ? sheet.levels : sheet.input.levels;
+  if (!levels) return true;
+  const improvement = "core:feat:ability-score-improvement:2024";
+  for (const { id, classId, feat, specialization } of levels) {
+    if (
+      specialization &&
+      (specialization.levelId !== id ||
+        !rangerSpecialization(levels, specialization))
+    )
+      return false;
+    if (!feat) continue;
+    // Only the editable classes and their own grant use these acquisition rules.
+    if (!availableClasses().some((option) => option.id === classId)) continue;
+    const base =
+      "kind" in sheet ? sheet.baseAbilities : sheet.input.baseAbilities;
+    const check = assessLevelIncrease(
+      levels,
+      partialTotals(base, levelOrigin(sheet)),
+      feat.abilityScoreIncrease,
+    );
+    if (
+      feat.featId !== improvement ||
+      check.levelId !== id ||
+      (check.issue && check.issue !== "unverified")
+    )
+      return false;
+  }
+  return true;
+}
+
+export function normalizeChoices(
+  rows: LevelDraft[],
+  original: LevelDraft[] = [],
+) {
+  return rows.map((row, i) => {
+    const prior = original[i];
+    const next = { ...row };
+    if (
+      !prior?.increases &&
+      next.increases &&
+      !Object.keys(next.increases).length
+    )
+      delete next.increases;
+    const choice = next.specialization;
+    if (
+      !prior?.specialization &&
+      choice &&
+      !choice.subclass &&
+      !choice.classTechnique &&
+      !choice.technique
+    )
+      delete next.specialization;
+    return next;
+  });
+}
 // A new level has a specific position. Never move it past a concurrent addition.
 export function compareLevels(
   original: LevelDraft[],
@@ -39,6 +108,8 @@ export function compareLevels(
     const difference = (row?: LevelDraft) =>
       row?.id !== before?.id ||
       row?.classId !== before?.classId ||
+      JSON.stringify(row?.specialization) !==
+        JSON.stringify(before?.specialization) ||
       row?.increaseId !== before?.increaseId ||
       JSON.stringify(row?.increases) !== JSON.stringify(before?.increases) ||
       row?.fixed !== before?.fixed ||
@@ -62,6 +133,25 @@ export function compareLevels(
       continue;
     }
     const row = { ...current };
+    const prior = before.specialization;
+    const draft = edit.specialization;
+    const latest = current.specialization;
+    if (draft && JSON.stringify(draft) !== JSON.stringify(prior)) {
+      const changeSource =
+        draft.subclass !== prior?.subclass ||
+        draft.technique !== prior?.technique;
+      if (changeSource && latest?.subclass !== prior?.subclass)
+        compatible = false;
+      row.specialization = {
+        levelId: row.id,
+        subclass: changeSource ? draft.subclass : latest?.subclass,
+        technique: changeSource ? draft.technique : latest?.technique,
+        classTechnique:
+          draft.classTechnique !== prior?.classTechnique
+            ? draft.classTechnique
+            : latest?.classTechnique,
+      };
+    }
     for (const field of ["classId", "adjustment"] as const) {
       if (edit[field] !== before[field]) row[field] = edit[field];
     }
@@ -93,6 +183,17 @@ export function history(rows: LevelDraft[]): LevelEntry[] {
         }
       : {}),
   }));
+}
+export function changedSpecialization(
+  rows: LevelDraft[],
+  original: LevelDraft[] = [],
+) {
+  return rows.find(
+    (row, i) =>
+      row.specialization &&
+      JSON.stringify(row.specialization) !==
+        JSON.stringify(original[i]?.specialization),
+  )?.specialization;
 }
 export function changedIncrease(
   rows: LevelDraft[],
@@ -214,10 +315,12 @@ export function levelView(
       id,
       classId,
       feat,
+      specialization,
       hitPointMethod,
       hitPointRoll,
       hitPointRollAdjustment,
     }) => ({
+      ...(specialization ? { specialization } : {}),
       ...(feat
         ? { increaseId: feat.id, increases: feat.abilityScoreIncrease }
         : {}),
@@ -236,16 +339,35 @@ export function levelView(
       ? sheet.input.levels
           .filter(
             (row) =>
-              row.feat || sheet.spells?.some((s) => s.classId === row.classId),
+              row.specialization ||
+              row.feat ||
+              sheet.spells?.some((s) => s.classId === row.classId),
           )
           .map((row) => row.id)
-      : saved.filter((row) => row.increases).map((row) => row.id);
+      : saved
+          .filter((row) => row.specialization || row.increases)
+          .map((row) => row.id);
   const grant = (rows ?? saved).filter(
     (row) => row.classId === "core:class:ranger:2024",
   )[3];
+  function pathView(entries: LevelDraft[]) {
+    const grant = entries.filter(
+      (row) => row.classId === "core:class:ranger:2024",
+    )[2];
+    if (!sheet || !grant) return;
+    return rangerSpecialization(
+      entries,
+      grant.specialization ?? { levelId: grant.id },
+    );
+  }
+  const path = pathView(rows ?? saved);
+  const priorPath = pathView(saved);
+  if (saved.some((row) => row.specialization && row.id !== priorPath?.levelId))
+    throw Error("Invalid subclass");
   const displaced =
     rows &&
-    (rows.some((row) => row.increases && row.id !== grant?.id) ||
+    (rows.some((row) => row.specialization && row.id !== path?.levelId) ||
+      rows.some((row) => row.increases && row.id !== grant?.id) ||
       protectedIds.some((id) => {
         const index = saved.findIndex((row) => row.id === id);
         const source = saved[index]?.classId;
@@ -265,7 +387,7 @@ export function levelView(
     sheet &&
     partialTotals(
       "kind" in sheet ? sheet.baseAbilities : sheet.input.baseAbilities,
-      sheet.origin,
+      levelOrigin(sheet),
     );
 
   const increase =
@@ -275,6 +397,11 @@ export function levelView(
   const invalidIncrease =
     !!increase?.issue && !["open", "unverified"].includes(increase.issue);
   return {
+    path,
+    priorPath,
+    languageSources: sheet?.training?.grants
+      .filter((row) => row.category === "language" && row.target === "Sylvan")
+      .map((row) => row.source),
     increase,
     invalidIncrease,
     choices,
@@ -303,6 +430,14 @@ export function validDraftRows(rows: unknown): rows is LevelDraft[] {
         typeof row.id === "string" &&
         "classId" in row &&
         typeof row.classId === "string" &&
+        (!("specialization" in row) ||
+          (!!row.specialization &&
+            typeof row.specialization === "object" &&
+            "levelId" in row.specialization &&
+            row.specialization.levelId === row.id &&
+            Object.values(row.specialization).every(
+              (v) => typeof v === "string",
+            ))) &&
         (!("increaseId" in row) || typeof row.increaseId === "string") &&
         (!("increases" in row) ||
           (!!row.increases &&

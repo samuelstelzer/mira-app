@@ -230,3 +230,39 @@ it("reviews a rejected gain against the new sheet before a separate confirmation
   await model.submit();
   expect(new Set(operations()).size).toBe(2);
 });
+
+it("allows a class change after undoing unsaved ranger choices", async () => {
+  const { model, sheet } = await setup("saved");
+  sheet.value = ranger;
+  await flushPromises();
+  model.begin("levels");
+  const saved = model.levels.value.saved;
+  model.changeLevels(
+    saved.map((row, i) =>
+      i === 2
+        ? { ...row, specialization: { levelId: row.id, subclass: "warden" } }
+        : i === 3
+          ? { ...row, increases: { constitution: 2 } }
+          : row,
+    ),
+  );
+  model.changeLevels(
+    saved.map((row, i) =>
+      i === 2
+        ? { ...row, specialization: { levelId: row.id } }
+        : i === 3
+          ? { ...row, increases: {} }
+          : row,
+    ),
+  );
+  expect(model.canSubmit.value).toBe(false);
+  const cleared = model.draft.value?.levels;
+  if (!cleared) throw Error("Missing level draft");
+  expect(cleared).toEqual(saved);
+  model.changeLevels(
+    cleared.map((row, i) =>
+      i === 2 ? { ...row, classId: rogue.classId } : row,
+    ),
+  );
+  expect(model.canSubmit.value).toBe(true);
+});

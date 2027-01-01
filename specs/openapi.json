@@ -3005,6 +3005,59 @@
                             ],
                             "minItems": 1
                           },
+                          "specialization": {
+                            "type": "object",
+                            "required": [
+                              "levelId"
+                            ],
+                            "properties": {
+                              "levelId": {
+                                "type": "string",
+                                "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                              },
+                              "subclass": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "const": "warden"
+                                  },
+                                  {
+                                    "type": "string",
+                                    "const": "mirror"
+                                  },
+                                  {
+                                    "type": "string",
+                                    "const": "scout"
+                                  }
+                                ]
+                              },
+                              "technique": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "const": "ward"
+                                  },
+                                  {
+                                    "type": "string",
+                                    "const": "reflect"
+                                  }
+                                ]
+                              },
+                              "classTechnique": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "const": "trail"
+                                  },
+                                  {
+                                    "type": "string",
+                                    "const": "watch"
+                                  }
+                                ]
+                              }
+                            },
+                            "additionalProperties": false
+                          },
                           "increase": {
                             "type": "object",
                             "required": [
@@ -4479,6 +4532,36 @@
                                   "hitPointRollAdjustment"
                                 ],
                                 "properties": {
+                                  "subclass": {
+                                    "type": "object",
+                                    "required": [
+                                      "selections"
+                                    ],
+                                    "properties": {
+                                      "selections": {
+                                        "type": "object",
+                                        "required": [
+                                          "technique"
+                                        ],
+                                        "properties": {
+                                          "technique": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "const": "ward"
+                                              },
+                                              {
+                                                "type": "string",
+                                                "const": "reflect"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  },
                                   "id": {
                                     "type": "string",
                                     "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
@@ -4490,6 +4573,34 @@
                                   "selections": {
                                     "type": "object",
                                     "properties": {
+                                      "subclass": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "warden"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "mirror"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "scout"
+                                          }
+                                        ]
+                                      },
+                                      "technique": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "trail"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "watch"
+                                          }
+                                        ]
+                                      },
                                       "feat": {
                                         "type": "object",
                                         "required": [
@@ -4626,6 +4737,36 @@
                                     "classId"
                                   ],
                                   "properties": {
+                                    "subclass": {
+                                      "type": "object",
+                                      "required": [
+                                        "selections"
+                                      ],
+                                      "properties": {
+                                        "selections": {
+                                          "type": "object",
+                                          "required": [
+                                            "technique"
+                                          ],
+                                          "properties": {
+                                            "technique": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "const": "ward"
+                                                },
+                                                {
+                                                  "type": "string",
+                                                  "const": "reflect"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    },
                                     "id": {
                                       "type": "string",
                                       "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
@@ -4637,6 +4778,34 @@
                                     "selections": {
                                       "type": "object",
                                       "properties": {
+                                        "subclass": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "const": "warden"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "mirror"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "scout"
+                                            }
+                                          ]
+                                        },
+                                        "technique": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "const": "trail"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "watch"
+                                            }
+                                          ]
+                                        },
                                         "feat": {
                                           "type": "object",
                                           "required": [
@@ -5069,6 +5238,36 @@
                                   "hitPointRollAdjustment"
                                 ],
                                 "properties": {
+                                  "subclass": {
+                                    "type": "object",
+                                    "required": [
+                                      "selections"
+                                    ],
+                                    "properties": {
+                                      "selections": {
+                                        "type": "object",
+                                        "required": [
+                                          "technique"
+                                        ],
+                                        "properties": {
+                                          "technique": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "const": "ward"
+                                              },
+                                              {
+                                                "type": "string",
+                                                "const": "reflect"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  },
                                   "id": {
                                     "type": "string",
                                     "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
@@ -5079,10 +5278,35 @@
                                   },
                                   "selections": {
                                     "type": "object",
-                                    "required": [
-                                      "feat"
-                                    ],
                                     "properties": {
+                                      "subclass": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "warden"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "mirror"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "scout"
+                                          }
+                                        ]
+                                      },
+                                      "technique": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "trail"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "watch"
+                                          }
+                                        ]
+                                      },
                                       "feat": {
                                         "type": "object",
                                         "required": [
@@ -5149,7 +5373,8 @@
                                         "additionalProperties": false
                                       }
                                     },
-                                    "additionalProperties": false
+                                    "additionalProperties": false,
+                                    "minProperties": 1
                                   },
                                   "hitPointMethod": {
                                     "type": "string",

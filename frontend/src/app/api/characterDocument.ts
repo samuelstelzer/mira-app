@@ -48,15 +48,40 @@ function classSpells(value: unknown) {
 function level(source: Record<string, unknown>) {
   const id = uuid(source.id);
   const classId = text(source.classId);
-  if (!("selections" in source)) return { id, classId };
-  const choice = object(source.selections, ["feat", "spells"]);
+  if (!("selections" in source)) {
+    if ("subclass" in source) throw new InvalidResponse();
+    return { id, classId };
+  }
+  const choice = object(source.selections, [
+    "feat",
+    "spells",
+    "subclass",
+    "technique",
+  ]);
+  const subclass = "subclass" in choice ? text(choice.subclass) : undefined;
+  const classTechnique =
+    "technique" in choice ? text(choice.technique) : undefined;
+  const technique =
+    "subclass" in source
+      ? text(
+          object(object(source.subclass, ["selections"]).selections, [
+            "technique",
+          ]).technique,
+        )
+      : undefined;
+  const specialization =
+    subclass || classTechnique || technique
+      ? { levelId: id, subclass, classTechnique, technique }
+      : undefined;
   if (!Object.keys(choice).length) throw new InvalidResponse();
   const spells = "spells" in choice ? classSpells(choice.spells) : undefined;
-  if (!("feat" in choice)) return { id, classId, selections: { spells } };
+  if (!("feat" in choice))
+    return { id, classId, specialization, selections: { spells } };
   const feat = object(choice.feat, ["id", "featId", "selections"]);
   return {
     id,
     classId,
+    specialization,
     selections: {
       spells,
       feat: {
@@ -108,7 +133,7 @@ export function recordedLevels(raw: unknown, saved = false) {
         ? [
             "id",
             "classId",
-            ...(saved ? ["selections"] : []),
+            ...(saved ? ["selections", "subclass"] : []),
             "hitPointMethod",
             "hitPointRoll",
             "hitPointRollAdjustment",
@@ -142,7 +167,7 @@ export function recordedLevels(raw: unknown, saved = false) {
 }
 function levels(value: unknown) {
   const [first, ...later] = array(value);
-  const fields = ["id", "classId", "selections"];
+  const fields = ["id", "classId", "selections", "subclass"];
   const initial = level(object(first, fields));
   const rest = later.map((row) => {
     const data = object(row, [

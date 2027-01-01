@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 import type { LevelDraft, LevelView } from "./levelViewModel";
+import RangerChoice from "./RangerChoice.vue";
 import LevelSummary from "./LevelSummary.vue";
 const props = defineProps<{
   rows: LevelDraft[];
@@ -181,6 +182,25 @@ function invalid(row: LevelDraft) {
       </template>
       <small v-else>{{ t("start") }} · {{ die(row) }}</small>
       <small v-if="view.protectedIds.includes(row.id)">{{ t("linked") }}</small>
+      <RangerChoice
+        v-if="view.path?.levelId === row.id && view.path"
+        :path="view.path"
+        :prior="view.priorPath"
+        :sources="view.languageSources"
+        edit
+        :hidden-preview="hiddenPreview || view.displaced"
+        @change="
+          (choice) =>
+            emit(
+              'edit',
+              rows.map((entry) =>
+                entry.id === row.id
+                  ? { ...row, specialization: choice }
+                  : entry,
+              ),
+            )
+        "
+      />
       <fieldset
         v-if="view.increase && view.increase.levelId === row.id"
         class="increase"

@@ -1,3 +1,4 @@
+import { validLevelChoices } from "@/features/character-sheet/application/levels";
 import { validTraining } from "@/features/character-sheet/application/training";
 import { buildPartialSheet } from "@/features/character-sheet/application/buildPartialSheet";
 import { computed, inject, onUnmounted, ref, watch } from "vue";
@@ -15,7 +16,7 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
   const options = characterQuery(async (signal) => {
     const character = await source.read(signal);
     signal.throwIfAborted();
-    if (!validTraining(character.training))
+    if (!validTraining(character.training) || !validLevelChoices(character))
       throw new CharacterReadError("contract");
     return {
       character,

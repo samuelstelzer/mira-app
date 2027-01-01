@@ -1,4 +1,5 @@
 import {
+  rangerSpecialization,
   assessLevelIncrease,
   assessOrigin,
   gainLevel,
@@ -62,12 +63,28 @@ const selections = closed({
     { additionalProperties: false, minProperties: 1 },
   ),
 });
+const technique = Type.Optional(
+  Type.Union([Type.Literal("trail"), Type.Literal("watch")]),
+);
+const subclass = Type.Optional(
+  Type.Union([
+    Type.Literal("warden"),
+    Type.Literal("mirror"),
+    Type.Literal("scout"),
+  ]),
+);
+const reaction = Type.Union([Type.Literal("ward"), Type.Literal("reflect")]);
 const level = {
+  subclass: Type.Optional(
+    closed({ selections: closed({ technique: reaction }) }),
+  ),
   id: uuid,
   classId: text,
   selections: Type.Optional(
     Type.Object(
       {
+        subclass,
+        technique,
         feat: Type.Optional(closed({ id: uuid, featId: text, selections })),
         spells: Type.Optional(
           Type.Array(
@@ -199,7 +216,14 @@ const partialFields = {
 const recordedDecision = closed({
   ...subsequent.properties,
   selections: Type.Optional(
-    closed({ feat: closed({ id: uuid, featId: text, selections }) }),
+    Type.Object(
+      {
+        subclass,
+        technique,
+        feat: Type.Optional(closed({ id: uuid, featId: text, selections })),
+      },
+      { additionalProperties: false, minProperties: 1 },
+    ),
   ),
 });
 const partial = closed({
@@ -239,6 +263,14 @@ export const correction = closed({
     closed({
       kind: Type.Literal("levels"),
       levels: recordedLevels,
+      specialization: Type.Optional(
+        closed({
+          levelId: uuid,
+          subclass,
+          technique: Type.Optional(reaction),
+          classTechnique: technique,
+        }),
+      ),
       increase: Type.Optional(
         closed({ levelId: uuid, values: partialFields.baseAbilities }),
       ),
@@ -480,6 +512,15 @@ function checkHealth({
   const before = partialTotals(character.baseAbilities, choice);
   const recorded = character.levels ?? [];
   for (const row of recorded) {
+    if (row.selections?.subclass || row.selections?.technique || row.subclass) {
+      const path = rangerSpecialization(recorded, {
+        levelId: row.id,
+        subclass: row.selections?.subclass,
+        classTechnique: row.selections?.technique,
+        technique: row.subclass?.selections.technique,
+      });
+      if (!path) throw Error("Invalid subclass source");
+    }
     const feat = row.selections?.feat;
     if (!feat || row.classId === "trail:class:pathfinder:2024") continue;
     const assessment = assessLevelIncrease(

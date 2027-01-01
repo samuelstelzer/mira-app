@@ -1,4 +1,6 @@
 import {
+  normalizeChoices,
+  changedSpecialization,
   changedIncrease,
   gainInput,
   levelView,
@@ -269,7 +271,8 @@ export function useCorrection(
     if (draft.value?.kind === "gain") update({ gain });
   }
   function changeLevels(levels: LevelDraft[]) {
-    if (draft.value?.kind === "levels") update({ levels });
+    if (draft.value?.kind === "levels")
+      update({ levels: normalizeChoices(levels, draft.value.originalLevels) });
   }
   function changeTraining(training: TrainingEdit) {
     if (draft.value?.kind === "training") update({ training });
@@ -347,6 +350,10 @@ export function useCorrection(
           ? {
               kind: "levels",
               levels: history(value.levels),
+              specialization: changedSpecialization(
+                value.levels,
+                value.originalLevels,
+              ),
               increase: changedIncrease(value.levels, value.originalLevels),
             }
           : value.training

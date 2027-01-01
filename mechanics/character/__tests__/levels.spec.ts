@@ -1,3 +1,4 @@
+import { rangerSpecialization } from "../index.ts";
 import { it, expect } from "vitest";
 import {
   partialHitPoints,
@@ -121,4 +122,42 @@ it("retains a historical minimum after a permanent Constitution change", () => {
       standardClasses,
     ),
   ).toThrow();
+});
+
+it("keeps the ranger and subclass techniques separate, even for an identically named reaction", () => {
+  const levels = Array.from({ length: 3 }, (_, i) => ({
+    id: String(i),
+    classId: "core:class:ranger:2024",
+  }));
+  const grant = {
+    levelId: "2",
+    subclass: "warden",
+    classTechnique: "trail",
+    technique: "ward",
+  };
+  expect(rangerSpecialization(levels, grant)).toMatchObject({
+    reaction: "ward",
+    language: "Sylvan",
+  });
+  expect(
+    rangerSpecialization(levels, { ...grant, subclass: "mirror" }),
+  ).toBeUndefined();
+  expect(
+    rangerSpecialization(levels, {
+      ...grant,
+      subclass: "mirror",
+      technique: undefined,
+    }),
+  ).toMatchObject({ pending: true });
+  const scout = rangerSpecialization(levels, {
+    ...grant,
+    subclass: "scout",
+    technique: undefined,
+  });
+  expect(scout?.classTechnique).toBe("trail");
+  expect(scout?.reaction).toBeUndefined();
+  expect(scout?.language).toBeUndefined();
+  expect(
+    rangerSpecialization(levels, { ...grant, levelId: "1" }),
+  ).toBeUndefined();
 });

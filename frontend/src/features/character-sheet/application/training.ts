@@ -1,4 +1,5 @@
 import {
+  rangerSpecialization,
   trainingBonus,
   editTraining,
   calculateCharacter,
@@ -36,6 +37,25 @@ export function trainingView(
     } catch {
       return;
     }
+  }
+  const history = "kind" in sheet ? sheet.levels : sheet.input.levels;
+  for (const row of history ?? []) {
+    if (!row.specialization || !history) continue;
+    const path = rangerSpecialization(history, row.specialization);
+    if (!path) throw Error("Invalid subclass");
+    if (path.language)
+      book = {
+        ...book,
+        grants: [
+          ...book.grants,
+          {
+            category: "language",
+            target: path.language,
+            rank: "trained",
+            source: "Warden",
+          },
+        ],
+      };
   }
   const bonuses: TrainingView["bonuses"] = {};
   const scores =

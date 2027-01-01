@@ -996,3 +996,15 @@ test("previews a first rogue level", async ({ page }, info) => {
     "Confirm level",
   ]);
 });
+
+test("reviews fixed hit points, a pending reaction and a split increase", async ({
+  page,
+}, info) => {
+  await page.goto(
+    "/iframe.html?id=spielansicht-korrektur--advancement&viewMode=story",
+  );
+  await expect(page.locator(".path")).toContainText(
+    /Reaktionswahl offen|Reaction choice open/,
+  );
+  await checkCorrection(page, info, "advancement");
+});

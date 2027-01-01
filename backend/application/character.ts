@@ -39,7 +39,10 @@ interface Character {
     hitPointMethod?: "fixed";
     hitPointRoll?: number | "unknown";
     hitPointRollAdjustment?: number | "unknown";
+    subclass?: { selections: { technique: string } };
     selections?: {
+      subclass?: string;
+      technique?: string;
       feat?: { id: string; featId: string; selections: Increase };
       spells?: { grantKey: string; spellId: string; prepared: boolean }[];
     };

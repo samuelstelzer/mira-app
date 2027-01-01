@@ -1,3 +1,4 @@
+import { ranger } from "@/features/character-sheet/__stories__/ranger";
 import { mira } from "@/features/character-sheet/__stories__/mira";
 import { nera } from "@/features/character-sheet/__stories__/nera";
 import { PiniaColada, useQueryCache } from "@pinia/colada";
@@ -570,6 +571,73 @@ describe("AsyncCharacterSheet", () => {
         window.dispatchEvent(new Event("online"));
         expect(attempts).toBe(2);
         await waitFor('[role="status"]');
+      });
+      it.each([
+        { index: 2, increases: { strength: 2 } },
+        { index: 2, increases: { dexterity: 2, wisdom: 1 } },
+        { index: 1, increases: { dexterity: 2 } },
+      ])(
+        "rejects a misplaced or illegal level increase before showing it ($index, $increases)",
+        async ({ index, increases }) => {
+          const [firstLevel, ...later] = ranger.input.levels;
+          second.resolve({
+            ...ranger,
+            name: "Invalid",
+            input: {
+              ...ranger.input,
+              levels: [
+                firstLevel,
+                ...later.map((row, i) =>
+                  i === index
+                    ? {
+                        ...row,
+                        feat: {
+                          id: "choice",
+                          featId: "core:feat:ability-score-improvement:2024",
+                          abilityScoreIncrease: increases,
+                        },
+                      }
+                    : row,
+                ),
+              ],
+            },
+          });
+          await waitFor('[role="alert"]');
+          expect(sheet.text()).toContain(
+            "fehlerhafte oder unvollständige Daten",
+          );
+          expect(sheet.text()).toContain("Mira Thalwind");
+          expect(sheet.text()).not.toContain("Invalid");
+        },
+      );
+      it("rejects a reaction from another subclass before replacing the verified sheet", async () => {
+        const [firstLevel, ...later] = ranger.input.levels;
+        second.resolve({
+          ...ranger,
+          name: "Invalid",
+          input: {
+            ...ranger.input,
+            levels: [
+              firstLevel,
+              ...later.map((row, i) =>
+                i === 1
+                  ? {
+                      ...row,
+                      specialization: {
+                        levelId: row.id,
+                        subclass: "mirror",
+                        technique: "ward",
+                      },
+                    }
+                  : row,
+              ),
+            ],
+          },
+        });
+        await waitFor('[role="alert"]');
+        expect(sheet.text()).toContain("fehlerhafte oder unvollständige Daten");
+        expect(sheet.text()).toContain("Mira Thalwind");
+        expect(sheet.text()).not.toContain("Invalid");
       });
       it("rejects an impossible save rank before replacing the verified sheet", async () => {
         second.resolve({

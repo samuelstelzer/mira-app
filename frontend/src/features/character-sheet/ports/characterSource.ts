@@ -1,6 +1,7 @@
 import type {
   CharacterInput,
   ClassDie,
+  Specialization,
   LevelEntry,
   OriginChoice,
   OriginOption,
@@ -43,6 +44,7 @@ export interface PartialCharacterData {
   gainRule?: CharacterInput["rules"]["hitPoints"];
   kind: "partial";
   levels?: (LevelEntry & {
+    specialization?: Specialization;
     feat?: {
       id: string;
       featId: string;
@@ -77,6 +79,7 @@ export type CorrectionInput = {
     | {
         kind: "levels";
         levels: LevelEntry[];
+        specialization?: Specialization;
         increase?: {
           levelId: string;
           values: Partial<CharacterInput["baseAbilities"]>;

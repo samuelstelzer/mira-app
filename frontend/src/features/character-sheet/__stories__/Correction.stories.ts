@@ -170,3 +170,31 @@ export const Gain: StoryObj<typeof meta> = {
     },
   },
 };
+
+const changes = levelView(undefined, ranger).saved.map((row, i) => {
+  if (i === 1) return { ...row, fixed: true };
+  if (i === 2)
+    return {
+      ...row,
+      specialization: {
+        levelId: row.id,
+        classTechnique: "trail",
+        subclass: "mirror",
+      },
+    };
+  if (i === 3) return { ...row, increases: { constitution: 1, wisdom: 1 } };
+  return row;
+});
+export const Advancement: StoryObj<typeof meta> = {
+  args: {
+    ...Scores.args,
+    levels: levelView(changes, ranger),
+    draft: {
+      kind: "levels",
+      levels: changes,
+      basis: "a".repeat(64),
+      fields: current,
+      original: current,
+    },
+  },
+};
