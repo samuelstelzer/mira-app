@@ -3,6 +3,7 @@ export async function checkCorrection(
   page: Page,
   info: TestInfo,
   section: string,
+  buttons = ["Korrektur speichern", "Save correction"],
 ) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.locator(".correction footer")).toBeVisible();
@@ -18,7 +19,7 @@ export async function checkCorrection(
         });
         if (await toggle.isVisible()) await toggle.tap();
         const save = page.getByRole("button", {
-          name: english ? "Save correction" : "Korrektur speichern",
+          name: buttons[english ? 1 : 0],
           exact: true,
         });
         await expect(save).toBeEnabled();

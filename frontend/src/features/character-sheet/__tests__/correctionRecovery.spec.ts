@@ -3,7 +3,10 @@ import { effectScope, nextTick, shallowRef } from "vue";
 import { flushPromises } from "@vue/test-utils";
 import { mira } from "@/features/character-sheet/__stories__/mira";
 import { useCorrection } from "@/features/character-sheet/composables/useCorrection";
-import { scoreDraft } from "@/features/character-sheet/application/correction";
+import {
+  restoreCorrection,
+  scoreDraft,
+} from "@/features/character-sheet/application/correction";
 import type { CorrectionSource } from "@/features/character-sheet/ports/characterSource";
 
 const basis = "a".repeat(64);
@@ -18,7 +21,7 @@ function pending(dexterity: string) {
   };
 }
 async function setup(
-  outcome: "saved" | "conflict" | "unknown",
+  outcome: "saved" | "conflict" | "unknown" | "invalid",
   ...available: ReturnType<typeof pending>[]
 ) {
   const sheet = shallowRef(mira);
@@ -31,14 +34,15 @@ async function setup(
   }
   const load = vi.fn(async () => JSON.stringify(available.shift()));
   const submit = vi.fn<CorrectionSource["submit"]>(async () => outcome);
+  const save = vi.fn<CorrectionSource["save"]>(async () => {});
   const source = {
     read: async () => sheet.value,
     correction: {
       basis,
       load,
       reserve: vi.fn(),
-      save: async () => {},
-      operation: vi.fn(),
+      save,
+      operation: () => crypto.randomUUID(),
       submit,
     },
   };
@@ -55,7 +59,7 @@ async function setup(
   if (!model) throw Error("Inactive correction scope");
   await flushPromises();
   const operations = () => submit.mock.calls.map(([input]) => input.operation);
-  return { model, load, operations, available, blocked, refresh, sheet };
+  return { save, model, load, operations, available, blocked, refresh, sheet };
 }
 
 it("checks each abandoned operation once after a successful save", async () => {
@@ -120,4 +124,36 @@ it("does not loop or pick up the next submission while the result is unknown", a
   expect(model.status.value).toBe("unknown");
   expect(operations()).toEqual([first.operation]);
   expect(load).toHaveBeenCalledTimes(1);
+});
+
+it("keeps a rejected input blocked when only the basis changes", async () => {
+  const prior = { ...pending("11"), basis: "b".repeat(64) };
+  const { model, save, operations } = await setup("invalid", prior);
+  expect(model.status.value).toBe("invalid");
+  model.review();
+  await flushPromises();
+  expect(model.draft.value?.basis).toBe(basis);
+  expect(model.status.value).toBe("invalid");
+  expect(model.canSubmit.value).toBe(false);
+  expect(model.preview.value).toBeUndefined();
+  expect(restoreCorrection(save.mock.calls.at(-1)?.[0] ?? "").decision).toBe(
+    "invalid",
+  );
+  model.edit({ ...scoreDraft(mira), dexterity: "10" });
+  expect(model.canSubmit.value).toBe(true);
+  expect(operations()).toEqual([prior.operation]);
+});
+
+it("seals a reapplication as a new pending operation without the previous decision", async () => {
+  const prior = { ...pending("11"), basis: "b".repeat(64) };
+  const { model, save, operations } = await setup("conflict", prior);
+  model.review();
+  expect(model.draft.value?.decision).toBe("reviewed");
+  await model.submit();
+  const raw = save.mock.calls.find(([, submitted]) => submitted)?.[0];
+  const restored = restoreCorrection(raw ?? "");
+  expect(restored.decision).toBeUndefined();
+  expect(restored.operation).not.toBe(prior.operation);
+  expect(operations()).toEqual([prior.operation, restored.operation]);
+  expect(restored.fields.dexterity).toBe("11");
 });

@@ -969,3 +969,13 @@ test("shows expertise alongside its independent save", async ({
   );
   await checkCorrection(page, info, "training");
 });
+
+test("compares competing score drafts", async ({ page }, info) => {
+  await page.goto(
+    "/iframe.html?id=spielansicht-korrektur--conflict&viewMode=story",
+  );
+  await checkCorrection(page, info, "conflict", [
+    "Entwurf behalten",
+    "Keep draft",
+  ]);
+});

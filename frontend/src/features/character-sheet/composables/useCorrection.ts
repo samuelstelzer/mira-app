@@ -7,6 +7,7 @@ import type {
 } from "@/features/character-sheet/ports/characterSource";
 import {
   parsedScores,
+  reviewScores,
   previewScores,
   restoreCorrection,
   scoreDraft,
@@ -144,7 +145,12 @@ export function useCorrection(
       const raw = await source.correction.load();
       if (generation !== active || !raw) return;
       draft.value = restoreCorrection(raw);
-      status.value = draft.value.operation ? "unknown" : draft.value.decision;
+      const { operation, decision } = draft.value;
+      status.value = operation
+        ? "unknown"
+        : decision === "reviewed"
+          ? undefined
+          : decision;
     } catch {
       if (generation === active) status.value = "storage";
     } finally {
@@ -194,23 +200,39 @@ export function useCorrection(
     status.value = undefined;
     void persist(value);
   }
-  function changeTraining(training: TrainingEdit) {
-    if (draft.value?.kind !== "training" || locked.value) return;
-    status.value = undefined;
-    draft.value = { ...draft.value, decision: undefined, training };
-    void persist(draft.value);
-  }
-  function editOrigin(origin: OriginDraft) {
-    if (draft.value?.kind !== "origin" || locked.value) return;
-    status.value = undefined;
-    draft.value = { ...draft.value, decision: undefined, origin };
-    void persist(draft.value);
-  }
-  function edit(fields: ScoreDraft) {
+  function update(
+    patch: Pick<Partial<CorrectionDraft>, "training" | "origin" | "fields">,
+  ) {
     if (!draft.value || locked.value) return;
     status.value = undefined;
-    draft.value = { ...draft.value, decision: undefined, fields };
+    const { decision } = draft.value;
+    draft.value = {
+      ...draft.value,
+      ...patch,
+      decision: decision === "invalid" ? undefined : decision,
+    };
     void persist(draft.value);
+  }
+  function changeTraining(training: TrainingEdit) {
+    if (draft.value?.kind === "training") update({ training });
+  }
+  function editOrigin(origin: OriginDraft) {
+    if (draft.value?.kind === "origin") update({ origin });
+  }
+  function edit(fields: ScoreDraft) {
+    if (draft.value?.kind === "scores") update({ fields });
+  }
+  function review() {
+    if (!draft.value || locked.value || blocked() || !source.correction) return;
+    const reviewed = reviewScores(
+      draft.value,
+      current.value,
+      source.correction.basis,
+    );
+    if (!reviewed) return;
+    draft.value = reviewed;
+    status.value = reviewed.decision === "invalid" ? "invalid" : undefined;
+    void persist(reviewed);
   }
   async function discard() {
     if (locked.value) return;
@@ -235,7 +257,7 @@ export function useCorrection(
     const scores = parsedScores(value.fields, true);
     if (!scores) return;
     const operation = value.operation ?? store.operation();
-    const request = { ...value, operation };
+    const request = { ...value, operation, decision: undefined };
     draft.value = request;
     status.value = "saving";
     if (!repeat && !(await persist(request))) {
@@ -316,6 +338,7 @@ export function useCorrection(
     begin,
     edit,
     discard,
+    review,
     submit,
   };
 }

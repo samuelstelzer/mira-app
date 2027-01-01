@@ -35,6 +35,29 @@ export function scoreDraft(sheet: Sheet): ScoreDraft {
     abilityNames.map((key) => [key, String(base[key] ?? "")]),
   );
 }
+export function reviewedDecision(decision: CorrectionDraft["decision"]) {
+  return decision === "conflict" ? "reviewed" : decision;
+}
+export function reviewScores(
+  draft: CorrectionDraft,
+  current: ScoreDraft,
+  basis: string,
+): CorrectionDraft | undefined {
+  if (draft.kind !== "scores" || draft.operation || basis === draft.basis)
+    return;
+  const fields = { ...current };
+  for (const key of abilityNames) {
+    if (draft.original[key] !== draft.fields[key])
+      fields[key] = draft.fields[key];
+  }
+  return {
+    ...draft,
+    basis,
+    original: current,
+    fields,
+    decision: reviewedDecision(draft.decision),
+  };
+}
 export function originChoice(value?: OriginDraft): OriginChoice | undefined {
   if (value?.creationRules)
     return { ...value, creationRules: value.creationRules };
@@ -212,8 +235,9 @@ export function restoreCorrection(raw: string): CorrectionDraft {
   const decision = "decision" in data ? data.decision : undefined;
   if (
     decision !== undefined &&
+    decision !== "conflict" &&
     decision !== "invalid" &&
-    decision !== "conflict"
+    decision !== "reviewed"
   )
     throw Error("Invalid decision");
   const operation = "operation" in data ? data.operation : undefined;

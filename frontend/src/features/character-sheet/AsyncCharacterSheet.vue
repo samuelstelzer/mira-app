@@ -125,6 +125,7 @@ const { draft, restoring, failed, reserve, update } = useDamageDraft(
     :can-submit="correction.canSubmit.value"
     @begin="correction.begin"
     @edit="correction.edit"
+    @review="correction.review"
     @discard="correction.discard"
     @submit="correction.submit()"
     @retry="retry"

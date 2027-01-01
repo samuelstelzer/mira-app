@@ -18,4 +18,4 @@ In a serializable transaction lock the account, session and owned target. Check 
 
 ## Consequences
 
-The [correction API](../../specs/features/character-editing.md#correction-api) returns no derived fields. Read the current sheet after confirmation. A changed basis can conservatively block an independent edit. Keep the draft available for comparison. Missing or foreign targets share one response. Clearing site data removes local recovery information.
+The [correction API](../../specs/features/character-editing.md#correction-api) returns no derived fields. Read the current sheet after confirmation. A changed basis can conservatively block an independent edit. Keep the draft available for comparison. For a score conflict, show the original, saved and entered values alongside the latest languages. Reviewing retains only the changed fields over the new basis. This local choice never sends a request. After a recorded conflict, explicit reapplication uses a new operation with that reviewed basis. Missing or foreign targets share one response. Clearing site data removes local recovery information.

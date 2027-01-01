@@ -36,6 +36,7 @@ defineEmits<{
   edit: [fields: ScoreDraft];
   training: [change: TrainingEdit];
   discard: [];
+  review: [];
   submit: [];
   retry: [];
 }>();
@@ -43,6 +44,14 @@ const { t } = useI18n({
   useScope: "local",
   messages: {
     de: {
+      changed:
+        "Der Bogen hat sich geändert. Vergleiche deinen Entwurf mit dem aktuellen Stand.",
+      keep: "Entwurf behalten",
+      review: "Neue Vorschau prüfen",
+      apply: "Erneut anwenden",
+      take: "Aktuellen Stand übernehmen",
+      languages: "Gespeicherte Sprachen",
+      input: "Eingabe",
       training: "Ausbildung und Sprachen",
       gain: "Erwerb speichern",
       limit:
@@ -75,6 +84,14 @@ const { t } = useI18n({
       basis: "Ursprünglich {original} · Gespeichert {current}",
     },
     en: {
+      changed:
+        "The sheet has changed. Compare your draft with the latest scores.",
+      keep: "Keep draft",
+      review: "Review new preview",
+      apply: "Apply again",
+      take: "Use saved scores",
+      languages: "Saved languages",
+      input: "Input",
       training: "Training and languages",
       gain: "Save acquisition",
       limit:
@@ -200,9 +217,19 @@ const { t } = useI18n({
         </p>
       </div>
       <template v-if="stale && !locked">
-        <p role="alert">{{ t("conflict") }}</p>
+        <p role="alert">
+          {{ t(draft.decision === "conflict" ? "conflict" : "changed") }}
+        </p>
+        <p v-if="status === 'invalid' || status === 'storage'" role="alert">
+          {{ t(status) }}
+        </p>
         <template v-for="key in abilityNames" :key="key"
-          ><p v-if="draft.original[key] !== current[key]">
+          ><p
+            v-if="
+              draft.original[key] !== current[key] ||
+              draft.fields[key] !== draft.original[key]
+            "
+          >
             {{ t("ability." + key + ".label") }} ·
             {{
               t("basis", {
@@ -210,6 +237,7 @@ const { t } = useI18n({
                 current: current[key] || "–",
               })
             }}
+            · {{ t("input") }} {{ draft.fields[key] || "–" }}
           </p></template
         >
       </template>
@@ -223,9 +251,41 @@ const { t } = useI18n({
         }}
       </p>
       <p v-else-if="!preview && !draft.origin" role="alert">{{ t("check") }}</p>
+      <p
+        v-if="
+          draft.kind === 'scores' &&
+          training &&
+          (stale || draft.decision === 'reviewed')
+        "
+      >
+        {{ t("languages") }} ·
+        {{
+          [
+            ...new Set(
+              [...training.entries, ...training.grants]
+                .filter((row) => row.category === "language")
+                .map((row) => row.target),
+            ),
+          ].join(", ") || "–"
+        }}
+      </p>
       <footer>
         <button type="button" :disabled="locked" @click="$emit('discard')">
-          {{ t("discard") }}
+          {{
+            t(
+              stale && draft.kind === "scores" && !draft.decision
+                ? "take"
+                : "discard",
+            )
+          }}
+        </button>
+        <button
+          v-if="stale && !locked && draft.kind === 'scores'"
+          type="button"
+          :disabled="blocked"
+          @click="$emit('review')"
+        >
+          {{ t(draft.decision === "conflict" ? "review" : "keep") }}
         </button>
         <button
           v-if="status === 'unknown'"
@@ -241,7 +301,15 @@ const { t } = useI18n({
           :disabled="!canSubmit"
           @click="$emit('submit')"
         >
-          {{ t(draft.training?.action === "gain" ? "gain" : "confirm") }}
+          {{
+            t(
+              draft.decision === "reviewed" && !stale
+                ? "apply"
+                : draft.training?.action === "gain"
+                  ? "gain"
+                  : "confirm",
+            )
+          }}
         </button>
       </footer>
     </CharacterEditor>

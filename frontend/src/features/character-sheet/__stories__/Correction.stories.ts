@@ -122,3 +122,14 @@ export const Training: StoryObj<typeof meta> = {
     },
   },
 };
+
+export const Conflict: StoryObj<typeof meta> = {
+  args: {
+    ...Scores.args,
+    current: { ...current, dexterity: "15" },
+    training: trainingView(sheet),
+    stale: true,
+    canSubmit: false,
+    preview: undefined,
+  },
+};

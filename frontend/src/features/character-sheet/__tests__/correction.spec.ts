@@ -1,6 +1,7 @@
 import { it, expect } from "vitest";
 import { mira } from "@/features/character-sheet/__stories__/mira";
 import {
+  reviewScores,
   scoreDraft,
   restoreCorrection,
   previewScores,
@@ -36,4 +37,28 @@ it("restores the rejection together with the editable input", () => {
     decision: "invalid",
   };
   expect(restoreCorrection(JSON.stringify(draft))).toMatchObject(draft);
+});
+
+it("reviews only changed scores against the latest state without replaying the old request", () => {
+  const original = scoreDraft(mira);
+  const fields = { ...original, dexterity: "11", strength: "" };
+  const current = { ...original, dexterity: "15", wisdom: "17" };
+  const draft = {
+    kind: "scores" as const,
+    original,
+    fields,
+    basis: "old",
+    decision: "conflict" as const,
+  };
+  expect(reviewScores(draft, current, "new")).toEqual({
+    ...draft,
+    decision: "reviewed",
+    original: current,
+    basis: "new",
+    fields: { ...fields, wisdom: "17" },
+  });
+  expect(
+    reviewScores({ ...draft, operation: "pending" }, current, "new"),
+  ).toBeUndefined();
+  expect(reviewScores(draft, current, "old")).toBeUndefined();
 });

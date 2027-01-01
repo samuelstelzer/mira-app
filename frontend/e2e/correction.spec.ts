@@ -849,3 +849,111 @@ for (const delivered of [false, true]) {
     },
   );
 }
+
+for (const resolution of ["draft", "discard", "apply"])
+  test(
+    resolution === "discard"
+      ? "discards a proven unapplied operation"
+      : resolution === "apply"
+        ? "reviews an interrupted operation again after a second concurrent correction"
+        : "keeps or discards a competing draft without writing",
+    async ({ page, browser }, info) => {
+      const peer = await browser.newPage({ locale: "de-DE" });
+      try {
+        await open(page);
+        await open(peer);
+        await change(page);
+        const sent = resolution !== "draft";
+        const requests: string[] = [];
+        await page.route("**/api/character", async (route) => {
+          if (route.request().method() === "PATCH") {
+            requests.push(String(route.request().postData()));
+            if (sent && requests.length === 1) return route.abort();
+            if (resolution === "apply" && requests.length === 4) {
+              expect((await route.fetch()).status()).toBe(204);
+              return route.abort();
+            }
+          }
+          return route.continue();
+        });
+        if (sent) {
+          await correct(page).click();
+          await expect(page.getByText(/Speicherung unbestätigt/)).toBeVisible();
+          await page.goto("about:blank");
+        }
+        await change(peer, "15");
+        await correct(peer).click();
+        await train(peer);
+        await button(peer, "Bestehendes nachtragen").click();
+        await peer
+          .getByRole("combobox", { name: "Art", exact: true })
+          .selectOption("language");
+        await peer.getByLabel("Bezeichnung").fill("Gnomisch");
+        await correct(peer).click();
+        await expect(peer.getByText("Änderung gespeichert.")).toBeVisible();
+        const before = sheet();
+        const language = trainingBook();
+        if (sent) await page.goto("/sheet");
+        else await page.reload();
+        await expect(
+          page.getByText(/Ursprünglich 13 · Gespeichert 15 · Eingabe 11/),
+        ).toBeVisible();
+        await expect(
+          page.getByText(/Gespeicherte Sprachen.*Gnomisch/),
+        ).toBeVisible();
+        if (!sent) {
+          await checkCorrection(page, info, "conflict", [
+            "Entwurf behalten",
+            "Keep draft",
+          ]);
+          await button(page, "Entwurf behalten").tap();
+          await expect(correct(page)).toBeEnabled();
+          await expect(dex(page)).toHaveValue("11");
+          await change(peer, "14");
+          await correct(peer).click();
+          await expect(peer.getByText("Änderung gespeichert.")).toBeVisible();
+          await page.reload();
+          await button(page, "Aktuellen Stand übernehmen").click();
+          expect(requests).toEqual([]);
+          expect(sheet()).toMatch(/\|14$/);
+          return;
+        }
+        await expect(button(page, "Neue Vorschau prüfen")).toBeEnabled();
+        expect(requests).toEqual([requests[0], requests[0]]);
+        if (resolution === "discard") {
+          await button(page, "Entwurf verwerfen").click();
+          await expect(button(page, "Grundwerte korrigieren")).toBeEnabled();
+          expect(sheet()).toBe(before);
+          expect(trainingBook()).toEqual(language);
+          return;
+        }
+        await button(page, "Neue Vorschau prüfen").click();
+        await expect(page.locator(".effect")).toContainText("Initiative +2");
+        expect(sheet()).toBe(before);
+        await change(peer, "14");
+        await correct(peer).click();
+        await expect(peer.getByText("Änderung gespeichert.")).toBeVisible();
+        await button(page, "Erneut anwenden").click();
+        await expect(
+          page.getByText(/Ursprünglich 15 · Gespeichert 14 · Eingabe 11/),
+        ).toBeVisible();
+        expect(sheet()).toMatch(/\|14$/);
+        await button(page, "Neue Vorschau prüfen").click();
+        await button(page, "Erneut anwenden").click();
+        await expect(page.getByText(/Speicherung unbestätigt/)).toBeVisible();
+        const applied = sheet();
+        await page.reload();
+        await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+        expect(sheet()).toBe(applied);
+        expect(requests).toHaveLength(5);
+        expect(requests[4]).toEqual(requests[3]);
+        expect(sheet()).toMatch(/\|11$/);
+        expect(trainingBook()).toEqual(language);
+        await peer.reload();
+        await button(peer, "Grundwerte korrigieren").click();
+        await expect(dex(peer)).toHaveValue("11");
+      } finally {
+        await peer.close();
+      }
+    },
+  );
