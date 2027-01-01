@@ -82,3 +82,14 @@ it("also calculates known maximum HP when the same character was entered as a pa
     levelView(undefined, { ...sheet, baseAbilities: {} }, rogue).summary?.hp,
   ).toBeUndefined();
 });
+
+it("keeps a fixed amount distinct from a roll and rejects a missing fixed amount", () => {
+  const fixed = { ...rogue, fixed: true, roll: "5" };
+  expect(levelView(undefined, ranger, fixed).preview).toMatchObject({
+    hp: 43,
+    fixed: [{ level: 5, amount: 5 }],
+  });
+  const first = levelView(undefined, ranger).saved[0];
+  if (!first) throw Error("missing starting level");
+  expect(levelView([first, { ...fixed, roll: "" }]).preview).toBeUndefined();
+});

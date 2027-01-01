@@ -10,6 +10,7 @@ const { t, locale } = useI18n({
       old: "Ursprünglich",
       saved: "Gespeichert",
       input: "Eingabe",
+      fixed: "Festwert",
       roll: "Wurf",
       adjust: "Anpassung",
       blocked:
@@ -20,6 +21,7 @@ const { t, locale } = useI18n({
       old: "Original",
       saved: "Saved",
       input: "Input",
+      fixed: "Fixed amount",
       roll: "Roll",
       adjust: "Adjustment",
       blocked:
@@ -36,7 +38,7 @@ function describe(row: LevelDraft | undefined, number: number) {
   if (number === 1) return name;
   return [
     name,
-    t("roll") + " " + (row.roll || "–"),
+    t(row.fixed ? "fixed" : "roll") + " " + (row.roll || "–"),
     t("adjust") + " " + (row.adjustment || "–"),
   ].join(" · ");
 }

@@ -46,10 +46,12 @@ export interface CharacterInput {
   };
   readonly levels: readonly [
     Level & {
+      readonly hitPointMethod?: never;
       readonly hitPointRoll?: never;
       readonly hitPointRollAdjustment?: never;
     },
     ...(Level & {
+      readonly hitPointMethod?: "fixed";
       readonly hitPointRoll: number | "unknown";
       readonly hitPointRollAdjustment: number | "unknown";
     })[],

@@ -1330,3 +1330,81 @@ test(
     }
   },
 );
+
+test(
+  "distinguishes a fixed gain from a rolled one after reload",
+  { tag: "@levels" },
+  async ({ page, browser }) => {
+    await beginGain(page, "paths:class:rogue:2024");
+    await page.getByLabel("Erwerbsart").selectOption("fixed");
+    await page.getByLabel("Festwert", { exact: true }).fill("5");
+    await button(page, "Aufstieg bestätigen").click();
+    await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+    await page.reload();
+    const peer = await browser.newPage({ locale: "de-DE" });
+    try {
+      await open(peer);
+      for (const device of [page, peer]) {
+        await expect(device.locator(".level-summary")).toContainText(
+          "Stufe 5 · Festwert 5",
+        );
+        await expect(device.locator(".level-summary")).toContainText(
+          "Max. Trefferpunkte · 43",
+        );
+      }
+    } finally {
+      await peer.close();
+    }
+    expect(storedLevels()[4]).toMatchObject({
+      hitPointMethod: "fixed",
+      hitPointRoll: 5,
+      hitPointRollAdjustment: 0,
+    });
+  },
+);
+
+test(
+  "keeps the minimum adjustment after a Constitution correction",
+  { tag: "@levels" },
+  async ({ page, browser }) => {
+    await page.goto("/sheet");
+    await login(page, "Minimum@example.test");
+    await button(page, "Figur erfassen").click();
+    await page.getByRole("checkbox", { name: /Standard 2024/ }).check();
+    await page.getByLabel("Name der Figur").fill("Min");
+    const score = page.getByLabel("Konstitution", { exact: true });
+    await score.fill("8");
+    await page.getByRole("button", { name: /Waldläufer eintragen/ }).click();
+    await button(page, "Figur speichern").click();
+    await button(page, "Stufe hinzufügen").click();
+    await page
+      .getByRole("combobox", { name: "Klasse", exact: true })
+      .selectOption("core:class:ranger:2024");
+    await page.getByLabel("Trefferwurf").fill("1");
+    await button(page, "Aufstieg bestätigen").click();
+    await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+    const summary = page.locator(".level-summary");
+    await expect(summary).toContainText("Max. Trefferpunkte · 10");
+    await button(page, "Grundwerte korrigieren").click();
+    await score.fill("10");
+    await correct(page).click();
+    await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+    await page.reload();
+    const peer = await browser.newPage({ locale: "de-DE" });
+    try {
+      await peer.goto("/sheet");
+      await login(peer, "Minimum@example.test");
+      for (const device of [page, peer]) {
+        await expect(device.locator(".level-summary")).toContainText(
+          "Max. Trefferpunkte · 12",
+        );
+        await button(device, "Stufen korrigieren").click();
+        await expect(
+          device.getByLabel("Anpassung", { exact: true }),
+        ).toHaveValue("1");
+      }
+    } finally {
+      await peer.close();
+    }
+  },
+);

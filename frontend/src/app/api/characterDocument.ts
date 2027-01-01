@@ -94,12 +94,24 @@ function hitPointBonus(value: unknown) {
   };
 }
 
+function method(data: Record<string, unknown>): { hitPointMethod?: "fixed" } {
+  if (!("hitPointMethod" in data)) return {};
+  if (data.hitPointMethod !== "fixed" || data.hitPointRoll === "unknown")
+    throw new InvalidResponse();
+  return { hitPointMethod: "fixed" as const };
+}
 export function recordedLevels(raw: unknown) {
   const result = array(raw).map((value, index) => {
     const row = object(
       value,
       index
-        ? ["id", "classId", "hitPointRoll", "hitPointRollAdjustment"]
+        ? [
+            "id",
+            "classId",
+            "hitPointMethod",
+            "hitPointRoll",
+            "hitPointRollAdjustment",
+          ]
         : ["id", "classId"],
     );
     return {
@@ -107,6 +119,7 @@ export function recordedLevels(raw: unknown) {
       classId: text(row.classId),
       ...(index
         ? {
+            ...method(row),
             hitPointRoll: historicalValue(row.hitPointRoll, 1),
             hitPointRollAdjustment: historicalValue(
               row.hitPointRollAdjustment,
@@ -127,11 +140,13 @@ function levels(value: unknown) {
   const rest = later.map((row) => {
     const data = object(row, [
       ...fields,
+      "hitPointMethod",
       "hitPointRoll",
       "hitPointRollAdjustment",
     ]);
     return {
       ...level(data),
+      ...method(data),
       hitPointRoll: historicalValue(data.hitPointRoll, 1),
       hitPointRollAdjustment: historicalValue(data.hitPointRollAdjustment, 0),
     };

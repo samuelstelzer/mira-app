@@ -36,6 +36,7 @@ interface Character {
   levels: {
     id: string;
     classId: string;
+    hitPointMethod?: "fixed";
     hitPointRoll?: number | "unknown";
     hitPointRollAdjustment?: number | "unknown";
     selections?: {
@@ -47,6 +48,7 @@ interface Character {
 export interface RecordedLevel {
   id: string;
   classId: string;
+  hitPointMethod?: "fixed";
   hitPointRoll?: number | "unknown";
   hitPointRollAdjustment?: number | "unknown";
 }

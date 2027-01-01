@@ -86,6 +86,7 @@ const level = {
 const first = closed(level);
 const subsequent = closed({
   ...level,
+  hitPointMethod: Type.Optional(Type.Literal("fixed")),
   hitPointRoll: Type.Union([positive, Type.Literal("unknown")]),
   hitPointRollAdjustment: Type.Union([nonnegative, Type.Literal("unknown")]),
 });
@@ -180,6 +181,7 @@ const recordedLevels = Type.Unsafe<LevelEntry[]>(
   Type.Array(
     closed({
       ...recordedFields,
+      hitPointMethod: subsequent.properties.hitPointMethod,
       hitPointRoll: subsequent.properties.hitPointRoll,
       hitPointRollAdjustment: subsequent.properties.hitPointRollAdjustment,
     }),
@@ -211,7 +213,11 @@ export const correction = closed({
   change: Type.Union([
     closed({
       kind: Type.Literal("gain"),
-      level: closed({ ...recordedFields, hitPointRoll: positive }),
+      level: closed({
+        ...recordedFields,
+        hitPointMethod: subsequent.properties.hitPointMethod,
+        hitPointRoll: positive,
+      }),
     }),
     closed({ kind: Type.Literal("levels"), levels: recordedLevels }),
     closed({
@@ -520,7 +526,12 @@ function checkHealth({
 }
 export function advance(
   snapshot: Type.Static<typeof overview>,
-  gain: { id: string; classId: string; hitPointRoll: number },
+  gain: {
+    id: string;
+    classId: string;
+    hitPointMethod?: "fixed";
+    hitPointRoll: number;
+  },
 ) {
   const { name, ...document } = snapshot.character;
   if (

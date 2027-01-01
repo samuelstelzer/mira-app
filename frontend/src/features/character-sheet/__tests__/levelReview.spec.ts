@@ -48,3 +48,21 @@ it("restores the original levels separately from the changed roll", () => {
     restoreCorrection(JSON.stringify({ ...draft, originalLevels: [null] })),
   ).toThrow();
 });
+
+it.each([true, false])(
+  "retains the input method and amount together (fixed %s)",
+  (fixed) => {
+    const before = [first, { ...next, fixed }];
+    const saved = [
+      first,
+      { ...next, fixed: !fixed, roll: "5", adjustment: "1" },
+    ];
+    const input = [first, { ...next, fixed, roll: "6" }];
+    expect(compareLevels(before, saved, input).rows?.[1]).toEqual({
+      ...next,
+      fixed,
+      roll: "6",
+      adjustment: "1",
+    });
+  },
+);

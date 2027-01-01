@@ -153,6 +153,7 @@ function mapCharacter({
     level(first),
     ...rest.map((row) => ({
       ...level(row),
+      hitPointMethod: row.hitPointMethod,
       hitPointRoll: row.hitPointRoll,
       hitPointRollAdjustment: row.hitPointRollAdjustment,
     })),

@@ -1,6 +1,7 @@
 export interface LevelDraft {
   id: string;
   classId: string;
+  fixed?: boolean;
   roll: string;
   adjustment: string;
 }
@@ -10,6 +11,7 @@ export interface LevelSummary {
   classes: { id: string; count: number; die: number }[];
   grants: { classId: string; level: number; key: string }[];
   unknown: number;
+  fixed?: { level: number; amount: number }[];
   hp?: number;
 }
 export interface LevelComparison {

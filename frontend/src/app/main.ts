@@ -348,7 +348,14 @@ function startPersonal() {
             rules: true,
             ...values,
             levels: result.input.levels?.map(
-              ({ id, classId, hitPointRoll, hitPointRollAdjustment }) => ({
+              ({
+                id,
+                classId,
+                hitPointMethod,
+                hitPointRoll,
+                hitPointRollAdjustment,
+              }) => ({
+                fixed: hitPointMethod === "fixed",
                 id,
                 classId,
                 roll:

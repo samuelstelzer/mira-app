@@ -16,6 +16,7 @@ export interface Step {
     | "maximum"
     | "modifier"
     | "hitDieMaximum"
+    | "fixed"
     | "roll"
     | "adjustment"
     | "previous";

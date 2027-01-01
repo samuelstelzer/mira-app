@@ -2905,6 +2905,10 @@
                                 "type": "string",
                                 "minLength": 1
                               },
+                              "hitPointMethod": {
+                                "type": "string",
+                                "const": "fixed"
+                              },
                               "hitPointRoll": {
                                 "type": "integer",
                                 "minimum": 1,
@@ -2945,6 +2949,10 @@
                                 "classId": {
                                   "type": "string",
                                   "minLength": 1
+                                },
+                                "hitPointMethod": {
+                                  "type": "string",
+                                  "const": "fixed"
                                 },
                                 "hitPointRoll": {
                                   "anyOf": [
@@ -3567,6 +3575,10 @@
                         "classId": {
                           "type": "string",
                           "minLength": 1
+                        },
+                        "hitPointMethod": {
+                          "type": "string",
+                          "const": "fixed"
                         },
                         "hitPointRoll": {
                           "anyOf": [
@@ -4523,6 +4535,10 @@
                                     "additionalProperties": false,
                                     "minProperties": 1
                                   },
+                                  "hitPointMethod": {
+                                    "type": "string",
+                                    "const": "fixed"
+                                  },
                                   "hitPointRoll": {
                                     "anyOf": [
                                       {
@@ -5010,6 +5026,10 @@
                                   "classId": {
                                     "type": "string",
                                     "minLength": 1
+                                  },
+                                  "hitPointMethod": {
+                                    "type": "string",
+                                    "const": "fixed"
                                   },
                                   "hitPointRoll": {
                                     "anyOf": [

@@ -60,6 +60,7 @@ export function firstCharacter(
                     l.classId,
                     l.hitPointRoll,
                     l.hitPointRollAdjustment,
+                    ...(l.hitPointMethod ? [l.hitPointMethod] : []),
                   ]),
                 ]
               : []),

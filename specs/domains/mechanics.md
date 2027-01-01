@@ -16,7 +16,7 @@ Use total level for cantrips and proficiency. Default bonuses at 1, 5, 9, 13 and
 
 ## Health
 
-**RULE-082** Use the starting class's maximum die on the first character level. Each later level records an original integer roll from one through the hit die maximum of the class chosen for that level and a nonnegative integer adjustment, even zero. On advancement calculate the adjustment once as `max(0, gainMinimum - roll - permanentModifier)`, normally minimum one and Constitution. Exclude equipment at acquisition. Never store the old modifier or recalculate the adjustment from present conditions.
+**RULE-082** Use the starting class's maximum die on the first character level. Each later level records an original integer roll or an explicitly identified fixed gain before modifiers from one through the hit die maximum of the class chosen for that level and a nonnegative integer adjustment, even zero. On advancement calculate the adjustment once as `max(0, gainMinimum - roll - permanentModifier)`, normally minimum one and Constitution. Exclude equipment at acquisition. Never store the old modifier or recalculate the adjustment from present conditions.
 
 When reading an incomplete [level history](persistence.md#character-document), an explicitly unknown gain stops the running sum. Leave the maximum unknown and retain the other calculations. Apply an equipped item's positive `constitutionBonus` before computing the modifier, respecting the effective ability limit. Count the permanent `once` contribution once and `perLevel` on every level, including the first.
 

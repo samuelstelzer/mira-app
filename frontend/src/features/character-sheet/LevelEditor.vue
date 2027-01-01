@@ -24,6 +24,8 @@ const { t, locale } = useI18n({
       level: "Klasse auf Stufe {n}",
       die: "W",
       start: "Würfelmaximum",
+      method: "Erwerbsart",
+      fixed: "Festwert",
       roll: "Wurf",
       adjustment: "Anpassung",
       open: "Offen",
@@ -43,6 +45,8 @@ const { t, locale } = useI18n({
       level: "Class at level {n}",
       die: "d",
       start: "Die maximum",
+      method: "Gain method",
+      fixed: "Fixed amount",
       roll: "Roll",
       adjustment: "Adjustment",
       open: "Unknown",
@@ -107,7 +111,24 @@ function invalid(row: LevelDraft) {
       >
       <template v-if="i">
         <label
-          >{{ t("roll")
+          >{{ t("method")
+          }}<select
+            :value="row.fixed ? 'fixed' : 'roll'"
+            @change="
+              emit(
+                'edit',
+                rows.map((entry, j) =>
+                  j === i ? { ...row, fixed: !row.fixed, roll: '' } : entry,
+                ),
+              )
+            "
+          >
+            <option value="roll">{{ t("roll") }}</option>
+            <option value="fixed">{{ t("fixed") }}</option>
+          </select></label
+        >
+        <label
+          >{{ t(row.fixed ? "fixed" : "roll")
           }}<input
             inputmode="numeric"
             :placeholder="t('open')"
@@ -180,7 +201,10 @@ small {
 }
 .level {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.3fr);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(
+      0,
+      1.3fr
+    );
   gap: var(--space-sm);
   align-items: end;
   padding-block: var(--space-sm);
@@ -227,7 +251,8 @@ button {
   .level {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .level label:first-child {
+  .level label:first-child,
+  .level label:nth-child(2) {
     grid-column: 1/-1;
   }
 }

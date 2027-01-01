@@ -14,6 +14,7 @@ const { t, locale } = useI18n({
       die: "W",
       proficiency: "Übungsbonus",
       hp: "Max. Trefferpunkte",
+      fixed: "Stufe {n} · Festwert {amount}",
       gaps: "Offene Zuwächse",
       preview: "Vorschau",
       trail: "Spurensuche",
@@ -29,6 +30,7 @@ const { t, locale } = useI18n({
       die: "d",
       proficiency: "Proficiency",
       hp: "Maximum hit points",
+      fixed: "Level {n} · Fixed amount {amount}",
       gaps: "Open gains",
       preview: "Preview",
       trail: "Tracking",
@@ -65,6 +67,9 @@ function name(id: string) {
           .join(" · ")
       }}</small>
     </div>
+    <span v-for="entry in summary.fixed" :key="entry.level">{{
+      t("fixed", { n: entry.level, amount: entry.amount })
+    }}</span>
     <span v-if="summary.unknown">{{ t("gaps") }} · {{ summary.unknown }}</span>
     <span v-if="summary.hp !== undefined"
       >{{ t("hp") }} · {{ summary.hp }}</span

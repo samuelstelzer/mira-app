@@ -57,7 +57,10 @@ export function calculateHitPoints(
   for (const level of later) {
     const levelClass = classes.find((c) => c.id === level.classId);
     if (!levelClass) throw new Error("Missing level class");
-    if (level.hitPointRoll === "unknown") continue;
+    if (level.hitPointRoll === "unknown") {
+      if (level.hitPointMethod) throw Error("Missing fixed amount");
+      continue;
+    }
     if (
       !Number.isSafeInteger(level.hitPointRoll) ||
       level.hitPointRoll < 1 ||
@@ -80,7 +83,11 @@ export function calculateHitPoints(
         value: maxHitPoints.value,
         source: { resultId: maxHitPoints.id },
       },
-      { operation: "roll", value: level.hitPointRoll, source },
+      {
+        operation: level.hitPointMethod ?? "roll",
+        value: level.hitPointRoll,
+        source,
+      },
       {
         operation: "adjustment",
         value: level.hitPointRollAdjustment,
@@ -108,6 +115,7 @@ export function partialHitPoints(
       ...rest.map((row) => ({
         id: row.id,
         classId: row.classId,
+        hitPointMethod: row.hitPointMethod,
         hitPointRoll: row.hitPointRoll ?? ("unknown" as const),
         hitPointRollAdjustment:
           row.hitPointRollAdjustment ?? ("unknown" as const),

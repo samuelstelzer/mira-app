@@ -38,6 +38,7 @@ export function compareLevels(
     const difference = (row?: LevelDraft) =>
       row?.id !== before?.id ||
       row?.classId !== before?.classId ||
+      row?.fixed !== before?.fixed ||
       row?.roll !== before?.roll ||
       row?.adjustment !== before?.adjustment;
     if (difference(current) || difference(edit))
@@ -58,8 +59,12 @@ export function compareLevels(
       continue;
     }
     const row = { ...current };
-    for (const field of ["classId", "roll", "adjustment"] as const) {
+    for (const field of ["classId", "adjustment"] as const) {
       if (edit[field] !== before[field]) row[field] = edit[field];
+    }
+    if (edit.fixed !== before.fixed || edit.roll !== before.roll) {
+      row.fixed = edit.fixed;
+      row.roll = edit.roll;
     }
     rows.push(row);
   }
@@ -70,11 +75,12 @@ function historical(value: string) {
   return /^\d+$/.test(value) ? Number(value) : NaN;
 }
 export function history(rows: LevelDraft[]): LevelEntry[] {
-  return rows.map(({ id, classId, roll, adjustment }, i) => ({
+  return rows.map(({ id, classId, fixed, roll, adjustment }, i) => ({
     id,
     classId,
     ...(i
       ? {
+          ...(fixed ? { hitPointMethod: "fixed" as const } : {}),
           hitPointRoll: historical(roll),
           hitPointRollAdjustment: historical(adjustment),
         }
@@ -126,8 +132,13 @@ function summary(
     return;
   }
 }
-export function gainInput({ id, classId, roll }: LevelDraft) {
-  return { id, classId, hitPointRoll: /^\d+$/.test(roll) ? Number(roll) : NaN };
+export function gainInput({ id, classId, fixed, roll }: LevelDraft) {
+  return {
+    id,
+    classId,
+    ...(fixed ? { hitPointMethod: "fixed" as const } : {}),
+    hitPointRoll: /^\d+$/.test(roll) ? Number(roll) : NaN,
+  };
 }
 function gainBasis(sheet: Sheet) {
   if ("kind" in sheet) {
@@ -160,7 +171,14 @@ export function levelView(
       : sheet.input.levels
     : [];
   const saved = levels.map(
-    ({ id, classId, hitPointRoll, hitPointRollAdjustment }) => ({
+    ({
+      id,
+      classId,
+      hitPointMethod,
+      hitPointRoll,
+      hitPointRollAdjustment,
+    }) => ({
+      ...(hitPointMethod ? { fixed: true } : {}),
       id,
       classId,
       roll: typeof hitPointRoll === "number" ? String(hitPointRoll) : "",
@@ -221,6 +239,7 @@ export function validDraftRows(rows: unknown): rows is LevelDraft[] {
         typeof row.id === "string" &&
         "classId" in row &&
         typeof row.classId === "string" &&
+        (!("fixed" in row) || typeof row.fixed === "boolean") &&
         "roll" in row &&
         typeof row.roll === "string" &&
         "adjustment" in row &&

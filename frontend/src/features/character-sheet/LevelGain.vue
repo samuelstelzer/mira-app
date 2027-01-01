@@ -19,9 +19,12 @@ const { t, locale } = useI18n({
       label: "Klasse",
       choose: "Klasse wählen",
       die: "W",
+      method: "Erwerbsart",
+      fixed: "Festwert",
+      rolled: "Würfeln",
       roll: "Trefferwurf",
       range: "Gib eine ganze Zahl von 1 bis {max} ein.",
-      reject: "Aufstieg abgelehnt. Prüfe Klasse und Wurf.",
+      reject: "Aufstieg abgelehnt. Prüfe Klasse und Zuwachs.",
       adjust: "Anpassung",
       known: "Bisher",
       after: "Vorschau",
@@ -31,9 +34,12 @@ const { t, locale } = useI18n({
       label: "Class",
       choose: "Choose a class",
       die: "d",
+      method: "Gain method",
+      fixed: "Fixed amount",
+      rolled: "Rolled",
       roll: "Hit point roll",
       range: "Enter a whole number from 1 to {max}.",
-      reject: "Level rejected. Check the class and roll.",
+      reject: "Level rejected. Check the class and gain.",
       adjust: "Adjustment",
       known: "Before",
       after: "Preview",
@@ -67,7 +73,17 @@ function update(key: "classId" | "roll", event: Event) {
       </select></label
     >
     <label
-      >{{ t("roll") }}
+      >{{ t("method")
+      }}<select
+        :value="gain.fixed ? 'fixed' : 'roll'"
+        @change="emit('edit', { ...gain, fixed: !gain.fixed, roll: '' })"
+      >
+        <option value="roll">{{ t("rolled") }}</option>
+        <option value="fixed">{{ t("fixed") }}</option>
+      </select></label
+    >
+    <label
+      >{{ t(gain.fixed ? "fixed" : "roll") }}
       <input
         inputmode="numeric"
         :value="gain.roll"

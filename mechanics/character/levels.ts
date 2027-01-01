@@ -2,6 +2,7 @@ import { abilityModifier } from "@mira/creature-mechanics";
 export interface LevelEntry {
   id: string;
   classId: string;
+  hitPointMethod?: "fixed";
   hitPointRoll?: number | "unknown";
   hitPointRollAdjustment?: number | "unknown";
 }
@@ -64,6 +65,7 @@ export function summarizeLevels(
   const classes = new Map<string, { id: string; count: number; die: number }>();
   const grants: { classId: string; level: number; key: string }[] = [];
   const ids = new Set<string>();
+  const fixed: { level: number; amount: number }[] = [];
   let unknown = 0;
   for (const [index, row] of levels.entries()) {
     const {
@@ -83,7 +85,11 @@ export function summarizeLevels(
       throw Error("Invalid level or class");
     ids.add(id);
     if (!index) {
-      if (roll !== undefined || adjustment !== undefined)
+      if (
+        roll !== undefined ||
+        adjustment !== undefined ||
+        row.hitPointMethod !== undefined
+      )
         throw Error("Unexpected starting roll");
     } else {
       if (
@@ -101,6 +107,11 @@ export function summarizeLevels(
           adjustment < 0)
       )
         throw Error("Invalid adjustment");
+      if (row.hitPointMethod !== undefined) {
+        if (row.hitPointMethod !== "fixed" || roll === "unknown")
+          throw Error("Missing fixed amount");
+        fixed.push({ level: index + 1, amount: roll });
+      }
       if (roll === "unknown" || adjustment === "unknown") unknown++;
     }
     const entry = classes.get(classId) ?? {
@@ -122,6 +133,7 @@ export function summarizeLevels(
   return {
     total,
     unknown,
+    fixed,
     classes: [...classes.values()],
     grants,
     proficiency: proficiencyBonus(total),
@@ -129,7 +141,12 @@ export function summarizeLevels(
 }
 
 export function gainLevel(
-  gain: { id: string; classId: string; hitPointRoll: number },
+  gain: {
+    id: string;
+    classId: string;
+    hitPointMethod?: "fixed";
+    hitPointRoll: number;
+  },
   classes: readonly ClassDie[],
   permanentScore: number | undefined,
   minimum: number,

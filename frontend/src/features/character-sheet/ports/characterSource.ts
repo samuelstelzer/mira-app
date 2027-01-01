@@ -61,7 +61,12 @@ export type CorrectionInput = {
   change:
     | {
         kind: "gain";
-        level: { id: string; classId: string; hitPointRoll: number };
+        level: {
+          id: string;
+          classId: string;
+          hitPointMethod?: "fixed";
+          hitPointRoll: number;
+        };
       }
     | { kind: "levels"; levels: LevelEntry[] }
     | { kind: "training"; edit: TrainingEdit }

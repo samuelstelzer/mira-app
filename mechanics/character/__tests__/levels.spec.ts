@@ -1,5 +1,10 @@
 import { it, expect } from "vitest";
-import { gainLevel, summarizeLevels, standardClasses } from "../index.ts";
+import {
+  partialHitPoints,
+  gainLevel,
+  summarizeLevels,
+  standardClasses,
+} from "../index.ts";
 const paladin = "paths:class:paladin:2024";
 const warlock = "paths:class:warlock:2024";
 const row = (i: number) => ({
@@ -85,3 +90,35 @@ it.each([0, 47, 1.5, NaN])(
     ).toBeUndefined();
   },
 );
+
+it("retains a historical minimum after a permanent Constitution change", () => {
+  const first = { id: "start", classId: paladin };
+  const next = gainLevel(
+    { id: "next", classId: paladin, hitPointRoll: 1 },
+    standardClasses,
+    8,
+    1,
+  );
+  if (!next) throw Error("missing gain");
+  const rule = {
+    id: "hp",
+    ability: "constitution" as const,
+    firstLevel: "hitDieMaximum" as const,
+    gainMinimum: 1,
+  };
+  expect(next.hitPointRollAdjustment).toBe(1);
+  expect(
+    [8, 10].map((score) =>
+      partialHitPoints([first, next], standardClasses, rule, score),
+    ),
+  ).toEqual([10, 12]);
+  expect(() =>
+    summarizeLevels([{ ...first, hitPointMethod: "fixed" }], standardClasses),
+  ).toThrow();
+  expect(() =>
+    summarizeLevels(
+      [first, { ...next, hitPointMethod: "fixed", hitPointRoll: "unknown" }],
+      standardClasses,
+    ),
+  ).toThrow();
+});

@@ -30,7 +30,12 @@ type ScoreChange = {
 export type CharacterChange =
   | {
       kind: "gain";
-      level: { id: string; classId: string; hitPointRoll: number };
+      level: {
+        id: string;
+        classId: string;
+        hitPointMethod?: "fixed";
+        hitPointRoll: number;
+      };
     }
   | { kind: "levels"; levels: RecordedLevel[] }
   | { kind: "training"; edit: TrainingEdit }
@@ -83,7 +88,9 @@ export function correctDocument(
               previous.get(row.classId) !== proposed.get(row.classId))))
       )
         return;
-      levels.push({ ...prior, ...row });
+      const level = { ...prior, ...row };
+      if (!row.hitPointMethod) delete level.hitPointMethod;
+      levels.push(level);
     }
     return { ...rest, levels };
   }
