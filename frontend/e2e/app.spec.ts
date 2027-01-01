@@ -4,7 +4,7 @@ import {
   checkBrokenSwitch,
 } from "./catalogueVariant";
 import { catalogueReturnTests } from "./catalogueReturn";
-import { checkForms } from "./catalogueProperties";
+import { checkForms, checkProfile } from "./catalogueProperties";
 import { checkCatalogueReading } from "./catalogueReading";
 import {
   checkCatalogueChoices,
@@ -199,7 +199,7 @@ if (scenario === "Catalogue" || scenario === "Spells") {
     const spells = page.getByRole("button", { name: "Zauber 21" });
     await expect(spells).toBeVisible();
     await expect(page.getByRole("listitem")).toHaveCount(
-      scenario === "Catalogue" ? 3 : 1,
+      scenario === "Catalogue" ? 4 : 1,
     );
     await page.screenshot({
       path: test.info().outputPath("categories.jpg"),
@@ -271,6 +271,17 @@ if (scenario === "Catalogue" || scenario === "Spells") {
   if (scenario === "Catalogue") {
     for (const width of [320, 1280]) {
       for (const theme of ["dark", "light"] as const) {
+        test(
+          "reads creature alternatives " + width + " " + theme,
+          async ({ page }) => {
+            await page.goto("/#/catalogue");
+            await page.getByRole("button", { name: "Monster 1" }).tap();
+            await page
+              .getByRole("button", { name: /Riffwächter/ })
+              .press("Enter");
+            await checkProfile(page, width, theme);
+          },
+        );
         test(
           "compares focus forms " + width + " " + theme,
           async ({ page }) => {

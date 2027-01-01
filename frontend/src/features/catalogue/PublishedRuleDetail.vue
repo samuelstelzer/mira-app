@@ -2,6 +2,7 @@
 import { computed, watchEffect } from "vue";
 import { useI18n } from "vue-i18n";
 import type { PublishedRule } from "./publishedRuleViewModel";
+import CreatureValues from "./CreatureValues.vue";
 import EquipmentForms from "./EquipmentForms.vue";
 import PublishedComponents from "./PublishedComponents.vue";
 import { citationFor } from "./citationFor";
@@ -17,6 +18,7 @@ const { locale, t } = useI18n({
       spell: "Zauber",
       class: "Klasse",
       equipment: "Gegenstand",
+      creature: "Monster",
       forms: "Fokusformen",
       rank: "Rang {rank}",
       unknown: "Rang unbekannt",
@@ -34,6 +36,7 @@ const { locale, t } = useI18n({
       spell: "Spell",
       class: "Class",
       equipment: "Item",
+      creature: "Monster",
       forms: "Focus forms",
       rank: "Rank {rank}",
       unknown: "Rank unknown",
@@ -106,6 +109,9 @@ const wording = computed(() =>
         }}
       </p>
     </header>
+    <section v-if="rule.profile">
+      <CreatureValues :profile="rule.profile" :language="language" />
+    </section>
     <section v-if="rule.forms">
       <h2>{{ t("forms") }}</h2>
       <EquipmentForms :forms="rule.forms" :language="language" />

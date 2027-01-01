@@ -516,6 +516,7 @@ describe("public reading on the session server", () => {
     "/api/catalogue/spell",
     "/api/catalogue/class",
     "/api/catalogue/equipment",
+    "/api/catalogue/creature",
     "/api/name-search?q=Bless",
     "/api/rules/opaque?from=catalogue",
   ])(

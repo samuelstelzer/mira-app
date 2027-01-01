@@ -7,6 +7,7 @@ const searchCategory = Type.Union([
 const category = Type.Union([
   ...searchCategory.anyOf,
   Type.Literal("equipment"),
+  Type.Literal("creature"),
 ]);
 export const categories = Type.Array(
   Type.Object(
@@ -184,6 +185,42 @@ const form = closed({
     propertyGap,
   ]),
 });
+const signedValue = Type.Integer({
+  minimum: Number.MIN_SAFE_INTEGER,
+  maximum: Number.MAX_SAFE_INTEGER,
+});
+const countValue = Type.Integer({
+  minimum: 1,
+  maximum: Number.MAX_SAFE_INTEGER,
+});
+const signedField = Type.Union([closed({ value: signedValue }), propertyGap]);
+const creatureProfile = closed({
+  hitPoints: closed({
+    fixed: Type.Union([
+      closed({
+        value: Type.Integer({ minimum: 0, maximum: Number.MAX_SAFE_INTEGER }),
+      }),
+      propertyGap,
+    ]),
+    roll: Type.Union([
+      closed({
+        count: countValue,
+        faces: Type.Union([
+          Type.Literal(4),
+          Type.Literal(6),
+          Type.Literal(8),
+          Type.Literal(10),
+          Type.Literal(12),
+          Type.Literal(20),
+          Type.Literal(100),
+        ]),
+        modifier: signedValue,
+      }),
+      propertyGap,
+    ]),
+  }),
+  initiative: closed({ fixed: signedField, modifier: signedField }),
+});
 const readingLocation = closed({ section: text, page: positive });
 const readingFields = {
   id: text,
@@ -200,6 +237,11 @@ const readingFields = {
   ),
 };
 export const publishedRule = Type.Union([
+  closed({
+    ...readingFields,
+    category: Type.Literal("creature"),
+    profile: Type.Optional(creatureProfile),
+  }),
   closed({
     ...readingFields,
     category: Type.Literal("equipment"),

@@ -197,6 +197,7 @@ describe("catalogue routes", () => {
     "/api/catalogue/spell",
     "/api/catalogue/class",
     "/api/catalogue/equipment",
+    "/api/catalogue/creature",
     "/api/name-search?q=x",
   ])("hides private errors at %s", async (url) => {
     const api = Fastify();

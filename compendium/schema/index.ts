@@ -271,6 +271,51 @@ const ItemEntrySchema = closedObject({
 const propertyGap = closedObject({
   status: Type.Union([...gap, Type.Literal("absent"), Type.Literal("varies")]),
 });
+const signedValue = Type.Number({
+  multipleOf: 1,
+  minimum: Number.MIN_SAFE_INTEGER,
+  maximum: Number.MAX_SAFE_INTEGER,
+});
+const countValue = Type.Number({
+  multipleOf: 1,
+  minimum: 1,
+  maximum: Number.MAX_SAFE_INTEGER,
+});
+const signedField = Type.Union([
+  closedObject({ value: signedValue }),
+  propertyGap,
+]);
+const creatureProfile = closedObject({
+  hitPoints: closedObject({
+    fixed: Type.Union([
+      closedObject({
+        value: Type.Number({
+          multipleOf: 1,
+          minimum: 0,
+          maximum: Number.MAX_SAFE_INTEGER,
+        }),
+      }),
+      propertyGap,
+    ]),
+    roll: Type.Union([
+      closedObject({
+        count: countValue,
+        faces: Type.Union([
+          Type.Literal(4),
+          Type.Literal(6),
+          Type.Literal(8),
+          Type.Literal(10),
+          Type.Literal(12),
+          Type.Literal(20),
+          Type.Literal(100),
+        ]),
+        modifier: signedValue,
+      }),
+      propertyGap,
+    ]),
+  }),
+  initiative: closedObject({ fixed: signedField, modifier: signedField }),
+});
 const readingLocation = closedObject({ section: noteText, page: positive });
 const readingTranslation = closedObject({
   name: noteText,
@@ -331,6 +376,10 @@ function editionEntry<const T extends string, P extends Type.TProperties>(
 }
 const abilityScoreIncrease = Type.Array(positive, { minItems: 1 });
 const EntrySchema = Type.Union([
+  editionEntry("creature", {
+    ...readingEvidence,
+    profile: Type.Optional(creatureProfile),
+  }),
   editionEntry("equipment", {
     ...readingEvidence,
     forms: Type.Optional(forms),

@@ -16,6 +16,39 @@ async function capture(page: Page, name: string) {
     fullPage: true,
   });
 }
+export async function checkProfile(
+  page: Page,
+  width: number,
+  theme: "light" | "dark",
+) {
+  await page.setViewportSize({ width, height: 840 });
+  if (theme === "light") await page.getByRole("switch").tap();
+  const article = page.getByRole("article");
+  await expect(article.locator("dt")).toHaveText([
+    "Trefferpunkte",
+    "Initiative",
+  ]);
+  await expect(article.locator("dd")).toHaveText([
+    /Festwert\s*45\s*oder\s*Wurf\s*6W10 \+ 12/,
+    /Festwert\s*10\s*oder\s*Modifikator\s*\+0/,
+  ]);
+  await expect(article).toContainText("(auch bei Ebbe)");
+  await expect(article).toContainText("Wächter der Küste · S. 24");
+  await expect(article.getByRole("button")).toHaveCount(0);
+  await capture(page, "profile-de");
+  await page
+    .getByRole("group")
+    .getByRole("button", { name: "English" })
+    .press("Enter");
+  await expect(article.locator("dd")).toHaveText([
+    /Fixed\s*45\s*or\s*Roll\s*6d10 \+ 12/,
+    /Fixed\s*10\s*or\s*Modifier\s*\+0/,
+  ]);
+  await expect(article).toContainText("Coastal guardians · p. 29");
+  await capture(page, "profile-en");
+  await page.addStyleTag({ content: "html{font-size:150%}" });
+  await capture(page, "profile-en-large");
+}
 export async function checkForms(
   page: Page,
   width: number,

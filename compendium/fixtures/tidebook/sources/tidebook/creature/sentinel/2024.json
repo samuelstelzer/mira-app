@@ -1,0 +1,47 @@
+{
+  "sources": [
+    {
+      "publicationId": "tidebook:publication:guide",
+      "translations": {
+        "de": {
+          "section": "Wächter der Küste",
+          "page": 24
+        },
+        "en": {
+          "section": "Coastal guardians",
+          "page": 29
+        }
+      }
+    }
+  ],
+  "translations": {
+    "de": {
+      "name": "Riffwächter",
+      "description": "Der Riffwächter bewacht die Hafeneinfahrt (auch bei Ebbe)."
+    },
+    "en": {
+      "name": "Reef sentinel",
+      "description": "The reef sentinel guards the harbour entrance (even at low tide)."
+    }
+  },
+  "profile": {
+    "hitPoints": {
+      "fixed": {
+        "value": 45
+      },
+      "roll": {
+        "count": 6,
+        "faces": 10,
+        "modifier": 12
+      }
+    },
+    "initiative": {
+      "fixed": {
+        "value": 10
+      },
+      "modifier": {
+        "value": 0
+      }
+    }
+  }
+}

@@ -32,7 +32,10 @@ function choice(row: Record<string, unknown>) {
   if (
     !id ||
     !edition ||
-    (category !== "class" && category !== "spell" && category !== "equipment")
+    (category !== "class" &&
+      category !== "spell" &&
+      category !== "equipment" &&
+      category !== "creature")
   )
     throw new InvalidResponse();
   return {
@@ -49,7 +52,11 @@ function match(value: unknown) {
   const row = object(value, [...choiceFields, "matched", "exact"]);
   const { matched, exact } = row;
   const entry = choice(row);
-  if (entry.category === "equipment" || typeof exact !== "boolean")
+  if (
+    entry.category === "equipment" ||
+    entry.category === "creature" ||
+    typeof exact !== "boolean"
+  )
     throw new InvalidResponse();
   if (matched === "de" || matched === "en" || matched === "both") {
     if ((matched !== "de" && !entry.en) || (matched !== "en" && !entry.de))
@@ -74,12 +81,23 @@ function match(value: unknown) {
 function category(value: unknown) {
   const row = object(value, ["id", "count"]);
   const id = row.id;
-  if (id !== "spell" && id !== "class" && id !== "equipment")
+  if (
+    id !== "spell" &&
+    id !== "class" &&
+    id !== "equipment" &&
+    id !== "creature"
+  )
     throw new InvalidResponse();
   return { id, count: integer(row.count, 0) } as const;
 }
 export async function fetchCatalogue(
-  target: "spell" | "class" | "equipment" | { query: string } | undefined,
+  target:
+    | "spell"
+    | "class"
+    | "equipment"
+    | "creature"
+    | { query: string }
+    | undefined,
   signal: AbortSignal,
 ) {
   const url =

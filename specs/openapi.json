@@ -1148,6 +1148,10 @@
                           {
                             "type": "string",
                             "const": "equipment"
+                          },
+                          {
+                            "type": "string",
+                            "const": "creature"
                           }
                         ]
                       },
@@ -1246,6 +1250,10 @@
                               {
                                 "type": "string",
                                 "const": "equipment"
+                              },
+                              {
+                                "type": "string",
+                                "const": "creature"
                               }
                             ]
                           },
@@ -1322,6 +1330,223 @@
                               {
                                 "type": "string",
                                 "const": "equipment"
+                              },
+                              {
+                                "type": "string",
+                                "const": "creature"
+                              }
+                            ]
+                          },
+                          "edition": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "conceptId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "source": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "de": {
+                            "type": "null"
+                          },
+                          "en": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "forbidden"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Catalogue unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "catalogue_unavailable"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalogue/creature": {
+      "get": {
+        "operationId": "listCreatures",
+        "responses": {
+          "200": {
+            "description": "Available catalogue material for independent reading",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "category",
+                          "edition",
+                          "conceptId",
+                          "source",
+                          "de",
+                          "en"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "category": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "const": "spell"
+                              },
+                              {
+                                "type": "string",
+                                "const": "class"
+                              },
+                              {
+                                "type": "string",
+                                "const": "equipment"
+                              },
+                              {
+                                "type": "string",
+                                "const": "creature"
+                              }
+                            ]
+                          },
+                          "edition": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "conceptId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "source": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "de": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "en": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "category",
+                          "edition",
+                          "conceptId",
+                          "source",
+                          "de",
+                          "en"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "category": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "const": "spell"
+                              },
+                              {
+                                "type": "string",
+                                "const": "class"
+                              },
+                              {
+                                "type": "string",
+                                "const": "equipment"
+                              },
+                              {
+                                "type": "string",
+                                "const": "creature"
                               }
                             ]
                           },
@@ -1451,6 +1676,10 @@
                               {
                                 "type": "string",
                                 "const": "equipment"
+                              },
+                              {
+                                "type": "string",
+                                "const": "creature"
                               }
                             ]
                           },
@@ -1527,6 +1756,10 @@
                               {
                                 "type": "string",
                                 "const": "equipment"
+                              },
+                              {
+                                "type": "string",
+                                "const": "creature"
                               }
                             ]
                           },
@@ -1656,6 +1889,10 @@
                               {
                                 "type": "string",
                                 "const": "equipment"
+                              },
+                              {
+                                "type": "string",
+                                "const": "creature"
                               }
                             ]
                           },
@@ -1732,6 +1969,10 @@
                               {
                                 "type": "string",
                                 "const": "equipment"
+                              },
+                              {
+                                "type": "string",
+                                "const": "creature"
                               }
                             ]
                           },
@@ -1854,6 +2095,457 @@
               "application/json": {
                 "schema": {
                   "anyOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "edition",
+                        "de",
+                        "en",
+                        "description",
+                        "sources",
+                        "category"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        "edition": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        "de": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        "en": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        "description": {
+                          "type": "object",
+                          "required": [
+                            "de",
+                            "en"
+                          ],
+                          "properties": {
+                            "de": {
+                              "type": "string",
+                              "pattern": "\\S"
+                            },
+                            "en": {
+                              "type": "string",
+                              "pattern": "\\S"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "sources": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "publication",
+                              "locations"
+                            ],
+                            "properties": {
+                              "publication": {
+                                "type": "object",
+                                "required": [
+                                  "year",
+                                  "translations"
+                                ],
+                                "properties": {
+                                  "year": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "revision": {
+                                    "type": "string",
+                                    "pattern": "\\S"
+                                  },
+                                  "translations": {
+                                    "type": "object",
+                                    "properties": {
+                                      "de": {
+                                        "type": "object",
+                                        "required": [
+                                          "name",
+                                          "abbreviation"
+                                        ],
+                                        "properties": {
+                                          "name": {
+                                            "type": "string",
+                                            "pattern": "\\S"
+                                          },
+                                          "abbreviation": {
+                                            "type": "string",
+                                            "pattern": "\\S"
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      },
+                                      "en": {
+                                        "type": "object",
+                                        "required": [
+                                          "name",
+                                          "abbreviation"
+                                        ],
+                                        "properties": {
+                                          "name": {
+                                            "type": "string",
+                                            "pattern": "\\S"
+                                          },
+                                          "abbreviation": {
+                                            "type": "string",
+                                            "pattern": "\\S"
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "additionalProperties": false,
+                                    "minProperties": 1
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "locations": {
+                                "type": "object",
+                                "required": [
+                                  "de",
+                                  "en"
+                                ],
+                                "properties": {
+                                  "de": {
+                                    "type": "object",
+                                    "required": [
+                                      "section",
+                                      "page"
+                                    ],
+                                    "properties": {
+                                      "section": {
+                                        "type": "string",
+                                        "pattern": "\\S"
+                                      },
+                                      "page": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  },
+                                  "en": {
+                                    "type": "object",
+                                    "required": [
+                                      "section",
+                                      "page"
+                                    ],
+                                    "properties": {
+                                      "section": {
+                                        "type": "string",
+                                        "pattern": "\\S"
+                                      },
+                                      "page": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          "minItems": 1,
+                          "maxItems": 1
+                        },
+                        "category": {
+                          "type": "string",
+                          "const": "creature"
+                        },
+                        "profile": {
+                          "type": "object",
+                          "required": [
+                            "hitPoints",
+                            "initiative"
+                          ],
+                          "properties": {
+                            "hitPoints": {
+                              "type": "object",
+                              "required": [
+                                "fixed",
+                                "roll"
+                              ],
+                              "properties": {
+                                "fixed": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "required": [
+                                        "value"
+                                      ],
+                                      "properties": {
+                                        "value": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "required": [
+                                        "status"
+                                      ],
+                                      "properties": {
+                                        "status": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "const": "unknown"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "disputed"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "restricted"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "absent"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "varies"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                "roll": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "required": [
+                                        "count",
+                                        "faces",
+                                        "modifier"
+                                      ],
+                                      "properties": {
+                                        "count": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "faces": {
+                                          "anyOf": [
+                                            {
+                                              "type": "number",
+                                              "const": 4
+                                            },
+                                            {
+                                              "type": "number",
+                                              "const": 6
+                                            },
+                                            {
+                                              "type": "number",
+                                              "const": 8
+                                            },
+                                            {
+                                              "type": "number",
+                                              "const": 10
+                                            },
+                                            {
+                                              "type": "number",
+                                              "const": 12
+                                            },
+                                            {
+                                              "type": "number",
+                                              "const": 20
+                                            },
+                                            {
+                                              "type": "number",
+                                              "const": 100
+                                            }
+                                          ]
+                                        },
+                                        "modifier": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "required": [
+                                        "status"
+                                      ],
+                                      "properties": {
+                                        "status": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "const": "unknown"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "disputed"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "restricted"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "absent"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "varies"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            "initiative": {
+                              "type": "object",
+                              "required": [
+                                "fixed",
+                                "modifier"
+                              ],
+                              "properties": {
+                                "fixed": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "required": [
+                                        "value"
+                                      ],
+                                      "properties": {
+                                        "value": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "required": [
+                                        "status"
+                                      ],
+                                      "properties": {
+                                        "status": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "const": "unknown"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "disputed"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "restricted"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "absent"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "varies"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                "modifier": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "required": [
+                                        "value"
+                                      ],
+                                      "properties": {
+                                        "value": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "required": [
+                                        "status"
+                                      ],
+                                      "properties": {
+                                        "status": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "const": "unknown"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "disputed"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "restricted"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "absent"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "varies"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                }
+                              },
+                              "additionalProperties": false
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false
+                    },
                     {
                       "type": "object",
                       "required": [

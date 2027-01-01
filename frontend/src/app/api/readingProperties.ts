@@ -17,6 +17,41 @@ function measured(input: unknown, parse: (n: unknown) => number) {
   if ("status" in field) throw new InvalidResponse();
   return { value: parse(field.value) };
 }
+function readRoll(input: unknown) {
+  const roll = object(input, ["status", "count", "faces", "modifier"]);
+  if ("status" in roll) return gap(roll);
+  const { faces } = roll;
+  if (
+    faces !== 4 &&
+    faces !== 6 &&
+    faces !== 8 &&
+    faces !== 10 &&
+    faces !== 12 &&
+    faces !== 20 &&
+    faces !== 100
+  )
+    throw new InvalidResponse();
+  return {
+    count: integer(roll.count, 1),
+    faces,
+    modifier: integer(roll.modifier),
+  } as const;
+}
+export function creatureProfile(input: unknown) {
+  const profile = object(input, ["hitPoints", "initiative"]);
+  const hp = object(profile.hitPoints, ["fixed", "roll"]);
+  const initiative = object(profile.initiative, ["fixed", "modifier"]);
+  return {
+    hitPoints: {
+      fixed: measured(hp.fixed, (value) => integer(value, 0)),
+      roll: readRoll(hp.roll),
+    },
+    initiative: {
+      fixed: measured(initiative.fixed, integer),
+      modifier: measured(initiative.modifier, integer),
+    },
+  };
+}
 function kilograms(value: unknown) {
   if (
     typeof value !== "number" ||

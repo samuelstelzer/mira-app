@@ -341,16 +341,18 @@ function startPublic() {
           onOpen: openCategory,
         }),
       },
-      ...(["spell", "class", "equipment"] as const).map((category) => ({
-        path: "/catalogue/" + category,
-        component: AsyncCatalogue,
-        props: () => ({
-          category,
-          choice: history.state?.choice,
-          onRead: openCatalogueRule,
-          onBack: backToCategories,
+      ...(["spell", "class", "equipment", "creature"] as const).map(
+        (category) => ({
+          path: "/catalogue/" + category,
+          component: AsyncCatalogue,
+          props: () => ({
+            category,
+            choice: history.state?.choice,
+            onRead: openCatalogueRule,
+            onBack: backToCategories,
+          }),
         }),
-      })),
+      ),
       { path: "/:pathMatch(.*)*", redirect: "/" },
     ],
     scrollBehavior: (to) =>

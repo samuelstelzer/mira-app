@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import type { MeasuredValue } from "./propertyViewModel";
-defineProps<{ field: MeasuredValue; language: "de" | "en"; unit?: string }>();
+defineProps<{
+  field: MeasuredValue;
+  language: "de" | "en";
+  unit?: string;
+  signed?: boolean;
+}>();
 const gaps = {
   de: {
     unknown: "Unbekannt",
@@ -20,7 +25,9 @@ const gaps = {
 </script>
 <template>
   <span v-if="'value' in field" class="amount"
-    >{{ language === "de" ? String(field.value).replace(".", ",") : field.value
+    >{{ signed && field.value >= 0 ? "+" : ""
+    }}{{
+      language === "de" ? String(field.value).replace(".", ",") : field.value
     }}<small v-if="unit">&nbsp;{{ unit }}</small></span
   >
   <span v-else class="gap">{{ gaps[language][field.status] }}</span>

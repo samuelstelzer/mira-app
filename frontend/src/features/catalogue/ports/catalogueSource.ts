@@ -2,6 +2,15 @@ type PropertyGap = {
   status: "unknown" | "absent" | "restricted" | "disputed" | "varies";
 };
 type MeasuredValue = { value: number } | PropertyGap;
+interface DiceRoll {
+  count: number;
+  faces: 4 | 6 | 8 | 10 | 12 | 20 | 100;
+  modifier: number;
+}
+interface CreatureProfile {
+  hitPoints: { fixed: MeasuredValue; roll: DiceRoll | PropertyGap };
+  initiative: { fixed: MeasuredValue; modifier: MeasuredValue };
+}
 interface EquipmentForm {
   name: { de: string; en: string };
   weightKg: MeasuredValue;
@@ -28,6 +37,7 @@ interface PublishedRuleData {
   id: string;
   category: Category;
   forms?: EquipmentForm[];
+  profile?: CreatureProfile;
   de: string | null;
   en: string | null;
   edition: string;
@@ -70,7 +80,7 @@ interface PublishedRuleData {
   }[];
 }
 
-export type Category = "spell" | "class" | "equipment";
+export type Category = "spell" | "class" | "equipment" | "creature";
 interface CatalogueChoice {
   id: string;
   category: Category;

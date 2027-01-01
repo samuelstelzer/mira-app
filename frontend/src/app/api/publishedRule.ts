@@ -1,5 +1,5 @@
 import { array, integer, InvalidResponse, object, text } from "./validation";
-import { equipmentForms } from "./readingProperties";
+import { equipmentForms, creatureProfile } from "./readingProperties";
 import { spellComponents } from "./spellComponents";
 
 function label(value: unknown) {
@@ -120,6 +120,7 @@ function publishedRule(value: unknown, id: string, from?: "catalogue") {
     "description",
     "editorialCredit",
     "related",
+    "profile",
     "forms",
     "components",
     "sources",
@@ -130,7 +131,10 @@ function publishedRule(value: unknown, id: string, from?: "catalogue") {
   if (
     row.id !== id ||
     (!de && !en) ||
-    (category !== "spell" && category !== "class" && category !== "equipment")
+    (category !== "spell" &&
+      category !== "class" &&
+      category !== "equipment" &&
+      category !== "creature")
   )
     throw new InvalidResponse();
   const base = {
@@ -141,10 +145,11 @@ function publishedRule(value: unknown, id: string, from?: "catalogue") {
     en,
     sources: array(row.sources).map(citation),
   } as const;
-  if (category === "equipment") {
+  if (category === "equipment" || category === "creature") {
     const source = base.sources[0];
     const description = localized(row.description, label);
     if (
+      (category === "equipment" ? "profile" in row : "forms" in row) ||
       !from ||
       !de ||
       !en ||
@@ -170,10 +175,11 @@ function publishedRule(value: unknown, id: string, from?: "catalogue") {
     return {
       ...base,
       description,
+      ...("profile" in row ? { profile: creatureProfile(row.profile) } : {}),
       ...("forms" in row ? { forms: equipmentForms(row.forms) } : {}),
     };
   }
-  if ("forms" in row) throw new InvalidResponse();
+  if ("forms" in row || "profile" in row) throw new InvalidResponse();
   if (category === "class") {
     if (
       "rank" in row ||

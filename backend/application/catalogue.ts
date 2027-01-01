@@ -1,4 +1,4 @@
-export type Category = "spell" | "class" | "equipment";
+export type Category = "spell" | "class" | "equipment" | "creature";
 interface Selection {
   namespace: string;
   version: string;
@@ -62,6 +62,13 @@ catalogueGrants.push({
   publications: ["tidebook:publication:guide"],
   ids: ["tidebook:equipment:focus:2024"],
 });
+catalogueGrants.push({
+  namespace: "tidebook",
+  version: "A",
+  type: "creature",
+  publications: ["tidebook:publication:guide"],
+  ids: ["tidebook:creature:sentinel:2024"],
+});
 const searchGrants = withLanternSpells(
   "lantern:spell:moon-ward:2024",
   "lantern:spell:coastal-echo:2024",
@@ -80,6 +87,7 @@ export interface CatalogueRow {
   publicationId: string | null;
   rank?: number;
   hitDie?: number;
+  profile?: unknown;
   forms?: unknown;
   components?: unknown;
   description?: Partial<Record<"de" | "en", string>>;
@@ -208,6 +216,7 @@ export class InvalidPublishedRule extends Error {
 
 // Permission to read a name does not authorize unpublished wording.
 const publishedContent = new Set([
+  "tidebook:creature:sentinel:2024",
   "tidebook:equipment:focus:2024",
   "lantern:spell:hill-bless:2024",
   "lantern:spell:bless:2014",
@@ -265,7 +274,7 @@ export async function readPublishedRule(
     sources,
   };
   if (grant.type === "class") return { ...base, hitDie: row.hitDie };
-  if (grant.type === "equipment") {
+  if (grant.type === "equipment" || grant.type === "creature") {
     if (
       !content ||
       row.edition !== "2024" ||
@@ -278,7 +287,12 @@ export async function readPublishedRule(
     return {
       ...base,
       description: row.description,
-      ...(row.forms != null ? { forms: row.forms } : {}),
+      ...(grant.type === "creature" && row.profile != null
+        ? { profile: row.profile }
+        : {}),
+      ...(grant.type === "equipment" && row.forms != null
+        ? { forms: row.forms }
+        : {}),
     };
   }
   if (content && !sources.length) throw new InvalidPublishedRule();

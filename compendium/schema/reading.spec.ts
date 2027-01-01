@@ -16,6 +16,41 @@ describe("published entry schema", () => {
       },
     ],
   };
+  const profile = {
+    hitPoints: {
+      fixed: { value: 45 },
+      roll: { count: 6, faces: 10, modifier: 12 },
+    },
+    initiative: { fixed: { value: 10 }, modifier: { value: 0 } },
+  };
+  const creature = {
+    id: "sentinel",
+    type: "creature",
+    edition: "2024",
+    data: { ...evidence, profile },
+  };
+  it("validates the complete published roll without computing either alternative", () => {
+    expect(isEntry(creature)).toBe(true);
+  });
+  it("accepts a description without profile fields", () => {
+    expect(isEntry({ ...creature, data: evidence })).toBe(true);
+  });
+  it.each([
+    { count: 1, faces: 3, modifier: 12 },
+    { count: 0, faces: 10, modifier: 1 },
+    { count: 1, faces: 10 },
+    { status: "restricted", count: 2 },
+  ])("rejects malformed roll %j", (roll) => {
+    expect(
+      isEntry({
+        ...creature,
+        data: {
+          ...evidence,
+          profile: { ...profile, hitPoints: { ...profile.hitPoints, roll } },
+        },
+      }),
+    ).toBe(false);
+  });
   const form = {
     name: { de: "Stab", en: "Staff" },
     weightKg: { value: 2 },

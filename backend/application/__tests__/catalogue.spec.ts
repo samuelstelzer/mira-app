@@ -580,6 +580,33 @@ describe("catalogue reading grants", () => {
       },
     ],
   };
+  const profile = {
+    hitPoints: {
+      fixed: { value: 45 },
+      roll: { count: 6, faces: 10, modifier: 12 },
+    },
+    initiative: { fixed: { value: 10 }, modifier: { value: 0 } },
+  };
+  const creature = {
+    ...focus,
+    id: "tidebook:creature:sentinel:2024",
+    type: "creature",
+    profile,
+  };
+  const read = async () => [creature, { ...focus, profile }];
+  it("denies profile access from search", async () => {
+    expect(await readPublishedRule(read, creature.id)).toBeNull();
+  });
+  it("keeps the zero modifier without exposing equipment fields", async () => {
+    const detail = await readPublishedRule(read, creature.id, "catalogue");
+    expect(detail).toMatchObject({ profile });
+    expect(detail).not.toHaveProperty("forms");
+  });
+  it("omits profile fields from focus forms", async () => {
+    expect(
+      await readPublishedRule(read, focus.id, "catalogue"),
+    ).not.toHaveProperty("profile");
+  });
   const variants = async () => [
     focus,
     { ...focus, version: "B" },

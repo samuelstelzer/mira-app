@@ -4,7 +4,7 @@ import { useI18n } from "vue-i18n";
 import { useCatalogue } from "@/features/catalogue/composables/useCatalogue";
 import CatalogueList from "./CatalogueList.vue";
 
-type Kind = "spell" | "class" | "equipment";
+type Kind = "spell" | "class" | "equipment" | "creature";
 const props = defineProps<{
   category?: Kind;
   choice?: { id: string; top: number };
@@ -25,6 +25,7 @@ const { t } = useI18n({
       spell: "Zauber",
       class: "Klassen",
       equipment: "Ausrüstung",
+      creature: "Monster",
       scope: "Verfügbare Auswahl aus Beispielpublikationen",
       back: "Alle Kategorien",
       loading: "Einträge werden geladen …",
@@ -39,6 +40,7 @@ const { t } = useI18n({
       spell: "Spells",
       class: "Classes",
       equipment: "Equipment",
+      creature: "Monsters",
       scope: "Available selection from sample publications",
       back: "All categories",
       loading: "Loading entries …",

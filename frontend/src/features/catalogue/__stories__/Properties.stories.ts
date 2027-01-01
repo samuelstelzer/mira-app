@@ -42,6 +42,31 @@ const base = {
     },
   ],
 };
+export const Profil = example({
+  ...base,
+  id: "sentinel",
+  category: "creature",
+  de: "Riffwächter",
+  en: "Reef sentinel",
+  description: {
+    de: "Er bewacht den Hafen (auch bei Ebbe).",
+    en: "It guards the harbour (even at low tide).",
+  },
+  sources: base.sources.map((source) => ({
+    ...source,
+    locations: {
+      de: { section: "Wächter der Küste", page: 24 },
+      en: { section: "Coastal guardians", page: 29 },
+    },
+  })),
+  profile: {
+    hitPoints: {
+      fixed: { value: 45 },
+      roll: { count: 6, faces: 10, modifier: 12 },
+    },
+    initiative: { fixed: { value: 10 }, modifier: { value: 0 } },
+  },
+});
 export const Fokus = example({
   ...base,
   id: "focus",

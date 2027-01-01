@@ -9,7 +9,7 @@ import {
   checkBrokenSwitch,
 } from "./catalogueVariant";
 import { catalogueReturnTests } from "./catalogueReturn";
-import { checkForms } from "./catalogueProperties";
+import { checkForms, checkProfile } from "./catalogueProperties";
 import { checkCatalogueReading } from "./catalogueReading";
 import { checkReadingFont } from "./cataloguePresentation";
 import {
@@ -189,6 +189,34 @@ for (const [id, message] of [
     await page.screenshot({ path: test.info().outputPath(id + ".png") });
   });
 }
+test("reads seven die outlines without a roll action", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto("/iframe.html?id=design-dice--konturen&viewMode=story");
+  const examples = page.locator("main span[lang=de]");
+  await expect(examples).toHaveText([
+    "1W4",
+    "1W6 − 1",
+    "1W8",
+    "6W10 + 12",
+    "1W12",
+    "1W20",
+    "1W100",
+  ]);
+  await expect(examples.first()).toHaveCSS("font-weight", "600");
+  await expect(examples.first()).toHaveCSS("font-family", /Segoe UI/);
+  await expect(examples.locator("svg[aria-hidden=true]")).toHaveCount(7);
+  await expect(examples.locator("path")).toHaveCount(8);
+  await expect(examples.last().locator("path")).toHaveCount(2);
+  await expect(examples.locator("svg text,svg circle")).toHaveCount(0);
+  await expect(page.locator("main button")).toHaveCount(0);
+  for (const theme of ["dark", "light"]) {
+    if (theme === "light") await page.getByRole("switch").click();
+    await page.screenshot({
+      path: test.info().outputPath("dice-" + theme + ".png"),
+      fullPage: true,
+    });
+  }
+});
 test.describe("catalogue choices", () => {
   catalogueReturnTests("story");
   test("catalogue return after losing the original choice", async ({
@@ -242,6 +270,15 @@ test.describe("catalogue choices", () => {
   }
   for (const width of [320, 1280]) {
     for (const theme of ["dark", "light"] as const) {
+      test(
+        "reads creature alternatives " + width + " " + theme,
+        async ({ page }) => {
+          await page.goto(
+            "/iframe.html?id=katalog-eigenschaften--profil&viewMode=story",
+          );
+          await checkProfile(page, width, theme);
+        },
+      );
       test("compares focus forms " + width + " " + theme, async ({ page }) => {
         await page.goto(
           "/iframe.html?id=katalog-eigenschaften--fokus&viewMode=story",
