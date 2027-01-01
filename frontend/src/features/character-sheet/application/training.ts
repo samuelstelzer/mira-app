@@ -14,6 +14,15 @@ import type {
 } from "@/features/character-sheet/ports/characterSource";
 import type { TrainingView } from "@/features/character-sheet/correctionViewModel";
 const empty: Training = { entries: [], grants: [] };
+export function validTraining(book?: Training) {
+  if (!book) return true;
+  try {
+    checkTraining(book);
+    return true;
+  } catch {
+    return false;
+  }
+}
 export function trainingView(
   sheet: CharacterData | PartialCharacterData,
   edit?: TrainingEdit,

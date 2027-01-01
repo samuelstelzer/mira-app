@@ -571,6 +571,28 @@ describe("AsyncCharacterSheet", () => {
         expect(attempts).toBe(2);
         await waitFor('[role="status"]');
       });
+      it("rejects an impossible save rank before replacing the verified sheet", async () => {
+        second.resolve({
+          ...mira,
+          name: "Invalid",
+          training: {
+            entries: [
+              {
+                id: "save",
+                category: "save",
+                target: "dexterity",
+                rank: "expertise",
+                acquired: false,
+              },
+            ],
+            grants: [],
+          },
+        });
+        await waitFor('[role="alert"]');
+        expect(sheet.text()).toContain("fehlerhafte oder unvollständige Daten");
+        expect(sheet.text()).toContain("Mira Thalwind");
+        expect(sheet.text()).not.toContain("Invalid");
+      });
       it("keeps the last values visible during the refresh", () => {
         expect(sheet.text()).toContain("42");
       });

@@ -620,3 +620,35 @@ test("reads again after confirmation even with an older refresh in flight", asyn
   await button(page, "Grundwerte korrigieren").click();
   await expect(dex(page)).toHaveValue("11");
 });
+
+test("keeps the previous sheet when a refreshed saving throw claims expertise", async ({
+  page,
+}) => {
+  await open(page);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.name));
+  page.on("console", (message) => {
+    if (message.type() === "error" && message.text().includes("Invalid rank"))
+      errors.push("Invalid rank");
+  });
+  await page.route(
+    "**/api/character",
+    async (route) => {
+      const response = await route.fetch();
+      const json = await response.json();
+      json.character.name = "Invalid";
+      json.character.training.entries[1].rank = "expertise";
+      await route.fulfill({ response, json });
+    },
+    { times: 1 },
+  );
+  await button(page, "Verbunden").click();
+  await button(page, "Jetzt aktualisieren").click();
+  await expect(
+    page.getByText(/fehlerhafte oder unvollständige Daten/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Mira Thalwind" }),
+  ).toBeVisible();
+  expect(errors).toEqual([]);
+});
