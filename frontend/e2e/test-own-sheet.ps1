@@ -64,9 +64,10 @@ INSERT INTO app.accounts(id,email,password_hash)
     try {
         $playwright = @('exec','--','pnpm','--dir','frontend','exec','playwright','test','-c','e2e/app.config.ts')
         if ($scenario -eq 'correction') {
-            # Keep each browser group within the process deadline and preserve both sets of screenshots.
-            Invoke-IsolatedTask 'MIRA_DB_PASSWORD' ($playwright + @('--grep-invert','@levels'))
+            # Keep each browser group within the process deadline and preserve all sets of screenshots.
+            Invoke-IsolatedTask 'MIRA_DB_PASSWORD' ($playwright + @('--grep-invert','@levels|@reconcile'))
             Invoke-IsolatedTask 'MIRA_DB_PASSWORD' ($playwright + @('--grep','@levels','--output','test-results/app/levels'))
+            Invoke-IsolatedTask 'MIRA_DB_PASSWORD' ($playwright + @('--grep','@reconcile','--output','test-results/app/reconcile'))
         } else {
             Invoke-IsolatedTask 'MIRA_DB_PASSWORD' $playwright
         }

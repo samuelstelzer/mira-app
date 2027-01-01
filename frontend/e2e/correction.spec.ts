@@ -1606,3 +1606,224 @@ test(
     }
   },
 );
+
+const rogueId = "paths:class:rogue:2024";
+async function changeOnOtherDevice(page: Page, identical: boolean) {
+  await open(page);
+  if (identical) {
+    await button(page, "Stufe hinzufügen").click();
+    await page
+      .getByRole("combobox", { name: "Klasse", exact: true })
+      .selectOption(rogueId);
+    await page.getByLabel("Trefferwurf").fill("4");
+    await button(page, "Aufstieg bestätigen").click();
+  } else {
+    await button(page, "Stufen korrigieren").click();
+    await page.getByLabel("Wurf", { exact: true }).last().fill("5");
+    await correct(page).click();
+  }
+  await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+}
+
+for (const scenario of [
+  "before",
+  "after",
+  "corrected",
+  "identical",
+  "rejected",
+  "revoked",
+]) {
+  test(
+    "checks one interrupted gain after restart: " + scenario,
+    { tag: "@reconcile" },
+    async ({ browser, baseURL }, info) => {
+      const launch = () =>
+        chromium.launchPersistentContext(info.outputPath("profile"), {
+          baseURL,
+          locale: "de-DE",
+          reducedMotion: "reduce",
+        });
+      let profile = await launch();
+      const saved = scenario === "after" || scenario === "corrected";
+      const rejected = scenario === "rejected";
+      const attempts: string[] = [];
+      const unknown = (page: Page) => page.getByText(/Speicherung unbestätigt/);
+      try {
+        const first = await profile.newPage();
+        const roll = await beginGain(first, rogueId);
+        await roll.fill("4");
+        const before = storedLevels();
+        const revision = () => Number(sheet().split("|")[1]);
+        const start = revision();
+        await first.route("**/api/character", async (route) => {
+          if (route.request().method() !== "PATCH") return route.continue();
+          attempts.push(String(route.request().postData()));
+          if (rejected) {
+            const input = route.request().postDataJSON();
+            input.change.level.hitPointRoll = 47;
+            const response = await route.fetch({ postData: input });
+            expect(response.status()).toBe(422);
+            return route.fulfill({ response });
+          }
+          if (saved) expect((await route.fetch()).status()).toBe(204);
+          return route.abort();
+        });
+        await button(first, "Aufstieg bestätigen").click();
+        await expect(
+          rejected ? first.getByText(/Aufstieg abgelehnt/) : unknown(first),
+        ).toBeVisible();
+        await profile.close();
+        expect(attempts).toHaveLength(1);
+        const operation = JSON.parse(attempts[0]!).operation;
+        expect(operation).toMatch(/^[a-f0-9-]{36}$/);
+        const receipt = () =>
+          sql(
+            `SELECT outcome FROM app.correction_receipts WHERE operation='${operation}'`,
+          );
+        expect(revision()).toBe(start + Number(saved));
+        const initial = storedLevels();
+        expect(initial).toHaveLength(saved ? 5 : 4);
+        if (scenario === "corrected" || scenario === "identical") {
+          const peer = await browser.newPage({ locale: "de-DE" });
+          try {
+            await changeOnOtherDevice(peer, scenario === "identical");
+          } finally {
+            await peer.close();
+          }
+        }
+        const prior = storedLevels();
+        at(96);
+        if (scenario === "revoked")
+          sql(
+            "UPDATE app.accounts SET suspended=true WHERE email='Sam.a+Table@example.test';UPDATE app.accounts SET suspended=false WHERE email='Sam.a+Table@example.test'",
+          );
+        profile = await launch();
+        await profile.clearCookies();
+        const page = await profile.newPage();
+        await page.route("**/api/character", async (route) => {
+          if (route.request().method() !== "PATCH") return route.continue();
+          attempts.push(String(route.request().postData()));
+          if (scenario === "after" && attempts.length === 2)
+            return route.abort();
+          return route.continue();
+        });
+        await page.goto("/sheet");
+        await expect(page.getByLabel("E-Mail-Adresse")).toBeVisible();
+        expect(attempts).toHaveLength(1);
+        await login(page);
+        await expect(
+          page.getByRole("heading", { name: "Mira Thalwind" }),
+        ).toBeVisible();
+        if (rejected || scenario === "revoked") {
+          await expect(button(page, "Stufe hinzufügen")).toBeEnabled();
+          expect(attempts).toHaveLength(1);
+          expect(storedLevels()).toEqual(before);
+          expect(revision()).toBe(start);
+          expect(receipt()).toBe(rejected ? "invalid" : "");
+          return;
+        }
+        if (scenario === "after") {
+          await expect(unknown(page)).toBeVisible();
+          await expect(page.getByLabel("Trefferwurf")).toHaveAttribute(
+            "aria-invalid",
+            "false",
+          );
+          await expect(page.locator("#gain-rule")).not.toHaveAttribute(
+            "role",
+            "alert",
+          );
+          await expect(page.locator(".level-summary")).toHaveCount(0);
+          await expect(page.getByLabel("Trefferwurf")).toBeDisabled();
+          await expect(button(page, "Stufe hinzufügen")).toHaveCount(0);
+          await page
+            .locator(".correction")
+            .screenshot({ path: info.outputPath("gain-unknown.png") });
+          await button(page, "Stand prüfen").click();
+        }
+        const success = page.getByText("Änderung gespeichert.");
+        if (scenario === "identical") {
+          await expect(
+            page.getByText(/Korrektur wurde nicht angewendet/),
+          ).toBeVisible();
+          await expect(success).toHaveCount(0);
+          await expect(button(page, "Neue Vorschau prüfen")).toHaveCount(0);
+          await page.reload();
+          await expect(
+            page.getByText(/Korrektur wurde nicht angewendet/),
+          ).toBeVisible();
+          expect(receipt()).toBe("conflict");
+        } else {
+          await expect(success).toBeVisible();
+          await expect(page.locator(".level-summary")).toContainText("Stufe 5");
+          await expect(page.locator(".level-summary")).toContainText(
+            "Schurke 1 · 1W8",
+          );
+          await expect(page.locator(".level-summary")).toContainText(
+            "Max. Trefferpunkte · " + (scenario === "corrected" ? 43 : 42),
+          );
+          expect(receipt()).toBe("saved");
+        }
+        expect(attempts).toEqual(
+          Array(scenario === "after" ? 3 : 2).fill(attempts[0]),
+        );
+        expect(revision()).toBe(start + (scenario === "corrected" ? 2 : 1));
+        const result = storedLevels();
+        expect(result).toHaveLength(5);
+        expect(result.slice(0, 4)).toEqual(before);
+        expect(result[4]).toMatchObject({
+          classId: rogueId,
+          hitPointRoll: scenario === "corrected" ? 5 : 4,
+        });
+        if (saved) expect(result[4]?.id).toBe(initial[4]?.id);
+        if (scenario !== "before") expect(result).toEqual(prior);
+      } finally {
+        await profile.close();
+      }
+    },
+  );
+}
+
+test(
+  "allows an independent language while a gain awaits verification",
+  { tag: "@reconcile" },
+  async ({ page }) => {
+    const roll = await beginGain(page, rogueId);
+    await roll.fill("4");
+    let pending = true;
+    const attempts: string[] = [];
+    await page.route("**/api/character", async (route) => {
+      if (route.request().method() !== "PATCH") return route.continue();
+      attempts.push(String(route.request().postData()));
+      if (attempts.length === 1)
+        expect((await route.fetch()).status()).toBe(204);
+      if (pending) return route.abort();
+      return route.continue();
+    });
+    await button(page, "Aufstieg bestätigen").click();
+    const independent = page.getByRole("link", {
+      name: /Unabhängige Änderungen/,
+    });
+    await expect(independent).toBeVisible();
+    const saved = storedLevels();
+    const opened = page.context().waitForEvent("page");
+    await independent.click();
+    const peer = await opened;
+    try {
+      await addLanguage(peer);
+      expect(storedLevels()).toEqual(saved);
+      await expect(roll).toBeDisabled();
+    } finally {
+      await peer.close();
+    }
+    await expect(independent).toBeVisible();
+    pending = false;
+    await button(page, "Stand prüfen").click();
+    await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+    expect(new Set(attempts).size).toBe(1);
+    expect(storedLevels()).toEqual(saved);
+    expect(JSON.stringify(trainingBook())).toContain("Gnomisch");
+    await expect(page.locator(".level-summary")).toContainText(
+      "Max. Trefferpunkte · 42",
+    );
+  },
+);

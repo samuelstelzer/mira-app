@@ -49,6 +49,11 @@ const { t, locale } = useI18n({
 const choice = computed(() =>
   props.view.choices.find((c) => c.id === props.gain.classId),
 );
+const invalid = computed(
+  () =>
+    props.rejected ||
+    (!props.stale && !!props.gain.roll && !props.view.preview),
+);
 function update(key: "classId" | "roll", event: Event) {
   const field = event.target;
   if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement)
@@ -59,8 +64,10 @@ function update(key: "classId" | "roll", event: Event) {
   <fieldset :disabled="disabled">
     <legend>{{ t("title") }}</legend>
     <p v-if="view.summary">
-      {{ t("known") }} · {{ view.summary.total }} · {{ t("adjust") }}
-      {{ view.adjustment ?? "–" }}
+      {{ t("known") }} · {{ view.summary.total }}
+      <template v-if="!stale">
+        · {{ t("adjust") }} {{ view.adjustment ?? "–" }}</template
+      >
     </p>
     <label
       >{{ t("label") }}
@@ -88,15 +95,11 @@ function update(key: "classId" | "roll", event: Event) {
         inputmode="numeric"
         :value="gain.roll"
         :disabled="!choice"
-        :aria-invalid="rejected || (!!gain.roll && !view.preview)"
+        :aria-invalid="invalid"
         aria-describedby="gain-rule"
         @input="update('roll', $event)"
     /></label>
-    <p
-      id="gain-rule"
-      v-if="choice"
-      :role="rejected || (!!gain.roll && !view.preview) ? 'alert' : undefined"
-    >
+    <p id="gain-rule" v-if="choice" :role="invalid ? 'alert' : undefined">
       {{ rejected ? t("reject") : "" }} {{ t("range", { max: choice.hitDie }) }}
     </p>
     <LevelSummary

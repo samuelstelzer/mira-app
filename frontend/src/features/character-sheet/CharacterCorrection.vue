@@ -85,6 +85,7 @@ const { t } = useI18n({
       unknown:
         "Speicherung unbestätigt. Mira prüft denselben Auftrag nach dem Abruf erneut.",
       retry: "Stand prüfen",
+      independent: "Unabhängige Änderungen im neuen Tab vornehmen",
       storage:
         "Der Browserspeicher ist nicht verfügbar. Prüfe den lokalen Entwurf.",
       blocked: "Speichern ist erst nach erfolgreichem Abruf möglich.",
@@ -129,6 +130,7 @@ const { t } = useI18n({
       unknown:
         "Save unconfirmed. Mira will check this request after refreshing.",
       retry: "Check sheet",
+      independent: "Make independent changes in a new tab",
       storage: "Browser storage is unavailable. Check your draft.",
       blocked: "Refresh successfully before saving.",
       level: "Level {level}",
@@ -359,6 +361,13 @@ const { t } = useI18n({
           ].join(", ") || "–"
         }}
       </p>
+      <a
+        v-if="draft.gain && status === 'unknown' && !blocked"
+        href="/sheet"
+        target="_blank"
+        rel="noopener"
+        >{{ t("independent") }}</a
+      >
       <footer>
         <button type="button" :disabled="locked" @click="$emit('discard')">
           {{
@@ -448,6 +457,13 @@ strong {
   font: var(--font-message);
   text-align: right;
   color: var(--color-primary);
+}
+a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  color: var(--color-primary);
+  text-underline-offset: 0.2em;
 }
 footer {
   display: flex;
