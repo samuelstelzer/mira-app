@@ -279,6 +279,38 @@ test.describe("catalogue choices", () => {
           await checkProfile(page, width, theme);
         },
       );
+      test(
+        "reads a material minimum " + width + " " + theme,
+        async ({ page }) => {
+          await page.setViewportSize({ width, height: 800 });
+          await page.goto(
+            "/iframe.html?id=katalog-eigenschaften--material&viewMode=story",
+          );
+          if (theme === "light") await page.getByRole("switch").tap();
+          const unit = page.locator("dd small");
+          for (const [language, currency] of [
+            ["de", "GM"],
+            ["en", "GP"],
+          ] as const) {
+            if (language === "en")
+              await page
+                .getByRole("group")
+                .getByRole("button", { name: "English" })
+                .tap();
+            await expect(unit).toHaveText(currency);
+            expect(
+              await unit.evaluate(
+                (el) =>
+                  parseFloat(getComputedStyle(el).fontSize) <
+                  parseFloat(getComputedStyle(el.parentElement!).fontSize),
+              ),
+            ).toBe(true);
+            await page.getByRole("article").screenshot({
+              path: test.info().outputPath("ruby-" + language + ".png"),
+            });
+          }
+        },
+      );
       test("compares focus forms " + width + " " + theme, async ({ page }) => {
         await page.goto(
           "/iframe.html?id=katalog-eigenschaften--fokus&viewMode=story",

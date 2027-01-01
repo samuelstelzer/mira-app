@@ -192,7 +192,9 @@ export async function checkPublishedDetail(page: Page) {
         await expect(result).toContainText("2024 · Salt Atlas");
         await result.press("Enter");
         await expect(article).toContainText(en ? "Sea salt" : "Meersalz");
-        await expect(article).toContainText(en ? "Unknown" : "Unbekannt");
+        await expect(article.locator("dd").last()).toContainText(
+          en ? "Minimum value unknown" : "Mindestwert unbekannt",
+        );
         await expect(article).toContainText(
           en ? "tide turns" : "Gezeitenwende",
         );

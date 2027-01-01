@@ -39,6 +39,17 @@ Acceptance
 - **CW02** Read 45 fixed hit points or 6d10 + 12 and a fixed initiative of 10 or a modifier of +0. Distinguish a zero modifier from an unknown one. In German, read 6W10 + 12. Verify the seven symbols at text size without relying on colour or the icon to convey the formula.
 - **CW03** At 320 px and enlarged text, check long labels, units and alternatives without overlap. If the publication supplies only permitted prose, it remains readable and creates no synthetic property or action.
 
+## Spell components
+
+- **ZK1** In the published detail from either catalogue or search, use three labelled rows in the reading language. Show a speaking profile, a hand and a pouch alongside the verbal, somatic and material labels. Keep confirmed absence explicit. Group the minimum value and consumption with the material name. Qualify an unknown, disputed or restricted minimum or consumption separately.
+- **ZK3a** In the selected spell detail on the sheet, show only confirmed requirements as symbols, in the same order, without letters or separators. Expose the full name on hover, keyboard focus and tap. Give each control its own accessible name. Dismiss with Escape, a second activation or leaving the control. Show unresolved requirements explicitly in text. Say when no components are required only if all three are confirmed absent. Show any known material and minimum, warn with both symbol and words for consumption and give retained materials a quiet text label.
+- **ZK4** Preserve the approved wording and the current variant, grant, source and language context. Mark fallback text. A known material remains readable when its value is unknown. A requirement never implies possession, casting permission, a waiver or automatic spending.
+
+Acceptance
+
+- **ZK5** Compare retained and consumed material in German and English, in both themes at 320 and 1280 px. Check a known amount, no minimum, unresolved fields and fallback text. Switch entries without leaving previous facts or labels on screen.
+- **ZK6** Verify keyboard, mouse and touch explanations in the game. Keep them inside the reading area at enlarged text size. Preserve the return path and the published evidence.
+
 ## Shared checks and boundaries (CL-Q)
 
 Show representative synthetic states in Storybook. Exercise German and English, dark and light, narrow and wide layouts, touch, keyboard, long text and unavailable data. Verify each affected user journey against the application, backend and isolated PostgreSQL under the [quality matrix](../../docs/development/quality.md). Verify unaffected shared consumers when changing a shared style. A design example does not establish a data contract.

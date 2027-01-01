@@ -315,6 +315,7 @@ if (scenario === "Catalogue" || scenario === "Spells") {
                 "moon-ward:2014",
                 "dawn:2024",
                 "bless:2024",
+                "bless:2014",
               ].map(
                 (id) =>
                   "GET /api/rules/" +

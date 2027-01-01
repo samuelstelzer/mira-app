@@ -120,8 +120,7 @@ export async function checkCatalogueReading(
     "Required",
     "Not required",
     "Sea salt",
-    "Unknown",
-    "Consumed",
+    "Minimum value unknown · Consumed",
   ]);
   await expect(article).toContainText("Tides · p. 23");
   const source = article.getByRole("listitem").getByRole("link");
@@ -154,15 +153,12 @@ export async function checkCatalogueReading(
     "Verbal",
     "Gesten",
     "Material",
-    "Mindestwert",
-    "Verbrauch",
   ]);
   await expect(article.locator("dd")).toHaveText([
     "Erforderlich",
     "Nicht erforderlich",
     "Meersalz",
-    "Unbekannt",
-    "Wird verbraucht",
+    "Mindestwert unbekannt · Wird verbraucht",
   ]);
   await expect(article).toContainText("Gezeiten · S. 17");
   await expect(source).toHaveAccessibleName(
@@ -202,6 +198,7 @@ export async function checkCatalogueReading(
     await page.setViewportSize({ width, height: 800 });
   }
   await expect(back).toHaveAccessibleName("Back to category");
+  await expect(article.locator("dt svg[aria-hidden=true]")).toHaveCount(3);
   await capture("minimum-de");
   await summary.tap();
   await expect(licence).toBeVisible();
@@ -220,4 +217,22 @@ export async function checkCatalogueReading(
   await expect(
     page.getByRole("button", { name: /Bless.*2024.*Salt Atlas/ }),
   ).toBeFocused();
+  await page.getByRole("button", { name: /Bless.*2014.*Salt Atlas/ }).tap();
+  await expect(article.locator("dd")).toHaveText([
+    "Required",
+    "Required",
+    "Seashell",
+    "No minimum value · Retained",
+  ]);
+  await capture("retained-en");
+  await language.getByRole("button", { name: "Deutsch" }).tap();
+  await expect(article.locator("dd")).toHaveText([
+    "Erforderlich",
+    "Erforderlich",
+    "Muschelschale",
+    "Kein Mindestwert · Bleibt erhalten",
+  ]);
+  await capture("retained-de");
+  await page.addStyleTag({ content: "html{font-size:150%}" });
+  await capture("retained-de-large");
 }

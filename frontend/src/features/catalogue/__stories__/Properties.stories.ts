@@ -42,6 +42,31 @@ const base = {
     },
   ],
 };
+export const Material = example({
+  ...base,
+  id: "fire-mark",
+  category: "spell",
+  rank: 1,
+  de: "Feuerzeichen",
+  en: "Fire mark",
+  sources: base.sources.map((source) => ({
+    ...source,
+    locations: {
+      de: { section: "Feuer", page: 30 },
+      en: { section: "Fire", page: 33 },
+    },
+  })),
+  components: {
+    verbal: "required",
+    somatic: "required",
+    material: {
+      status: "required",
+      name: { de: "Rubinstaub", en: "Ruby dust" },
+      minimumValue: { goldPieces: 50 },
+      consumption: "consumed",
+    },
+  },
+});
 export const Profil = example({
   ...base,
   id: "sentinel",

@@ -63,6 +63,35 @@ describe("PublishedRuleDetail", () => {
     ]);
   });
 
+  it("labels each requirement and keeps details with the material", async () => {
+    const wrapper = detail({
+      components: {
+        verbal: "notRequired",
+        somatic: "required",
+        material: {
+          status: "required",
+          name: { de: "Rubinstaub" },
+          minimumValue: { goldPieces: 50 },
+          consumption: "retained",
+        },
+        displayWording: { de: "Ein Beutel (50 GM)." },
+      },
+    });
+    expect(wrapper.findAll("dt svg[aria-hidden=true]")).toHaveLength(3);
+    const rows = wrapper.findAll("dl > div");
+    expect(rows).toHaveLength(3);
+    const material = wrapper.get("dl > div:last-child");
+    expect(
+      material.findAll("dd").map((node) => node.text().replace(/\s/g, " ")),
+    ).toEqual(["Rubinstaub", "Mindestens 50 GM · Bleibt erhalten"]);
+    await wrapper.setProps({ language: "en" });
+    expect(material.get("small").text()).toBe("GP");
+    expect(material.text()).toContain("DE · Rubinstaub");
+    expect(material.text().replace(/\s/g, " ")).toContain(
+      "At least 50 GP · Retained",
+    );
+    expect(wrapper.get("blockquote").attributes("lang")).toBe("de");
+  });
   it("retains the required material and its consumption when the minimum is unknown", () => {
     const wrapper = detail({
       de: "Segnen",
@@ -78,13 +107,10 @@ describe("PublishedRuleDetail", () => {
         },
       },
     });
-    expect(properties(wrapper)).toEqual(
-      expect.arrayContaining([
-        ["Material", "Meersalz"],
-        ["Mindestwert", "Unbekannt"],
-        ["Verbrauch", "Wird verbraucht"],
-      ]),
-    );
+    expect(properties(wrapper)).toContainEqual(["Material", "Meersalz"]);
+    const material = wrapper.get("dl > div:last-child");
+    expect(material.text()).toContain("Mindestwert unbekannt");
+    expect(material.text()).toContain("Wird verbraucht");
   });
 });
 
