@@ -1,3 +1,4 @@
+import { isTrainingEdit } from "./training";
 import {
   calculateCharacter,
   partialTotals,
@@ -187,7 +188,9 @@ export function restoreCorrection(raw: string): CorrectionDraft {
     !data ||
     typeof data !== "object" ||
     !("kind" in data) ||
-    (data.kind !== "scores" && data.kind !== "origin") ||
+    (data.kind !== "scores" &&
+      data.kind !== "origin" &&
+      data.kind !== "training") ||
     !("basis" in data) ||
     typeof data.basis !== "string" ||
     !/^[a-f0-9]{64}$/.test(data.basis)
@@ -213,11 +216,20 @@ export function restoreCorrection(raw: string): CorrectionDraft {
   )
     throw Error("Invalid operation");
   const origin = "origin" in data ? data.origin : undefined;
+  const training = "training" in data ? data.training : undefined;
+  if (
+    training !== undefined &&
+    (data.kind !== "training" || !isTrainingEdit(training))
+  )
+    throw Error("Invalid training draft");
+  if (origin !== undefined && data.kind !== "origin")
+    throw Error("Unexpected origin draft");
   if (data.kind === "origin" && !savedOrigin(origin))
     throw Error("Invalid origin draft");
   return {
     basis: data.basis,
     kind: data.kind,
+    training: isTrainingEdit(training) ? training : undefined,
     origin: savedOrigin(origin) ? origin : undefined,
     fields: fields("fields" in data && data.fields),
     original: fields("original" in data && data.original),

@@ -85,7 +85,7 @@ function mapCharacter({
     )
       throw new InvalidResponse();
   }
-  if (character.kind === "partial") {
+  if ("kind" in character) {
     if (items.length || used.size !== index.size) throw new InvalidResponse();
     return {
       ...character,
@@ -136,6 +136,7 @@ function mapCharacter({
   let armored = false;
   const result = {
     name: character.name,
+    ...(character.training ? { training: character.training } : {}),
     ...(originOptions ? { origin, originOptions } : {}),
     spells: levels.flatMap(({ classId, selections }) =>
       (selections?.spells ?? []).map((grant) => {

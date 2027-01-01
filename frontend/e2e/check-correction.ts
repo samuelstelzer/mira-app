@@ -30,6 +30,18 @@ export async function checkCorrection(
         expect(
           await page.evaluate(() => document.documentElement.scrollWidth),
         ).toBe(width);
+        const fits = await page
+          .locator(".correction fieldset input")
+          .evaluateAll((inputs) =>
+            inputs.every(
+              (input) =>
+                input.getBoundingClientRect().right <=
+                (input.closest("fieldset")?.getBoundingClientRect().right ??
+                  0) +
+                  1,
+            ),
+          );
+        expect(fits).toBe(true);
         await page.screenshot({
           path: info.outputPath(
             [

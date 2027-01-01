@@ -1,3 +1,17 @@
+export interface TrainingValue {
+  category: "skill" | "save" | "tool" | "other" | "language";
+  target: string;
+  rank: "none" | "half" | "trained" | "expertise";
+  source?: string;
+}
+export interface Training {
+  entries: (TrainingValue & { id: string; acquired: boolean })[];
+  grants: (TrainingValue & { source: string })[];
+}
+export type TrainingEdit =
+  | { action: "record" | "gain"; value: TrainingValue }
+  | { action: "correct"; id: string; value: TrainingValue }
+  | { action: "remove"; id: string };
 type ScoreChange = {
   kind: "scores";
   baseAbilities: Partial<
@@ -13,6 +27,7 @@ type ScoreChange = {
   >;
 };
 export type CharacterChange =
+  | { kind: "training"; edit: TrainingEdit }
   | ScoreChange
   | {
       kind: "origin";
@@ -35,7 +50,7 @@ export type CharacterCorrection = (request: {
 
 export function correctDocument(
   document: { name: string; baseAbilities: Record<string, number | undefined> },
-  change: CharacterChange,
+  change: Exclude<CharacterChange, { kind: "training" }>,
 ) {
   const { name, ...rest } = document;
   if (!name.trim()) throw Error("Missing character name");

@@ -44,9 +44,27 @@ export interface OriginGuidance {
     maximum: number;
   };
 }
+export interface TrainingValue {
+  category: "skill" | "save" | "tool" | "other" | "language";
+  target: string;
+  rank: "none" | "half" | "trained" | "expertise";
+  source?: string;
+}
+export interface Training {
+  entries: (TrainingValue & { id: string; acquired: boolean })[];
+  grants: (TrainingValue & { source: string })[];
+}
+export type TrainingEdit =
+  | { action: "record" | "gain"; value: TrainingValue }
+  | { action: "correct"; id: string; value: TrainingValue }
+  | { action: "remove"; id: string };
+export interface TrainingView extends Training {
+  bonuses: Record<string, number | undefined>;
+}
 export interface CorrectionDraft {
   basis: string;
-  kind: "scores" | "origin";
+  kind: "scores" | "origin" | "training";
+  training?: TrainingEdit;
   origin?: OriginDraft;
   fields: ScoreDraft;
   original: ScoreDraft;

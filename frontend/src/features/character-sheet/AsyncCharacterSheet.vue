@@ -108,6 +108,9 @@ const { draft, restoring, failed, reserve, update } = useDamageDraft(
   <CharacterCorrection
     v-if="!covered && character && correction.enabled.value"
     :draft="correction.draft.value"
+    :training="correction.training.value"
+    :proposed-training="correction.proposedTraining.value"
+    @training="correction.changeTraining"
     :options="correction.options.value"
     :saved-origin="correction.savedOrigin.value"
     :advice="correction.advice.value"

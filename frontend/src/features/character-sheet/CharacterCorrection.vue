@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
+import TrainingEditor from "./TrainingEditor.vue";
 import OriginEditor from "./OriginEditor.vue";
 import CharacterEditor from "./CharacterEditor.vue";
 import { abilityNames } from "@/features/character-sheet/overview/characterSheetViewModel";
 import type {
   ScoreDraft,
+  TrainingEdit,
+  TrainingView,
   OriginDraft,
   OriginGuidance,
   OriginOption,
@@ -13,6 +16,8 @@ import type {
 } from "./correctionViewModel";
 defineProps<{
   draft?: CorrectionDraft;
+  training?: TrainingView;
+  proposedTraining?: TrainingView;
   options?: readonly OriginOption[];
   savedOrigin?: OriginDraft;
   advice?: OriginGuidance;
@@ -29,6 +34,7 @@ defineEmits<{
   begin: [kind: CorrectionDraft["kind"]];
   origin: [choice: OriginDraft];
   edit: [fields: ScoreDraft];
+  training: [change: TrainingEdit];
   discard: [];
   submit: [];
   retry: [];
@@ -37,6 +43,8 @@ const { t } = useI18n({
   useScope: "local",
   messages: {
     de: {
+      training: "Ausbildung und Sprachen",
+      gain: "Erwerb speichern",
       limit:
         "{ability} würde mit dem Herkunftsbonus 20 vor Ausrüstung überschreiten. Prüfe den Grundwert.",
       origin: "Herkunft bearbeiten",
@@ -67,6 +75,8 @@ const { t } = useI18n({
       basis: "Ursprünglich {original} · Gespeichert {current}",
     },
     en: {
+      training: "Training and languages",
+      gain: "Save acquisition",
       limit:
         "The origin increase would take {ability} above 20 before equipment. Check the base score.",
       origin: "Edit origin",
@@ -115,6 +125,14 @@ const { t } = useI18n({
       >
         {{ t("origin") }}
       </button>
+      <button
+        v-if="training"
+        type="button"
+        :disabled="locked || blocked"
+        @click="$emit('begin', 'training')"
+      >
+        {{ t("training") }}
+      </button>
       <OriginEditor
         v-if="savedOrigin"
         :choice="savedOrigin"
@@ -144,7 +162,15 @@ const { t } = useI18n({
         :disabled="locked"
         @edit="$emit('origin', $event)"
       />
-      <div v-if="preview && !stale" class="effect">
+      <TrainingEditor
+        v-if="draft.kind === 'training' && training"
+        :book="training"
+        :preview="stale ? undefined : proposedTraining"
+        :disabled="locked"
+        :change="draft.training"
+        @edit="$emit('training', $event)"
+      />
+      <div v-if="preview && !stale && draft.kind !== 'training'" class="effect">
         <h3>{{ t("preview") }}</h3>
         <div v-for="key in abilityNames" :key="key" class="line">
           <span>{{ t("ability." + key + ".label") }}</span>
@@ -215,7 +241,7 @@ const { t } = useI18n({
           :disabled="!canSubmit"
           @click="$emit('submit')"
         >
-          {{ t("confirm") }}
+          {{ t(draft.training?.action === "gain" ? "gain" : "confirm") }}
         </button>
       </footer>
     </CharacterEditor>

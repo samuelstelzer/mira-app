@@ -1,5 +1,9 @@
 import {
   assessOrigin,
+  checkTraining,
+  editTraining,
+  type TrainingEdit,
+  type Training,
   partialTotals,
   calculateHealth,
   calculatePartialCharacter,
@@ -88,7 +92,56 @@ const originDocument = closed({
     featId: Type.Optional(text),
   }),
 });
+const label = Type.String({
+  minLength: 1,
+  maxLength: 120,
+  pattern: "^\\S(?:.*\\S)?$",
+});
+const trainingFields = {
+  category: Type.Union([
+    Type.Literal("skill"),
+    Type.Literal("save"),
+    Type.Literal("tool"),
+    Type.Literal("other"),
+    Type.Literal("language"),
+  ]),
+  target: label,
+  rank: Type.Union([
+    Type.Literal("none"),
+    Type.Literal("half"),
+    Type.Literal("trained"),
+    Type.Literal("expertise"),
+  ]),
+  source: Type.Optional(label),
+};
+const training = closed({
+  entries: Type.Array(
+    closed({ ...trainingFields, id: uuid, acquired: Type.Boolean() }),
+  ),
+  grants: Type.Array(closed({ ...trainingFields, source: label })),
+});
+export function correctedTraining(
+  document: { name: string; training?: Training },
+  edit: TrainingEdit,
+  operation: string,
+) {
+  const { name, ...rest } = document;
+  if (!name.trim()) return;
+  try {
+    return {
+      ...rest,
+      training: editTraining(
+        document.training ?? { entries: [], grants: [] },
+        edit,
+        operation,
+      ),
+    };
+  } catch {
+    return;
+  }
+}
 const character = closed({
+  training: Type.Optional(training),
   health: Type.Optional(
     closed({
       current: Type.Optional(nonnegative),
@@ -122,6 +175,7 @@ const partialFields = {
 };
 const partial = closed({
   kind: Type.Literal("partial"),
+  training: Type.Optional(training),
   origin: Type.Optional(originDocument),
   ...partialFields,
 });
@@ -135,6 +189,21 @@ export const correction = closed({
   operation: uuid,
   basis: Type.String({ pattern: "^[a-f0-9]{64}$" }),
   change: Type.Union([
+    closed({
+      kind: Type.Literal("training"),
+      edit: Type.Union([
+        closed({
+          action: Type.Union([Type.Literal("record"), Type.Literal("gain")]),
+          value: closed(trainingFields),
+        }),
+        closed({
+          action: Type.Literal("correct"),
+          id: uuid,
+          value: closed(trainingFields),
+        }),
+        closed({ action: Type.Literal("remove"), id: uuid }),
+      ]),
+    }),
     closed({
       kind: Type.Literal("origin"),
       choice: closed({
@@ -301,6 +370,7 @@ export function validateOverviewSchema(value: unknown) {
 
 export function validateOverview(value: unknown) {
   const snapshot = validateOverviewSchema(value);
+  if (snapshot.character.training) checkTraining(snapshot.character.training);
   checkHealth(snapshot);
 }
 

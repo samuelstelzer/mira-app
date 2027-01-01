@@ -412,6 +412,133 @@ test("adds an origin to a partial sheet without inferring an unknown base", asyn
   await expect(page.getByRole("textbox", { name: "Weisheit" })).toHaveValue("");
 });
 
+async function train(page: Page) {
+  await button(page, "Ausbildung und Sprachen").click();
+}
+const trainingBook = () =>
+  JSON.parse(
+    sql("SELECT data->'training' FROM app.characters WHERE id=" + owner),
+  );
+async function confirmTraining(page: Page) {
+  await correct(page).click();
+  await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+  await train(page);
+}
+test("changes one rank without changing its save or unrelated grants", async ({
+  page,
+  browser,
+}, info) => {
+  await open(page);
+  await train(page);
+  const initial = trainingBook();
+  await button(page, "Fertigkeit · Heimlichkeit · Geübt · +6").click();
+  await page.getByLabel("Ausbildungsgrad").selectOption("expertise");
+  const preview = page.locator(".training-preview");
+  await expect(preview).toContainText("Heimlichkeit · Expertise · +9");
+  await expect(preview).toContainText("Geschicklichkeit · Geübt · +6");
+  await checkCorrection(page, info, "training");
+  await page.reload();
+  await expect(preview).toContainText("Heimlichkeit · Expertise · +9");
+  await page.route(
+    "**/api/character",
+    async (route) => {
+      const input = route.request().postDataJSON();
+      const response = await route.fetch({
+        postData: {
+          ...input,
+          change: {
+            ...input.change,
+            edit: { ...input.change.edit, id: crypto.randomUUID() },
+          },
+        },
+      });
+      expect(response.status()).toBe(422);
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
+  await correct(page).click();
+  await expect(page.getByText(/Korrektur abgelehnt/)).toBeVisible();
+  expect(trainingBook()).toEqual(initial);
+  await page.getByLabel("Ausbildungsgrad").selectOption("half");
+  await expect(preview).toContainText("Halbe Übung · +4");
+  await page.getByLabel("Ausbildungsgrad").selectOption("expertise");
+  await confirmTraining(page);
+  await button(page, "Rettungswurf · Geschicklichkeit · Geübt · +6").click();
+  await button(page, "Eintrag entfernen").click();
+  await expect(preview).toContainText("Heimlichkeit · Expertise · +9");
+  await confirmTraining(page);
+  expect(trainingBook().entries).toEqual([
+    { ...initial.entries[0], rank: "expertise" },
+  ]);
+  expect(trainingBook().grants).toEqual(initial.grants);
+  const peer = await browser.newPage({ locale: "de-DE" });
+  try {
+    await open(peer);
+    await train(peer);
+    await expect(
+      button(peer, "Fertigkeit · Heimlichkeit · Expertise · +9"),
+    ).toBeVisible();
+  } finally {
+    await peer.close();
+  }
+});
+test("records an unknown source then corrects it, retaining the independent language", async ({
+  page,
+}) => {
+  await open(page);
+  await train(page);
+  const before = trainingBook();
+  const record = button(page, "Bestehendes nachtragen");
+  await record.click();
+  await page.getByLabel("Bezeichnung").fill("Kartografie");
+  await confirmTraining(page);
+  const tool = button(page, "Werkzeug · Kartografie · Geübt");
+  await tool.click();
+  await page.getByLabel("Quelle (optional)").fill("Feldschule");
+  await confirmTraining(page);
+  await button(page, "Neu erworben").click();
+  await page
+    .getByRole("combobox", { name: "Art", exact: true })
+    .selectOption("language");
+  await page.getByLabel("Bezeichnung").fill("Elfisch");
+  await page.route(
+    "**/api/character",
+    async (route) => {
+      const response = await route.fetch();
+      expect(response.status()).toBe(204);
+      expect((await route.fetch()).status()).toBe(204);
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
+  await button(page, "Erwerb speichern").click();
+  await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+  await page.reload();
+  await train(page);
+  await expect(tool).toHaveCount(1);
+  await expect(page.getByText("Feldschule", { exact: true })).toBeVisible();
+  const language = button(page, "Sprache · Elfisch");
+  await expect(language).toHaveCount(1);
+  const saved = trainingBook();
+  expect(saved.entries.slice(2)).toMatchObject([
+    { target: "Kartografie", source: "Feldschule", acquired: false },
+    { target: "Elfisch", acquired: true },
+  ]);
+  await language.click();
+  await button(page, "Eintrag entfernen").click();
+  await button(page, "Entwurf verwerfen").click();
+  expect(trainingBook()).toEqual(saved);
+  await train(page);
+  await language.click();
+  await button(page, "Eintrag entfernen").click();
+  await confirmTraining(page);
+  await expect(language).toHaveCount(0);
+  await expect(page.locator(".grant")).toContainText("Elfisch · Archiv");
+  expect(trainingBook().grants).toEqual(before.grants);
+  expect(trainingBook().entries).toEqual(saved.entries.slice(0, 3));
+});
+
 test("rechecks the original operation when the new origin would exceed the limit", async ({
   page,
 }) => {

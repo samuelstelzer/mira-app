@@ -7,7 +7,10 @@ import {
   type CorrectionOutcome,
 } from "../../application/correct-character.ts";
 import { digest } from "../session-secrets.ts";
-import { validateOverviewSchema } from "../character-contract.ts";
+import {
+  validateOverviewSchema,
+  correctedTraining,
+} from "../character-contract.ts";
 import { readSession } from "./sign-in.ts";
 import { versionedSnapshot } from "./character.ts";
 import type { runtimePool } from "./runtime-pool.ts";
@@ -80,7 +83,11 @@ export function correctCharacter(
           };
           if (before.basis !== input.basis) return record("conflict");
           const document = validateOverviewSchema(before.snapshot).character;
-          const next = correctDocument(document, input.change);
+          const next =
+            input.change.kind === "training"
+              ? correctedTraining(document, input.change.edit, input.operation)
+              : correctDocument(document, input.change);
+          if (!next) return record("invalid");
           try {
             await tx.transaction(async (write) => {
               await write.execute(

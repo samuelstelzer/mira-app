@@ -40,6 +40,12 @@ INSERT INTO app.accounts(id,email,password_hash)
         Invoke-IsolatedTask '' @('run','builder:build','origin')
         Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/origin-A.json')
         Invoke-AccessSql "INSERT INTO app.rule_context_packages SELECT rule_context_id,'origin','A' FROM app.characters WHERE name='Nera'"
+        Invoke-AccessSql @'
+UPDATE app.characters SET data=data||'{"training":{"entries":[
+{"id":"00000000-0000-4000-8000-000000000221","category":"skill","target":"stealth","rank":"trained","acquired":false},
+{"id":"00000000-0000-4000-8000-000000000222","category":"save","target":"dexterity","rank":"trained","acquired":false}],
+"grants":[{"category":"language","target":"Elfisch","rank":"trained","source":"Archiv"}]}}'::jsonb WHERE name='Nera';
+'@
         Invoke-AccessSql "UPDATE app.characters SET name='Mira Thalwind' WHERE name='Nera'; CREATE TABLE app.original_sheet AS SELECT * FROM app.characters WHERE name='Mira Thalwind'"
     }
     if ($scenario -eq 'first') {

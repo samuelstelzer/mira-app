@@ -2882,6 +2882,217 @@
                         "type": "object",
                         "required": [
                           "kind",
+                          "edit"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "training"
+                          },
+                          "edit": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "action",
+                                  "value"
+                                ],
+                                "properties": {
+                                  "action": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "const": "record"
+                                      },
+                                      {
+                                        "type": "string",
+                                        "const": "gain"
+                                      }
+                                    ]
+                                  },
+                                  "value": {
+                                    "type": "object",
+                                    "required": [
+                                      "category",
+                                      "target",
+                                      "rank"
+                                    ],
+                                    "properties": {
+                                      "category": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "skill"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "save"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "tool"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "other"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "language"
+                                          }
+                                        ]
+                                      },
+                                      "target": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120,
+                                        "pattern": "^\\S(?:.*\\S)?$"
+                                      },
+                                      "rank": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "none"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "half"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "trained"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "expertise"
+                                          }
+                                        ]
+                                      },
+                                      "source": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120,
+                                        "pattern": "^\\S(?:.*\\S)?$"
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "action",
+                                  "id",
+                                  "value"
+                                ],
+                                "properties": {
+                                  "action": {
+                                    "type": "string",
+                                    "const": "correct"
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                                  },
+                                  "value": {
+                                    "type": "object",
+                                    "required": [
+                                      "category",
+                                      "target",
+                                      "rank"
+                                    ],
+                                    "properties": {
+                                      "category": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "skill"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "save"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "tool"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "other"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "language"
+                                          }
+                                        ]
+                                      },
+                                      "target": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120,
+                                        "pattern": "^\\S(?:.*\\S)?$"
+                                      },
+                                      "rank": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "none"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "half"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "trained"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "expertise"
+                                          }
+                                        ]
+                                      },
+                                      "source": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120,
+                                        "pattern": "^\\S(?:.*\\S)?$"
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "action",
+                                  "id"
+                                ],
+                                "properties": {
+                                  "action": {
+                                    "type": "string",
+                                    "const": "remove"
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "required": [
+                          "kind",
                           "choice"
                         ],
                         "properties": {
@@ -3576,6 +3787,166 @@
                             "levels"
                           ],
                           "properties": {
+                            "training": {
+                              "type": "object",
+                              "required": [
+                                "entries",
+                                "grants"
+                              ],
+                              "properties": {
+                                "entries": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "category",
+                                      "target",
+                                      "rank",
+                                      "id",
+                                      "acquired"
+                                    ],
+                                    "properties": {
+                                      "category": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "skill"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "save"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "tool"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "other"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "language"
+                                          }
+                                        ]
+                                      },
+                                      "target": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120,
+                                        "pattern": "^\\S(?:.*\\S)?$"
+                                      },
+                                      "rank": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "none"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "half"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "trained"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "expertise"
+                                          }
+                                        ]
+                                      },
+                                      "source": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120,
+                                        "pattern": "^\\S(?:.*\\S)?$"
+                                      },
+                                      "id": {
+                                        "type": "string",
+                                        "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                                      },
+                                      "acquired": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "grants": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "category",
+                                      "target",
+                                      "rank",
+                                      "source"
+                                    ],
+                                    "properties": {
+                                      "category": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "skill"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "save"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "tool"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "other"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "language"
+                                          }
+                                        ]
+                                      },
+                                      "target": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120,
+                                        "pattern": "^\\S(?:.*\\S)?$"
+                                      },
+                                      "rank": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "none"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "half"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "trained"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "expertise"
+                                          }
+                                        ]
+                                      },
+                                      "source": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120,
+                                        "pattern": "^\\S(?:.*\\S)?$"
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "additionalProperties": false
+                            },
                             "health": {
                               "type": "object",
                               "properties": {
@@ -4101,6 +4472,166 @@
                             "kind": {
                               "type": "string",
                               "const": "partial"
+                            },
+                            "training": {
+                              "type": "object",
+                              "required": [
+                                "entries",
+                                "grants"
+                              ],
+                              "properties": {
+                                "entries": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "category",
+                                      "target",
+                                      "rank",
+                                      "id",
+                                      "acquired"
+                                    ],
+                                    "properties": {
+                                      "category": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "skill"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "save"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "tool"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "other"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "language"
+                                          }
+                                        ]
+                                      },
+                                      "target": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120,
+                                        "pattern": "^\\S(?:.*\\S)?$"
+                                      },
+                                      "rank": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "none"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "half"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "trained"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "expertise"
+                                          }
+                                        ]
+                                      },
+                                      "source": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120,
+                                        "pattern": "^\\S(?:.*\\S)?$"
+                                      },
+                                      "id": {
+                                        "type": "string",
+                                        "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                                      },
+                                      "acquired": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "grants": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "category",
+                                      "target",
+                                      "rank",
+                                      "source"
+                                    ],
+                                    "properties": {
+                                      "category": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "skill"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "save"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "tool"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "other"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "language"
+                                          }
+                                        ]
+                                      },
+                                      "target": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120,
+                                        "pattern": "^\\S(?:.*\\S)?$"
+                                      },
+                                      "rank": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "none"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "half"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "trained"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "expertise"
+                                          }
+                                        ]
+                                      },
+                                      "source": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120,
+                                        "pattern": "^\\S(?:.*\\S)?$"
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "additionalProperties": false
                             },
                             "origin": {
                               "type": "object",

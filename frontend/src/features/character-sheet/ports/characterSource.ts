@@ -2,6 +2,8 @@ import type {
   CharacterInput,
   OriginChoice,
   OriginOption,
+  Training,
+  TrainingEdit,
 } from "@mira/character-mechanics";
 
 export interface DamageSource {
@@ -11,6 +13,7 @@ export interface DamageSource {
 }
 
 export interface CharacterData {
+  training?: Training;
   origin?: OriginChoice;
   originOptions?: readonly OriginOption[];
   name: string;
@@ -30,6 +33,7 @@ export interface CharacterData {
 }
 
 export interface PartialCharacterData {
+  training?: Training;
   origin?: OriginChoice;
   originOptions?: readonly OriginOption[];
   kind: "partial";
@@ -48,6 +52,7 @@ export type CorrectionInput = {
   operation: string;
   basis: string;
   change:
+    | { kind: "training"; edit: TrainingEdit }
     | { kind: "origin"; choice: OriginChoice }
     | {
         kind: "scores";

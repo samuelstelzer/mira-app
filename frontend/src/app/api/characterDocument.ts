@@ -151,9 +151,54 @@ function readOrigin(raw: unknown) {
         : {},
   } as const;
 }
+function training(raw: unknown) {
+  const record = object(raw, ["entries", "grants"]);
+  function value(row: Record<string, unknown>) {
+    const { category, rank } = row;
+    if (
+      category !== "tool" &&
+      category !== "skill" &&
+      category !== "save" &&
+      category !== "language" &&
+      category !== "other"
+    )
+      throw new InvalidResponse();
+    if (
+      rank !== "trained" &&
+      rank !== "expertise" &&
+      rank !== "half" &&
+      rank !== "none"
+    )
+      throw new InvalidResponse();
+    return {
+      category,
+      rank,
+      target: text(row.target),
+      source: "source" in row ? text(row.source) : undefined,
+    } as const;
+  }
+  const keys = ["category", "target", "rank", "source"];
+  const entries = array(record.entries).map((item) => {
+    const row = object(item, [...keys, "id", "acquired"]);
+    if (typeof row.acquired !== "boolean") throw new InvalidResponse();
+    return { ...value(row), id: uuid(row.id), acquired: row.acquired };
+  });
+  unique(entries);
+  const grants = array(record.grants).map((item) => {
+    const row = object(item, keys);
+    return { ...value(row), source: text(row.source) };
+  });
+  return { entries, grants };
+}
 export function characterDocument(value: unknown) {
   if (value && typeof value === "object" && "kind" in value) {
-    const row = object(value, ["name", "kind", "baseAbilities", "origin"]);
+    const row = object(value, [
+      "name",
+      "kind",
+      "baseAbilities",
+      "origin",
+      "training",
+    ]);
     if (row.kind !== "partial" || !text(row.name).trim())
       throw new InvalidResponse();
     const scores = object(row.baseAbilities, abilities);
@@ -164,6 +209,7 @@ export function characterDocument(value: unknown) {
       name: text(row.name),
       kind: "partial" as const,
       baseAbilities: known,
+      ...("training" in row ? { training: training(row.training) } : {}),
       origin: "origin" in row ? readOrigin(row.origin) : undefined,
     };
   }
@@ -176,6 +222,7 @@ export function characterDocument(value: unknown) {
     "baseAbilities",
     "origin",
     "levels",
+    "training",
   ]);
 
   return {
@@ -189,6 +236,7 @@ export function characterDocument(value: unknown) {
     baseAbilities: baseAbilities(data.baseAbilities),
     origin: readOrigin(data.origin),
     levels: levels(data.levels),
+    ...("training" in data ? { training: training(data.training) } : {}),
   };
 }
 

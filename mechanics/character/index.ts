@@ -99,3 +99,12 @@ export {
   type OriginChoice,
   type OriginOption,
 } from "./origin.ts";
+
+export {
+  editTraining,
+  checkTraining,
+  trainingBonus,
+  type Training,
+  type TrainingEdit,
+  type TrainingValue,
+} from "./training.ts";

@@ -960,3 +960,12 @@ test("shows the older background supplements", async ({ page }, info) => {
   );
   await checkCorrection(page, info, "origin");
 });
+
+test("shows expertise alongside its independent save", async ({
+  page,
+}, info) => {
+  await page.goto(
+    "/iframe.html?id=spielansicht-korrektur--training&viewMode=story",
+  );
+  await checkCorrection(page, info, "training");
+});

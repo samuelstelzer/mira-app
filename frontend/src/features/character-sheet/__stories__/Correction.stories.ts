@@ -69,3 +69,56 @@ export const Origin: StoryObj<typeof meta> = {
     preview: previewScores(mira, current, origin),
   },
 };
+
+import { trainingView } from "@/features/character-sheet/application/training";
+const entry = {
+  category: "skill" as const,
+  target: "stealth",
+  rank: "trained" as const,
+};
+const sheet = {
+  ...mira,
+  training: {
+    entries: [
+      { ...entry, id: "skill", acquired: false },
+      {
+        ...entry,
+        id: "save",
+        category: "save" as const,
+        target: "dexterity",
+        acquired: false,
+      },
+    ],
+    grants: [
+      {
+        ...entry,
+        category: "language" as const,
+        target: "Elfisch",
+        source: "Archiv",
+      },
+    ],
+  },
+};
+const training = {
+  action: "correct" as const,
+  id: "skill",
+  value: { ...entry, rank: "expertise" as const },
+};
+export const Training: StoryObj<typeof meta> = {
+  args: {
+    current,
+    locked: false,
+    complete: true,
+    canSubmit: true,
+    stale: false,
+    training: trainingView(sheet),
+    proposedTraining: trainingView(sheet, training),
+    draft: {
+      kind: "training",
+      training,
+      basis: "a".repeat(64),
+      fields: current,
+      original: current,
+    },
+  },
+};

@@ -1,3 +1,4 @@
+import { trainingView } from "@/features/character-sheet/application/training";
 import { computed, ref, watch } from "vue";
 import type {
   CharacterData,
@@ -14,6 +15,7 @@ import {
 } from "@/features/character-sheet/application/correction";
 import type {
   CorrectionDraft,
+  TrainingEdit,
   OriginDraft,
   ScoreDraft,
 } from "@/features/character-sheet/correctionViewModel";
@@ -46,6 +48,20 @@ export function useCorrection(
         draft.value?.kind === "scores" ? draft.value.fields : undefined,
       )
     );
+  });
+  const training = computed(() => {
+    const sheet = inputs();
+    return sheet && trainingView(sheet);
+  });
+  const proposedTraining = computed(() => {
+    const sheet = inputs();
+    const change = draft.value?.training;
+    return sheet &&
+      change &&
+      status.value !== "invalid" &&
+      status.value !== "conflict"
+      ? trainingView(sheet, change)
+      : undefined;
   });
   const preview = computed(() => {
     const data = inputs(),
@@ -84,14 +100,16 @@ export function useCorrection(
       !stale.value &&
       !locked.value &&
       status.value !== "storage" &&
-      (draft.value?.kind === "origin"
-        ? JSON.stringify(draft.value.origin) !==
-          JSON.stringify(savedOrigin.value)
-        : Object.entries({ ...current.value, ...draft.value?.fields }).some(
-            ([key]) =>
-              Reflect.get(current.value, key) !==
-              Reflect.get(draft.value?.fields ?? {}, key),
-          )),
+      (draft.value?.kind === "training"
+        ? !!proposedTraining.value
+        : draft.value?.kind === "origin"
+          ? JSON.stringify(draft.value.origin) !==
+            JSON.stringify(savedOrigin.value)
+          : Object.entries({ ...current.value, ...draft.value?.fields }).some(
+              ([key]) =>
+                Reflect.get(current.value, key) !==
+                Reflect.get(draft.value?.fields ?? {}, key),
+            )),
   );
   let generation = 0;
   watch(
@@ -158,6 +176,12 @@ export function useCorrection(
     status.value = undefined;
     void persist(value);
   }
+  function changeTraining(training: TrainingEdit) {
+    if (draft.value?.kind !== "training" || locked.value) return;
+    status.value = undefined;
+    draft.value = { ...draft.value, training };
+    void persist(draft.value);
+  }
   function editOrigin(origin: OriginDraft) {
     if (draft.value?.kind !== "origin" || locked.value) return;
     status.value = undefined;
@@ -209,9 +233,11 @@ export function useCorrection(
     const outcome = await store.submit({
       operation,
       basis: value.basis,
-      change: choice
-        ? { kind: "origin", choice }
-        : { kind: "scores", baseAbilities: scores },
+      change: value.training
+        ? { kind: "training", edit: value.training }
+        : choice
+          ? { kind: "origin", choice }
+          : { kind: "scores", baseAbilities: scores },
     });
     if (active !== generation) return;
     if (outcome === "blocked" || outcome === "unknown") {
@@ -255,6 +281,9 @@ export function useCorrection(
   });
   return {
     draft,
+    training,
+    proposedTraining,
+    changeTraining,
     options,
     savedOrigin,
     advice,
