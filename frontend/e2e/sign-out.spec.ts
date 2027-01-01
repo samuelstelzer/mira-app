@@ -344,7 +344,12 @@ test("keeps the lock across persistent restarts until online startup", async ({
     await expect(
       page.getByRole("button", { name: "Retry sign-out" }),
     ).toBeEnabled();
+    expect((await state(old)).authenticated).toBe(true);
+    // Closing a persistent Chromium context can lift offline emulation while
+    // the page still listens for reconnection. Keep it offline until it exits.
+    await page.close();
     await profile.close();
+    expect((await state(old)).authenticated).toBe(true);
     profile = await open();
     page = await profile.newPage();
     const attempts: string[] = [];
