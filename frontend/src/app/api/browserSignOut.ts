@@ -1,3 +1,4 @@
+import { protectedInput } from "./protectedInput";
 import { endSession } from "@/app/api/session";
 
 export const accessKey = "mira:access";
@@ -36,6 +37,35 @@ const entryPrefix = (id: string) => prefix(id) + "entry:";
 const creationKey = (session: string) => entryPrefix(session) + "creation";
 export function hasCreation(session: string) {
   return localStorage.getItem(creationKey(session)) !== null;
+}
+export function pendingCreation(session: string, original?: string) {
+  const nonce = currentNonce();
+  const key = creationKey(session);
+  const stored = localStorage.getItem(key);
+  const raw = original ?? stored;
+  if (raw === null) return;
+  // A peer may have settled our submission. Its receipt remains readable,
+  // but only the live reservation permits a write or removal.
+  const reserved = stored === raw;
+  function verify() {
+    requireCurrent(nonce);
+    if (
+      localStorage.getItem(accessKey) !== session ||
+      localStorage.getItem(key) !== stored
+    )
+      throw Error("Session changed");
+  }
+  verify();
+  return {
+    raw,
+    reserved,
+    verify,
+    clear() {
+      verify();
+      if (!reserved) return;
+      localStorage.removeItem(key);
+    },
+  };
 }
 export async function reserveCreation(session: string, request: string) {
   return navigator.locks.request("mira-sign-out-cleanup", {}, () => {
@@ -107,7 +137,11 @@ export function damageAtRequest(id: string) {
   };
 }
 
-export async function clearPersonal(id: string, returning?: string) {
+export async function clearPersonal(
+  id: string,
+  returning?: string,
+  keepCreation = false,
+) {
   try {
     if (!("caches" in window)) return;
     const names = await caches.keys();
@@ -118,6 +152,7 @@ export async function clearPersonal(id: string, returning?: string) {
     );
   } finally {
     for (const key of personalKeys(id)) {
+      if (keepCreation && key === creationKey(id)) continue;
       // Only a verified timeout return may carry protected drafts forward.
       if (
         returning &&
@@ -130,6 +165,26 @@ export async function clearPersonal(id: string, returning?: string) {
   }
 }
 
+export async function transferCreation(
+  id: string,
+  next: string,
+  prior: string,
+  secret: string,
+  signal: AbortSignal,
+) {
+  const record = pendingCreation(id);
+  if (!record) return;
+  const raw = await protectedInput(prior).decrypt(record.raw);
+  const sealed = await protectedInput(secret).encrypt(raw);
+  signal.throwIfAborted();
+  record.clear();
+  try {
+    localStorage.setItem(creationKey(next), sealed);
+  } catch (error) {
+    localStorage.setItem(creationKey(id), record.raw);
+    throw error;
+  }
+}
 export function transferDrafts(id: string, returning: string) {
   for (const key of personalKeys(id)) {
     const value = localStorage.getItem(key);

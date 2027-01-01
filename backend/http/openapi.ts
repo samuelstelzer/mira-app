@@ -248,11 +248,35 @@ export const openapi = {
     "/api/session": {
       get: {
         operationId: "checkSession",
+        parameters: [
+          {
+            in: "header",
+            name: "X-Mira-Creation-Session",
+            schema: signOutId,
+            description:
+              "Previous sign-out reference with a pending creation. Grants no access.",
+          },
+        ],
         description:
           "Check this browser without renewing the session. A signed-out response can set an HttpOnly browser binding.",
         responses: {
           200: {
             headers: {
+              "X-Mira-Creation-Key": {
+                description:
+                  "Authenticated browser and account only. Never persist or log.",
+                schema: signOutId,
+              },
+              "X-Mira-Creation-Previous": {
+                description:
+                  "Previous key for a submitted creation only after matching the authenticated account.",
+                schema: signOutId,
+              },
+              "X-Mira-Creation-Pending": {
+                description:
+                  "After cookie loss, retain only the sealed submission pending sign-in.",
+                schema: { type: "string", const: "1" },
+              },
               "X-Mira-Expired": {
                 description:
                   "Original reference only for a matching expired session",
@@ -417,7 +441,7 @@ export const openapi = {
       post: {
         operationId: "createFirstCharacter",
         description:
-          "Create only for an empty account with both session cookies. Supply a fresh operation UUID and an explicit rule set and core package version. An identical committed request returns the same reference.",
+          "Create only for an empty account with both session cookies. Supply a fresh operation UUID and an explicit rule set and core package version. An identical committed request returns the same reference. Use reconcile-character with the original body to check the outcome without creating a character. Only creation_absent permits a retry after an empty account read.",
         parameters: [
           {
             in: "header",
@@ -435,7 +459,10 @@ export const openapi = {
             in: "header",
             name: "X-Mira-Request",
             required: true,
-            schema: { type: "string", const: "create-character" },
+            schema: {
+              type: "string",
+              enum: ["create-character", "reconcile-character"],
+            },
           },
         ],
         requestBody: {
@@ -447,7 +474,9 @@ export const openapi = {
           400: error("invalid_request"),
           401: error("session_changed"),
           403: forbidden,
+          404: error("creation_absent"),
           409: error("character_exists"),
+          410: error("creation_removed"),
           422: error("rules_unavailable"),
           503: unavailable,
         },

@@ -12,6 +12,8 @@ import {
   damageAtRequest,
   clearPersonal,
   transferDrafts,
+  hasCreation,
+  transferCreation,
   browserSignOut,
   currentNonce,
   reserveSignOut,
@@ -43,13 +45,28 @@ export function createSessionAdapter(
     deadline?: number,
     previous?: string,
   ) => void,
-): SessionSource {
+): SessionSource & { creationKey: (id: string) => string } {
+  let creation: { session: string; secret: string } | undefined;
   // Every session read can confirm revocation, including the sign-in preflight.
   async function readCurrent(timeout: AbortSignal, nonce: string | null) {
-    const state = await fetchSession(timeout);
+    const owner = localStorage.getItem(accessKey);
+    const pending = owner && hasCreation(owner) ? owner : undefined;
+    const state = await fetchSession(timeout, pending);
     requireCurrent(nonce);
     timeout.throwIfAborted();
     const previous = localStorage.getItem(accessKey);
+    if (
+      owner !== previous ||
+      (previous &&
+        !pending &&
+        hasCreation(previous) &&
+        state.session !== previous)
+    )
+      throw Error("Session changed");
+    creation =
+      state.session && state.secret
+        ? { session: state.session, secret: state.secret }
+        : undefined;
     if (previous && previous !== state.session && previous !== state.expired) {
       // Protect every tab before fallible cleanup. Only a verified
       // predecessor may keep its destination for a same-account return.
@@ -65,10 +82,22 @@ export function createSessionAdapter(
           state.session && state.returnFrom === previous
             ? state.session
             : undefined;
-        await clearPersonal(previous, returning);
+        const keepSealed = !state.session && state.keepCreation && !!pending;
+        const resume =
+          state.session && state.prior && state.secret && !!pending;
+        await clearPersonal(previous, returning, keepSealed || !!resume);
         requireCurrent(nonce);
         timeout.throwIfAborted();
+        if (keepSealed) return false;
         if (returning) transferDrafts(previous, returning);
+        else if (resume && state.session && state.prior && state.secret)
+          await transferCreation(
+            previous,
+            state.session,
+            state.prior,
+            state.secret,
+            timeout,
+          );
       } catch {
         // Keep the previous reference so the next check retries cleanup.
         throw new SessionCleanupError();
@@ -92,6 +121,11 @@ export function createSessionAdapter(
     return state.session;
   }
   return {
+    creationKey(id) {
+      if (creation?.session !== id)
+        throw Error("Missing verified creation key");
+      return creation.secret;
+    },
     async complete(reference, fields) {
       const nonce = reserveSignOut();
       const signal = AbortSignal.timeout(15000);

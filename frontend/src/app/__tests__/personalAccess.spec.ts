@@ -284,7 +284,7 @@ describe("personalAccess", () => {
     expect(first.state.value).toBe("expired");
     expect(checks).toBe(1);
   });
-  it.each(["before", "after", "empty"])(
+  it.each(["before", "after", "empty", "peer-before", "peer-after"])(
     "protects the comparison when access changes %s",
     async (when) => {
       first.dispose();
@@ -297,18 +297,21 @@ describe("personalAccess", () => {
         const delivered = new Promise<void>((resolve) =>
           channel.addEventListener("message", () => resolve(), { once: true }),
         );
-        peer.bind("sam").notify({ kind: "denied" });
+        if (when.startsWith("peer"))
+          peer.bind("sam").notify({ kind: "empty", deadline, excluded: [] });
+        else peer.bind("sam").notify({ kind: "denied" });
         await delivered;
       }
-      if (when === "before") await deny();
+      if (when.endsWith("before")) await deny();
       read.notify({
         kind: "sheet",
         reference: "nera",
         deadline,
         saved: "Nera",
       });
-      if (when !== "before") expect(first.comparison.value?.saved).toBe("Nera");
-      if (when === "after") await deny();
+      if (!when.endsWith("before"))
+        expect(first.comparison.value?.saved).toBe("Nera");
+      if (when.endsWith("after")) await deny();
       if (when === "empty")
         first.bind("sam").notify({ kind: "empty", deadline });
       expect(first.comparison.value).toBeUndefined();
@@ -316,6 +319,21 @@ describe("personalAccess", () => {
       expect(discard).not.toHaveBeenCalled();
     },
   );
+  it("keeps an authorised target while a rejected creation awaits explicit review", () => {
+    first.dispose();
+    discard.mockClear();
+    first = personalAccess("nera", undefined, discard, () => "review");
+    first.bind("sam").notify({
+      kind: "sheet",
+      reference: "nera",
+      deadline: Date.now() + 10000,
+    });
+    expect(first.loaded.value).toBe(true);
+    expect(first.state.value).toBeUndefined();
+    expect(discard).not.toHaveBeenCalled();
+    first.restoreEntry("sam");
+    expect(first.bind("sam").target).toBeUndefined();
+  });
   it("keeps a different session independent", () => {
     const previous = first.bind("sam");
     const next = first.bind("jo");

@@ -39,6 +39,11 @@ export const sessionSecrets: SessionSecrets & {
   hashPassword: typeof hashPassword;
 } = {
   hashPassword,
+  creationKey(binding, account) {
+    return createHmac("sha256", binding)
+      .update("mira:creation:v1:" + account)
+      .digest("hex");
+  },
   digest,
   create: () => randomBytes(32).toString("hex"),
   async verify(password, hash) {

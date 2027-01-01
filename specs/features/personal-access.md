@@ -22,6 +22,8 @@ Use 401 for a credential failure and 429 with `retryAfterSeconds` and `Retry-Aft
 
 Authenticated checks also return `remainingMs` and `returnFrom`. The latter is the preceding sign-out reference only after expiry and a new sign-in to the same account in this browser, otherwise null. A matching expired cookie pair receives `X-Mira-Expired` with the expired reference on the signed-out response. These references grant no access. Keep the tab's target only for a [verified return](../../docs/adr/0047-session-return.md).
 
+For a [submitted first save](../../docs/adr/0055-creation-recovery.md), include the prior sign-out reference in `X-Mira-Creation-Session`. After losing either cookie, `X-Mira-Creation-Pending: 1` permits retaining only the encrypted request until sign-in. Authenticated checks return `X-Mira-Creation-Key`. A verified previous record for the same account also permits `X-Mira-Creation-Previous` for re-encryption. Never log or persist these keys.
+
 Send `POST /api/session/activity` without a body on deliberate navigation. Require both cookies, the configured `Origin`, `X-Mira-Request: activity` and `X-Mira-Session`. Include `X-Mira-Character` for the open sheet. Only 204 with `X-Mira-Remaining-Ms` confirms activity. Count from request start. On 401 protect the session. On 404 clear the affected character. Never retry activity or infer an extension on failure.
 
 ## Resolve access

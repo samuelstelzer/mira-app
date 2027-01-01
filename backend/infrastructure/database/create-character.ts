@@ -19,7 +19,7 @@ export function firstCharacter(
   clock: () => number,
 ): CharacterCreation {
   const db = drizzle(pool);
-  return async ({ browser, token, session, input }) => {
+  return async ({ browser, token, session, input, checkOnly }) => {
     try {
       return await db.transaction(async (tx) => {
         const condition = sql`s.browser_digest=${digest(browser)} AND s.session_digest=${digest(token)}`;
@@ -48,53 +48,96 @@ export function firstCharacter(
           throw new Expired();
         const { name, baseAbilities, operation } = input;
         const selection = selectedRules(input);
-        if (!selection) throw new InvalidRules();
         const fingerprint = digest(
           JSON.stringify([
             name,
             Object.entries(baseAbilities).sort(),
-            selection,
+            selection ?? { ruleSet: input.ruleSet, version: input.version },
           ]),
         );
-        const existing = (
-          await tx.execute<{ id: string; matches: boolean }>(sql`SELECT id,
- (creation_id=${operation} AND creation_digest=${fingerprint}) AS matches
- FROM app.characters WHERE owner_id=${owner} ORDER BY matches DESC NULLS LAST LIMIT 1`)
+        const prior = (
+          await tx.execute<{
+            fingerprint: string;
+            outcome: string;
+            character_id: string | null;
+          }>(sql`
+          SELECT fingerprint,outcome,character_id FROM app.creation_receipts
+          WHERE owner_id=${owner} AND operation=${operation}`)
         ).rows[0];
-        if (existing && !existing.matches) return { kind: "conflict" } as const;
-        const id = existing?.id ?? randomUUID();
-        if (!existing) {
-          const context = randomUUID();
-          const { namespace, version, ruleSet } = selection;
-          const available = await tx.execute(
-            sql`SELECT FROM compendium.package_entries WHERE namespace=${namespace} AND version=${version} AND entry_id=${ruleSet}`,
-          );
-          if (!available.rowCount) throw new InvalidRules();
-          await tx.execute(
-            sql`INSERT INTO app.rule_contexts(id) VALUES(${context})`,
-          );
-          await tx.execute(
-            sql`INSERT INTO app.rule_context_packages(rule_context_id,namespace,version) VALUES(${context},${namespace},${version})`,
-          );
-          await tx.execute(
-            sql`INSERT INTO app.rule_context_rule_sets(rule_context_id,compendium_entry_id) VALUES(${context},${ruleSet})`,
-          );
-          const data = JSON.stringify({ kind: "partial", baseAbilities });
-          await tx.execute(sql`INSERT INTO app.characters(id,owner_id,rule_context_id,name,data,schema_version,creation_id,creation_digest)
- VALUES(${id},${owner},${context},${name},${data}::jsonb,2,${operation},${fingerprint})`);
+        if (prior) {
+          if (prior.fingerprint !== fingerprint || prior.outcome === "conflict")
+            return { kind: "conflict" } as const;
+          if (prior.outcome === "rules") return { kind: "rules" } as const;
+          const id = prior.character_id;
+          if (!id || !(await readSnapshot(tx, id, owner)))
+            return { kind: "removed" } as const;
+          if (!sessionActive(current, clock())) throw new Expired();
+          return {
+            kind: "saved",
+            reference: digest("character:" + id),
+          } as const;
         }
+        const occupied = await tx.execute(
+          sql`SELECT FROM app.characters WHERE owner_id=${owner} LIMIT 1`,
+        );
+        if (checkOnly)
+          return occupied.rowCount
+            ? ({ kind: "conflict" } as const)
+            : ({ kind: "absent" } as const);
+        async function record(
+          outcome: "saved" | "rules" | "conflict",
+          id: string | null = null,
+        ) {
+          await tx.execute(sql`INSERT INTO app.creation_receipts(owner_id,operation,fingerprint,outcome,character_id)
+            VALUES(${owner},${operation},${fingerprint},${outcome},${id})`);
+        }
+        if (occupied.rowCount) {
+          await record("conflict");
+          return { kind: "conflict" } as const;
+        }
+        const id = randomUUID();
         try {
-          if (!(await readSnapshot(tx, id, owner))) throw new InvalidRules();
+          // A rule rejection rolls the character and context back to the
+          // savepoint. Keep its outcome even if the response never arrives.
+          await tx.transaction(async (creation) => {
+            if (!selection) throw new InvalidRules();
+            const context = randomUUID();
+            const { namespace, version, ruleSet } = selection;
+            const available = await creation.execute(
+              sql`SELECT FROM compendium.package_entries WHERE namespace=${namespace} AND version=${version} AND entry_id=${ruleSet}`,
+            );
+            if (!available.rowCount) throw new InvalidRules();
+            await creation.execute(
+              sql`INSERT INTO app.rule_contexts(id) VALUES(${context})`,
+            );
+            await creation.execute(
+              sql`INSERT INTO app.rule_context_packages(rule_context_id,namespace,version) VALUES(${context},${namespace},${version})`,
+            );
+            await creation.execute(
+              sql`INSERT INTO app.rule_context_rule_sets(rule_context_id,compendium_entry_id) VALUES(${context},${ruleSet})`,
+            );
+            const data = JSON.stringify({ kind: "partial", baseAbilities });
+            await creation.execute(sql`INSERT INTO app.characters(id,owner_id,rule_context_id,name,data,schema_version,creation_id,creation_digest)
+ VALUES(${id},${owner},${context},${name},${data}::jsonb,2,${operation},${fingerprint})`);
+            try {
+              if (!(await readSnapshot(creation, id, owner)))
+                throw new InvalidRules();
+            } catch (error) {
+              if (error instanceof DrizzleQueryError) throw error;
+              throw new InvalidRules();
+            }
+          });
         } catch (error) {
-          if (existing || error instanceof DrizzleQueryError) throw error;
-          throw new InvalidRules();
+          if (!(error instanceof InvalidRules)) throw error;
+          await record("rules");
+          return { kind: "rules" } as const;
         }
+        await record("saved", id);
         if (!sessionActive(current, clock())) throw new Expired();
         return { kind: "saved", reference: digest("character:" + id) } as const;
       });
     } catch (error) {
       if (error instanceof Expired) return { kind: "unauthorized" };
-      if (error instanceof InvalidRules) return { kind: "rules" };
       throw error;
     }
   };

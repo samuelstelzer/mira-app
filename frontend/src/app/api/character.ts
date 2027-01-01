@@ -1,7 +1,7 @@
 import { sessionDeadline } from "./session";
 import { characterDocument, inventory } from "./characterDocument";
 import { definitions } from "./definitions";
-import { InvalidResponse, object } from "./validation";
+import { InvalidResponse, object, uuid, text } from "./validation";
 export { InvalidResponse };
 export class InvalidCharacter extends Error {}
 export class InvalidJson extends Error {}
@@ -108,17 +108,45 @@ export interface CreationDto {
     >
   >;
 }
-export async function postCharacter(session: string, input: CreationDto) {
+export function storedCreation(raw: string): CreationDto {
+  const value = object(JSON.parse(raw), [
+    "operation",
+    "name",
+    "ruleSet",
+    "version",
+    "baseAbilities",
+  ]);
+  const partial = characterDocument({
+    kind: "partial",
+    name: value.name,
+    baseAbilities: value.baseAbilities,
+  });
+  return {
+    name: partial.name,
+    baseAbilities: partial.baseAbilities,
+    ruleSet: text(value.ruleSet),
+    version: text(value.version),
+    operation: uuid(value.operation),
+  };
+}
+export async function postCharacter(
+  session: string,
+  input: CreationDto,
+  checkOnly = false,
+  signal?: AbortSignal,
+) {
   const response = await fetch("/api/character", {
     method: "POST",
     cache: "no-store",
     mode: "same-origin",
     redirect: "error",
-    signal: AbortSignal.timeout(15000),
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(15000)])
+      : AbortSignal.timeout(15000),
     headers: {
       "Content-Type": "application/json",
       "X-Mira-Session": session,
-      "X-Mira-Request": "create-character",
+      "X-Mira-Request": checkOnly ? "reconcile-character" : "create-character",
     },
     body: JSON.stringify(input),
   });
@@ -129,6 +157,10 @@ export async function postCharacter(session: string, input: CreationDto) {
       return { reference };
   } else {
     const { code } = object(body, ["code"]);
+    if (checkOnly && response.status === 404 && code === "creation_absent")
+      return "absent" as const;
+    if (response.status === 410 && code === "creation_removed")
+      return "removed" as const;
     if (response.status === 409 && code === "character_exists")
       return "conflict" as const;
     if (response.status === 401 && code === "session_changed")

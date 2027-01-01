@@ -39,7 +39,7 @@ INSERT INTO app.accounts(id,email,password_hash)
     if ($scenario -eq 'first') {
         Invoke-AccessSql @'
 INSERT INTO app.accounts(id,email,password_hash)
- SELECT gen_random_uuid(),label,password_hash FROM app.accounts CROSS JOIN (VALUES ('Refresh@example.test'), ('Race@example.test'), ('Later@example.test'), ('Double@example.test'), ('Broken@example.test'), ('Before@example.test'), ('After@example.test')) AS names(label)
+ SELECT gen_random_uuid(),label,password_hash FROM app.accounts CROSS JOIN (VALUES ('Refresh@example.test'), ('Race@example.test'), ('Later@example.test'), ('Double@example.test'), ('Broken@example.test'), ('Before@example.test'), ('After@example.test'), ('Denied@example.test'), ('Gone@example.test'), ('Same@example.test'), ('Lock@example.test'), ('Expired@example.test'), ('committed@example.test'), ('absent@example.test'), ('switch@example.test'), ('revoked@example.test'), ('Peer@example.test'), ('Late@example.test'), ('Different@example.test'), ('Unbound@example.test'), ('Pinned@example.test'), ('Direct@example.test')) AS names(label)
  WHERE email='Jo@example.test';
 '@
     }

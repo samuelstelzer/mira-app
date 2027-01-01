@@ -249,6 +249,27 @@ function recordMetadata() {
   };
 }
 
+// The outcome outlives removal or transfer of the character.
+export const creationReceipts = app.table(
+  "creation_receipts",
+  {
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => accounts.id),
+    operation: uuid().notNull(),
+    fingerprint: text().notNull(),
+    outcome: text().notNull(),
+    characterId: uuid("character_id"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.ownerId, t.operation] }),
+    check(
+      "creation_outcome",
+      sql`(${t.outcome}='saved' AND ${t.characterId} IS NOT NULL) OR (${t.outcome} IN ('rules','conflict') AND ${t.characterId} IS NULL)`,
+    ),
+  ],
+);
+
 export const characters = app.table(
   "characters",
   {

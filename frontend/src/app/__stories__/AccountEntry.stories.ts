@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import CreationRecovery from "@/app/CreationRecovery.vue";
 import AccountEntry from "@/app/AccountEntry.vue";
 import { shallowRef } from "vue";
 import type { CharacterDraftViewModel } from "@/features/character-sheet";
@@ -47,6 +48,14 @@ export const Aktualisierung: Story = {
 };
 export const Unbestaetigt: Story = {
   args: { state: "empty", draft, saveState: "unknown" },
+  render: (args) => ({
+    components: { AccountEntry, CreationRecovery },
+    setup() {
+      return { args, checking: shallowRef(false) };
+    },
+    template:
+      '<CreationRecovery :checking="checking" @retry="checking=true" /><AccountEntry v-bind="args" />',
+  }),
 };
 export const Abgelehnt: Story = {
   args: { state: "empty", draft, saveState: "rules" },

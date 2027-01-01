@@ -11,7 +11,13 @@ import {
 } from "vue";
 import PlayFrame from "./PlayFrame.vue";
 import AccountEntry from "./AccountEntry.vue";
-import { createSheetTab, saveCharacter, hasCreation } from "./characterAdapter";
+import CreationRecovery from "./CreationRecovery.vue";
+import {
+  reconcileCharacter,
+  createSheetTab,
+  saveCharacter,
+  hasCreation,
+} from "./characterAdapter";
 import { personalAccess } from "./personalAccess";
 import {
   AsyncCharacterSheet,
@@ -88,7 +94,11 @@ function startPersonal() {
   const creationRevision = shallowRef(0);
   const storageError = shallowRef(false);
   const warning = entryWarning();
+  let submission: string | undefined;
+  const review = shallowRef(false);
   function discard() {
+    review.value = false;
+    submission = undefined;
     draft.value = undefined;
     saveState.value = undefined;
     storageError.value = false;
@@ -111,6 +121,7 @@ function startPersonal() {
     discard,
     () => {
       if (!draft.value) return false;
+      if (review.value) return "review";
       if (saveState.value !== "saving" && saveState.value !== "unknown")
         saveState.value = "conflict";
       return true;
@@ -123,16 +134,23 @@ function startPersonal() {
       recheck: { type: Function, required: true as const },
     },
     setup(props: { covered: boolean; session: string; recheck: () => void }) {
-      const source = tab.character(
-        access.bind(props.session, () => {
-          if (sessions.exit.hasWork(props.session)) props.recheck();
-        }),
-      );
+      const binding = access.bind(props.session, () => {
+        if (sessions.exit.hasWork(props.session)) props.recheck();
+      });
+      const source = tab.character(binding);
       const online = shallowRef(navigator.onLine);
       const pending = shallowRef(hasCreation(props.session));
       function sync() {
         online.value = navigator.onLine;
+        const wasPending = pending.value;
         pending.value = hasCreation(props.session);
+        if (
+          wasPending &&
+          !pending.value &&
+          !draft.value &&
+          access.state.value === "empty"
+        )
+          access.refreshEntry(props.session);
       }
       // Storage events only reach other documents. A sign-out warning can
       // remount this account while its previous instance awaits a reply.
@@ -143,6 +161,7 @@ function startPersonal() {
         for (const event of ["online", "offline", "storage"])
           removeEventListener(event, sync);
       });
+      let justSubmitted = false;
       source.create = async (input: FirstSaveInput) => {
         const id = props.session;
         const original = draft.value;
@@ -156,9 +175,18 @@ function startPersonal() {
         )
           return;
         saveState.value = "saving";
-        const result = await saveCharacter(id, input);
+        const result = await saveCharacter(
+          id,
+          input,
+          sessions.creationKey,
+          (raw) => {
+            if (original === draft.value) submission = raw;
+          },
+        );
         creationRevision.value++;
         if (original !== draft.value) return;
+        justSubmitted = result === "unknown";
+        if (result !== "unknown") submission = undefined;
         if (typeof result === "object") {
           access.open(id, result.reference);
           return;
@@ -270,6 +298,61 @@ function startPersonal() {
           storageError.value = true;
         }
       }
+      async function recover(signal: AbortSignal) {
+        const id = props.session;
+        if (!navigator.onLine || document.hidden || props.covered) return;
+        const result = await reconcileCharacter(
+          id,
+          sessions.read,
+          signal,
+          sessions.creationKey,
+          submission,
+        );
+        if (signal.aborted || props.covered || result === "unknown") return;
+        if (result === "expired") {
+          access.expire(id);
+          return;
+        }
+        creationRevision.value++;
+        submission = undefined;
+        // A confirmed direct or resumed target keeps priority over a
+        // successful background receipt for another character.
+        if (
+          binding.target &&
+          (result === "settled" ||
+            result === "removed" ||
+            "reference" in result)
+        ) {
+          access.open(id, binding.target);
+          return;
+        }
+        if (result === "settled" || result === "removed") {
+          access.open(id);
+          return;
+        }
+        if ("reference" in result) {
+          access.open(id, result.reference);
+          return;
+        }
+        if (!draft.value) {
+          const { name, baseAbilities } = result.input;
+          const values = Object.fromEntries(
+            Object.entries(baseAbilities).map(([key, value]) => [
+              key,
+              String(value),
+            ]),
+          );
+          draft.value = { name, rules: true, ...values };
+          try {
+            warning.update(id, true);
+          } catch {
+            storageError.value = true;
+          }
+        }
+        saveState.value = result.reason;
+        if (binding.target) review.value = true;
+        else access.restoreEntry(id);
+      }
       function status(): SaveStateViewModel | undefined {
         const state = saveState.value;
         if (state === "saving" || state === "unknown" || state === "conflict")
@@ -279,7 +362,66 @@ function startPersonal() {
         if (access.entryRefresh.value) return "refreshing";
         return state;
       }
+      const checking = shallowRef(false);
+      const retry = shallowRef<() => void>();
+      watch(
+        () =>
+          !props.covered &&
+          (binding.target === undefined || access.loaded.value) &&
+          ((pending.value && !draft.value) || saveState.value === "unknown") &&
+          access.state.value !== "expired" &&
+          access.state.value !== "denied",
+        (ready, _, cleanup) => {
+          if (!ready) return;
+          const controller = new AbortController();
+          let timer: ReturnType<typeof setTimeout>;
+          let delay = 5000;
+          async function check() {
+            if (checking.value || controller.signal.aborted) return;
+            clearTimeout(timer);
+            checking.value = true;
+            try {
+              await recover(controller.signal);
+            } finally {
+              if (!controller.signal.aborted) {
+                checking.value = false;
+                timer = setTimeout(check, delay);
+                delay = Math.min(delay * 2, 60000);
+              }
+            }
+          }
+          retry.value = check;
+          addEventListener("online", check);
+          document.addEventListener("visibilitychange", check);
+          timer = setTimeout(check, justSubmitted ? delay : 0);
+          justSubmitted = false;
+          cleanup(() => {
+            removeEventListener("online", check);
+            document.removeEventListener("visibilitychange", check);
+            controller.abort();
+            clearTimeout(timer);
+            checking.value = false;
+            retry.value = undefined;
+          });
+        },
+        { immediate: true },
+      );
       return () => [
+        review.value && !props.covered && access.loaded.value
+          ? h(CreationRecovery, {
+              checking: false,
+              review: true,
+              onRetry: () => {
+                review.value = false;
+                access.restoreEntry(props.session);
+              },
+            })
+          : retry.value
+            ? h(CreationRecovery, {
+                checking: checking.value,
+                onRetry: retry.value,
+              })
+            : null,
         !props.covered &&
         access.interrupted.value &&
         (access.loaded.value || access.state.value === "empty")

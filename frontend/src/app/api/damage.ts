@@ -5,13 +5,7 @@ import {
   requireCurrent,
 } from "@/app/api/browserSignOut";
 
-function decode(value: string) {
-  return Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
-}
-function encode(value: Uint8Array) {
-  return btoa(Array.from(value, (byte) => String.fromCharCode(byte)).join(""));
-}
-
+import { protectedInput } from "./protectedInput";
 // sessionStorage survives reload but is copied by window.open and Duplicate Tab.
 // Claim the tab identifier before looking up any personal record.
 const tabKey = "mira:damage-tab";
@@ -83,27 +77,11 @@ function damageStorage(
     return "mira:personal:" + owner + ":damage:" + target + ":" + tab;
   }
   const name = nameFor(session);
-  const key = crypto.subtle.importKey(
-    "raw",
-    Uint8Array.from(secret.match(/../g) ?? [], (byte) => parseInt(byte, 16)),
-    "AES-GCM",
-    false,
-    ["encrypt", "decrypt"],
-  );
+  const { encrypt, decrypt } = protectedInput(secret);
   function check() {
     requireCurrent(nonce);
     if (localStorage.getItem(accessKey) !== session)
       throw Error("Session changed");
-  }
-  async function encrypt(draft: string) {
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const data = new TextEncoder().encode(draft);
-    const encrypted = await crypto.subtle.encrypt(
-      { name: "AES-GCM", iv },
-      await key,
-      data,
-    );
-    return encode(new Uint8Array([...iv, ...new Uint8Array(encrypted)]));
   }
   return {
     reserve() {
@@ -122,15 +100,10 @@ function damageStorage(
       if (!sealed?.startsWith(id)) return;
       const payload = sealed.slice(id.length).trim();
       if (!payload) return;
-      const bytes = decode(payload);
-      const plain = await crypto.subtle.decrypt(
-        { name: "AES-GCM", iv: bytes.slice(0, 12) },
-        await key,
-        bytes.slice(12),
-      );
+      const plain = await decrypt(payload);
       check();
       if (localStorage.getItem(name) !== sealed) throw Error("Draft changed");
-      return new TextDecoder().decode(plain);
+      return plain;
     },
     async save(draft: string | undefined) {
       check();

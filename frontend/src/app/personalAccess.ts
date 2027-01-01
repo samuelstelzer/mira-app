@@ -22,7 +22,7 @@ export function personalAccess<SavedEntry>(
   destination?: string,
   channel = new BroadcastChannel("mira-access"),
   discardEntry: () => void = () => {},
-  retainDraft: () => boolean = () => false,
+  retainDraft: () => boolean | "review" = () => false,
 ) {
   const state = ref<EntryState>();
   // The sheet reports network loss. This notice covers a lost activity response.
@@ -117,9 +117,11 @@ export function personalAccess<SavedEntry>(
     if (state.value === "expired") return;
     if (
       data.reason === "ownership" &&
-      !state.value &&
+      (!state.value || state.value === "empty") &&
       (data.sole === null || typeof data.sole === "string")
     ) {
+      if (comparison.value && comparison.value.reference !== data.sole)
+        comparison.value = undefined;
       if (target === undefined) {
         sole = sole === undefined || sole === data.sole ? data.sole : null;
         return;
@@ -264,11 +266,13 @@ export function personalAccess<SavedEntry>(
         schedule(result.deadline);
         entryRefresh.value = undefined;
         comparison.value = undefined;
-        if (result.kind !== "empty" && retainDraft()) {
+        const entry = result.kind === "empty" ? false : retainDraft();
+        if (entry === true) {
           if (
             result.kind === "sheet" &&
             result.reference &&
             !denied.has(result.reference) &&
+            (sole === undefined || sole === result.reference) &&
             result.saved !== undefined
           )
             comparison.value = {
@@ -279,7 +283,7 @@ export function personalAccess<SavedEntry>(
           state.value = "empty";
           return;
         }
-        if (result.kind !== "empty") discardEntry();
+        if (result.kind !== "empty" && entry !== "review") discardEntry();
         if (result.kind === "sheet" && result.reference) {
           if (denied.has(result.reference)) return protect("denied");
           target = result.reference;
@@ -351,6 +355,18 @@ export function personalAccess<SavedEntry>(
         deadline > Date.now() &&
         !document.hidden
       );
+    },
+    restoreEntry(id: string) {
+      if (
+        disposed ||
+        session !== id ||
+        state.value === "denied" ||
+        state.value === "expired"
+      )
+        return;
+      target = undefined;
+      state.value = "empty";
+      refreshEntry(id);
     },
     open(id: string, reference?: string) {
       if (disposed || session !== id || state.value === "denied") return;

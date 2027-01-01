@@ -353,6 +353,17 @@ for (const [id, de, en] of [
           });
           if (await change.isVisible()) await change.tap();
           await expect(page.getByText(english ? en : de)).toBeVisible();
+          if (id === "unbestaetigt") {
+            const retry = page.getByRole("button", {
+              name: english ? "Check save again" : "Speicherung erneut prüfen",
+            });
+            await expect(retry).toBeEnabled();
+            await retry.focus();
+            await retry.press("Shift+Tab");
+            await page.keyboard.press("Tab");
+            await expect(retry).toBeFocused();
+            await expect(retry).not.toHaveCSS("outline-style", "none");
+          }
           if (id === "konflikt") {
             await expect(
               page.getByText(english ? "Dexterity 9" : "Geschicklichkeit 9", {

@@ -158,6 +158,18 @@ async function assertMigrationTarget(client: Client) {
       "Zieldatenbank ist nicht leer und die Sitzungssperre passt nicht zum Journal",
     );
 
+  const receipts = await client.query(`
+    SELECT count(*) AS present, count(*) FILTER (WHERE relkind='r' AND relowner=current_user::regrole) AS owned
+    FROM pg_class WHERE relnamespace='app'::regnamespace AND relname='creation_receipts'`);
+  if (
+    applied.length >= 13
+      ? receipts.rows[0].owned !== "1"
+      : receipts.rows[0].present !== "0"
+  )
+    throw new Error(
+      "Zieldatenbank ist nicht leer und die Auftragsbelege passen nicht zum Journal",
+    );
+
   const creation = await client.query(`
     SELECT count(*)::int AS columns FROM information_schema.columns WHERE table_schema='app'
     AND table_name='characters' AND column_name IN ('creation_id','creation_digest')`);

@@ -20,12 +20,13 @@ owners=$(query mira_migrator -c "SELECT DISTINCT pg_get_userbyid(owner) FROM (
     WHERE nspname IN ('app','homebrew','compendium','drizzle')) AS objects")
 [ "$owners" = mira_owner ] || { echo "Eigentümer: $owners" >&2; exit 1; }
 
-for relation in app.registration_approvals app.characters app.items app.rule_contexts app.rule_context_packages app.rule_context_rule_sets homebrew.entries homebrew.entry_references; do
+for relation in app.creation_receipts app.registration_approvals app.characters app.items app.rule_contexts app.rule_context_packages app.rule_context_rule_sets homebrew.entries homebrew.entry_references; do
     schema=${relation%.*}
     table=${relation#*.}
     key=rule_context_id
     case "$table" in
         registration_approvals|characters|items|rule_contexts|entries) key=id ;;
+        creation_receipts) key=operation ;;
         entry_references) key=source_id ;;
     esac
     query mira_migrator -c 'SET ROLE mira_owner' -c "ALTER TABLE $relation ADD COLUMN hidden text"
@@ -40,7 +41,7 @@ for relation in app.registration_approvals app.characters app.items app.rule_con
             FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
             WHERE n.nspname='$schema' AND c.relname='$table'")
         case "$role:$table" in
-            mira_app:characters|mira_app:rule_contexts|mira_app:rule_context_packages|mira_app:rule_context_rule_sets)
+            mira_app:creation_receipts|mira_app:characters|mira_app:rule_contexts|mira_app:rule_context_packages|mira_app:rule_context_rule_sets)
                 deny "$role" "INSERT INTO $relation(hidden) VALUES ('x')"
                 writable=$(query "$role" -c "SELECT has_any_column_privilege('$relation','UPDATE')") ;;
             *) deny "$role" "INSERT INTO $relation DEFAULT VALUES" ;;

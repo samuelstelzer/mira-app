@@ -20,7 +20,7 @@ function Invoke-IsolatedTask([string]$Login, [string[]]$Arguments) {
     } finally { $child.Dispose() }
 }
 
-$tables = 'app.characters','app.items','app.rule_contexts','app.rule_context_packages','app.rule_context_rule_sets','homebrew.entries','homebrew.entry_references'
+$tables = 'app.creation_receipts','app.characters','app.items','app.rule_contexts','app.rule_context_packages','app.rule_context_rule_sets','homebrew.entries','homebrew.entry_references'
 $snapshot = ($tables | ForEach-Object { "SELECT '$_', t.xmin, to_jsonb(t) FROM $_ t" }) -join ' UNION ALL '
 function Get-SeedSnapshot {
     docker @compose exec -T db sh /migrator-psql.sh -qAt -c 'SET ROLE mira_owner' -c $snapshot

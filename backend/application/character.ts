@@ -59,6 +59,7 @@ interface PartialCharacter {
   >;
 }
 export type CharacterCreation = (request: {
+  checkOnly: boolean;
   browser: string;
   token: string;
   session: string;
@@ -70,7 +71,7 @@ export type CharacterCreation = (request: {
     version: string;
   };
 }) => Promise<
-  | { kind: "unauthorized" | "conflict" | "rules" }
+  | { kind: "unauthorized" | "conflict" | "rules" | "absent" | "removed" }
   | { kind: "saved"; reference: string }
 >;
 

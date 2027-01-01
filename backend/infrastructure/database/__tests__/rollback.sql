@@ -1,5 +1,6 @@
 -- Isolierter Rückweg zu DB17–DB21 ohne Anwendungsobjekte.
 BEGIN;
+DROP TABLE app.creation_receipts;
 REVOKE INSERT (id) ON app.rule_contexts FROM mira_app;
 REVOKE INSERT (rule_context_id,namespace,version) ON app.rule_context_packages FROM mira_app;
 REVOKE INSERT (rule_context_id,compendium_entry_id) ON app.rule_context_rule_sets FROM mira_app;

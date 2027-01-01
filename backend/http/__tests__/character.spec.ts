@@ -50,6 +50,13 @@ describe("first save", () => {
       await api.close();
     }
   }
+  it("accepts reconciliation with the same closed request and session", async () => {
+    const result = await submit(body, {
+      "x-mira-request": "reconcile-character",
+    });
+    expect(result.statusCode).toBe(200);
+    expect(result.json()).toEqual({ reference: "d".repeat(64) });
+  });
   it("confirms the saved reference", async () => {
     expect((await submit(body)).json()).toEqual({ reference: "d".repeat(64) });
   });

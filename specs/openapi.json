@@ -733,10 +733,42 @@
     "/api/session": {
       "get": {
         "operationId": "checkSession",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Mira-Creation-Session",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "description": "Previous sign-out reference with a pending creation. Grants no access."
+          }
+        ],
         "description": "Check this browser without renewing the session. A signed-out response can set an HttpOnly browser binding.",
         "responses": {
           "200": {
             "headers": {
+              "X-Mira-Creation-Key": {
+                "description": "Authenticated browser and account only. Never persist or log.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              },
+              "X-Mira-Creation-Previous": {
+                "description": "Previous key for a submitted creation only after matching the authenticated account.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              },
+              "X-Mira-Creation-Pending": {
+                "description": "After cookie loss, retain only the sealed submission pending sign-in.",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              },
               "X-Mira-Expired": {
                 "description": "Original reference only for a matching expired session",
                 "schema": {
@@ -2786,7 +2818,7 @@
     "/api/character": {
       "post": {
         "operationId": "createFirstCharacter",
-        "description": "Create only for an empty account with both session cookies. Supply a fresh operation UUID and an explicit rule set and core package version. An identical committed request returns the same reference.",
+        "description": "Create only for an empty account with both session cookies. Supply a fresh operation UUID and an explicit rule set and core package version. An identical committed request returns the same reference. Use reconcile-character with the original body to check the outcome without creating a character. Only creation_absent permits a retry after an empty account read.",
         "parameters": [
           {
             "in": "header",
@@ -2811,7 +2843,10 @@
             "required": true,
             "schema": {
               "type": "string",
-              "const": "create-character"
+              "enum": [
+                "create-character",
+                "reconcile-character"
+              ]
             }
           }
         ],
@@ -2968,6 +3003,26 @@
               }
             }
           },
+          "404": {
+            "description": "creation_absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "creation_absent"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           "409": {
             "description": "character_exists",
             "content": {
@@ -2978,6 +3033,26 @@
                     "code": {
                       "type": "string",
                       "const": "character_exists"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "creation_removed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "creation_removed"
                     }
                   },
                   "required": [

@@ -7,6 +7,7 @@ import {
 import {
   fetchCharacter,
   postCharacter,
+  storedCreation,
   InvalidResponse,
   InvalidCharacter,
   InvalidJson,
@@ -18,9 +19,11 @@ import {
   damageAtRequest,
   hasCreation,
   reserveCreation,
+  pendingCreation,
   currentNonce,
   requireCurrent,
 } from "@/app/api/browserSignOut";
+import { protectedInput } from "@/app/api/protectedInput";
 import portrait from "@mondwacht/mira.png";
 import { damageTab } from "@/app/api/damage";
 import illustration from "@mondwacht/reise.png";
@@ -313,15 +316,25 @@ export function personalCharacter(
 }
 
 export { hasCreation };
-export async function saveCharacter(session: string, input: FirstSaveInput) {
+export async function saveCharacter(
+  session: string,
+  input: FirstSaveInput,
+  creationKey: (session: string) => string,
+  onReserved?: (raw: string) => void,
+) {
   const request = { ...input, operation: crypto.randomUUID() };
   let clear;
+  let sealed;
   try {
-    clear = await reserveCreation(session, JSON.stringify(request));
+    sealed = await protectedInput(creationKey(session)).encrypt(
+      JSON.stringify(request),
+    );
+    clear = await reserveCreation(session, sealed);
   } catch {
     return "storage" as const;
   }
   if (!clear) return "pending" as const;
+  onReserved?.(sealed);
   try {
     currentNonce();
     if (localStorage.getItem(accessKey) !== session) return "unknown" as const;
@@ -329,9 +342,80 @@ export async function saveCharacter(session: string, input: FirstSaveInput) {
       clear();
       return "offline" as const;
     }
-    const result = await postCharacter(session, request);
-    clear();
-    return result;
+    return await navigator.locks.request(
+      "mira-create-character",
+      {},
+      async () => {
+        const current = pendingCreation(session);
+        if (!current || current.raw !== sealed) return "unknown" as const;
+        const result = await postCharacter(session, request);
+        if (result === "absent" || result === "removed")
+          return "unknown" as const;
+        clear();
+        return result;
+      },
+    );
+  } catch {
+    return "unknown" as const;
+  }
+}
+export async function reconcileCharacter(
+  session: string,
+  verifySession: (signal: AbortSignal) => Promise<string | false>,
+  signal: AbortSignal,
+  creationKey: (session: string) => string,
+  original?: string,
+) {
+  try {
+    return await navigator.locks.request(
+      "mira-create-character",
+      { signal },
+      async () => {
+        const record = pendingCreation(session, original);
+        if (!record) return "settled" as const;
+        const active = () => {
+          signal.throwIfAborted();
+          record.verify();
+          if (!navigator.onLine) throw new SourceUnavailable();
+        };
+        active();
+        if ((await verifySession(signal)) !== session)
+          return "expired" as const;
+        active();
+        const snapshot = await fetchCharacter(
+          AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+          session,
+        );
+        active();
+        if (snapshot.kind === "expired") return "expired" as const;
+        if (snapshot.kind === "denied" || snapshot.deadline <= Date.now())
+          return "unknown" as const;
+        if (snapshot.kind === "sheet") mapCharacter(snapshot.dto);
+        const raw = await protectedInput(creationKey(session)).decrypt(
+          record.raw,
+        );
+        const input = storedCreation(raw);
+        active();
+        let result = await postCharacter(session, input, true, signal);
+        active();
+        if (result === "absent") {
+          if (
+            !record.reserved ||
+            snapshot.kind !== "empty" ||
+            snapshot.deadline <= Date.now()
+          )
+            return "unknown" as const;
+          result = await postCharacter(session, input, false, signal);
+          active();
+        }
+        if (result === "expired") return "expired" as const;
+        if (result === "absent" || snapshot.deadline <= Date.now())
+          return "unknown" as const;
+        record.clear();
+        if (typeof result === "object" || result === "removed") return result;
+        return { reason: result, input };
+      },
+    );
   } catch {
     return "unknown" as const;
   }
