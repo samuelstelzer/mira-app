@@ -4,7 +4,6 @@ import type { Choice } from "./groupEntries";
 defineProps<{
   entry?: Choice;
   reason?: Choice["reason"];
-  selected?: boolean;
 }>();
 const { locale, t } = useI18n({
   useScope: "local",
@@ -29,7 +28,7 @@ const { locale, t } = useI18n({
 });
 </script>
 <template>
-  <span :class="{ selected }">
+  <span>
     <template v-if="entry">
       <span v-if="entry.category" class="kind">{{ t(entry.category) }}</span>
       <span :lang="entry.language">{{ entry.name }}</span>
@@ -63,11 +62,6 @@ const { locale, t } = useI18n({
 }
 .reason {
   color: var(--color-primary);
-}
-.selected .kind,
-.selected .record,
-.selected .reason {
-  color: inherit;
 }
 small {
   margin-left: var(--space-sm);

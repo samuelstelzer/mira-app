@@ -10,6 +10,7 @@ import {
 } from "./catalogueVariant";
 import { catalogueReturnTests } from "./catalogueReturn";
 import { checkCatalogueReading } from "./catalogueReading";
+import { checkReadingFont } from "./cataloguePresentation";
 import {
   checkCatalogueChoices,
   checkEvidence,
@@ -184,6 +185,7 @@ for (const [id, message] of [
     await expect(page.getByRole("status")).toHaveText(message, {
       timeout: 15000,
     });
+    await expect(page.getByRole("status")).toHaveCSS("font-size", "20px");
     await page.screenshot({ path: test.info().outputPath(id + ".png") });
   });
 }
@@ -685,6 +687,11 @@ test("shows both theme palettes on a narrow screen", async ({ page }) => {
     accent.evaluate((el) => getComputedStyle(el, "::before").backgroundColor);
   await expect(accent).toBeVisible();
   expect(await sample()).toBe("rgb(101, 210, 190)");
+  await checkReadingFont(page.getByText(/Der Nebel bleibt/), 320, "dark");
+  await expect(page.getByText("nächsten Morgen")).toHaveCSS(
+    "font-weight",
+    "600",
+  );
   await page.screenshot({
     path: test.info().outputPath("theme-dark.jpg"),
     fullPage: true,
@@ -697,6 +704,7 @@ test("shows both theme palettes on a narrow screen", async ({ page }) => {
     320,
   );
   await page.setViewportSize({ width: 1280, height: 900 });
+  await checkReadingFont(page.getByText(/Mist hangs/), 1280, "light");
   await page.screenshot({
     path: test.info().outputPath("theme-light.jpg"),
     fullPage: true,

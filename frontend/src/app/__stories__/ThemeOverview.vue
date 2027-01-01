@@ -52,6 +52,17 @@ const spaces = ["xs", "sm", "md", "lg", "xl"];
       </p>
     </section>
 
+    <section class="reading">
+      <h2>{{ locale === "de" ? "Nachschlagewerk" : "Reference" }}</h2>
+      <p class="entry">{{ locale === "de" ? "Abendnebel" : "Mist Veil" }}</p>
+      <p v-if="locale === 'de'">
+        Der Nebel bleibt bis zum <strong>nächsten Morgen</strong> über dem Tal.
+      </p>
+      <p v-else>
+        Mist hangs over the valley until <strong>the next morning</strong>.
+      </p>
+    </section>
+
     <section>
       <h2>{{ locale === "de" ? "Abstände" : "Spacing" }}</h2>
       <ul class="spacing">
@@ -133,6 +144,21 @@ h2 {
 
 .message {
   font: var(--font-message);
+}
+.reading {
+  font: var(--font-reading);
+  overflow-wrap: anywhere;
+  h2 {
+    font: var(--font-reading-title);
+    letter-spacing: var(--tracking-title);
+  }
+  .entry {
+    font: var(--font-entry);
+    margin-bottom: var(--space-xs);
+  }
+  strong {
+    font-weight: var(--reading-emphasis);
+  }
 }
 .small {
   font: var(--font-small);

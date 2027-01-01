@@ -103,7 +103,7 @@ watch(
     </template>
     <template v-else-if="data?.kind === 'categories'">
       <p v-if="!data.categories.length" role="status">{{ t("empty") }}</p>
-      <ul v-else>
+      <ul v-else class="categories">
         <li v-for="item in data.categories" :key="item.id">
           <button
             ref="choices"
@@ -146,7 +146,7 @@ main {
   overflow-wrap: anywhere;
 }
 h1 {
-  font: var(--font-title);
+  font: var(--font-reading-title);
   letter-spacing: var(--tracking-title);
   margin: 0;
   outline: none;
@@ -170,7 +170,7 @@ p {
 [role="alert"] {
   color: var(--color-error);
 }
-ul {
+.categories {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -192,7 +192,7 @@ ul {
   align-items: center;
   width: 100%;
   gap: var(--space-md);
-  font: var(--font-message);
+  font: var(--font-entry);
   border-radius: var(--radius-panel);
   padding: var(--space-lg);
 }

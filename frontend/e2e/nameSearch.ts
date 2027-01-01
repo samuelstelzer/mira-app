@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { checkRows } from "./cataloguePresentation";
 
 async function returnFromRule(page: Page, heading: RegExp, part: string) {
   const detail = page.getByRole("article");
@@ -40,9 +41,24 @@ export async function checkSearch(page: Page) {
     /Ein Segen.*A Blessing/,
   ]);
   await expect(status).toHaveText("3 Treffer");
+  await checkRows(items);
   await expect(input).toBeFocused();
   await items.first().getByRole("button").press("Space");
   await returnFromRule(page, /Segnen/, "Meersalz");
+  const selected = items.getByRole("button", { pressed: true });
+  await expect(selected).toHaveText(/✓/);
+  await expect(selected).not.toHaveCSS("box-shadow", "none");
+  await expect(selected).toHaveCSS("outline-style", "solid");
+  await selected.press("Tab");
+  const next = items.nth(1).getByRole("button");
+  await expect(next).toBeFocused();
+  await expect(next).toHaveCSS("outline-style", "solid");
+  await items.last().getByRole("button").hover();
+  await expect(selected).toContainText("Segnen");
+  await page.screenshot({
+    path: test.info().outputPath("search-selection.png"),
+    fullPage: true,
+  });
   await page.getByRole("button", { name: "English" }).click();
   await expect(page.getByRole("button", { pressed: true })).toContainText(
     "Bless",

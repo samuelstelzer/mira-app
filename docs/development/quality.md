@@ -2,6 +2,10 @@
 
 Run from the root with [project tools](tools.md) and `mise run dependencies`. Before installing, check project and global mise settings and installed versions. Review dependencies, pin the catalog and commit the shared lockfile. Recheck affected tasks after tool changes alone. Use identical mise tasks, paths, versions and options in hooks and CI. Keep fixes and formatting explicit. Never bypass checks. Keep persistent development servers out of hooks, checks and CI.
 
+## Compendium reading styles
+
+The [theme](../../frontend/src/app/theme.scss) uses the local variable [Source Serif 4 font](../../frontend/public/fonts/SourceSerif4.woff2) from [Google Fonts](https://fonts.gstatic.com/s/sourceserif4/v15/vEFI2_tTDB4M7-auWDN0ahZJW1gb8tc.woff2). Keep its [licence](../../frontend/public/fonts/OFL.txt) with the font in both builds. The reader needs no external font service. Compare the Design / Theme example and published entries using the [presentation criteria](../../specs/features/compendium-presentation.md). The [browser checks](../../frontend/e2e/cataloguePresentation.ts) verify the loaded face, reading sizes and continuous result rows in both Storybook and the application.
+
 ## Integration gate
 
 The [Mira CI workflow](../../.github/workflows/ci.yml) runs on pushes to `chore/integration-*`, `chore/ci-pipeline` and `main`, and on pull requests targeting `main`. Keep ordinary development branches outside the push filter. A pull request tests GitHub's proposed merge. Use a candidate push for fast-forward evidence.

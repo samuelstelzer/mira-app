@@ -113,6 +113,7 @@ const wording = computed(() =>
 </template>
 <style scoped lang="scss">
 article {
+  font: var(--font-reading);
   background: var(--panel-background);
   border: var(--panel-border);
   border-radius: var(--radius-panel);
@@ -126,7 +127,7 @@ p {
 }
 h1 {
   hyphens: auto;
-  font: var(--font-title);
+  font: var(--font-reading-title);
   letter-spacing: var(--tracking-title);
   margin: var(--space-xs) 0;
 }

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { checkRows } from "./cataloguePresentation";
 
 async function checkCatalogueHistory(page: Page, app: boolean) {
   const list = page.getByRole("region", { name: "Zauber" });
@@ -123,6 +124,7 @@ async function checkCatalogueControls(
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(width);
+    await checkRows(list.getByRole("listitem"));
     if (width === 320) await choice.tap();
     else await choice.press("Enter");
     const variant = page.getByRole("navigation").getByRole("button");
@@ -159,9 +161,12 @@ export function catalogueReturnTests(target: "app" | "story") {
   async function openList(page: Page) {
     if (app) await page.goto("/#/catalogue");
     else await page.goto("/iframe.html?id=katalog--kategorien&viewMode=story");
-    await page
-      .getByRole("button", { name: app ? "Zauber 21" : "Zauber 9" })
-      .tap();
+    const spells = page.getByRole("button", {
+      name: app ? "Zauber 21" : "Zauber 9",
+    });
+    await expect(spells).toBeVisible();
+    await expect(page.getByRole("list")).toHaveCSS("row-gap", "16px");
+    await spells.tap();
   }
   test("catalogue return through nested editions", async ({ page }) => {
     const unexpected: string[] = [];

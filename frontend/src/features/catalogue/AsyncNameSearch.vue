@@ -143,7 +143,7 @@ main {
   overflow-wrap: anywhere;
 }
 h1 {
-  font: var(--font-title);
+  font: var(--font-reading-title);
   letter-spacing: var(--tracking-title);
   margin: 0;
 }
@@ -197,7 +197,8 @@ input {
   flex: 1;
   min-width: 0;
   min-height: 3.5rem;
-  font: var(--font-message);
+  font: var(--font-control);
+  font-size: 1rem;
   border: none;
   outline: none;
   color: var(--color-text);

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { checkReadingFont } from "./cataloguePresentation";
 
 export async function checkCatalogueReading(
   page: Page,
@@ -32,6 +33,12 @@ export async function checkCatalogueReading(
   await hill.press("Enter");
   await expect(article).toContainText("Redaktionelle Übersetzung · Mira");
   await expect(article).toContainText("Eine Glocke läutet");
+  await checkReadingFont(article.getByText(/Eine Glocke läutet/), width, theme);
+  await expect(article.getByRole("heading", { level: 1 })).toHaveCSS(
+    "font-weight",
+    "500",
+  );
+  await expect(back).toHaveCSS("font-weight", "600");
   await expect(article).toContainText("EN · Hill Almanac");
   await expect(article).toContainText("EN · S. 31");
   await capture("editorial");
@@ -45,6 +52,7 @@ export async function checkCatalogueReading(
   await expect(article).toHaveAttribute("lang", "en");
   await expect(article).toContainText("English original");
   await expect(article).toContainText("A bell rings");
+  await checkReadingFont(article.getByText(/A bell rings/), width, theme);
   await expect(article).toContainText("Hill Almanac");
   await expect(article).not.toContainText(/Mira|Salzatlas|Sea salt/);
   await expect(back).toHaveAccessibleName("Zurück zur Kategorie");
@@ -83,6 +91,7 @@ export async function checkCatalogueReading(
   ]);
   await expect(article).toContainText("Original · EN");
   await expect(article.locator("p[lang=en]")).toContainText("daybreak");
+  await checkReadingFont(article.locator("p[lang=en]"), width, theme);
   await expect(article).toContainText("EN · Sunrise · S. 45");
   await capture("gaps-de");
   await english.tap();

@@ -47,7 +47,6 @@ function choose(id: string) {
               v-if="!group.shared || (row.reason && !group.sharedReason)"
               :entry="group.shared ? undefined : row"
               :reason="row.reason"
-              :selected="selected === row.id"
             />
             <span v-if="row.edition" class="edition"
               >{{ row.edition
@@ -66,7 +65,8 @@ function choose(id: string) {
 ul {
   list-style: none;
   margin: 0;
-  padding: var(--space-xs);
+  padding: 0;
+  overflow: hidden;
   background: var(--panel-background);
   border: var(--panel-border);
   border-radius: var(--radius-panel);
@@ -74,6 +74,9 @@ ul {
 }
 li + li {
   border-top: var(--panel-border);
+}
+li:not(.related) button {
+  border-radius: 0;
 }
 .related {
   padding: var(--space-sm) var(--space-md);
@@ -88,7 +91,7 @@ li + li {
   }
 }
 .heading {
-  font: var(--font-message);
+  font: var(--font-entry);
   margin-bottom: var(--space-sm);
 }
 .editions {
@@ -110,14 +113,26 @@ li button {
   padding: var(--space-sm) var(--space-md);
   width: 100%;
   min-height: 3.5rem;
-  font: var(--font-message);
+  font: var(--font-entry);
   color: var(--color-text);
+  &[aria-pressed="false"]:hover {
+    background: color-mix(
+      in srgb,
+      var(--color-accent) 9%,
+      var(--color-surface)
+    );
+  }
   &[aria-pressed="true"] {
-    background: var(--color-primary);
-    color: var(--color-background);
+    // Keep small accent labels above 4.5:1 on the light surface.
+    background: color-mix(
+      in srgb,
+      var(--color-primary) 12%,
+      var(--color-surface)
+    );
+    box-shadow: inset 4px 0 var(--color-primary);
   }
   &:focus-visible {
-    outline-offset: 0;
+    outline-offset: -6px;
   }
 }
 .entry {
@@ -125,5 +140,7 @@ li button {
 }
 [aria-hidden] {
   margin-left: auto;
+  color: var(--color-primary);
+  font-family: var(--font-ui);
 }
 </style>
