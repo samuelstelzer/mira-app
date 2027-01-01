@@ -30,6 +30,8 @@ For [Compendium usage (MIR-D)](../docs/epics.md#d--compendium-usage), [lookup fr
 
 [Browsing by category (MIR-53)](features/browse-by-category.md) and [name search (MIR-92)](features/name-search.md) each let readers choose a published variant and return to the same list without a character or session.
 
+The [compendium presentation contract](features/compendium-presentation.md) covers reading text, recognising a selected variant, following citations and interpreting values.
+
 ## Domains
 
 | Question                         | Owner                                                                                                       |
