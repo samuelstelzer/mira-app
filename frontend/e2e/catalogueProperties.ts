@@ -76,6 +76,23 @@ export async function checkForms(
     "Unbekannt",
   ]);
   await expect(article).toContainText("Fokusformen · S. 12");
+  if (width === 320) {
+    await page.evaluate(() => document.fonts.ready);
+    const headings = table.locator("thead th span");
+    await expect(headings).toHaveCount(2);
+    for (const heading of await headings.all()) {
+      const offset = await heading.evaluate((label) => {
+        const icon = label.querySelector("svg")!.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(label.lastChild!);
+        const word = range.getBoundingClientRect();
+        return Math.abs(
+          icon.left + icon.width / 2 - word.left - word.width / 2,
+        );
+      });
+      expect(offset).toBeLessThan(1);
+    }
+  }
   await capture(page, "forms-de");
   await select.press("ArrowDown");
   await expect(article.locator("dd")).toHaveText(["0,5 kg", "10 GM"]);

@@ -173,8 +173,10 @@ tbody th {
 }
 @container (max-width:21rem) {
   thead span {
+    width: fit-content;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
+    text-align: center;
     gap: 0.2rem;
   }
   thead th {
