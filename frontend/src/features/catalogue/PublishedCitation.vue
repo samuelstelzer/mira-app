@@ -53,27 +53,35 @@ watchEffect(() => {
       <span :lang="citation.titleLanguage"
         >{{ citation.title?.name }} ({{ source.publication.year }})</span
       >
-      <template v-if="source.publication.revision">
-        ·
-        {{ t("revision", { revision: source.publication.revision }) }}</template
-      >
-      <span v-if="location" class="location" :lang="citation.locationLanguage">
-        {{
-          [
-            citation.locationLanguage.toUpperCase(),
-            location.section,
-            location.page &&
-              t(
-                "pageNumber",
-                { page: location.page },
-                { locale: citation.locationLanguage },
-              ),
-          ]
-            .filter(Boolean)
-            .join(" · ")
-        }}
-      </span>
-      <span v-else class="location">{{ t("missing") }}</span>
+      <template v-if="source.publication.revision"> · </template>
+      <template v-if="source.publication.revision" #ending>
+        <span>{{
+          t("revision", { revision: source.publication.revision })
+        }}</span>
+      </template>
+      <template #detail>
+        <span
+          v-if="location"
+          class="location"
+          :lang="citation.locationLanguage"
+        >
+          {{
+            [
+              citation.locationLanguage.toUpperCase(),
+              location.section,
+              location.page &&
+                t(
+                  "pageNumber",
+                  { page: location.page },
+                  { locale: citation.locationLanguage },
+                ),
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          }}
+        </span>
+        <span v-else class="location">{{ t("missing") }}</span>
+      </template>
     </ReferenceLink>
   </p>
   <div v-for="(note, index) in source.notes" :key="index" class="note">

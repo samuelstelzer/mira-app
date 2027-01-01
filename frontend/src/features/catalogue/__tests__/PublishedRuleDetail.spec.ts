@@ -112,6 +112,28 @@ function render(sources: PublishedRule["sources"]) {
 }
 
 describe("citations and notices", () => {
+  it.each(["2", undefined])(
+    "places the PDF badge after the publication line and before the location (revision %s)",
+    (revision) => {
+      const url = "https://example.org/atlas.pdf#page=17";
+      const view = render([
+        {
+          publication: {
+            ...atlas.publication,
+            ...(revision ? { revision } : {}),
+          },
+          locations: { de: { ...atlas.locations.de, url } },
+        },
+      ]);
+      const link = view.get("li a");
+      expect(link.attributes("href")).toBe(url);
+      expect(link.text()).toMatch(
+        revision
+          ? /^Atlas \(2018\)\s*·\s*Revision\s+2.*PDF.*Sterne · S\. 17/
+          : /^Atlas \(2018\).*PDF.*Sterne · S\. 17/,
+      );
+    },
+  );
   it("matches the notice to the second of two locations in the same book", async () => {
     const view = render([
       atlas,

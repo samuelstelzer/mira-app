@@ -166,13 +166,41 @@ export async function checkCatalogueReading(
   ]);
   await expect(article).toContainText("Gezeiten · S. 17");
   await expect(source).toHaveAccessibleName(
-    /PDF.*Salzatlas.*Gezeiten.*externer Link/,
+    /Salzatlas.*Revision\s+2.*PDF.*Gezeiten.*externer Link/,
   );
   await expect(source).toHaveAttribute(
     "href",
     "https://example.org/salzatlas.pdf#page=17",
   );
   await expect(source).not.toHaveAttribute("download");
+  await page.evaluate(() => document.fonts.ready);
+  const bounds = (text: string) =>
+    source
+      .getByText(text, { exact: true })
+      .evaluate((el) => el.getBoundingClientRect().toJSON());
+  const title = await bounds("Salzatlas (2024)");
+  const revision = await bounds("Revision 2");
+  const badge = await bounds("PDF");
+  const location = await bounds("DE · Gezeiten · S. 17");
+  expect(badge.left).toBeGreaterThan(revision.right);
+  expect(badge.top).toBeLessThan(revision.bottom);
+  expect(badge.bottom).toBeGreaterThan(revision.top);
+  expect(location.left).toBeCloseTo(title.left, 0);
+  expect(location.top).toBeGreaterThanOrEqual(badge.bottom);
+  if (width === 320) {
+    // Force the revision onto the second line even with compact system fonts.
+    await page.setViewportSize({ width: 280, height: 800 });
+    const wrapped = await bounds("Revision 2");
+    const format = await bounds("PDF");
+    expect(wrapped.top).toBeGreaterThan((await bounds("Salzatlas (2024)")).top);
+    expect(format.left).toBeGreaterThan(wrapped.right);
+    expect(format.top).toBeLessThan(wrapped.bottom);
+    expect(format.bottom).toBeGreaterThan(wrapped.top);
+    await source.screenshot({
+      path: test.info().outputPath("wrapped-pdf.png"),
+    });
+    await page.setViewportSize({ width, height: 800 });
+  }
   await expect(back).toHaveAccessibleName("Back to category");
   await capture("minimum-de");
   await summary.tap();

@@ -19,7 +19,7 @@ describe("reference links", () => {
     expect(link.attributes("href")).toBe(url);
     expect(link.attributes("download")).toBeUndefined();
     expect(link.attributes("target")).toBeUndefined();
-    expect(link.text()).toContain("PDF");
+    expect(link.text()).toMatch(/^PDF.*Salzatlas/);
     expect(link.text()).toContain("externer Link");
     expect(link.text()).not.toContain("https:");
   });

@@ -29,8 +29,14 @@ const target = computed(() => {
     :download="kind === 'download' ? '' : undefined"
     :class="{ row }"
   >
-    <span v-if="target.pdf" class="format">PDF</span>
-    <span class="label"><slot /></span
+    <span v-if="target.pdf && !row" class="format">PDF</span>
+    <span class="label">
+      <slot />
+      <span v-if="row && target.pdf" class="ending"
+        ><slot name="ending" /><span class="format">PDF</span></span
+      >
+      <slot v-else name="ending" />
+      <slot name="detail" /> </span
     ><span v-if="kind !== 'internal'" class="mark">
       <svg aria-hidden="true" viewBox="0 0 24 24">
         <path
@@ -52,7 +58,11 @@ const target = computed(() => {
       </span>
     </span>
   </a>
-  <slot v-else />
+  <template v-else>
+    <slot />
+    <slot name="ending" />
+    <slot name="detail" />
+  </template>
 </template>
 
 <style scoped lang="scss">
@@ -103,7 +113,14 @@ svg {
     flex: 1;
     min-width: 0;
   }
-  .format,
+  .ending {
+    display: inline-block;
+    max-width: 100%;
+    text-decoration: inherit;
+  }
+  .format {
+    margin-inline: var(--space-xs) 0;
+  }
   svg {
     margin: 0;
   }
