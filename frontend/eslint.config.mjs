@@ -201,7 +201,10 @@ export default [
                 },
               },
             })),
-            { from: [app, shared, sheet, spells, auth], allow: { to: shared } },
+            {
+              from: [app, shared, sheet, spells, auth, catalogue],
+              allow: { to: shared },
+            },
             {
               from: app,
               allow: {

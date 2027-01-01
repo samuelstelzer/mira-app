@@ -76,8 +76,7 @@ test("marks a disputed component with an English-only passage", async ({
     "Original · EN",
     "daybreak",
     "Salt Atlas",
-    "Sunrise",
-    "S. 45",
+    "EN · Sunrise · p. 45",
   ])
     await expect(article).toContainText(part);
   await page.screenshot({
@@ -676,6 +675,69 @@ test("switches themes without changing character values", async ({ page }) => {
     path: test.info().outputPath("light.jpg"),
     fullPage: true,
   });
+});
+
+test("reference links distinguish navigation, external PDFs and downloads", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto("/iframe.html?id=design-links--ziele&viewMode=story");
+  const internal = page.getByRole("link", { name: "Initiative", exact: true });
+  await expect(internal).toHaveAttribute("href", "#initiative");
+  await internal.focus();
+  await internal.press("Tab");
+  const licence = page.getByRole("link", {
+    name: /SIL Open Font License.*externer Link/,
+  });
+  await expect(licence).toBeFocused();
+  await expect(licence).toHaveCSS("outline-style", "solid");
+  await licence.press("Tab");
+  const pdf = page.getByRole("link", { name: /PDF.*Salzatlas.*externer Link/ });
+  await expect(pdf).toBeFocused();
+  await expect(pdf).toHaveAttribute(
+    "href",
+    "https://example.org/atlas.pdf#page=17",
+  );
+  await expect(pdf).not.toHaveAttribute("download");
+  const capture = async (language: string) => {
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: 680 });
+      for (const theme of ["dark", "light"]) {
+        const toggle = page.getByRole("switch");
+        if (
+          (await toggle.getAttribute("aria-checked")) !==
+          String(theme === "dark")
+        )
+          await toggle.tap();
+        await expect(toggle).toHaveAttribute(
+          "aria-checked",
+          String(theme === "dark"),
+        );
+        await page.evaluate(() => document.fonts.ready);
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBe(width);
+        await page.screenshot({
+          path: test
+            .info()
+            .outputPath(`links-${width}-${theme}-${language}.png`),
+          fullPage: true,
+        });
+      }
+    }
+  };
+  await capture("de");
+  const download = page.getByRole("link", {
+    name: /Schriftlizenz.*herunterladen/,
+  });
+  const event = page.waitForEvent("download");
+  await download.tap();
+  expect((await event).suggestedFilename()).toBe("OFL.txt");
+  await page.getByRole("button", { name: "English" }).tap();
+  await expect(
+    page.getByRole("link", { name: /PDF.*Salt Atlas.*external link/ }),
+  ).toBeVisible();
+  await capture("en");
 });
 
 test("shows both theme palettes on a narrow screen", async ({ page }) => {

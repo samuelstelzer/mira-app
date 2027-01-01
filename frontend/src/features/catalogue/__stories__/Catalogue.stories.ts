@@ -221,8 +221,16 @@ function detail(entry: (typeof spells)[number]): CatalogueData {
           {
             publication: sea,
             locations: {
-              de: { page: 17, section: "Gezeiten" },
-              en: { page: 23, section: "Tides" },
+              de: {
+                page: 17,
+                section: "Gezeiten",
+                url: "https://example.org/salzatlas.pdf#page=17",
+              },
+              en: {
+                page: 23,
+                section: "Tides",
+                url: "https://example.org/salt-atlas/tides",
+              },
             },
           },
         ],

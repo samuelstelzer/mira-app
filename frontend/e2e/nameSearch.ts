@@ -584,8 +584,7 @@ export function searchTests() {
       "Original · EN",
       "daybreak",
       "Salt Atlas",
-      "Sunrise",
-      "S. 45",
+      "EN · Sunrise · p. 45",
     ])
       await expect(detail).toContainText(part);
     expect(requests).toHaveLength(1);

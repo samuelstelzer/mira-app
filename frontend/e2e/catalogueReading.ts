@@ -40,7 +40,7 @@ export async function checkCatalogueReading(
   );
   await expect(back).toHaveCSS("font-weight", "600");
   await expect(article).toContainText("EN · Hill Almanac");
-  await expect(article).toContainText("EN · S. 31");
+  await expect(article).toContainText("EN · p. 31");
   await capture("editorial");
   const original = page.url();
   const length = await page.evaluate(() => history.length);
@@ -92,7 +92,7 @@ export async function checkCatalogueReading(
   await expect(article).toContainText("Original · EN");
   await expect(article.locator("p[lang=en]")).toContainText("daybreak");
   await checkReadingFont(article.locator("p[lang=en]"), width, theme);
-  await expect(article).toContainText("EN · Sunrise · S. 45");
+  await expect(article).toContainText("EN · Sunrise · p. 45");
   await capture("gaps-de");
   await english.tap();
   await expect(article.locator("dd")).toHaveText([

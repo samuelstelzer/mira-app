@@ -52,6 +52,16 @@ await check(
   'import {nameSearchQuery} from "@/features/catalogue/nameSearchQuery"',
 );
 await check(
+  "src/features/catalogue/PublishedCitation.vue",
+  vueScript('import ReferenceLink from "@/shared/ReferenceLink.vue"'),
+);
+await check(
+  "src/shared/RefreshValue.vue",
+  vueScript('import {AsyncCatalogue} from "@/features/catalogue/ui"'),
+  boundary,
+  role,
+);
+await check(
   "src/features/catalogue/AsyncNameSearch.vue",
   vueScript(
     'import {nameSearchQuery} from "@/features/catalogue/nameSearchQuery"',

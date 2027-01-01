@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, watchEffect } from "vue";
 import { useI18n } from "vue-i18n";
+import ReferenceLink from "@/shared/ReferenceLink.vue";
 import type { PublishedRule } from "./publishedRuleViewModel";
 const props = defineProps<{
   source: PublishedRule["sources"][number];
@@ -55,33 +56,40 @@ watchEffect(() => {
 </script>
 <template>
   <p>
-    <span v-if="citation.titleLanguage !== language"
-      >{{ citation.titleLanguage.toUpperCase() }} ·
-    </span>
-    <span :lang="citation.titleLanguage"
-      >{{ citation.title?.name }} ({{ source.publication.year }})</span
+    <ReferenceLink
+      row
+      :href="location?.url"
+      :language="citation.locationLanguage"
     >
-    <template v-if="source.publication.revision">
-      · {{ t("revision", { revision: source.publication.revision }) }}</template
-    >
-    <span v-if="location" class="location" :lang="citation.locationLanguage">
-      <template v-if="citation.locationLanguage !== language"
-        >{{ citation.locationLanguage.toUpperCase() }} ·
-      </template>
-      {{
-        [
-          location.section,
-          location.page && t("pageNumber", { page: location.page }),
-        ]
-          .filter(Boolean)
-          .join(" · ")
-      }}
-      <a
-        v-if="location.url && /^https?:\/\//i.test(location.url)"
-        :href="location.url"
-        >{{ location.url }}</a
+      <span v-if="citation.titleLanguage !== language"
+        >{{ citation.titleLanguage.toUpperCase() }} ·
+      </span>
+      <span :lang="citation.titleLanguage"
+        >{{ citation.title?.name }} ({{ source.publication.year }})</span
       >
-    </span>
+      <template v-if="source.publication.revision">
+        ·
+        {{ t("revision", { revision: source.publication.revision }) }}</template
+      >
+      <span v-if="location" class="location" :lang="citation.locationLanguage">
+        <template v-if="citation.locationLanguage !== language"
+          >{{ citation.locationLanguage.toUpperCase() }} ·
+        </template>
+        {{
+          [
+            location.section,
+            location.page &&
+              t(
+                "pageNumber",
+                { page: location.page },
+                { locale: citation.locationLanguage },
+              ),
+          ]
+            .filter(Boolean)
+            .join(" · ")
+        }}
+      </span>
+    </ReferenceLink>
   </p>
   <div v-for="(note, index) in source.notes" :key="index" class="note">
     <strong>{{ t(note.kind) }} · {{ note.credit }}</strong>
@@ -101,12 +109,8 @@ strong {
   color: var(--color-primary);
   font: var(--font-control);
 }
-.location,
-a {
+.location {
   display: block;
   font: var(--font-control);
-}
-a {
-  color: var(--color-accent);
 }
 </style>

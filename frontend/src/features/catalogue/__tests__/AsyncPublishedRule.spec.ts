@@ -395,10 +395,13 @@ describe("AsyncPublishedRule", () => {
       await vi.waitFor(() => wrapper.get("article"));
       expect(wrapper.get("h1").text()).toBe("Mondschutz");
       expect(wrapper.get("article").text()).toContain("EN · Maps (2018)");
-      expect(wrapper.get("article").text()).toContain("Stars · S. 17");
+      expect(wrapper.get("article").text()).toContain("Stars · p. 17");
       expect(wrapper.get("a").attributes("href")).toBe(
         "https://example.org/stars",
       );
+      expect(wrapper.get("a").text()).toContain("Maps");
+      expect(wrapper.get("a").text()).toContain("external link");
+      expect(wrapper.get("article").text()).not.toContain("https://");
       expect(wrapper.get("p[lang=en]").text()).toBe("A pale light.");
       expect(read.mock.calls.map(([target]) => target)).toEqual([
         { id: "ward" },
