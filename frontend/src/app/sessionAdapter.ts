@@ -13,7 +13,8 @@ import {
   clearPersonal,
   transferDrafts,
   hasCreation,
-  transferCreation,
+  submittedCorrections,
+  transferSubmissions,
   browserSignOut,
   currentNonce,
   reserveSignOut,
@@ -50,7 +51,9 @@ export function createSessionAdapter(
   // Every session read can confirm revocation, including the sign-in preflight.
   async function readCurrent(timeout: AbortSignal, nonce: string | null) {
     const owner = localStorage.getItem(accessKey);
-    const pending = owner && hasCreation(owner) ? owner : undefined;
+    const hasSubmission = (id: string) =>
+      hasCreation(id) || submittedCorrections(id).length > 0;
+    const pending = owner && hasSubmission(owner) ? owner : undefined;
     const state = await fetchSession(timeout, pending);
     requireCurrent(nonce);
     timeout.throwIfAborted();
@@ -59,7 +62,7 @@ export function createSessionAdapter(
       owner !== previous ||
       (previous &&
         !pending &&
-        hasCreation(previous) &&
+        hasSubmission(previous) &&
         state.session !== previous)
     )
       throw Error("Session changed");
@@ -91,7 +94,7 @@ export function createSessionAdapter(
         if (keepSealed) return false;
         if (returning) transferDrafts(previous, returning);
         else if (resume && state.session && state.prior && state.secret)
-          await transferCreation(
+          await transferSubmissions(
             previous,
             state.session,
             state.prior,

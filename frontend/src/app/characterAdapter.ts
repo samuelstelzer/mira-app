@@ -235,8 +235,10 @@ export function createSheetTab() {
   const tab = damageTab();
   return {
     release: tab.release,
-    character: (access: Parameters<typeof personalCharacter>[0]) =>
-      personalCharacter(access, tab),
+    character: (
+      access: Parameters<typeof personalCharacter>[0],
+      submissionKey?: (session: string) => string,
+    ) => personalCharacter(access, tab, submissionKey),
   };
 }
 export function personalCharacter(
@@ -250,6 +252,7 @@ export function personalCharacter(
     notify: (result: Access) => void;
   },
   tab?: ReturnType<typeof damageTab>,
+  submissionKey?: (session: string) => string,
 ): CharacterSource {
   const source: CharacterSource = {
     scope: [session, target ?? "entry", crypto.randomUUID()],
@@ -324,7 +327,12 @@ export function personalCharacter(
           const basis = result.basis;
 
           source.correction = {
-            ...drafts.open(reference, result.damageKey, "correction"),
+            ...drafts.open(
+              reference,
+              result.damageKey,
+              "correction",
+              submissionKey?.(session),
+            ),
             basis,
             operation: () => crypto.randomUUID(),
             async submit(input) {

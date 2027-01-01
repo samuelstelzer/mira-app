@@ -137,7 +137,7 @@ function startPersonal() {
       const binding = access.bind(props.session, () => {
         if (sessions.exit.hasWork(props.session)) props.recheck();
       });
-      const source = tab.character(binding);
+      const source = tab.character(binding, sessions.creationKey);
       const online = shallowRef(navigator.onLine);
       const pending = shallowRef(hasCreation(props.session));
       function sync() {

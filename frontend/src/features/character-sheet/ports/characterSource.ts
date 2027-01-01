@@ -9,7 +9,7 @@ import type {
 export interface DamageSource {
   reserve(): void;
   load(): Promise<string | undefined>;
-  save(draft: string | undefined): Promise<void>;
+  save(draft: string | undefined, submitted?: boolean): Promise<void>;
 }
 
 export interface CharacterData {

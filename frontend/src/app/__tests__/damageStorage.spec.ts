@@ -5,6 +5,7 @@ import {
   accessKey,
   damageAtRequest,
   transferDrafts,
+  transferSubmissions,
 } from "@/app/api/browserSignOut";
 
 const original = "a".repeat(64);
@@ -107,4 +108,44 @@ it("never overwrites a fresh reservation after denial and reentry", async () => 
   await writing;
   expect(await reopened.load()).toBe("4");
   replacement.release();
+});
+
+it("protects a submitted correction from replacement until reconciliation", async () => {
+  const tab = damageTab();
+  const storage = (await tab.bind(original)).open(
+    target,
+    secret,
+    "correction",
+    secret,
+  );
+  storage.reserve();
+  await storage.save("unconfirmed", true);
+  expect(() => storage.reserve()).toThrow();
+  expect(await storage.load()).toBe("unconfirmed");
+  tab.release();
+});
+it("retains every old reservation if a later submission cannot be transferred", async () => {
+  const tab = damageTab();
+  const drafts = await tab.bind(original);
+  for (const ref of [target, "e".repeat(64)]) {
+    const storage = drafts.open(ref, secret, "correction", secret);
+    storage.reserve();
+    await storage.save("unconfirmed", true);
+  }
+  const before = { ...localStorage };
+  const encrypt = crypto.subtle.encrypt.bind(crypto.subtle);
+  vi.spyOn(crypto.subtle, "encrypt")
+    .mockImplementationOnce(encrypt)
+    .mockRejectedValueOnce(Error("Interrupted"));
+  await expect(
+    transferSubmissions(
+      original,
+      next,
+      secret,
+      "f".repeat(64),
+      new AbortController().signal,
+    ),
+  ).rejects.toThrow("Interrupted");
+  expect({ ...localStorage }).toEqual(before);
+  tab.release();
 });

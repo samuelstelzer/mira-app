@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { chromium, test, expect, type Page } from "@playwright/test";
 import { at, hour, sql } from "./session-fixture";
 import { checkCorrection } from "./check-correction";
 const account = "Sam.a+Table@example.test";
@@ -656,3 +656,118 @@ test("keeps the previous sheet when a refreshed saving throw claims expertise", 
   ).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+for (const scenario of [
+  "draft",
+  "tab-live",
+  "tab-before",
+  "tab-after",
+  "restart-before",
+  "restart-after",
+  "switch",
+  "revoked",
+]) {
+  test(
+    "only recovers submitted corrections on the original account: " + scenario,
+    async ({ baseURL }, info) => {
+      const launch = () =>
+        chromium.launchPersistentContext(info.outputPath("profile"), {
+          baseURL,
+          locale: "de-DE",
+          reducedMotion: "reduce",
+        });
+      let profile = await launch();
+      const requests: string[] = [];
+      const observe = (page: Page) =>
+        page.on("request", (req) => {
+          if (req.method() === "PATCH") requests.push(String(req.postData()));
+        });
+      const stored = (page: Page) =>
+        page.evaluate(() =>
+          Object.keys(localStorage).some((k) => k.includes(":correction:")),
+        );
+      try {
+        const first = await profile.newPage();
+        observe(first);
+        await open(first);
+        await change(first);
+        const before = sheet();
+        if (scenario !== "draft") {
+          await first.route("**/api/character", async (route) => {
+            if (route.request().method() !== "PATCH") return route.continue();
+            if (scenario.endsWith("after"))
+              expect((await route.fetch()).status()).toBe(204);
+            return route.abort();
+          });
+          await correct(first).click();
+          await expect(
+            first.getByText(/Speicherung unbestätigt/),
+          ).toBeVisible();
+          expect(sheet() === before).toBe(!scenario.endsWith("after"));
+        }
+        expect(await stored(first)).toBe(true);
+        const restart = !scenario.startsWith("tab") && scenario !== "draft";
+        if (restart) {
+          await profile.close();
+          at(96);
+          if (scenario === "revoked")
+            sql(
+              "UPDATE app.accounts SET suspended=true WHERE email='Sam.a+Table@example.test';UPDATE app.accounts SET suspended=false WHERE email='Sam.a+Table@example.test'",
+            );
+          profile = await launch();
+          await profile.clearCookies();
+        } else if (scenario !== "tab-live") await first.close();
+        const page = await profile.newPage();
+        observe(page);
+        await page.goto("/sheet");
+        if (scenario === "tab-live") {
+          await expect(button(page, "Grundwerte korrigieren")).toBeEnabled();
+          await expect(dex(page)).toHaveCount(0);
+          expect(await stored(page)).toBe(true);
+          expect(sheet()).toBe(before);
+          expect(
+            await page.evaluate(() =>
+              sessionStorage.getItem("mira:damage-tab"),
+            ),
+          ).toBeNull();
+          return;
+        }
+        if (restart) {
+          await expect(page.getByLabel("E-Mail-Adresse")).toBeVisible();
+          expect(requests).toHaveLength(1);
+          await expect(dex(page)).toHaveCount(0);
+          expect(await stored(page)).toBe(scenario !== "revoked");
+          await login(
+            page,
+            scenario === "switch" ? "Jo@example.test" : account,
+          );
+        }
+        await expect(
+          page.getByRole("heading", {
+            name: scenario === "switch" ? "Sora" : "Mira Thalwind",
+          }),
+        ).toBeVisible();
+        if (
+          scenario === "switch" ||
+          scenario === "revoked" ||
+          scenario === "draft"
+        ) {
+          await expect(button(page, "Grundwerte korrigieren")).toBeEnabled();
+          await expect(dex(page)).toHaveCount(0);
+          expect(await stored(page)).toBe(scenario === "draft");
+          expect(requests).toHaveLength(scenario === "draft" ? 0 : 1);
+          expect(sheet()).toBe(before);
+        } else {
+          await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+          expect(requests).toEqual([requests[0], requests[0]]);
+          expect(await stored(page)).toBe(false);
+          expect(sheet()).toBe(
+            "Mira Thalwind|" + (Number(before.split("|")[1]) + 1) + "|11",
+          );
+        }
+      } finally {
+        await profile.close();
+      }
+    },
+  );
+}

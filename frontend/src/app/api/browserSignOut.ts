@@ -110,6 +110,17 @@ export function reservation(record: string | null) {
   return record?.match(/^[a-f0-9-]{36}:/)?.[0];
 }
 
+export function submittedRecord(key: string) {
+  const value = localStorage.getItem(key);
+  const id = reservation(value);
+  return id && value?.startsWith(id + "!") ? value : undefined;
+}
+export function submittedCorrections(session: string) {
+  return personalKeys(session).filter(
+    (key) =>
+      key.startsWith(prefix(session) + "correction:") && submittedRecord(key),
+  );
+}
 function sheetRecord(id: string, key: string) {
   return (
     key.startsWith(prefix(id) + "damage:") ||
@@ -145,7 +156,7 @@ export function damageAtRequest(id: string) {
 export async function clearPersonal(
   id: string,
   returning?: string,
-  keepCreation = false,
+  keepSubmissions = false,
 ) {
   try {
     if (!("caches" in window)) return;
@@ -157,7 +168,12 @@ export async function clearPersonal(
     );
   } finally {
     for (const key of personalKeys(id)) {
-      if (keepCreation && key === creationKey(id)) continue;
+      if (
+        keepSubmissions &&
+        (key === creationKey(id) ||
+          (key.startsWith(prefix(id) + "correction:") && submittedRecord(key)))
+      )
+        continue;
       // Only a verified timeout return may carry protected drafts forward.
       if (
         returning &&
@@ -169,23 +185,58 @@ export async function clearPersonal(
   }
 }
 
-export async function transferCreation(
+export async function transferSubmissions(
   id: string,
   next: string,
   prior: string,
   secret: string,
   signal: AbortSignal,
 ) {
-  const record = pendingCreation(id);
-  if (!record) return;
-  const raw = await protectedInput(prior).decrypt(record.raw);
-  const sealed = await protectedInput(secret).encrypt(raw);
+  const nonce = currentNonce();
+  const records = submittedCorrections(id);
+  if (hasCreation(id)) records.push(creationKey(id));
+  // Finish all asynchronous work before moving any record. A failed transfer
+  // must be retryable with the predecessor reference, even with multiple tabs.
+  const moves = [];
+  for (const key of records) {
+    const value = localStorage.getItem(key);
+    if (!value) throw Error("Missing submission");
+    const marker = key === creationKey(id) ? "" : reservation(value) + "!";
+    if (!value.startsWith(marker)) throw Error("Submission changed");
+    const raw = await protectedInput(prior).decrypt(
+      value.slice(marker.length).trim(),
+    );
+    const sealed = await protectedInput(secret).encrypt(raw);
+    moves.push({
+      key,
+      value,
+      destination: prefix(next) + key.slice(prefix(id).length),
+      replacement: marker + sealed,
+    });
+  }
+  requireCurrent(nonce);
   signal.throwIfAborted();
-  record.clear();
+  if (
+    localStorage.getItem(accessKey) !== id ||
+    moves.some(
+      ({ key, value, destination }) =>
+        localStorage.getItem(key) !== value ||
+        localStorage.getItem(destination) !== null,
+    )
+  )
+    throw Error("Submission changed");
+  const moved = [];
   try {
-    localStorage.setItem(creationKey(next), sealed);
+    for (const move of moves) {
+      localStorage.removeItem(move.key);
+      moved.push(move);
+      localStorage.setItem(move.destination, move.replacement);
+    }
   } catch (error) {
-    localStorage.setItem(creationKey(id), record.raw);
+    for (const move of moved.reverse()) {
+      localStorage.removeItem(move.destination);
+      localStorage.setItem(move.key, move.value);
+    }
     throw error;
   }
 }

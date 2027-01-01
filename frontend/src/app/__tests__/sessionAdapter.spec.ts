@@ -263,6 +263,22 @@ describe("sessionAdapter", () => {
       localStorage.setItem("mira:access", previous);
       localStorage.setItem(prefix + "draft", "protected");
     });
+    it("keeps a submitted correction but drops ordinary drafts after cookie loss", async () => {
+      const key = prefix + "correction:" + "c".repeat(64) + ":tab";
+      const token = "a".repeat(36) + ":";
+      localStorage.setItem(key, token + "!sealed");
+      localStorage.setItem(key + "2", token + "sealed");
+      request.mockResolvedValueOnce(
+        Response.json(
+          { authenticated: false },
+          { headers: { "X-Mira-Creation-Pending": "1" } },
+        ),
+      );
+      expect(await read()).toBe(false);
+      expect(localStorage.getItem(key)).toBe(token + "!sealed");
+      expect(localStorage.getItem(key + "2")).toBeNull();
+      expect(localStorage.getItem("mira:access")).toBe(previous);
+    });
     it.each([true, false])(
       "handles the previous session before rejected credentials (timeout %s)",
       async (expired) => {

@@ -145,7 +145,10 @@ export function useCorrection(
     if (!store || !enabled.value) return false;
     const active = generation;
     try {
-      await store.save(value ? JSON.stringify(value) : undefined);
+      await store.save(
+        value ? JSON.stringify(value) : undefined,
+        !!value?.operation,
+      );
       return active === generation;
     } catch {
       if (active === generation) status.value = "storage";
@@ -255,6 +258,7 @@ export function useCorrection(
       if (cleared && active === generation) {
         draft.value = undefined;
         status.value = "saved";
+        await restore(active);
       }
       return;
     } else {
