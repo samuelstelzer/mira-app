@@ -56,6 +56,15 @@ function balances() {
     "SELECT name, data->'health', revision FROM app.characters ORDER BY id",
   );
 }
+async function savedDraft(page: Page) {
+  // The storage reservation exists before the encrypted payload is written.
+  await expect
+    .poll(async () => (await drafts(page))[0]?.trim().length)
+    .toBeGreaterThan(60);
+  const sealed = await drafts(page);
+  expect(sealed).toHaveLength(1);
+  return sealed;
+}
 test.beforeEach(() => {
   at(0);
   health(35, 5);
@@ -66,8 +75,7 @@ test("keeps a draft private during a catalogue visit and rechecks access on retu
 }) => {
   await open(page);
   await begin(page);
-  await expect.poll(async () => (await drafts(page)).length).toBe(1);
-  const sealed = await drafts(page);
+  const sealed = await savedDraft(page);
   const personal: string[] = [];
   page.on("request", (r) => {
     const url = new URL(r.url());
@@ -357,10 +365,10 @@ test("keeps encrypted input locked through offline reload, restart and expiry un
     const { signOutId } = await session();
     expect(signOutId).toBeTruthy();
     await begin(editor, "8");
+    const sealed = await savedDraft(editor);
     await editor.reload();
     await expect(field(editor)).toHaveValue("8");
-    const sealed = await drafts(editor);
-    expect(sealed).toHaveLength(1);
+    expect(await drafts(editor)).toEqual(sealed);
     await offlineShell(profile);
     const leave = peer.getByRole("button", { name: "Diesen Browser abmelden" });
     await leave.click();
@@ -374,7 +382,11 @@ test("keeps encrypted input locked through offline reload, restart and expiry un
       await expectLocked(tab, sealed);
     }
     expect((await session()).authenticated).toBe(true);
+    // Close both offline pages before Chromium restores connectivity on exit.
+    await editor.close();
+    await peer.close();
     await profile.close();
+    expect((await session()).authenticated).toBe(true);
     profile = await launch();
     await offlineShell(profile);
     const reopened = await profile.newPage();
