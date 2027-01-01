@@ -169,6 +169,24 @@ function definition(value: unknown) {
     }
     case "background":
     case "feat": {
+      if (
+        type === "background" &&
+        id === "origin:background:scout:2014" &&
+        object(entry.data, ["legacy"]).legacy === true
+      )
+        return { id, origin, type, edition, data: { legacy: true } } as const;
+      if (
+        type === "feat" &&
+        id === "origin:feat:watchful:2024" &&
+        object(entry.data, ["originFeat"]).originFeat === true
+      )
+        return {
+          id,
+          origin,
+          type,
+          edition,
+          data: { originFeat: true },
+        } as const;
       const data = object(entry.data, ["abilityScoreIncrease"]);
       const abilityScoreIncrease = array(data.abilityScoreIncrease).map((n) =>
         integer(n, 1),

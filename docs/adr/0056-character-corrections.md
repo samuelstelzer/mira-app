@@ -1,0 +1,21 @@
+---
+id: ADR-0056
+status: accepted
+date: 2027-01-01
+---
+
+# Correcting a saved character
+
+## Context
+
+An owner can edit the same sheet on two devices. A renamed character, a lost response and a session change must not redirect or duplicate an edit. A partial sheet has no implied levels or increases.
+
+## Decision
+
+Bind each correction to the session, opaque character reference, operation UUID and an opaque digest of the [snapshot](0033-snapshot.md), character revision and rule context identity and revision. Keep edits separate from the last read. Seal draft and operation in their own [browser storage](0054-damage-draft.md) namespace. Check the same operation again only after a successful authorised refresh.
+
+In a serializable transaction lock the account, session and owned target. Check the stored fingerprint and result before considering a write. Only a new operation with a matching basis can change the selected inputs. Reuse snapshot validation inside a savepoint. Roll back invalid data while recording a rejection. Store the result and successful edit atomically. [Migration 0013](../../backend/infrastructure/database/migrations/0013_correction_receipts.sql) advances the revision on actual document changes. Limit runtime updates to the data column.
+
+## Consequences
+
+The [correction API](../../specs/features/character-editing.md#correction-api) returns no derived fields. Read the current sheet after confirmation. A changed basis can conservatively block an independent edit. Keep the draft available for comparison. Missing or foreign targets share one response. Clearing site data removes local recovery information.

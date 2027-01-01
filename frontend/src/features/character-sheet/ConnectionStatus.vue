@@ -4,9 +4,11 @@ import { useI18n } from "vue-i18n";
 
 defineProps<{
   loadedAt: Date;
+  pending?: boolean;
   connection: "connected" | "disconnected" | "uncertain";
   refreshing: boolean;
   hasDraft?: boolean;
+  correction?: "correctionPending" | "correctionDraft";
 }>();
 const emit = defineEmits<{ refresh: [] }>();
 const { t, locale } = useI18n();
@@ -78,7 +80,17 @@ function refresh() {
         <dt>{{ t("lastSave") }}</dt>
         <dd>{{ t("unknown") }}</dd>
         <dt>{{ t("pending") }}</dt>
-        <dd>{{ t(hasDraft ? "draft" : "none") }}</dd>
+        <dd>
+          {{
+            [
+              pending ? t("unconfirmedSave") : "",
+              hasDraft ? t("draft") : "",
+              correction ? t(correction) : "",
+            ]
+              .filter(Boolean)
+              .join(" · ") || t("none")
+          }}
+        </dd>
       </dl>
       <button type="button" :disabled="refreshing" @click="refresh">
         {{ t("refresh") }}

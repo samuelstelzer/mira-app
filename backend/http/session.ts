@@ -80,17 +80,25 @@ export function sessionApi(
   });
   api.get("/api/session", async (request, reply) => {
     const header = request.headers.cookie;
+    const previous = request.headers["x-mira-creation-session"];
     const state = await access.check(
       readCookie(header, browserCookie),
       readCookie(header, sessionCookie),
+      typeof previous === "string" && /^[a-f0-9]{64}$/.test(previous)
+        ? previous
+        : undefined,
     );
     if (!state.authenticated && state.browser)
       reply.header("Set-Cookie", cookie(browserCookie, state.browser));
     if (!state.authenticated) {
+      if (state.keepCreation) reply.header("X-Mira-Creation-Pending", "1");
       if (state.expired) reply.header("X-Mira-Expired", state.expired);
       return { authenticated: false };
     }
-    return state;
+    const { key, previousKey, ...accessState } = state;
+    reply.header("X-Mira-Creation-Key", key);
+    if (previousKey) reply.header("X-Mira-Creation-Previous", previousKey);
+    return accessState;
   });
   api.post(activityPath, async (request, reply) => {
     const headers = request.headers;

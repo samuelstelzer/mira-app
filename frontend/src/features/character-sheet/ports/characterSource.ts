@@ -1,4 +1,10 @@
-import type { CharacterInput } from "@mira/character-mechanics";
+import type {
+  CharacterInput,
+  OriginChoice,
+  OriginOption,
+  Training,
+  TrainingEdit,
+} from "@mira/character-mechanics";
 
 export interface DamageSource {
   reserve(): void;
@@ -7,6 +13,9 @@ export interface DamageSource {
 }
 
 export interface CharacterData {
+  training?: Training;
+  origin?: OriginChoice;
+  originOptions?: readonly OriginOption[];
   name: string;
   spells?: {
     classId: string;
@@ -23,10 +32,46 @@ export interface CharacterData {
   illustrationUrl?: string;
 }
 
+export interface PartialCharacterData {
+  training?: Training;
+  origin?: OriginChoice;
+  originOptions?: readonly OriginOption[];
+  kind: "partial";
+  name: string;
+  baseAbilities: Partial<CharacterInput["baseAbilities"]>;
+  initiative: CharacterInput["rules"]["initiative"]["ability"];
+  edition: string;
+}
+export interface FirstSaveInput {
+  name: string;
+  baseAbilities: Partial<CharacterInput["baseAbilities"]>;
+  ruleSet: string;
+  version: string;
+}
+export type CorrectionInput = {
+  operation: string;
+  basis: string;
+  change:
+    | { kind: "training"; edit: TrainingEdit }
+    | { kind: "origin"; choice: OriginChoice }
+    | {
+        kind: "scores";
+        baseAbilities: Partial<CharacterInput["baseAbilities"]>;
+      };
+};
+export interface CorrectionSource extends DamageSource {
+  basis: string;
+  operation(): string;
+  submit(
+    input: CorrectionInput,
+  ): Promise<"saved" | "invalid" | "conflict" | "unknown" | "blocked">;
+}
 export interface CharacterSource {
+  correction?: CorrectionSource;
   damage?: DamageSource;
+  create?: (input: FirstSaveInput) => Promise<void>;
   scope?: string[];
-  read(signal: AbortSignal): Promise<CharacterData>;
+  read(signal: AbortSignal): Promise<CharacterData | PartialCharacterData>;
 }
 
 export class CharacterReadError extends Error {

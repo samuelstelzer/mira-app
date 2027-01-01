@@ -118,6 +118,18 @@ $snapshot = Get-RowSnapshotSql $tables
 $dropRegistration = 'DROP TABLE app.registration_sources, app.registration_links, app.registration_approvals;'
 $forgetOwnership = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[8].when);"
 $forgetProfiles = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[9].when);"
+$dropReceipts = "DROP TRIGGER advance_character_revision ON app.characters; DROP FUNCTION app.advance_character_revision();
+DROP TABLE app.correction_receipts; REVOKE SELECT (revision), UPDATE (data) ON app.characters FROM mira_app;
+DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[13].when); DROP TABLE app.creation_receipts; DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[12].when);"
+$dropCreation = "$dropReceipts
+REVOKE INSERT (id) ON app.rule_contexts FROM mira_app;
+REVOKE INSERT (rule_context_id,namespace,version) ON app.rule_context_packages FROM mira_app;
+REVOKE INSERT (rule_context_id,compendium_entry_id) ON app.rule_context_rule_sets FROM mira_app;
+REVOKE INSERT (id,owner_id,rule_context_id,name,data,schema_version) ON app.characters FROM mira_app;
+ALTER TABLE app.characters DROP COLUMN creation_id, DROP COLUMN creation_digest; DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[11].when);"
+Invoke-OwnerSql 'ALTER TABLE app.characters DROP COLUMN creation_id'
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql ($dropCreation.Replace('DROP COLUMN creation_id, ', ''))
 $forgetReturn = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[10].when);"
 $dropReturn = "DROP TRIGGER end_suspended_sessions ON app.accounts; DROP FUNCTION app.end_suspended_sessions(); ALTER TABLE app.sign_in_sessions DROP COLUMN return_from; $forgetReturn"
 $dropProfiles = "$dropReturn DROP TABLE app.account_profiles; $forgetProfiles"
@@ -131,7 +143,7 @@ Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[9])',$($journal[9].when)); DROP TABLE app.account_profiles"
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql $forgetProfiles
-$dropOwnership = "$dropProfiles ALTER TABLE app.characters DROP COLUMN owner_id; $forgetOwnership"
+$dropOwnership = "$dropCreation $dropProfiles ALTER TABLE app.characters DROP COLUMN owner_id; $forgetOwnership"
 Invoke-OwnerSql $forgetOwnership
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[8])',$($journal[8].when))"
@@ -252,7 +264,12 @@ if ((Invoke-OwnerSql 'SELECT count(consumed_at) FROM app.registration_links') -n
 Invoke-OwnerSql 'DROP TABLE app.character_owner_mapping'
 Invoke-OwnerSql "INSERT INTO app.account_profiles SELECT id,'Jo',now() FROM app.accounts"
 $signInTables += 'app.account_profiles'
-$allRows = Get-RowSnapshotSql ($tables + $characterTables + $signInTables + $registrationTables)
+Invoke-OwnerSql "$dropReceipts UPDATE app.characters SET creation_id=gen_random_uuid(),creation_digest=repeat('a',64) WHERE id=(SELECT id FROM app.characters LIMIT 1)"
+Invoke-Migration
+Assert-Journal
+$backfill = Invoke-OwnerSql "SELECT count(*) FROM app.creation_receipts r JOIN app.characters c ON (c.owner_id,c.creation_id,c.creation_digest,c.id)=(r.owner_id,r.operation,r.fingerprint,r.character_id) WHERE r.outcome='saved'"
+if ($backfill -ne '1' -or (Invoke-OwnerSql 'SELECT count(*) FROM app.creation_receipts') -ne '1') { throw '0012 übernahm die Erstanlage nicht eindeutig.' }
+$allRows = Get-RowSnapshotSql ($tables + $characterTables + $signInTables + $registrationTables + 'app.creation_receipts' + 'app.correction_receipts')
 $beforeRepeat = @(Invoke-OwnerSql $allRows)
 foreach ($table in ($signInTables + $registrationTables)) {
     if (!($beforeRepeat -like "$table|*")) { throw "0006 ohne Testbestand in $table." }

@@ -11,7 +11,7 @@ const scenario = process.env.MIRA_TEST_CASE;
 const signIn = scenario === "sign-in" || scenario === "registration";
 if (
   !scenario ||
-  !/^(T0[234]|T14|E[123]|STR9|missing|Nera|invalidSpell|Catalogue|Spells|invalidRoll|health|damage|refresh|own|return|sign-in|registration)$/.test(
+  !/^(T0[234]|T14|E[123]|STR9|missing|Nera|invalidSpell|Catalogue|Spells|invalidRoll|health|damage|refresh|own|return|first|correction|sign-in|registration)$/.test(
     scenario,
   )
 )
@@ -27,9 +27,13 @@ export default defineConfig({
           ? "own-sheet.spec.ts"
           : scenario === "damage"
             ? ["damage.spec.ts", "damage-refresh.spec.ts"]
-            : scenario === "return"
-              ? "session-return.spec.ts"
-              : "app.spec.ts",
+            : scenario === "correction"
+              ? "correction.spec.ts"
+              : scenario === "first"
+                ? "first-save.spec.ts"
+                : scenario === "return"
+                  ? ["session-return.spec.ts", "character-entry.spec.ts"]
+                  : "app.spec.ts",
   outputDir: "../test-results/app/" + scenario,
   workers: 1,
   timeout: 45000,
@@ -38,7 +42,10 @@ export default defineConfig({
       // Keep Fastify in Playwright's process group so Linux releases the
       // listener before the next scenario starts with a new database.
       command:
-        scenario === "return" || scenario === "damage"
+        scenario === "correction" ||
+        scenario === "return" ||
+        scenario === "damage" ||
+        scenario === "first"
           ? "mise exec -- node backend/app/__tests__/session-clock.ts"
           : "mise exec -- node backend/app/server.ts",
       cwd: "../..",

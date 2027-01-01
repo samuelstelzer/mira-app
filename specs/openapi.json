@@ -733,10 +733,42 @@
     "/api/session": {
       "get": {
         "operationId": "checkSession",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Mira-Creation-Session",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "description": "Previous sign-out reference with a pending creation. Grants no access."
+          }
+        ],
         "description": "Check this browser without renewing the session. A signed-out response can set an HttpOnly browser binding.",
         "responses": {
           "200": {
             "headers": {
+              "X-Mira-Creation-Key": {
+                "description": "Authenticated browser and account only. Never persist or log.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              },
+              "X-Mira-Creation-Previous": {
+                "description": "Previous key for a submitted creation only after matching the authenticated account.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              },
+              "X-Mira-Creation-Pending": {
+                "description": "After cookie loss, retain only the sealed submission pending sign-in.",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              },
               "X-Mira-Expired": {
                 "description": "Original reference only for a matching expired session",
                 "schema": {
@@ -2784,6 +2816,851 @@
       }
     },
     "/api/character": {
+      "patch": {
+        "operationId": "correctCharacter",
+        "description": "Correct a named section on the authorised sheet. Bind the operation UUID to this target, the last read basis and the submitted change. Read again after confirmation.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Mira-Request",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "correct-character"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Mira-Session",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Mira-Character",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "operation",
+                  "basis",
+                  "change"
+                ],
+                "properties": {
+                  "operation": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                  },
+                  "basis": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "change": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "required": [
+                          "kind",
+                          "edit"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "training"
+                          },
+                          "edit": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "action",
+                                  "value"
+                                ],
+                                "properties": {
+                                  "action": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "const": "record"
+                                      },
+                                      {
+                                        "type": "string",
+                                        "const": "gain"
+                                      }
+                                    ]
+                                  },
+                                  "value": {
+                                    "type": "object",
+                                    "required": [
+                                      "category",
+                                      "target",
+                                      "rank"
+                                    ],
+                                    "properties": {
+                                      "category": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "skill"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "save"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "tool"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "other"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "language"
+                                          }
+                                        ]
+                                      },
+                                      "target": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120,
+                                        "pattern": "^\\S(?:.*\\S)?$"
+                                      },
+                                      "rank": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "none"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "half"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "trained"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "expertise"
+                                          }
+                                        ]
+                                      },
+                                      "source": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120,
+                                        "pattern": "^\\S(?:.*\\S)?$"
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "action",
+                                  "id",
+                                  "value"
+                                ],
+                                "properties": {
+                                  "action": {
+                                    "type": "string",
+                                    "const": "correct"
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                                  },
+                                  "value": {
+                                    "type": "object",
+                                    "required": [
+                                      "category",
+                                      "target",
+                                      "rank"
+                                    ],
+                                    "properties": {
+                                      "category": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "skill"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "save"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "tool"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "other"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "language"
+                                          }
+                                        ]
+                                      },
+                                      "target": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120,
+                                        "pattern": "^\\S(?:.*\\S)?$"
+                                      },
+                                      "rank": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "none"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "half"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "trained"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "expertise"
+                                          }
+                                        ]
+                                      },
+                                      "source": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120,
+                                        "pattern": "^\\S(?:.*\\S)?$"
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "action",
+                                  "id"
+                                ],
+                                "properties": {
+                                  "action": {
+                                    "type": "string",
+                                    "const": "remove"
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "required": [
+                          "kind",
+                          "choice"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "origin"
+                          },
+                          "choice": {
+                            "type": "object",
+                            "required": [
+                              "creationRules",
+                              "speciesId",
+                              "backgroundId",
+                              "increases"
+                            ],
+                            "properties": {
+                              "creationRules": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "const": "2014"
+                                  },
+                                  {
+                                    "type": "string",
+                                    "const": "2024"
+                                  }
+                                ]
+                              },
+                              "speciesId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "backgroundId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "increases": {
+                                "type": "object",
+                                "properties": {
+                                  "strength": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "dexterity": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "constitution": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "intelligence": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "wisdom": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "charisma": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "featId": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "required": [
+                          "kind",
+                          "baseAbilities"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "scores"
+                          },
+                          "baseAbilities": {
+                            "type": "object",
+                            "properties": {
+                              "strength": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "dexterity": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "constitution": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "intelligence": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "wisdom": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "charisma": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Correction saved"
+          },
+          "400": {
+            "description": "invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "invalid_request"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "session_changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "session_changed"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "forbidden"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "character_missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "character_missing"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "character_changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "character_changed"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "correction_invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "correction_invalid"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "source_unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "source_unavailable"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createFirstCharacter",
+        "description": "Create only for an empty account with both session cookies. Supply a fresh operation UUID and an explicit rule set and core package version. An identical committed request returns the same reference. Use reconcile-character with the original body to check the outcome without creating a character. Only creation_absent permits a retry after an empty account read.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Mira-Session",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Mira-Request",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "create-character",
+                "reconcile-character"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "baseAbilities",
+                  "operation",
+                  "ruleSet",
+                  "version"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "baseAbilities": {
+                    "type": "object",
+                    "properties": {
+                      "strength": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
+                      "dexterity": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
+                      "constitution": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
+                      "intelligence": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
+                      "wisdom": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
+                      "charisma": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "operation": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                  },
+                  "ruleSet": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "version": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved character",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reference": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    }
+                  },
+                  "required": [
+                    "reference"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "invalid_request"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "session_changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "session_changed"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "forbidden"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "creation_absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "creation_absent"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "character_exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "character_exists"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "creation_removed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "creation_removed"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "rules_unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "rules_unavailable"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "type": "object",
+            "required": [
+              "code"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "const": "catalogue_unavailable"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
       "get": {
         "operationId": "readCharacter",
         "description": "Requires both session cookies and signOutId as X-Mira-Session. With no target resolve the account. An item requires its actual character reference.",
@@ -2827,189 +3704,749 @@
                     "definitions"
                   ],
                   "properties": {
+                    "originOptions": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "type",
+                              "edition",
+                              "speedFeet",
+                              "darkvision"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "species"
+                              },
+                              "edition": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "speedFeet": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "darkvision": {
+                                "type": "boolean"
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "type",
+                              "edition"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "type": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "const": "background"
+                                  },
+                                  {
+                                    "type": "string",
+                                    "const": "feat"
+                                  }
+                                ]
+                              },
+                              "edition": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      "uniqueItems": true
+                    },
                     "character": {
-                      "type": "object",
-                      "required": [
-                        "name",
-                        "baseAbilities",
-                        "origin",
-                        "levels"
-                      ],
-                      "properties": {
-                        "health": {
-                          "type": "object",
-                          "properties": {
-                            "current": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 9007199254740991
-                            },
-                            "temporary": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 9007199254740991
-                            },
-                            "temporaryExpiry": {
-                              "anyOf": [
-                                {
-                                  "type": "string",
-                                  "const": "longRest"
-                                },
-                                {
-                                  "type": "string",
-                                  "const": "shortRest"
-                                }
-                              ]
-                            }
-                          },
-                          "additionalProperties": false
-                        },
-                        "hitPointBonus": {
-                          "type": "object",
-                          "properties": {
-                            "once": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 9007199254740991
-                            },
-                            "perLevel": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 9007199254740991
-                            }
-                          },
-                          "additionalProperties": false
-                        },
-                        "name": {
-                          "type": "string",
-                          "minLength": 1
-                        },
-                        "portraitId": {
-                          "type": "string",
-                          "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
-                        },
-                        "illustrationId": {
-                          "type": "string",
-                          "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
-                        },
-                        "baseAbilities": {
+                      "anyOf": [
+                        {
                           "type": "object",
                           "required": [
-                            "strength",
-                            "dexterity",
-                            "constitution",
-                            "intelligence",
-                            "wisdom",
-                            "charisma"
+                            "name",
+                            "baseAbilities",
+                            "origin",
+                            "levels"
                           ],
                           "properties": {
-                            "strength": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 9007199254740991
-                            },
-                            "dexterity": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 9007199254740991
-                            },
-                            "constitution": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 9007199254740991
-                            },
-                            "intelligence": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 9007199254740991
-                            },
-                            "wisdom": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 9007199254740991
-                            },
-                            "charisma": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 9007199254740991
-                            }
-                          },
-                          "additionalProperties": false
-                        },
-                        "origin": {
-                          "type": "object",
-                          "required": [
-                            "creationRules",
-                            "species",
-                            "background"
-                          ],
-                          "properties": {
-                            "creationRules": {
-                              "type": "string",
-                              "const": "2024"
-                            },
-                            "species": {
+                            "training": {
                               "type": "object",
                               "required": [
-                                "speciesId"
+                                "entries",
+                                "grants"
                               ],
                               "properties": {
-                                "speciesId": {
-                                  "type": "string",
-                                  "minLength": 1
+                                "entries": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "category",
+                                      "target",
+                                      "rank",
+                                      "id",
+                                      "acquired"
+                                    ],
+                                    "properties": {
+                                      "category": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "skill"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "save"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "tool"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "other"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "language"
+                                          }
+                                        ]
+                                      },
+                                      "target": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120,
+                                        "pattern": "^\\S(?:.*\\S)?$"
+                                      },
+                                      "rank": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "none"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "half"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "trained"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "expertise"
+                                          }
+                                        ]
+                                      },
+                                      "source": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120,
+                                        "pattern": "^\\S(?:.*\\S)?$"
+                                      },
+                                      "id": {
+                                        "type": "string",
+                                        "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                                      },
+                                      "acquired": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "grants": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "category",
+                                      "target",
+                                      "rank",
+                                      "source"
+                                    ],
+                                    "properties": {
+                                      "category": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "skill"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "save"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "tool"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "other"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "language"
+                                          }
+                                        ]
+                                      },
+                                      "target": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120,
+                                        "pattern": "^\\S(?:.*\\S)?$"
+                                      },
+                                      "rank": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "none"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "half"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "trained"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "expertise"
+                                          }
+                                        ]
+                                      },
+                                      "source": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120,
+                                        "pattern": "^\\S(?:.*\\S)?$"
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  }
                                 }
                               },
                               "additionalProperties": false
                             },
-                            "background": {
+                            "health": {
+                              "type": "object",
+                              "properties": {
+                                "current": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "temporary": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "temporaryExpiry": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "const": "longRest"
+                                    },
+                                    {
+                                      "type": "string",
+                                      "const": "shortRest"
+                                    }
+                                  ]
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            "hitPointBonus": {
+                              "type": "object",
+                              "properties": {
+                                "once": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                },
+                                "perLevel": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            "name": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "portraitId": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                            },
+                            "illustrationId": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                            },
+                            "baseAbilities": {
                               "type": "object",
                               "required": [
-                                "backgroundId",
-                                "selections"
+                                "strength",
+                                "dexterity",
+                                "constitution",
+                                "intelligence",
+                                "wisdom",
+                                "charisma"
                               ],
                               "properties": {
-                                "backgroundId": {
-                                  "type": "string",
-                                  "minLength": 1
+                                "strength": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
                                 },
-                                "selections": {
+                                "dexterity": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                },
+                                "constitution": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                },
+                                "intelligence": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                },
+                                "wisdom": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                },
+                                "charisma": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            "origin": {
+                              "type": "object",
+                              "required": [
+                                "creationRules",
+                                "species",
+                                "background"
+                              ],
+                              "properties": {
+                                "creationRules": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "const": "2014"
+                                    },
+                                    {
+                                      "type": "string",
+                                      "const": "2024"
+                                    }
+                                  ]
+                                },
+                                "species": {
                                   "type": "object",
                                   "required": [
-                                    "abilityScoreIncrease"
+                                    "speciesId"
                                   ],
                                   "properties": {
-                                    "abilityScoreIncrease": {
+                                    "speciesId": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "selections": {
+                                      "type": "object",
+                                      "required": [
+                                        "abilityScoreIncrease"
+                                      ],
+                                      "properties": {
+                                        "abilityScoreIncrease": {
+                                          "type": "object",
+                                          "properties": {
+                                            "strength": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "dexterity": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "constitution": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "intelligence": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "wisdom": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "charisma": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 9007199254740991
+                                            }
+                                          },
+                                          "additionalProperties": false,
+                                          "minProperties": 1
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "additionalProperties": false
+                                },
+                                "background": {
+                                  "type": "object",
+                                  "required": [
+                                    "backgroundId"
+                                  ],
+                                  "properties": {
+                                    "backgroundId": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "selections": {
+                                      "type": "object",
+                                      "required": [
+                                        "abilityScoreIncrease"
+                                      ],
+                                      "properties": {
+                                        "abilityScoreIncrease": {
+                                          "type": "object",
+                                          "properties": {
+                                            "strength": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "dexterity": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "constitution": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "intelligence": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "wisdom": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "charisma": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 9007199254740991
+                                            }
+                                          },
+                                          "additionalProperties": false,
+                                          "minProperties": 1
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    },
+                                    "featId": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "additionalProperties": false
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            "levels": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "classId",
+                                  "hitPointRoll",
+                                  "hitPointRollAdjustment"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                                  },
+                                  "classId": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "selections": {
+                                    "type": "object",
+                                    "properties": {
+                                      "feat": {
+                                        "type": "object",
+                                        "required": [
+                                          "id",
+                                          "featId",
+                                          "selections"
+                                        ],
+                                        "properties": {
+                                          "id": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                                          },
+                                          "featId": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "selections": {
+                                            "type": "object",
+                                            "required": [
+                                              "abilityScoreIncrease"
+                                            ],
+                                            "properties": {
+                                              "abilityScoreIncrease": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "strength": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 9007199254740991
+                                                  },
+                                                  "dexterity": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 9007199254740991
+                                                  },
+                                                  "constitution": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 9007199254740991
+                                                  },
+                                                  "intelligence": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 9007199254740991
+                                                  },
+                                                  "wisdom": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 9007199254740991
+                                                  },
+                                                  "charisma": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 9007199254740991
+                                                  }
+                                                },
+                                                "additionalProperties": false,
+                                                "minProperties": 1
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      },
+                                      "spells": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "required": [
+                                            "grantKey",
+                                            "spellId",
+                                            "prepared"
+                                          ],
+                                          "properties": {
+                                            "grantKey": {
+                                              "type": "string",
+                                              "pattern": "^[a-z][a-zA-Z0-9]*$"
+                                            },
+                                            "spellId": {
+                                              "type": "string",
+                                              "minLength": 1
+                                            },
+                                            "prepared": {
+                                              "type": "boolean"
+                                            }
+                                          },
+                                          "additionalProperties": false
+                                        },
+                                        "minItems": 1
+                                      }
+                                    },
+                                    "additionalProperties": false,
+                                    "minProperties": 1
+                                  },
+                                  "hitPointRoll": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 9007199254740991
+                                      },
+                                      {
+                                        "type": "string",
+                                        "const": "unknown"
+                                      }
+                                    ]
+                                  },
+                                  "hitPointRollAdjustment": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      {
+                                        "type": "string",
+                                        "const": "unknown"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "prefixItems": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "id",
+                                    "classId"
+                                  ],
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                                    },
+                                    "classId": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "selections": {
                                       "type": "object",
                                       "properties": {
-                                        "strength": {
-                                          "type": "integer",
-                                          "minimum": 1,
-                                          "maximum": 9007199254740991
+                                        "feat": {
+                                          "type": "object",
+                                          "required": [
+                                            "id",
+                                            "featId",
+                                            "selections"
+                                          ],
+                                          "properties": {
+                                            "id": {
+                                              "type": "string",
+                                              "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                                            },
+                                            "featId": {
+                                              "type": "string",
+                                              "minLength": 1
+                                            },
+                                            "selections": {
+                                              "type": "object",
+                                              "required": [
+                                                "abilityScoreIncrease"
+                                              ],
+                                              "properties": {
+                                                "abilityScoreIncrease": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "strength": {
+                                                      "type": "integer",
+                                                      "minimum": 1,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    "dexterity": {
+                                                      "type": "integer",
+                                                      "minimum": 1,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    "constitution": {
+                                                      "type": "integer",
+                                                      "minimum": 1,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    "intelligence": {
+                                                      "type": "integer",
+                                                      "minimum": 1,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    "wisdom": {
+                                                      "type": "integer",
+                                                      "minimum": 1,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    "charisma": {
+                                                      "type": "integer",
+                                                      "minimum": 1,
+                                                      "maximum": 9007199254740991
+                                                    }
+                                                  },
+                                                  "additionalProperties": false,
+                                                  "minProperties": 1
+                                                }
+                                              },
+                                              "additionalProperties": false
+                                            }
+                                          },
+                                          "additionalProperties": false
                                         },
-                                        "dexterity": {
-                                          "type": "integer",
-                                          "minimum": 1,
-                                          "maximum": 9007199254740991
-                                        },
-                                        "constitution": {
-                                          "type": "integer",
-                                          "minimum": 1,
-                                          "maximum": 9007199254740991
-                                        },
-                                        "intelligence": {
-                                          "type": "integer",
-                                          "minimum": 1,
-                                          "maximum": 9007199254740991
-                                        },
-                                        "wisdom": {
-                                          "type": "integer",
-                                          "minimum": 1,
-                                          "maximum": 9007199254740991
-                                        },
-                                        "charisma": {
-                                          "type": "integer",
-                                          "minimum": 1,
-                                          "maximum": 9007199254740991
+                                        "spells": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "required": [
+                                              "grantKey",
+                                              "spellId",
+                                              "prepared"
+                                            ],
+                                            "properties": {
+                                              "grantKey": {
+                                                "type": "string",
+                                                "pattern": "^[a-z][a-zA-Z0-9]*$"
+                                              },
+                                              "spellId": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              },
+                                              "prepared": {
+                                                "type": "boolean"
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          },
+                                          "minItems": 1
                                         }
                                       },
                                       "additionalProperties": false,
@@ -3018,280 +4455,373 @@
                                   },
                                   "additionalProperties": false
                                 }
+                              ],
+                              "minItems": 1
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "kind",
+                            "name",
+                            "baseAbilities"
+                          ],
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "partial"
+                            },
+                            "training": {
+                              "type": "object",
+                              "required": [
+                                "entries",
+                                "grants"
+                              ],
+                              "properties": {
+                                "entries": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "category",
+                                      "target",
+                                      "rank",
+                                      "id",
+                                      "acquired"
+                                    ],
+                                    "properties": {
+                                      "category": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "skill"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "save"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "tool"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "other"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "language"
+                                          }
+                                        ]
+                                      },
+                                      "target": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120,
+                                        "pattern": "^\\S(?:.*\\S)?$"
+                                      },
+                                      "rank": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "none"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "half"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "trained"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "expertise"
+                                          }
+                                        ]
+                                      },
+                                      "source": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120,
+                                        "pattern": "^\\S(?:.*\\S)?$"
+                                      },
+                                      "id": {
+                                        "type": "string",
+                                        "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                                      },
+                                      "acquired": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "grants": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "category",
+                                      "target",
+                                      "rank",
+                                      "source"
+                                    ],
+                                    "properties": {
+                                      "category": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "skill"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "save"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "tool"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "other"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "language"
+                                          }
+                                        ]
+                                      },
+                                      "target": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120,
+                                        "pattern": "^\\S(?:.*\\S)?$"
+                                      },
+                                      "rank": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "none"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "half"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "trained"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "expertise"
+                                          }
+                                        ]
+                                      },
+                                      "source": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120,
+                                        "pattern": "^\\S(?:.*\\S)?$"
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            "origin": {
+                              "type": "object",
+                              "required": [
+                                "creationRules",
+                                "species",
+                                "background"
+                              ],
+                              "properties": {
+                                "creationRules": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "const": "2014"
+                                    },
+                                    {
+                                      "type": "string",
+                                      "const": "2024"
+                                    }
+                                  ]
+                                },
+                                "species": {
+                                  "type": "object",
+                                  "required": [
+                                    "speciesId"
+                                  ],
+                                  "properties": {
+                                    "speciesId": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "selections": {
+                                      "type": "object",
+                                      "required": [
+                                        "abilityScoreIncrease"
+                                      ],
+                                      "properties": {
+                                        "abilityScoreIncrease": {
+                                          "type": "object",
+                                          "properties": {
+                                            "strength": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "dexterity": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "constitution": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "intelligence": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "wisdom": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "charisma": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 9007199254740991
+                                            }
+                                          },
+                                          "additionalProperties": false,
+                                          "minProperties": 1
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "additionalProperties": false
+                                },
+                                "background": {
+                                  "type": "object",
+                                  "required": [
+                                    "backgroundId"
+                                  ],
+                                  "properties": {
+                                    "backgroundId": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "selections": {
+                                      "type": "object",
+                                      "required": [
+                                        "abilityScoreIncrease"
+                                      ],
+                                      "properties": {
+                                        "abilityScoreIncrease": {
+                                          "type": "object",
+                                          "properties": {
+                                            "strength": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "dexterity": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "constitution": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "intelligence": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "wisdom": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "charisma": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 9007199254740991
+                                            }
+                                          },
+                                          "additionalProperties": false,
+                                          "minProperties": 1
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    },
+                                    "featId": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "additionalProperties": false
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            "name": {
+                              "type": "string",
+                              "pattern": "\\S"
+                            },
+                            "baseAbilities": {
+                              "type": "object",
+                              "properties": {
+                                "strength": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                },
+                                "dexterity": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                },
+                                "constitution": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                },
+                                "intelligence": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                },
+                                "wisdom": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                },
+                                "charisma": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                }
                               },
                               "additionalProperties": false
                             }
                           },
                           "additionalProperties": false
-                        },
-                        "levels": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "required": [
-                              "id",
-                              "classId",
-                              "hitPointRoll",
-                              "hitPointRollAdjustment"
-                            ],
-                            "properties": {
-                              "id": {
-                                "type": "string",
-                                "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
-                              },
-                              "classId": {
-                                "type": "string",
-                                "minLength": 1
-                              },
-                              "selections": {
-                                "type": "object",
-                                "properties": {
-                                  "feat": {
-                                    "type": "object",
-                                    "required": [
-                                      "id",
-                                      "featId",
-                                      "selections"
-                                    ],
-                                    "properties": {
-                                      "id": {
-                                        "type": "string",
-                                        "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
-                                      },
-                                      "featId": {
-                                        "type": "string",
-                                        "minLength": 1
-                                      },
-                                      "selections": {
-                                        "type": "object",
-                                        "required": [
-                                          "abilityScoreIncrease"
-                                        ],
-                                        "properties": {
-                                          "abilityScoreIncrease": {
-                                            "type": "object",
-                                            "properties": {
-                                              "strength": {
-                                                "type": "integer",
-                                                "minimum": 1,
-                                                "maximum": 9007199254740991
-                                              },
-                                              "dexterity": {
-                                                "type": "integer",
-                                                "minimum": 1,
-                                                "maximum": 9007199254740991
-                                              },
-                                              "constitution": {
-                                                "type": "integer",
-                                                "minimum": 1,
-                                                "maximum": 9007199254740991
-                                              },
-                                              "intelligence": {
-                                                "type": "integer",
-                                                "minimum": 1,
-                                                "maximum": 9007199254740991
-                                              },
-                                              "wisdom": {
-                                                "type": "integer",
-                                                "minimum": 1,
-                                                "maximum": 9007199254740991
-                                              },
-                                              "charisma": {
-                                                "type": "integer",
-                                                "minimum": 1,
-                                                "maximum": 9007199254740991
-                                              }
-                                            },
-                                            "additionalProperties": false,
-                                            "minProperties": 1
-                                          }
-                                        },
-                                        "additionalProperties": false
-                                      }
-                                    },
-                                    "additionalProperties": false
-                                  },
-                                  "spells": {
-                                    "type": "array",
-                                    "items": {
-                                      "type": "object",
-                                      "required": [
-                                        "grantKey",
-                                        "spellId",
-                                        "prepared"
-                                      ],
-                                      "properties": {
-                                        "grantKey": {
-                                          "type": "string",
-                                          "pattern": "^[a-z][a-zA-Z0-9]*$"
-                                        },
-                                        "spellId": {
-                                          "type": "string",
-                                          "minLength": 1
-                                        },
-                                        "prepared": {
-                                          "type": "boolean"
-                                        }
-                                      },
-                                      "additionalProperties": false
-                                    },
-                                    "minItems": 1
-                                  }
-                                },
-                                "additionalProperties": false,
-                                "minProperties": 1
-                              },
-                              "hitPointRoll": {
-                                "anyOf": [
-                                  {
-                                    "type": "integer",
-                                    "minimum": 1,
-                                    "maximum": 9007199254740991
-                                  },
-                                  {
-                                    "type": "string",
-                                    "const": "unknown"
-                                  }
-                                ]
-                              },
-                              "hitPointRollAdjustment": {
-                                "anyOf": [
-                                  {
-                                    "type": "integer",
-                                    "minimum": 0,
-                                    "maximum": 9007199254740991
-                                  },
-                                  {
-                                    "type": "string",
-                                    "const": "unknown"
-                                  }
-                                ]
-                              }
-                            },
-                            "additionalProperties": false
-                          },
-                          "prefixItems": [
-                            {
-                              "type": "object",
-                              "required": [
-                                "id",
-                                "classId"
-                              ],
-                              "properties": {
-                                "id": {
-                                  "type": "string",
-                                  "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
-                                },
-                                "classId": {
-                                  "type": "string",
-                                  "minLength": 1
-                                },
-                                "selections": {
-                                  "type": "object",
-                                  "properties": {
-                                    "feat": {
-                                      "type": "object",
-                                      "required": [
-                                        "id",
-                                        "featId",
-                                        "selections"
-                                      ],
-                                      "properties": {
-                                        "id": {
-                                          "type": "string",
-                                          "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
-                                        },
-                                        "featId": {
-                                          "type": "string",
-                                          "minLength": 1
-                                        },
-                                        "selections": {
-                                          "type": "object",
-                                          "required": [
-                                            "abilityScoreIncrease"
-                                          ],
-                                          "properties": {
-                                            "abilityScoreIncrease": {
-                                              "type": "object",
-                                              "properties": {
-                                                "strength": {
-                                                  "type": "integer",
-                                                  "minimum": 1,
-                                                  "maximum": 9007199254740991
-                                                },
-                                                "dexterity": {
-                                                  "type": "integer",
-                                                  "minimum": 1,
-                                                  "maximum": 9007199254740991
-                                                },
-                                                "constitution": {
-                                                  "type": "integer",
-                                                  "minimum": 1,
-                                                  "maximum": 9007199254740991
-                                                },
-                                                "intelligence": {
-                                                  "type": "integer",
-                                                  "minimum": 1,
-                                                  "maximum": 9007199254740991
-                                                },
-                                                "wisdom": {
-                                                  "type": "integer",
-                                                  "minimum": 1,
-                                                  "maximum": 9007199254740991
-                                                },
-                                                "charisma": {
-                                                  "type": "integer",
-                                                  "minimum": 1,
-                                                  "maximum": 9007199254740991
-                                                }
-                                              },
-                                              "additionalProperties": false,
-                                              "minProperties": 1
-                                            }
-                                          },
-                                          "additionalProperties": false
-                                        }
-                                      },
-                                      "additionalProperties": false
-                                    },
-                                    "spells": {
-                                      "type": "array",
-                                      "items": {
-                                        "type": "object",
-                                        "required": [
-                                          "grantKey",
-                                          "spellId",
-                                          "prepared"
-                                        ],
-                                        "properties": {
-                                          "grantKey": {
-                                            "type": "string",
-                                            "pattern": "^[a-z][a-zA-Z0-9]*$"
-                                          },
-                                          "spellId": {
-                                            "type": "string",
-                                            "minLength": 1
-                                          },
-                                          "prepared": {
-                                            "type": "boolean"
-                                          }
-                                        },
-                                        "additionalProperties": false
-                                      },
-                                      "minItems": 1
-                                    }
-                                  },
-                                  "additionalProperties": false,
-                                  "minProperties": 1
-                                }
-                              },
-                              "additionalProperties": false
-                            }
-                          ],
-                          "minItems": 1
                         }
-                      },
-                      "additionalProperties": false
+                      ]
                     },
                     "items": {
                       "type": "array",
@@ -3881,6 +5411,90 @@
                               "data": {
                                 "type": "object",
                                 "required": [
+                                  "legacy"
+                                ],
+                                "properties": {
+                                  "legacy": {
+                                    "type": "boolean",
+                                    "const": true
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "origin",
+                              "edition",
+                              "type",
+                              "data"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "origin": {
+                                "type": "string",
+                                "const": "compendium"
+                              },
+                              "edition": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "feat"
+                              },
+                              "data": {
+                                "type": "object",
+                                "required": [
+                                  "originFeat"
+                                ],
+                                "properties": {
+                                  "originFeat": {
+                                    "type": "boolean",
+                                    "const": true
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "origin",
+                              "edition",
+                              "type",
+                              "data"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "origin": {
+                                "type": "string",
+                                "const": "compendium"
+                              },
+                              "edition": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "background"
+                              },
+                              "data": {
+                                "type": "object",
+                                "required": [
                                   "abilityScoreIncrease"
                                 ],
                                 "properties": {
@@ -4289,6 +5903,14 @@
                   "type": "string",
                   "pattern": "^[a-f0-9]{64}$"
                 }
+              },
+              "X-Mira-Basis": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "description": "Opaque revision of the authorised snapshot"
               },
               "X-Mira-Damage-Key": {
                 "required": true,

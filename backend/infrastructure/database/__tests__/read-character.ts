@@ -46,6 +46,7 @@ try {
         body,
       ),
     );
+    assert.ok("levels" in body.character);
     assert.equal(
       body.character.name,
       expected === "T02" ? "Mira Thalwind" : "Probe",
@@ -59,7 +60,7 @@ try {
       charisma: 8,
     });
     assert.deepEqual(
-      body.character.levels.map((l) =>
+      ("levels" in body.character ? body.character.levels : []).map((l) =>
         "hitPointRoll" in l
           ? [l.hitPointRoll, l.hitPointRollAdjustment]
           : [undefined, undefined],
@@ -106,7 +107,7 @@ try {
       "core:species:half-elf:2014",
     );
     assert.deepEqual(
-      body.character.origin.background.selections.abilityScoreIncrease,
+      body.character.origin.background.selections?.abilityScoreIncrease,
       { dexterity: 2, wisdom: 1 },
     );
     assert.deepEqual(

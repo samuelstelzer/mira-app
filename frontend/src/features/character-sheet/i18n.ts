@@ -7,6 +7,8 @@ export function createSheetI18n(language: string) {
     fallbackLocale: "de",
     messages: {
       de: {
+        unconfirmedSave:
+          "Speicherung unbestätigt. Der Auftrag bleibt gesichert.",
         title: "Mira · Charakterbogen",
         overview: "Übersicht",
         spells: "Zauber",
@@ -51,6 +53,8 @@ export function createSheetI18n(language: string) {
         unknown: "Unbekannt",
         pending: "Offene Änderungen",
         none: "Keine",
+        correctionPending: "Korrektur · unbestätigt",
+        correctionDraft: "Korrektur · nicht gesendet",
         draft: "Schaden · nicht gesendet",
         refresh: "Jetzt aktualisieren",
         noPending: "Keine Änderungen ausstehend.",
@@ -66,6 +70,7 @@ export function createSheetI18n(language: string) {
         retry: "Erneut versuchen",
       },
       en: {
+        unconfirmedSave: "Save unconfirmed. Your request is stored.",
         title: "Mira · Character Sheet",
         overview: "Overview",
         spells: "Spells",
@@ -110,6 +115,8 @@ export function createSheetI18n(language: string) {
         unknown: "Unknown",
         pending: "Pending changes",
         none: "None",
+        correctionPending: "Correction · unconfirmed",
+        correctionDraft: "Correction · unsent",
         draft: "Damage · unsent",
         refresh: "Refresh now",
         noPending: "No changes pending.",

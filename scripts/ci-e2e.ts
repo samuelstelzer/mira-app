@@ -6,7 +6,7 @@ import { stripVTControlCharacters } from "node:util";
 // request bodies or GitHub workflow commands.
 const files = new Set(readdirSync("frontend/e2e"));
 const scenario =
-  /^Mira scenario: (T0[234]|T14|E[123]|STR9|missing|Nera|invalidSpell|Catalogue|Spells|invalidRoll|health|damage|refresh|own|return|sign-in|registration)$/;
+  /^Mira scenario: (T0[234]|T14|E[123]|STR9|missing|Nera|invalidSpell|Catalogue|Spells|invalidRoll|health|damage|refresh|own|return|first|correction|sign-in|registration)$/;
 for await (const raw of createInterface({ input: process.stdin })) {
   const line = stripVTControlCharacters(raw);
   const name = scenario.exec(line)?.[1];

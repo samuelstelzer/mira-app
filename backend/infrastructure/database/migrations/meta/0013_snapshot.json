@@ -1,0 +1,1243 @@
+{
+  "id": "cf165f8f-3962-4728-b3fc-9e9b88c60b20",
+  "prevId": "460dc740-35d7-4573-83ee-ec8a8a4c09c1",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "app.account_profiles": {
+      "name": "account_profiles",
+      "schema": "app",
+      "columns": {
+        "account_id": {
+          "name": "account_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "display_name": {
+          "name": "display_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email_verified_at": {
+          "name": "email_verified_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "account_profiles_account_id_accounts_id_fk": {
+          "name": "account_profiles_account_id_accounts_id_fk",
+          "tableFrom": "account_profiles",
+          "tableTo": "accounts",
+          "schemaTo": "app",
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "app.accounts": {
+      "name": "accounts",
+      "schema": "app",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "password_hash": {
+          "name": "password_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "suspended": {
+          "name": "suspended",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "accounts_email_unique": {
+          "name": "accounts_email_unique",
+          "nullsNotDistinct": false,
+          "columns": ["email"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "app.characters": {
+      "name": "characters",
+      "schema": "app",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "revision": {
+          "name": "revision",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "1"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rule_context_id": {
+          "name": "rule_context_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creation_id": {
+          "name": "creation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creation_digest": {
+          "name": "creation_digest",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data": {
+          "name": "data",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "schema_version": {
+          "name": "schema_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "characters_owner_id_accounts_id_fk": {
+          "name": "characters_owner_id_accounts_id_fk",
+          "tableFrom": "characters",
+          "tableTo": "accounts",
+          "schemaTo": "app",
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "characters_rule_context_id_rule_contexts_id_fk": {
+          "name": "characters_rule_context_id_rule_contexts_id_fk",
+          "tableFrom": "characters",
+          "tableTo": "rule_contexts",
+          "schemaTo": "app",
+          "columnsFrom": ["rule_context_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "characters_rule_context_id_unique": {
+          "name": "characters_rule_context_id_unique",
+          "nullsNotDistinct": false,
+          "columns": ["rule_context_id"]
+        },
+        "owner_creation": {
+          "name": "owner_creation",
+          "nullsNotDistinct": false,
+          "columns": ["owner_id", "creation_id"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "positive_revision": {
+          "name": "positive_revision",
+          "value": "\"app\".\"characters\".\"revision\">0"
+        },
+        "creation_pair": {
+          "name": "creation_pair",
+          "value": "(\"app\".\"characters\".\"creation_id\" IS NULL) = (\"app\".\"characters\".\"creation_digest\" IS NULL)"
+        },
+        "positive_schema_version": {
+          "name": "positive_schema_version",
+          "value": "\"app\".\"characters\".\"schema_version\">0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "app.correction_receipts": {
+      "name": "correction_receipts",
+      "schema": "app",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "operation": {
+          "name": "operation",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fingerprint": {
+          "name": "fingerprint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "outcome": {
+          "name": "outcome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "correction_receipts_owner_id_accounts_id_fk": {
+          "name": "correction_receipts_owner_id_accounts_id_fk",
+          "tableFrom": "correction_receipts",
+          "tableTo": "accounts",
+          "schemaTo": "app",
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "correction_receipts_owner_id_operation_pk": {
+          "name": "correction_receipts_owner_id_operation_pk",
+          "columns": ["owner_id", "operation"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "correction_outcome": {
+          "name": "correction_outcome",
+          "value": "\"app\".\"correction_receipts\".\"outcome\" IN ('saved','invalid','conflict')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "app.creation_receipts": {
+      "name": "creation_receipts",
+      "schema": "app",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "operation": {
+          "name": "operation",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fingerprint": {
+          "name": "fingerprint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "outcome": {
+          "name": "outcome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "character_id": {
+          "name": "character_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "creation_receipts_owner_id_accounts_id_fk": {
+          "name": "creation_receipts_owner_id_accounts_id_fk",
+          "tableFrom": "creation_receipts",
+          "tableTo": "accounts",
+          "schemaTo": "app",
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "creation_receipts_owner_id_operation_pk": {
+          "name": "creation_receipts_owner_id_operation_pk",
+          "columns": ["owner_id", "operation"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "creation_outcome": {
+          "name": "creation_outcome",
+          "value": "(\"app\".\"creation_receipts\".\"outcome\"='saved' AND \"app\".\"creation_receipts\".\"character_id\" IS NOT NULL) OR (\"app\".\"creation_receipts\".\"outcome\" IN ('rules','conflict') AND \"app\".\"creation_receipts\".\"character_id\" IS NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "compendium.entry_identities": {
+      "name": "entry_identities",
+      "schema": "compendium",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "edition": {
+          "name": "edition",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "compendium.entry_references": {
+      "name": "entry_references",
+      "schema": "compendium",
+      "columns": {
+        "namespace": {
+          "name": "namespace",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_id": {
+          "name": "source_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target_id": {
+          "name": "target_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "relationship": {
+          "name": "relationship",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expected_type": {
+          "name": "expected_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "entry_references_target_id_entry_identities_id_fk": {
+          "name": "entry_references_target_id_entry_identities_id_fk",
+          "tableFrom": "entry_references",
+          "tableTo": "entry_identities",
+          "schemaTo": "compendium",
+          "columnsFrom": ["target_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "reference_source": {
+          "name": "reference_source",
+          "tableFrom": "entry_references",
+          "tableTo": "package_entries",
+          "schemaTo": "compendium",
+          "columnsFrom": ["namespace", "version", "source_id"],
+          "columnsTo": ["namespace", "version", "entry_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "entry_reference_pk": {
+          "name": "entry_reference_pk",
+          "columns": [
+            "namespace",
+            "version",
+            "source_id",
+            "target_id",
+            "relationship"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "homebrew.entries": {
+      "name": "entries",
+      "schema": "homebrew",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "rule_context_id": {
+          "name": "rule_context_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source": {
+          "name": "source",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "data": {
+          "name": "data",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "entries_rule_context_id_rule_contexts_id_fk": {
+          "name": "entries_rule_context_id_rule_contexts_id_fk",
+          "tableFrom": "entries",
+          "tableTo": "rule_contexts",
+          "schemaTo": "app",
+          "columnsFrom": ["rule_context_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "positive_revision": {
+          "name": "positive_revision",
+          "value": "\"homebrew\".\"entries\".\"revision\">0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "homebrew.entry_references": {
+      "name": "entry_references",
+      "schema": "homebrew",
+      "columns": {
+        "source_id": {
+          "name": "source_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "compendium_entry_id": {
+          "name": "compendium_entry_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "homebrew_entry_id": {
+          "name": "homebrew_entry_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "relationship": {
+          "name": "relationship",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expected_type": {
+          "name": "expected_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "entry_references_source_id_entries_id_fk": {
+          "name": "entry_references_source_id_entries_id_fk",
+          "tableFrom": "entry_references",
+          "tableTo": "entries",
+          "schemaTo": "homebrew",
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "entry_references_compendium_entry_id_entry_identities_id_fk": {
+          "name": "entry_references_compendium_entry_id_entry_identities_id_fk",
+          "tableFrom": "entry_references",
+          "tableTo": "entry_identities",
+          "schemaTo": "compendium",
+          "columnsFrom": ["compendium_entry_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "entry_references_homebrew_entry_id_entries_id_fk": {
+          "name": "entry_references_homebrew_entry_id_entries_id_fk",
+          "tableFrom": "entry_references",
+          "tableTo": "entries",
+          "schemaTo": "homebrew",
+          "columnsFrom": ["homebrew_entry_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "homebrew_reference": {
+          "name": "homebrew_reference",
+          "nullsNotDistinct": true,
+          "columns": [
+            "source_id",
+            "relationship",
+            "compendium_entry_id",
+            "homebrew_entry_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "one_target": {
+          "name": "one_target",
+          "value": "num_nonnulls(\"homebrew\".\"entry_references\".\"compendium_entry_id\",\"homebrew\".\"entry_references\".\"homebrew_entry_id\")=1"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "app.items": {
+      "name": "items",
+      "schema": "app",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "revision": {
+          "name": "revision",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "1"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "character_id": {
+          "name": "character_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "compendium_entry_id": {
+          "name": "compendium_entry_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "homebrew_entry_id": {
+          "name": "homebrew_entry_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "quantity": {
+          "name": "quantity",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "equipped": {
+          "name": "equipped",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "attuned": {
+          "name": "attuned",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "items_character_id_characters_id_fk": {
+          "name": "items_character_id_characters_id_fk",
+          "tableFrom": "items",
+          "tableTo": "characters",
+          "schemaTo": "app",
+          "columnsFrom": ["character_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "items_compendium_entry_id_entry_identities_id_fk": {
+          "name": "items_compendium_entry_id_entry_identities_id_fk",
+          "tableFrom": "items",
+          "tableTo": "entry_identities",
+          "schemaTo": "compendium",
+          "columnsFrom": ["compendium_entry_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "items_homebrew_entry_id_entries_id_fk": {
+          "name": "items_homebrew_entry_id_entries_id_fk",
+          "tableFrom": "items",
+          "tableTo": "entries",
+          "schemaTo": "homebrew",
+          "columnsFrom": ["homebrew_entry_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "positive_revision": {
+          "name": "positive_revision",
+          "value": "\"app\".\"items\".\"revision\">0"
+        },
+        "positive_quantity": {
+          "name": "positive_quantity",
+          "value": "\"app\".\"items\".\"quantity\">0"
+        },
+        "one_definition": {
+          "name": "one_definition",
+          "value": "num_nonnulls(\"app\".\"items\".\"compendium_entry_id\",\"app\".\"items\".\"homebrew_entry_id\")=1"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "compendium.package_entries": {
+      "name": "package_entries",
+      "schema": "compendium",
+      "columns": {
+        "namespace": {
+          "name": "namespace",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entry_id": {
+          "name": "entry_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "content_hash": {
+          "name": "content_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data": {
+          "name": "data",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "package_entries_entry_id_entry_identities_id_fk": {
+          "name": "package_entries_entry_id_entry_identities_id_fk",
+          "tableFrom": "package_entries",
+          "tableTo": "entry_identities",
+          "schemaTo": "compendium",
+          "columnsFrom": ["entry_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "entry_package": {
+          "name": "entry_package",
+          "tableFrom": "package_entries",
+          "tableTo": "packages",
+          "schemaTo": "compendium",
+          "columnsFrom": ["namespace", "version"],
+          "columnsTo": ["namespace", "version"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "package_entries_namespace_version_entry_id_pk": {
+          "name": "package_entries_namespace_version_entry_id_pk",
+          "columns": ["namespace", "version", "entry_id"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "content_sha256": {
+          "name": "content_sha256",
+          "value": "\"compendium\".\"package_entries\".\"content_hash\" ~ '^[0-9a-f]{64}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "compendium.packages": {
+      "name": "packages",
+      "schema": "compendium",
+      "columns": {
+        "namespace": {
+          "name": "namespace",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "schema_version": {
+          "name": "schema_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "artifact_checksum": {
+          "name": "artifact_checksum",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "packages_namespace_version_pk": {
+          "name": "packages_namespace_version_pk",
+          "columns": ["namespace", "version"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "positive_schema_version": {
+          "name": "positive_schema_version",
+          "value": "\"compendium\".\"packages\".\"schema_version\" > 0"
+        },
+        "artifact_sha256": {
+          "name": "artifact_sha256",
+          "value": "\"compendium\".\"packages\".\"artifact_checksum\" ~ '^[0-9a-f]{64}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "app.registration_approvals": {
+      "name": "registration_approvals",
+      "schema": "app",
+      "columns": {
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "registration_approvals_id_unique": {
+          "name": "registration_approvals_id_unique",
+          "nullsNotDistinct": false,
+          "columns": ["id"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "app.registration_links": {
+      "name": "registration_links",
+      "schema": "app",
+      "columns": {
+        "token_digest": {
+          "name": "token_digest",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "approval_id": {
+          "name": "approval_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "issued_at": {
+          "name": "issued_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "consumed_at": {
+          "name": "consumed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "registration_issues": {
+          "name": "registration_issues",
+          "columns": [
+            {
+              "expression": "email",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "issued_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "registration_lifetime": {
+          "name": "registration_lifetime",
+          "value": "\"app\".\"registration_links\".\"expires_at\"=\"app\".\"registration_links\".\"issued_at\"+interval '24 hours'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "app.registration_sources": {
+      "name": "registration_sources",
+      "schema": "app",
+      "columns": {
+        "bucket": {
+          "name": "bucket",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "requests": {
+          "name": "requests",
+          "type": "bigint[]",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "app.rule_context_packages": {
+      "name": "rule_context_packages",
+      "schema": "app",
+      "columns": {
+        "rule_context_id": {
+          "name": "rule_context_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "namespace": {
+          "name": "namespace",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "rule_context_packages_rule_context_id_rule_contexts_id_fk": {
+          "name": "rule_context_packages_rule_context_id_rule_contexts_id_fk",
+          "tableFrom": "rule_context_packages",
+          "tableTo": "rule_contexts",
+          "schemaTo": "app",
+          "columnsFrom": ["rule_context_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "context_package": {
+          "name": "context_package",
+          "tableFrom": "rule_context_packages",
+          "tableTo": "packages",
+          "schemaTo": "compendium",
+          "columnsFrom": ["namespace", "version"],
+          "columnsTo": ["namespace", "version"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "rule_context_packages_rule_context_id_namespace_pk": {
+          "name": "rule_context_packages_rule_context_id_namespace_pk",
+          "columns": ["rule_context_id", "namespace"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "app.rule_context_rule_sets": {
+      "name": "rule_context_rule_sets",
+      "schema": "app",
+      "columns": {
+        "rule_context_id": {
+          "name": "rule_context_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "compendium_entry_id": {
+          "name": "compendium_entry_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "rule_context_rule_sets_rule_context_id_rule_contexts_id_fk": {
+          "name": "rule_context_rule_sets_rule_context_id_rule_contexts_id_fk",
+          "tableFrom": "rule_context_rule_sets",
+          "tableTo": "rule_contexts",
+          "schemaTo": "app",
+          "columnsFrom": ["rule_context_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "rule_context_rule_sets_compendium_entry_id_entry_identities_id_fk": {
+          "name": "rule_context_rule_sets_compendium_entry_id_entry_identities_id_fk",
+          "tableFrom": "rule_context_rule_sets",
+          "tableTo": "entry_identities",
+          "schemaTo": "compendium",
+          "columnsFrom": ["compendium_entry_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "app.rule_contexts": {
+      "name": "rule_contexts",
+      "schema": "app",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "positive_revision": {
+          "name": "positive_revision",
+          "value": "\"app\".\"rule_contexts\".\"revision\">0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "app.sign_in_failures": {
+      "name": "sign_in_failures",
+      "schema": "app",
+      "columns": {
+        "bucket": {
+          "name": "bucket",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "failures": {
+          "name": "failures",
+          "type": "bigint[]",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "app.sign_in_sessions": {
+      "name": "sign_in_sessions",
+      "schema": "app",
+      "columns": {
+        "browser_digest": {
+          "name": "browser_digest",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "session_digest": {
+          "name": "session_digest",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "account_id": {
+          "name": "account_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "signed_in_at": {
+          "name": "signed_in_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_active_at": {
+          "name": "last_active_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "return_from": {
+          "name": "return_from",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "sign_in_sessions_account_id_accounts_id_fk": {
+          "name": "sign_in_sessions_account_id_accounts_id_fk",
+          "tableFrom": "sign_in_sessions",
+          "tableTo": "accounts",
+          "schemaTo": "app",
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "sign_in_sessions_session_digest_unique": {
+          "name": "sign_in_sessions_session_digest_unique",
+          "nullsNotDistinct": false,
+          "columns": ["session_digest"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {
+    "app": "app",
+    "compendium": "compendium",
+    "homebrew": "homebrew"
+  },
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

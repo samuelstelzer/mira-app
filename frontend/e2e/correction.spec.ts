@@ -1,0 +1,622 @@
+import { test, expect, type Page } from "@playwright/test";
+import { at, hour, sql } from "./session-fixture";
+import { checkCorrection } from "./check-correction";
+const account = "Sam.a+Table@example.test";
+const button = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true });
+const dex = (page: Page) =>
+  page.getByRole("textbox", { name: "Geschicklichkeit" });
+const correct = (page: Page) => button(page, "Korrektur speichern");
+const owner = "(SELECT id FROM app.original_sheet)";
+const sheet = () =>
+  sql(
+    "SELECT name,revision,data->'baseAbilities'->>'dexterity' FROM app.characters WHERE id=" +
+      owner,
+  );
+const unrelated = () =>
+  sql(
+    "SELECT id,owner_id,rule_context_id,data-'baseAbilities' FROM app.characters WHERE id=" +
+      owner +
+      "; SELECT to_jsonb(i),xmin FROM app.items i ORDER BY id",
+  );
+async function login(
+  page: Page,
+  email = account,
+  password = "Café at the table ",
+) {
+  await page.getByLabel("E-Mail-Adresse").fill(email);
+  await page.locator("input[name=password]").fill(password);
+  await button(page, "Anmelden").click();
+}
+async function open(page: Page) {
+  await page.goto("/sheet");
+  await login(page);
+  await expect(
+    page.getByRole("heading", { name: "Mira Thalwind" }),
+  ).toBeVisible();
+}
+async function change(page: Page, value = "11") {
+  await button(page, "Grundwerte korrigieren").click();
+  await dex(page).fill(value);
+  await expect(correct(page)).toBeEnabled();
+}
+test.beforeEach(() => {
+  at(0);
+  sql(
+    "UPDATE app.characters c SET data=o.data,name=o.name,owner_id=o.owner_id FROM app.original_sheet o WHERE o.id=c.id",
+  );
+});
+test("corrects one base on the same sheet and preserves independent contributions", async ({
+  page,
+  browser,
+}, info) => {
+  await open(page);
+  const before = sheet(),
+    rest = unrelated();
+  await change(page);
+  const preview = page.locator(".effect");
+  await expect(preview).toContainText("Initiative +2");
+  await expect(preview).toContainText("Rüstungsklasse 15");
+  await expect(
+    preview.locator(".line").filter({ hasText: "Geschicklichkeit" }),
+  ).toContainText(/11.*\+2 Hintergrund.*\+1 Stufe 4.*14/);
+  await expect(
+    preview.locator(".line").filter({ hasText: "Weisheit" }),
+  ).toContainText(/15$/);
+  expect(sheet()).toBe(before);
+  await checkCorrection(page, info, "scores");
+  await page.route("**/api/character", async (route) => {
+    if (route.request().method() !== "PATCH") return route.continue();
+    const headers = route.request().headers();
+    for (const reference of [
+      String(process.env.MIRA_TEST_TARGET),
+      "e".repeat(64),
+    ]) {
+      const missing = await route.fetch({
+        headers: { ...headers, "x-mira-character": reference },
+      });
+      expect(missing.status()).toBe(404);
+      expect(await missing.json()).toEqual({ code: "character_missing" });
+    }
+    const first = await route.fetch();
+    expect(first.status()).toBe(204);
+    expect((await route.fetch()).status()).toBe(204);
+    await route.fulfill({ response: first });
+  });
+  await correct(page).tap();
+  await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+  expect(sheet()).toBe(
+    "Mira Thalwind|" + (Number(before.split("|")[1]) + 1) + "|11",
+  );
+  expect(unrelated()).toBe(rest);
+  const peer = await browser.newPage({ locale: "de-DE" });
+  try {
+    await open(peer);
+    await button(peer, "Grundwerte korrigieren").click();
+    await expect(dex(peer)).toHaveValue("11");
+  } finally {
+    await peer.close();
+  }
+});
+test("blocks a stale correction and follows a rename only on its original target", async ({
+  page,
+}) => {
+  await open(page);
+  await change(page);
+  sql(
+    "UPDATE app.characters SET name='Aster',revision=revision+1 WHERE id=" +
+      owner,
+  );
+  const before = sheet();
+  await correct(page).click();
+  await expect(
+    page.getByText(/gespeicherte Bogen hat sich geändert/),
+  ).toBeVisible();
+  await expect(dex(page)).toHaveValue("11");
+  await expect(correct(page)).toBeDisabled();
+  await expect(page.getByRole("heading", { name: "Aster" })).toBeVisible();
+  await button(page, "Entwurf verwerfen").click();
+  expect(sheet()).toBe(before);
+});
+test("withdraws a rejected preview, keeps the draft offline and waits for a new read", async ({
+  page,
+  context,
+}) => {
+  await open(page);
+  await change(page);
+  const before = sheet();
+  await page.route(
+    "**/api/character",
+    async (route) => {
+      const input = route.request().postDataJSON();
+      const response = await route.fetch({
+        postData: {
+          ...input,
+          change: { kind: "scores", baseAbilities: { dexterity: 11 } },
+        },
+      });
+      expect(response.status()).toBe(422);
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
+  await correct(page).click();
+  await expect(page.getByText(/Korrektur abgelehnt/)).toBeVisible();
+  await expect(page.locator(".effect")).toHaveCount(0);
+  await expect(dex(page)).toHaveValue("11");
+  await context.setOffline(true);
+  await expect(page.locator(".request-state")).toContainText(
+    "Korrektur · nicht gesendet",
+  );
+  await expect(page.locator(".request-state")).not.toContainText(
+    "Keine Änderungen ausstehend",
+  );
+  await dex(page).fill("12");
+  await expect(correct(page)).toBeDisabled();
+  await expect(
+    page.getByRole("heading", { name: "Mira Thalwind" }),
+  ).toBeVisible();
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    "**/api/character",
+    async (route) => {
+      await gate;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  const read = page.waitForRequest("**/api/character");
+  await context.setOffline(false);
+  await read;
+  await expect(correct(page)).toBeDisabled();
+  release();
+  await expect(correct(page)).toBeEnabled();
+  expect(sheet()).toBe(before);
+});
+test("restores only after authenticated return and successful refresh", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await open(page);
+  await change(page);
+  await page.reload();
+  await expect(dex(page)).toHaveValue("11");
+  at(4);
+  await page.clock.fastForward(4 * hour);
+  await expect(dex(page)).toHaveCount(0);
+  await button(page, "Zur Anmeldung").click();
+  await login(page, account, "wrong");
+  await expect(page.getByRole("alert")).toContainText("falsch");
+  await expect(dex(page)).toHaveCount(0);
+  await page.route("**/api/character", (route) => route.abort(), { times: 1 });
+  await login(page);
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(dex(page)).toHaveCount(0);
+  await button(page, "Erneut versuchen").click();
+  await expect(dex(page)).toHaveValue("11");
+});
+test("drops the protected input when ownership is revoked", async ({
+  page,
+}) => {
+  await open(page);
+  await change(page);
+  const stored = () =>
+    page.evaluate(() =>
+      Object.keys(localStorage).some((k) => k.includes(":correction:")),
+    );
+  await expect.poll(stored).toBe(true);
+  sql(
+    "UPDATE app.characters SET owner_id=(SELECT id FROM app.accounts WHERE email='Many@example.test') WHERE id=" +
+      owner,
+  );
+  await correct(page).click();
+  await expect(
+    page.getByRole("heading", { name: "Figur nicht verfügbar" }),
+  ).toBeVisible();
+  await expect(dex(page)).toHaveCount(0);
+  await expect.poll(stored).toBe(false);
+});
+
+test("ignores a delayed confirmation after switching accounts", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await open(page);
+  await change(page);
+  let release!: () => void, ready!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  const received = new Promise<void>((r) => (ready = r));
+  await page.route(
+    "**/api/character",
+    async (route) => {
+      const response = await route.fetch();
+      expect(response.status()).toBe(204);
+      ready();
+      await gate;
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
+  await correct(page).click();
+  await received;
+  at(4);
+  await page.clock.fastForward(4 * hour);
+  await button(page, "Zur Anmeldung").click();
+  await login(page, "Jo@example.test");
+  await expect(page.getByText("Sora", { exact: true })).toBeVisible();
+  release();
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        Object.keys(localStorage).some((k) => k.includes(":correction:")),
+      ),
+    )
+    .toBe(false);
+  await expect(dex(page)).toHaveCount(0);
+  await expect(page.getByText("Änderung gespeichert.")).toHaveCount(0);
+  await expect(page.getByText("Sora", { exact: true })).toBeVisible();
+});
+
+test("reconciles one concurrent operation after losing the response", async ({
+  page,
+}) => {
+  await open(page);
+  await change(page);
+  const before = Number(sheet().split("|")[1]);
+  const attempts: string[] = [];
+  await page.route("**/api/character", async (route) => {
+    if (route.request().method() !== "PATCH") return route.continue();
+    attempts.push(route.request().postDataJSON().operation);
+    if (attempts.length === 1) {
+      const results = await Promise.all([route.fetch(), route.fetch()]);
+      expect(results.map((r) => r.status())).toContain(204);
+      return route.abort();
+    }
+    await route.continue();
+  });
+  await correct(page).click();
+  await expect(page.getByText(/Speicherung unbestätigt/)).toBeVisible();
+  await button(page, "Stand prüfen").click();
+  await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+  expect(attempts).toEqual([attempts[0], attempts[0]]);
+  expect(sheet()).toBe("Mira Thalwind|" + (before + 1) + "|11");
+});
+
+test("explains edition restrictions and saves only the chosen legacy supplements", async ({
+  page,
+  browser,
+}, info) => {
+  await open(page);
+  const rest = () =>
+    sql(
+      "SELECT id,name,owner_id,rule_context_id,data-'origin' FROM app.characters WHERE id=" +
+        owner +
+        "; SELECT to_jsonb(i),xmin FROM app.items i ORDER BY id",
+    );
+  const before = rest();
+  const edit = button(page, "Herkunft bearbeiten");
+  await edit.click();
+  const field = (name: string) =>
+    page.getByRole("combobox", { name, exact: true });
+  const preview = page.locator(".effect");
+  await expect(page.getByText(/Dunkelsicht.*Speziesbonus/)).toBeVisible();
+  await expect(
+    preview.locator(".line").filter({ hasText: "Geschicklichkeit" }),
+  ).toContainText(/13.*\+2 Hintergrund.*\+1 Stufe 4.*16/);
+  await expect(
+    preview.locator(".line").filter({ hasText: "Weisheit" }),
+  ).toContainText(/13.*\+1 Hintergrund.*\+1 Stufe 4.*15/);
+  await field("Erschaffungsregeln").selectOption("2014");
+  await expect(
+    page.getByText(/Erschaffung 2014 erlaubt keinen Hintergrund/),
+  ).toBeVisible();
+  await expect(correct(page)).toBeDisabled();
+  await field("Hintergrund").selectOption("origin:background:scout:2014");
+  await field("Charisma").selectOption("2");
+  await field("Geschicklichkeit").selectOption("1");
+  await field("Weisheit").selectOption("1");
+  await expect(preview).toContainText("+2 Spezies");
+  await field("Erschaffungsregeln").selectOption("2024");
+  await expect(page.getByText(/Erhöhung ist noch offen/)).toBeVisible();
+  await expect(field("Herkunftstalent")).toHaveValue("");
+  await field("Geschicklichkeit").selectOption("2");
+  await expect(correct(page)).toBeDisabled();
+  await field("Weisheit").selectOption("1");
+  await checkCorrection(page, info, "origin");
+  await field("Herkunftstalent").selectOption("origin:feat:watchful:2024");
+  const saved = sheet();
+  await page.route(
+    "**/api/character",
+    async (route) => {
+      const input = route.request().postDataJSON();
+      for (const choice of [
+        {
+          ...input.change.choice,
+          backgroundId: "origin:background:scout:2024",
+        },
+        {
+          ...input.change.choice,
+          backgroundId: "core:background:guide:2024",
+          creationRules: "2014",
+          featId: undefined,
+        },
+      ]) {
+        const answer = await route.fetch({
+          postData: {
+            ...input,
+            operation: crypto.randomUUID(),
+            change: { kind: "origin", choice },
+          },
+        });
+        expect(answer.status()).toBe(422);
+        expect(sheet()).toBe(saved);
+      }
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  await correct(page).click();
+  await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+  await expect(page.locator(".summary")).toContainText("Wachsam");
+  expect(rest()).toBe(before);
+  const peer = await browser.newPage({ locale: "de-DE" });
+  try {
+    await open(peer);
+    await button(peer, "Herkunft bearbeiten").click();
+    await expect(
+      peer.getByRole("combobox", { name: "Herkunftstalent" }),
+    ).toHaveValue("origin:feat:watchful:2024");
+    await expect(
+      peer.locator(".effect .line").filter({ hasText: "Geschicklichkeit" }),
+    ).toContainText(/13.*\+2 Hintergrund.*\+1 Stufe 4.*16/);
+  } finally {
+    await peer.close();
+  }
+});
+
+test("adds an origin to a partial sheet without inferring an unknown base", async ({
+  page,
+}) => {
+  await page.goto("/sheet");
+  await login(page, "Empty@example.test");
+  await button(page, "Figur erfassen").click();
+  await page.getByRole("checkbox", { name: /Standard 2024/ }).check();
+  await page.getByLabel("Name der Figur").fill("Lyn");
+  await dex(page).fill("12");
+  await button(page, "Figur speichern").click();
+  await button(page, "Herkunft bearbeiten").click();
+  const field = (name: string) =>
+    page.getByRole("combobox", { name, exact: true });
+  await field("Erschaffungsregeln").selectOption("2024");
+  await field("Spezies").selectOption("core:species:half-elf:2014");
+  await field("Hintergrund").selectOption("core:background:guide:2024");
+  await field("Geschicklichkeit").selectOption("2");
+  await field("Weisheit").selectOption("1");
+  await expect(page.getByText(/Obergrenze ungeprüft/)).toBeVisible();
+  await correct(page).click();
+  await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+  await page.reload();
+  await expect(page.locator(".initiative")).toContainText("+2");
+  await expect(page.locator(".scores")).toContainText("12 → 14");
+  await button(page, "Grundwerte korrigieren").click();
+  await expect(dex(page)).toHaveValue("12");
+  await dex(page).fill("19");
+  await expect(correct(page)).toBeDisabled();
+  await expect(
+    page.getByText(/Geschicklichkeit.*20.*Ausrüstung/),
+  ).toBeVisible();
+  await expect(page.locator(".effect")).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Weisheit" })).toHaveValue("");
+});
+
+async function train(page: Page) {
+  await button(page, "Ausbildung und Sprachen").click();
+}
+const trainingBook = () =>
+  JSON.parse(
+    sql("SELECT data->'training' FROM app.characters WHERE id=" + owner),
+  );
+async function confirmTraining(page: Page) {
+  await correct(page).click();
+  await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+  await train(page);
+}
+test("changes one rank without changing its save or unrelated grants", async ({
+  page,
+  browser,
+}, info) => {
+  await open(page);
+  await train(page);
+  const initial = trainingBook();
+  await button(page, "Fertigkeit · Heimlichkeit · Geübt · +6").click();
+  await page.getByLabel("Ausbildungsgrad").selectOption("expertise");
+  const preview = page.locator(".training-preview");
+  await expect(preview).toContainText("Heimlichkeit · Expertise · +9");
+  await expect(preview).toContainText("Geschicklichkeit · Geübt · +6");
+  await checkCorrection(page, info, "training");
+  await page.reload();
+  await expect(preview).toContainText("Heimlichkeit · Expertise · +9");
+  await page.route(
+    "**/api/character",
+    async (route) => {
+      const input = route.request().postDataJSON();
+      const response = await route.fetch({
+        postData: {
+          ...input,
+          change: {
+            ...input.change,
+            edit: { ...input.change.edit, id: crypto.randomUUID() },
+          },
+        },
+      });
+      expect(response.status()).toBe(422);
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
+  await correct(page).click();
+  await expect(page.getByText(/Korrektur abgelehnt/)).toBeVisible();
+  expect(trainingBook()).toEqual(initial);
+  await page.getByLabel("Ausbildungsgrad").selectOption("half");
+  await expect(preview).toContainText("Halbe Übung · +4");
+  await page.getByLabel("Ausbildungsgrad").selectOption("expertise");
+  await confirmTraining(page);
+  await button(page, "Rettungswurf · Geschicklichkeit · Geübt · +6").click();
+  await button(page, "Eintrag entfernen").click();
+  await expect(preview).toContainText("Heimlichkeit · Expertise · +9");
+  await confirmTraining(page);
+  expect(trainingBook().entries).toEqual([
+    { ...initial.entries[0], rank: "expertise" },
+  ]);
+  expect(trainingBook().grants).toEqual(initial.grants);
+  const peer = await browser.newPage({ locale: "de-DE" });
+  try {
+    await open(peer);
+    await train(peer);
+    await expect(
+      button(peer, "Fertigkeit · Heimlichkeit · Expertise · +9"),
+    ).toBeVisible();
+  } finally {
+    await peer.close();
+  }
+});
+test("records an unknown source then corrects it, retaining the independent language", async ({
+  page,
+}) => {
+  await open(page);
+  await train(page);
+  const before = trainingBook();
+  const record = button(page, "Bestehendes nachtragen");
+  await record.click();
+  await page.getByLabel("Bezeichnung").fill("Kartografie");
+  await confirmTraining(page);
+  const tool = button(page, "Werkzeug · Kartografie · Geübt");
+  await tool.click();
+  await page.getByLabel("Quelle (optional)").fill("Feldschule");
+  await confirmTraining(page);
+  await button(page, "Neu erworben").click();
+  await page
+    .getByRole("combobox", { name: "Art", exact: true })
+    .selectOption("language");
+  await page.getByLabel("Bezeichnung").fill("Elfisch");
+  await page.route(
+    "**/api/character",
+    async (route) => {
+      const response = await route.fetch();
+      expect(response.status()).toBe(204);
+      expect((await route.fetch()).status()).toBe(204);
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
+  await button(page, "Erwerb speichern").click();
+  await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+  await page.reload();
+  await train(page);
+  await expect(tool).toHaveCount(1);
+  await expect(page.getByText("Feldschule", { exact: true })).toBeVisible();
+  const language = button(page, "Sprache · Elfisch");
+  await expect(language).toHaveCount(1);
+  const saved = trainingBook();
+  expect(saved.entries.slice(2)).toMatchObject([
+    { target: "Kartografie", source: "Feldschule", acquired: false },
+    { target: "Elfisch", acquired: true },
+  ]);
+  await language.click();
+  await button(page, "Eintrag entfernen").click();
+  await button(page, "Entwurf verwerfen").click();
+  expect(trainingBook()).toEqual(saved);
+  await train(page);
+  await language.click();
+  await button(page, "Eintrag entfernen").click();
+  await confirmTraining(page);
+  await expect(language).toHaveCount(0);
+  await expect(page.locator(".grant")).toContainText("Elfisch · Archiv");
+  expect(trainingBook().grants).toEqual(before.grants);
+  expect(trainingBook().entries).toEqual(saved.entries.slice(0, 3));
+});
+
+test("rechecks the original operation when the new origin would exceed the limit", async ({
+  page,
+}) => {
+  await page.goto("/sheet");
+  await login(page, "Second@example.test");
+  await button(page, "Figur erfassen").click();
+  await page.getByRole("checkbox", { name: /Standard 2024/ }).check();
+  await page.getByLabel("Name der Figur").fill("Ari");
+  await dex(page).fill("12");
+  await button(page, "Figur speichern").click();
+  await button(page, "Herkunft bearbeiten").click();
+  const option = (name: string) =>
+    page.getByRole("combobox", { name, exact: true });
+  await option("Erschaffungsregeln").selectOption("2024");
+  await option("Spezies").selectOption("core:species:half-elf:2014");
+  await option("Hintergrund").selectOption("core:background:guide:2024");
+  await option("Geschicklichkeit").selectOption("2");
+  await option("Weisheit").selectOption("1");
+  const bodies: string[] = [];
+  await page.route("**/api/character", async (route) => {
+    if (route.request().method() !== "PATCH") return route.continue();
+    bodies.push(String(route.request().postData()));
+    if (bodies.length === 1) {
+      sql(
+        "UPDATE app.characters SET data=jsonb_set(data,'{baseAbilities,dexterity}','19') WHERE name='Ari'",
+      );
+      return route.abort();
+    }
+    return route.continue();
+  });
+  await correct(page).click();
+  await expect(page.getByText(/Speicherung unbestätigt/)).toBeVisible();
+  await button(page, "Verbunden").click();
+  await expect(page.locator(".details")).toContainText(
+    "Korrektur · unbestätigt",
+  );
+  await page.reload();
+  await expect(button(page, "Entwurf verwerfen")).toBeEnabled();
+  expect(bodies).toEqual([bodies[0], bodies[0]]);
+  await button(page, "Entwurf verwerfen").click();
+  expect(
+    sql(
+      "SELECT data->'baseAbilities'->>'dexterity' FROM app.characters WHERE name='Ari'",
+    ),
+  ).toBe("19");
+});
+test("reads again after confirmation even with an older refresh in flight", async ({
+  page,
+}) => {
+  await open(page);
+  await change(page);
+  let allowWrite!: () => void, release!: () => void, notify!: () => void;
+  const gate = new Promise<void>((r) => (allowWrite = r));
+  const wait = new Promise<void>((r) => (release = r));
+  const held = new Promise<void>((r) => (notify = r));
+  let reads = 0;
+  await page.route("**/api/character", async (route) => {
+    if (route.request().method() === "PATCH") {
+      await gate;
+      return route.continue();
+    }
+    if (++reads !== 1) return route.continue();
+    const response = await route.fetch();
+    notify();
+    await wait;
+    await route.fulfill({ response });
+  });
+  const sent = page.waitForRequest((r) => r.method() === "PATCH");
+  await correct(page).click();
+  await sent;
+  await button(page, "Verbunden").click();
+  await button(page, "Jetzt aktualisieren").click();
+  await held;
+  allowWrite();
+  await expect.poll(() => sheet().endsWith("|11")).toBe(true);
+  release();
+  await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+  await expect.poll(() => reads).toBeGreaterThanOrEqual(2);
+  await button(page, "Grundwerte korrigieren").click();
+  await expect(dex(page)).toHaveValue("11");
+});

@@ -1,3 +1,4 @@
+import { protectedInput } from "./protectedInput";
 import { endSession } from "@/app/api/session";
 
 export const accessKey = "mira:access";
@@ -31,22 +32,101 @@ export function requireCurrent(nonce: string | null) {
     throw Error("Session changed");
 }
 
+const entryPrefix = (id: string) => prefix(id) + "entry:";
+// The same-account return moves the request together with the draft markers.
+const creationKey = (session: string) => entryPrefix(session) + "creation";
+export function hasCreation(session: string) {
+  return localStorage.getItem(creationKey(session)) !== null;
+}
+export function pendingCreation(session: string, original?: string) {
+  const nonce = currentNonce();
+  const key = creationKey(session);
+  const stored = localStorage.getItem(key);
+  const raw = original ?? stored;
+  if (raw === null) return;
+  // A peer may have settled our submission. Its receipt remains readable,
+  // but only the live reservation permits a write or removal.
+  const reserved = stored === raw;
+  function verify() {
+    requireCurrent(nonce);
+    if (
+      localStorage.getItem(accessKey) !== session ||
+      localStorage.getItem(key) !== stored
+    )
+      throw Error("Session changed");
+  }
+  verify();
+  return {
+    raw,
+    reserved,
+    verify,
+    clear() {
+      verify();
+      if (!reserved) return;
+      localStorage.removeItem(key);
+    },
+  };
+}
+export async function reserveCreation(session: string, request: string) {
+  return navigator.locks.request("mira-sign-out-cleanup", {}, () => {
+    const nonce = currentNonce();
+    if (localStorage.getItem(accessKey) !== session)
+      throw Error("Session changed");
+    if (hasCreation(session)) return;
+    localStorage.setItem(creationKey(session), request);
+    return () => {
+      requireCurrent(nonce);
+      const key = creationKey(session);
+      if (
+        localStorage.getItem(accessKey) !== session ||
+        localStorage.getItem(key) !== request
+      )
+        throw Error("Session changed");
+      localStorage.removeItem(key);
+    };
+  });
+}
+export function entryWarning() {
+  const tab = crypto.randomUUID();
+  return {
+    update(session: string, dirty: boolean) {
+      currentNonce();
+      if (localStorage.getItem(accessKey) !== session)
+        throw Error("Session changed");
+      // Reserve the byte before editing. No field value leaves this tab.
+      localStorage.setItem(entryPrefix(session) + tab, dirty ? "1" : "0");
+    },
+    clear() {
+      // A peer may already have moved the marker to a replacement session.
+      for (const key of Object.keys(localStorage)) {
+        if (key.startsWith("mira:personal:") && key.endsWith(":entry:" + tab))
+          localStorage.removeItem(key);
+      }
+    },
+  };
+}
+
 export function reservation(record: string | null) {
   return record?.match(/^[a-f0-9-]{36}:/)?.[0];
 }
 
+function sheetRecord(id: string, key: string) {
+  return (
+    key.startsWith(prefix(id) + "damage:") ||
+    key.startsWith(prefix(id) + "correction:")
+  );
+}
 // A late denial cannot revoke work started after the request. Recheck access
 // if a reservation changed, including a replacement under the same name.
 export function damageAtRequest(id: string) {
-  const start = prefix(id) + "damage:";
-  const keys = () => personalKeys(id).filter((key) => key.startsWith(start));
+  const keys = () => personalKeys(id).filter((key) => sheetRecord(id, key));
   const token = (key: string) => reservation(localStorage.getItem(key));
   const before = new Map(keys().map((key) => [key, token(key)]));
   return function forget(excluded: (target: string) => boolean) {
     const removed = new Set<string>();
     const recheck = new Set<string>();
     for (const key of keys()) {
-      const [target] = key.slice(start.length).split(":");
+      const [target] = key.slice(prefix(id).length).split(":").slice(1);
       if (!target || !excluded(target)) continue;
       if (!before.has(key) || before.get(key) !== token(key)) {
         recheck.add(target);
@@ -62,7 +142,11 @@ export function damageAtRequest(id: string) {
   };
 }
 
-export async function clearPersonal(id: string, returning?: string) {
+export async function clearPersonal(
+  id: string,
+  returning?: string,
+  keepCreation = false,
+) {
   try {
     if (!("caches" in window)) return;
     const names = await caches.keys();
@@ -73,17 +157,43 @@ export async function clearPersonal(id: string, returning?: string) {
     );
   } finally {
     for (const key of personalKeys(id)) {
+      if (keepCreation && key === creationKey(id)) continue;
       // Only a verified timeout return may carry protected drafts forward.
-      if (returning && key.startsWith(prefix(id) + "damage:")) continue;
+      if (
+        returning &&
+        (sheetRecord(id, key) || key.startsWith(entryPrefix(id)))
+      )
+        continue;
       localStorage.removeItem(key);
     }
   }
 }
 
-export function transferDamage(id: string, returning: string) {
+export async function transferCreation(
+  id: string,
+  next: string,
+  prior: string,
+  secret: string,
+  signal: AbortSignal,
+) {
+  const record = pendingCreation(id);
+  if (!record) return;
+  const raw = await protectedInput(prior).decrypt(record.raw);
+  const sealed = await protectedInput(secret).encrypt(raw);
+  signal.throwIfAborted();
+  record.clear();
+  try {
+    localStorage.setItem(creationKey(next), sealed);
+  } catch (error) {
+    localStorage.setItem(creationKey(id), record.raw);
+    throw error;
+  }
+}
+export function transferDrafts(id: string, returning: string) {
   for (const key of personalKeys(id)) {
     const value = localStorage.getItem(key);
-    if (!value || !key.startsWith(prefix(id) + "damage:")) continue;
+    if (!value || !(sheetRecord(id, key) || key.startsWith(entryPrefix(id))))
+      continue;
     // Both session references have equal length. Don't require space for a
     // second copy of the ciphertext when returning with storage at quota.
     localStorage.removeItem(key);
@@ -103,10 +213,14 @@ export const browserSignOut = {
   hasWork(id: string) {
     // Unknown records also require a warning. A cache alone can be discarded.
     return personalKeys(id).some(
-      (key) => !key.startsWith(prefix(id) + "cache:"),
+      (key) =>
+        !key.startsWith(prefix(id) + "cache:") &&
+        !(key.startsWith(entryPrefix(id)) && localStorage.getItem(key) === "0"),
     );
   },
   lock(id: string) {
+    const active = localStorage.getItem(accessKey);
+    if (active !== null && active !== id) return "stale" as const;
     const existing = pending();
     if (existing && existing !== id) throw Error("Sign-out already pending");
     localStorage.setItem(pendingKey, id);

@@ -1,4 +1,8 @@
-import { responses } from "../infrastructure/character-contract.ts";
+import {
+  creation,
+  correction,
+  responses,
+} from "../infrastructure/character-contract.ts";
 import {
   categories,
   entries,
@@ -248,11 +252,35 @@ export const openapi = {
     "/api/session": {
       get: {
         operationId: "checkSession",
+        parameters: [
+          {
+            in: "header",
+            name: "X-Mira-Creation-Session",
+            schema: signOutId,
+            description:
+              "Previous sign-out reference with a pending creation. Grants no access.",
+          },
+        ],
         description:
           "Check this browser without renewing the session. A signed-out response can set an HttpOnly browser binding.",
         responses: {
           200: {
             headers: {
+              "X-Mira-Creation-Key": {
+                description:
+                  "Authenticated browser and account only. Never persist or log.",
+                schema: signOutId,
+              },
+              "X-Mira-Creation-Previous": {
+                description:
+                  "Previous key for a submitted creation only after matching the authenticated account.",
+                schema: signOutId,
+              },
+              "X-Mira-Creation-Pending": {
+                description:
+                  "After cookie loss, retain only the sealed submission pending sign-in.",
+                schema: { type: "string", const: "1" },
+              },
               "X-Mira-Expired": {
                 description:
                   "Original reference only for a matching expired session",
@@ -414,6 +442,88 @@ export const openapi = {
       },
     },
     "/api/character": {
+      patch: {
+        operationId: "correctCharacter",
+        description:
+          "Correct a named section on the authorised sheet. Bind the operation UUID to this target, the last read basis and the submitted change. Read again after confirmation.",
+        parameters: [
+          {
+            in: "header",
+            name: "Origin",
+            required: true,
+            schema: { type: "string" },
+          },
+          {
+            in: "header",
+            name: "X-Mira-Request",
+            required: true,
+            schema: { type: "string", const: "correct-character" },
+          },
+          ...["X-Mira-Session", "X-Mira-Character"].map((name) => ({
+            in: "header",
+            name,
+            required: true,
+            schema: signOutId,
+          })),
+        ],
+        requestBody: {
+          required: true,
+          content: { "application/json": { schema: correction } },
+        },
+        responses: {
+          204: { description: "Correction saved" },
+          400: error("invalid_request"),
+          401: error("session_changed"),
+          403: forbidden,
+          404: error("character_missing"),
+          409: error("character_changed"),
+          422: error("correction_invalid"),
+          503: error("source_unavailable"),
+        },
+      },
+      post: {
+        operationId: "createFirstCharacter",
+        description:
+          "Create only for an empty account with both session cookies. Supply a fresh operation UUID and an explicit rule set and core package version. An identical committed request returns the same reference. Use reconcile-character with the original body to check the outcome without creating a character. Only creation_absent permits a retry after an empty account read.",
+        parameters: [
+          {
+            in: "header",
+            name: "X-Mira-Session",
+            required: true,
+            schema: signOutId,
+          },
+          {
+            in: "header",
+            name: "Origin",
+            required: true,
+            schema: { type: "string" },
+          },
+          {
+            in: "header",
+            name: "X-Mira-Request",
+            required: true,
+            schema: {
+              type: "string",
+              enum: ["create-character", "reconcile-character"],
+            },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: { "application/json": { schema: creation } },
+        },
+        responses: {
+          200: response("Saved character", object({ reference: signOutId })),
+          400: error("invalid_request"),
+          401: error("session_changed"),
+          403: forbidden,
+          404: error("creation_absent"),
+          409: error("character_exists"),
+          410: error("creation_removed"),
+          422: error("rules_unavailable"),
+          503: unavailable,
+        },
+      },
       get: {
         operationId: "readCharacter",
         description:
@@ -444,6 +554,11 @@ export const openapi = {
               "X-Mira-Character": {
                 required: true,
                 schema: { type: "string", pattern: "^[a-f0-9]{64}$" },
+              },
+              "X-Mira-Basis": {
+                required: true,
+                schema: signOutId,
+                description: "Opaque revision of the authorised snapshot",
               },
               "X-Mira-Damage-Key": {
                 required: true,

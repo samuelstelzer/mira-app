@@ -78,6 +78,27 @@
       "when": 1798512979018,
       "tag": "0010_session_return",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798575031818,
+      "tag": "0011_first_character",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798812667333,
+      "tag": "0012_creation_receipts",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798816558838,
+      "tag": "0013_correction_receipts",
+      "breakpoints": true
     }
   ]
 }

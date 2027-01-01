@@ -1,4 +1,4 @@
-param([ValidateSet('T02','T03','T04','T14','E1','E2','E3','STR9','missing','Nera','invalidSpell','Catalogue','Spells','invalidRoll','health','damage','refresh','own','return','sign-in','registration')][string]$Case)
+param([ValidateSet('T02','T03','T04','T14','E1','E2','E3','STR9','missing','Nera','invalidSpell','Catalogue','Spells','invalidRoll','health','damage','refresh','own','return','correction','first','sign-in','registration')][string]$Case)
 $ErrorActionPreference = 'Stop'
 $secrets = 'MIRA_DB_ADMIN_PASSWORD','MIRA_DB_IMPORTER_PASSWORD','MIRA_DB_MIGRATOR_PASSWORD','MIRA_DB_PASSWORD'
 
@@ -20,14 +20,14 @@ function Invoke-IsolatedTask([string]$Login, [string[]]$Arguments) {
     } finally { $child.Dispose() }
 }
 
-$tables = 'app.characters','app.items','app.rule_contexts','app.rule_context_packages','app.rule_context_rule_sets','homebrew.entries','homebrew.entry_references'
+$tables = 'app.correction_receipts','app.creation_receipts','app.characters','app.items','app.rule_contexts','app.rule_context_packages','app.rule_context_rule_sets','homebrew.entries','homebrew.entry_references'
 $snapshot = ($tables | ForEach-Object { "SELECT '$_', t.xmin, to_jsonb(t) FROM $_ t" }) -join ' UNION ALL '
 function Get-SeedSnapshot {
     docker @compose exec -T db sh /migrator-psql.sh -qAt -c 'SET ROLE mira_owner' -c $snapshot
     if ($LASTEXITCODE) { throw 'Seed-Prüfung fehlgeschlagen' }
 }
 
-$cases = if ($Case) { $Case } else { 'registration','sign-in','own','return','Catalogue','Spells','T02','E1','E2','E3','STR9','T03','T04','missing','T14','Nera','invalidSpell','invalidRoll','health','damage','refresh' }
+$cases = if ($Case) { $Case } else { 'registration','sign-in','own','return','correction','first','Catalogue','Spells','T02','E1','E2','E3','STR9','T03','T04','missing','T14','Nera','invalidSpell','invalidRoll','health','damage','refresh' }
 foreach ($name in $secrets) { [Environment]::SetEnvironmentVariable($name, [guid]::NewGuid().ToString()) }
 $env:MIRA_DB_PORT = '0'
 $port = '0'
@@ -74,7 +74,7 @@ SELECT count(*)>0 FROM app.sign_in_failures WHERE cardinality(failures)=5;
             continue
         }
         Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/core-C.json')
-        if ($scenario -in 'own','return','damage') {
+        if ($scenario -in 'own','return','correction','first','damage') {
             . "$PSScriptRoot/test-own-sheet.ps1"
             continue
         }

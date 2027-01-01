@@ -30,15 +30,39 @@ END $$;
 '@
 $env:MIRA_TEST_TARGET = Invoke-AccessSql "SELECT encode(sha256(convert_to('character:'||id::text,'UTF8')),'hex') FROM app.characters WHERE name='Ash'"
 $env:MIRA_TEST_NERA = Invoke-AccessSql "SELECT encode(sha256(convert_to('character:'||id::text,'UTF8')),'hex') FROM app.characters WHERE name='Nera'"
-if ($scenario -in 'return','damage') {
-    $env:MIRA_TEST_SNAPSHOT = $snapshot
+if ($scenario -in 'return','first','damage','correction') {
+    Invoke-AccessSql @'
+INSERT INTO app.accounts(id,email,password_hash)
+ SELECT gen_random_uuid(),label,password_hash FROM app.accounts CROSS JOIN (VALUES ('Empty@example.test'), ('Second@example.test')) AS names(label)
+ WHERE email='Jo@example.test';
+'@
+    if ($scenario -eq 'correction') {
+        Invoke-IsolatedTask '' @('run','builder:build','origin')
+        Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/origin-A.json')
+        Invoke-AccessSql "INSERT INTO app.rule_context_packages SELECT rule_context_id,'origin','A' FROM app.characters WHERE name='Nera'"
+        Invoke-AccessSql @'
+UPDATE app.characters SET data=data||'{"training":{"entries":[
+{"id":"00000000-0000-4000-8000-000000000221","category":"skill","target":"stealth","rank":"trained","acquired":false},
+{"id":"00000000-0000-4000-8000-000000000222","category":"save","target":"dexterity","rank":"trained","acquired":false}],
+"grants":[{"category":"language","target":"Elfisch","rank":"trained","source":"Archiv"}]}}'::jsonb WHERE name='Nera';
+'@
+        Invoke-AccessSql "UPDATE app.characters SET name='Mira Thalwind' WHERE name='Nera'; CREATE TABLE app.original_sheet AS SELECT * FROM app.characters WHERE name='Mira Thalwind'"
+    }
+    if ($scenario -eq 'first') {
+        Invoke-AccessSql @'
+INSERT INTO app.accounts(id,email,password_hash)
+ SELECT gen_random_uuid(),label,password_hash FROM app.accounts CROSS JOIN (VALUES ('Refresh@example.test'), ('Race@example.test'), ('Later@example.test'), ('Double@example.test'), ('Broken@example.test'), ('Before@example.test'), ('After@example.test'), ('Denied@example.test'), ('Gone@example.test'), ('Same@example.test'), ('Lock@example.test'), ('Expired@example.test'), ('committed@example.test'), ('absent@example.test'), ('switch@example.test'), ('revoked@example.test'), ('Peer@example.test'), ('Late@example.test'), ('Different@example.test'), ('Unbound@example.test'), ('Pinned@example.test'), ('Direct@example.test')) AS names(label)
+ WHERE email='Jo@example.test';
+'@
+    }
     $env:MIRA_TEST_PROJECT = $project
+    $env:MIRA_TEST_SNAPSHOT = $snapshot
     $env:MIRA_TEST_CLOCK = [IO.Path]::GetTempFileName()
     try {
         Invoke-IsolatedTask 'MIRA_DB_PASSWORD' @('exec','--','pnpm','--dir','frontend','exec','playwright','test','-c','e2e/app.config.ts')
     } finally {
         Remove-Item -LiteralPath $env:MIRA_TEST_CLOCK
-        Remove-Item Env:MIRA_TEST_PROJECT,Env:MIRA_TEST_CLOCK,Env:MIRA_TEST_TARGET,Env:MIRA_TEST_NERA
+        Remove-Item Env:MIRA_TEST_PROJECT,Env:MIRA_TEST_CLOCK,Env:MIRA_TEST_TARGET,Env:MIRA_TEST_NERA,Env:MIRA_TEST_SNAPSHOT
     }
     return
 }

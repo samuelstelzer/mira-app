@@ -68,13 +68,16 @@ test("the browser step keeps pipefail and publishes only scenario and source mar
       "    at corrections (/workspace/frontend/e2e/registration.spec.ts:123:9)",
       "    at /workspace/frontend/e2e/private-data.ts:9:9",
       "Mira scenario: sign-in",
+      "Mira scenario: first",
+      "Mira scenario: correction",
+      "Mira scenario: correction private data",
     ].join("\n"),
   });
   assert.equal(result.status, 0);
   assert.equal(result.stderr, "");
   assert.equal(
     result.stdout,
-    "Mira scenario: registration\nregistration.spec.ts:123:9\nMira scenario: sign-in\n",
+    "Mira scenario: registration\nregistration.spec.ts:123:9\nMira scenario: sign-in\nMira scenario: first\nMira scenario: correction\n",
   );
 });
 

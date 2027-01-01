@@ -1,4 +1,13 @@
-import { calculateHealth } from "@mira/character-mechanics";
+import {
+  assessOrigin,
+  checkTraining,
+  editTraining,
+  type TrainingEdit,
+  type Training,
+  partialTotals,
+  calculateHealth,
+  calculatePartialCharacter,
+} from "@mira/character-mechanics";
 import Type from "typebox";
 import { Value } from "typebox/value";
 
@@ -73,7 +82,66 @@ const subsequent = closed({
   hitPointRollAdjustment: Type.Union([nonnegative, Type.Literal("unknown")]),
 });
 
+const edition = Type.Union([Type.Literal("2014"), Type.Literal("2024")]);
+const originDocument = closed({
+  creationRules: edition,
+  species: closed({ speciesId: text, selections: Type.Optional(selections) }),
+  background: closed({
+    backgroundId: text,
+    selections: Type.Optional(selections),
+    featId: Type.Optional(text),
+  }),
+});
+const label = Type.String({
+  minLength: 1,
+  maxLength: 120,
+  pattern: "^\\S(?:.*\\S)?$",
+});
+const trainingFields = {
+  category: Type.Union([
+    Type.Literal("skill"),
+    Type.Literal("save"),
+    Type.Literal("tool"),
+    Type.Literal("other"),
+    Type.Literal("language"),
+  ]),
+  target: label,
+  rank: Type.Union([
+    Type.Literal("none"),
+    Type.Literal("half"),
+    Type.Literal("trained"),
+    Type.Literal("expertise"),
+  ]),
+  source: Type.Optional(label),
+};
+const training = closed({
+  entries: Type.Array(
+    closed({ ...trainingFields, id: uuid, acquired: Type.Boolean() }),
+  ),
+  grants: Type.Array(closed({ ...trainingFields, source: label })),
+});
+export function correctedTraining(
+  document: { name: string; training?: Training },
+  edit: TrainingEdit,
+  operation: string,
+) {
+  const { name, ...rest } = document;
+  if (!name.trim()) return;
+  try {
+    return {
+      ...rest,
+      training: editTraining(
+        document.training ?? { entries: [], grants: [] },
+        edit,
+        operation,
+      ),
+    };
+  } catch {
+    return;
+  }
+}
 const character = closed({
+  training: Type.Optional(training),
   health: Type.Optional(
     closed({
       current: Type.Optional(nonnegative),
@@ -93,20 +161,75 @@ const character = closed({
   portraitId: Type.Optional(uuid),
   illustrationId: Type.Optional(uuid),
   baseAbilities: closed(abilities),
-  origin: closed({
-    creationRules: Type.Literal("2024"),
-    species: closed({ speciesId: text }),
-    background: closed({ backgroundId: text, selections }),
-  }),
+  origin: originDocument,
   // Type.Array infers only items. The first entry has its own shape.
   levels: Type.Unsafe<
     [Type.Static<typeof first>, ...Type.Static<typeof subsequent>[]]
   >(Type.Array(subsequent, { prefixItems: [first], minItems: 1 })),
 });
-export function parseCharacter(value: unknown) {
-  if (!Value.Check(character, value))
-    throw new Error("Ungültiges Charakterdokument");
-  return value;
+const partialFields = {
+  name: Type.String({ pattern: "\\S" }),
+  baseAbilities: Type.Partial(closed(abilities), {
+    additionalProperties: false,
+  }),
+};
+const partial = closed({
+  kind: Type.Literal("partial"),
+  training: Type.Optional(training),
+  origin: Type.Optional(originDocument),
+  ...partialFields,
+});
+export const creation = closed({
+  ...partialFields,
+  operation: uuid,
+  ruleSet: text,
+  version: text,
+});
+export const correction = closed({
+  operation: uuid,
+  basis: Type.String({ pattern: "^[a-f0-9]{64}$" }),
+  change: Type.Union([
+    closed({
+      kind: Type.Literal("training"),
+      edit: Type.Union([
+        closed({
+          action: Type.Union([Type.Literal("record"), Type.Literal("gain")]),
+          value: closed(trainingFields),
+        }),
+        closed({
+          action: Type.Literal("correct"),
+          id: uuid,
+          value: closed(trainingFields),
+        }),
+        closed({ action: Type.Literal("remove"), id: uuid }),
+      ]),
+    }),
+    closed({
+      kind: Type.Literal("origin"),
+      choice: closed({
+        creationRules: edition,
+        speciesId: text,
+        backgroundId: text,
+        increases: partialFields.baseAbilities,
+        featId: Type.Optional(text),
+      }),
+    }),
+    closed({
+      kind: Type.Literal("scores"),
+      baseAbilities: partialFields.baseAbilities,
+    }),
+  ]),
+});
+export function parseCorrection(value: unknown) {
+  if (Value.Check(correction, value)) return value;
+}
+export function parseCreation(value: unknown) {
+  if (Value.Check(creation, value)) return value;
+}
+export function parseCharacter(value: unknown, version = 1) {
+  if (version === 2 && Value.Check(partial, value)) return value;
+  if (version === 1 && Value.Check(character, value)) return value;
+  throw new Error("Ungültiges Charakterdokument");
 }
 
 const item = closed({
@@ -191,6 +314,16 @@ const definition = Type.Union([
       translations: Type.Union([names, closed({ en: closed({ name: text }) })]),
     }),
   }),
+  closed({
+    ...variant,
+    type: Type.Literal("background"),
+    data: closed({ legacy: Type.Literal(true) }),
+  }),
+  closed({
+    ...variant,
+    type: Type.Literal("feat"),
+    data: closed({ originFeat: Type.Literal(true) }),
+  }),
   closed({ ...variant, type: Type.Literal("background"), data: increase }),
   closed({ ...variant, type: Type.Literal("feat"), data: increase }),
   closed({
@@ -206,7 +339,26 @@ const definition = Type.Union([
   }),
 ]);
 export const overview = closed({
-  character,
+  originOptions: Type.Optional(
+    Type.Array(
+      Type.Union([
+        closed({
+          id: text,
+          type: Type.Literal("species"),
+          edition: text,
+          speedFeet: nonnegative,
+          darkvision: Type.Boolean(),
+        }),
+        closed({
+          id: text,
+          type: Type.Union([Type.Literal("background"), Type.Literal("feat")]),
+          edition: text,
+        }),
+      ]),
+      { uniqueItems: true },
+    ),
+  ),
+  character: Type.Union([character, partial]),
   items: Type.Array(item),
   definitions: Type.Array(definition, { minItems: 1 }),
 });
@@ -218,6 +370,7 @@ export function validateOverviewSchema(value: unknown) {
 
 export function validateOverview(value: unknown) {
   const snapshot = validateOverviewSchema(value);
+  if (snapshot.character.training) checkTraining(snapshot.character.training);
   checkHealth(snapshot);
 }
 
@@ -225,10 +378,48 @@ function checkHealth({
   character,
   items,
   definitions,
+  originOptions,
 }: Type.Static<typeof overview>) {
+  const source = character.origin;
+  const choice = source && {
+    creationRules: source.creationRules,
+    speciesId: source.species.speciesId,
+    backgroundId: source.background.backgroundId,
+    featId: source.background.featId,
+    increases:
+      source.background.selections?.abilityScoreIncrease ??
+      source.species.selections?.abilityScoreIncrease ??
+      {},
+  };
+  if (
+    source &&
+    (source.creationRules === "2014"
+      ? source.background.selections
+      : source.species.selections)
+  )
+    throw Error("Wrong increase source");
+  if (choice && originOptions) {
+    const { issue } = assessOrigin(
+      originOptions,
+      choice,
+      character.baseAbilities,
+    );
+    if (issue && issue !== "open" && issue !== "unverified")
+      throw Error("Invalid origin: " + issue);
+  }
   const rules = definitions
     .filter((d) => d.type === "rule")
     .map(({ id, data }) => ({ id, ...data }));
+  if ("kind" in character) {
+    const initiative = rules.find((r) => r.mechanic === "initiative");
+    if (!initiative || items.length)
+      throw new Error("Ungültige Berechnungsgrundlagen");
+    calculatePartialCharacter(
+      partialTotals(character.baseAbilities, choice),
+      initiative.ability,
+    );
+    return;
+  }
   const hitPoints = rules.find((d) => d.mechanic === "hitPoints");
   const abilityScoreMaximum = rules.find(
     (d) => d.mechanic === "abilityScoreMaximum",
@@ -251,10 +442,11 @@ function checkHealth({
     hitPointBonus,
     baseAbilities,
     creationRules: origin.creationRules,
-    species: { id: species.id, ...species.data },
+    species: { id: species.id, ...species.data, ...origin.species.selections },
     background: {
       id: origin.background.backgroundId,
-      ...origin.background.selections,
+      abilityScoreIncrease:
+        origin.background.selections?.abilityScoreIncrease ?? {},
     },
     levels: [level(first), ...rest.map((row) => ({ ...row, ...level(row) }))],
     classes: definitions

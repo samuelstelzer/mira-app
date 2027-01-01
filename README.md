@@ -18,6 +18,8 @@ Choose **Charakterbogen** to sign in or register. The local app sends [registrat
 
 Open the connection indicator above the sheet to see the last successful refresh or refresh manually. Choose **Preview damage** to enter a positive whole amount after modifiers and before temporary HP absorb damage. Compare the saved balances with the preview. You can edit or discard the unsent draft. After a refresh that changes HP, choose whether to review the same amount against the new balances. The preview never applies damage. The last save time is unknown. A refresh briefly underlines and highlights changed values in the current view.
 
+From a confirmed empty account, choose **Enter character** to enter a name and six optional base scores. The draft stays in this tab. **Discard draft**, reloading or closing the tab clears it. Signing out warns about unfinished input across tabs. After expiry, sign in with the same account to recover the draft after a fresh account check. To save with the installed synthetic package, explicitly check **Use Standard 2024** and choose **Save character**. Only the name is required in the profile. The saved sheet shows known values and gaps. If another device has already saved a character, the draft remains available for review. After an interruption, reopen the sheet on the same browser and sign in again if needed. Mira checks the saved request automatically. Choose **Check save again** to retry the check. A second creation stays blocked until the outcome is known. Signing out clears local work.
+
 During an interruption, the sheet shows the last valid values and when they were loaded. Mira retries temporary outages automatically. You can try again immediately. Data errors stop automatic retries. A confirmed denial clears the affected sheet.
 
 The [Nera example](docs/development/database.md#neras-spell-list) adds a read-only list of class spells to the overview. Open **Spielansicht → Nera** in Storybook to search by name, show only prepared spells and select a row. The default local character has no spells.
@@ -43,7 +45,7 @@ Open [Mira](http://127.0.0.1:5173) when both servers are ready. Reload to verify
 
 ## Development
 
-For checks or Storybook alone, install workspace dependencies with `mise run dependencies`. Use `mise run check` for the local suite, `mise run test:e2e` for the isolated application and `mise run storybook:dev` for [Storybook](http://127.0.0.1:6006). See [prerequisites and separate checks](docs/development/quality.md).
+For checks or Storybook alone, install workspace dependencies with `mise run dependencies`. Use `mise run test:e2e correction` for [saved sheet corrections](specs/features/character-editing.md#correction-api). Use `mise run check` for the local suite, `mise run test:e2e` for the isolated application and `mise run storybook:dev` for [Storybook](http://127.0.0.1:6006). See [prerequisites and separate checks](docs/development/quality.md).
 
 To start the servers individually, keep `mise run backend:dev` and `mise run frontend:dev` in [separate shells](docs/development/database.md#separate-servers).
 

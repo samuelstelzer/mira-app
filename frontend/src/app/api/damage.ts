@@ -5,13 +5,7 @@ import {
   requireCurrent,
 } from "@/app/api/browserSignOut";
 
-function decode(value: string) {
-  return Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
-}
-function encode(value: Uint8Array) {
-  return btoa(Array.from(value, (byte) => String.fromCharCode(byte)).join(""));
-}
-
+import { protectedInput } from "./protectedInput";
 // sessionStorage survives reload but is copied by window.open and Duplicate Tab.
 // Claim the tab identifier before looking up any personal record.
 const tabKey = "mira:damage-tab";
@@ -55,55 +49,51 @@ export function damageTab() {
         tab = claimTab(lifetime);
       }
       const id = await tab;
-      const prefix = "mira:personal:" + session + ":damage:";
+      const prefix = "mira:personal:" + session + ":";
       const suffix = ":" + id;
-      const targets = Object.keys(localStorage)
-        .filter((key) => key.startsWith(prefix) && key.endsWith(suffix))
-        .map((key) => key.slice(prefix.length, -suffix.length))
-        .filter((ref) => /^[a-f0-9]{64}$/.test(ref));
+      const targets = new Set(
+        Object.keys(localStorage)
+          .filter((key) => key.startsWith(prefix) && key.endsWith(suffix))
+          .map(
+            (key) =>
+              key
+                .slice(prefix.length, -suffix.length)
+                .match(/^(?:damage|correction):([a-f0-9]{64})$/)?.[1],
+          )
+          .filter((ref) => ref !== undefined),
+      );
       return {
-        target: targets.length === 1 ? targets[0] : undefined,
-        open(target: string, secret: string) {
-          return damageStorage(session, id, target, secret, pending);
+        target: targets.size === 1 ? [...targets][0] : undefined,
+        open(
+          target: string,
+          secret: string,
+          purpose: "damage" | "correction" = "damage",
+        ) {
+          return sheetStorage(session, id, target, secret, pending, purpose);
         },
       };
     },
   };
 }
 
-function damageStorage(
+function sheetStorage(
   session: string,
   tab: string,
   target: string,
   secret: string,
   pending: Map<string, Promise<void>>,
+  purpose: "damage" | "correction",
 ) {
   const nonce = currentNonce();
   function nameFor(owner: string) {
-    return "mira:personal:" + owner + ":damage:" + target + ":" + tab;
+    return "mira:personal:" + owner + ":" + purpose + ":" + target + ":" + tab;
   }
   const name = nameFor(session);
-  const key = crypto.subtle.importKey(
-    "raw",
-    Uint8Array.from(secret.match(/../g) ?? [], (byte) => parseInt(byte, 16)),
-    "AES-GCM",
-    false,
-    ["encrypt", "decrypt"],
-  );
+  const { encrypt, decrypt } = protectedInput(secret);
   function check() {
     requireCurrent(nonce);
     if (localStorage.getItem(accessKey) !== session)
       throw Error("Session changed");
-  }
-  async function encrypt(draft: string) {
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const data = new TextEncoder().encode(draft);
-    const encrypted = await crypto.subtle.encrypt(
-      { name: "AES-GCM", iv },
-      await key,
-      data,
-    );
-    return encode(new Uint8Array([...iv, ...new Uint8Array(encrypted)]));
   }
   return {
     reserve() {
@@ -122,15 +112,10 @@ function damageStorage(
       if (!sealed?.startsWith(id)) return;
       const payload = sealed.slice(id.length).trim();
       if (!payload) return;
-      const bytes = decode(payload);
-      const plain = await crypto.subtle.decrypt(
-        { name: "AES-GCM", iv: bytes.slice(0, 12) },
-        await key,
-        bytes.slice(12),
-      );
+      const plain = await decrypt(payload);
       check();
       if (localStorage.getItem(name) !== sealed) throw Error("Draft changed");
-      return new TextDecoder().decode(plain);
+      return plain;
     },
     async save(draft: string | undefined) {
       check();

@@ -317,6 +317,93 @@ test("reviews unsent damage in both themes and languages", async ({ page }) => {
   await page.goto("/iframe.html?id=spielansicht-abruf--schaden&viewMode=story");
   await presentation(page);
 });
+test("selects the rule set while leaving an empty name", async ({ page }) => {
+  await page.goto("/iframe.html?id=konto-einstieg--leer&viewMode=story");
+  await page.getByRole("button", { name: "Figur erfassen" }).click();
+  await page.getByRole("checkbox", { name: /Standard 2024/ }).check();
+  await expect(page.getByRole("alert")).toContainText("Namen");
+  await expect(
+    page.getByRole("button", { name: "Figur speichern" }),
+  ).toBeDisabled();
+  await page.getByLabel("Name der Figur").fill("Nera");
+  await expect(
+    page.getByRole("button", { name: "Figur speichern" }),
+  ).toBeEnabled();
+});
+for (const [id, de, en] of [
+  ["nebenan", "anderer Auftrag", "Another request"],
+  ["aktualisierung", "Kontoprüfung", "Keep editing"],
+  ["konflikt", "bereits eine Figur", "already saved"],
+  ["unbestaetigt", "unbestätigt", "unconfirmed"],
+  ["abgelehnt", "nicht verfügbar", "unavailable"],
+] as const) {
+  test("shows first save state " + id, async ({ page }, info) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(
+      "/iframe.html?id=konto-einstieg--" + id + "&viewMode=story",
+    );
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: 820 });
+      for (const light of [false, true]) {
+        const theme = page.getByRole("switch");
+        if ((await theme.isChecked()) === light) await theme.tap();
+        for (const english of [false, true]) {
+          const change = page.getByRole("button", {
+            name: english ? "English" : "Deutsch",
+          });
+          if (await change.isVisible()) await change.tap();
+          await expect(page.getByText(english ? en : de)).toBeVisible();
+          if (id === "unbestaetigt") {
+            const retry = page.getByRole("button", {
+              name: english ? "Check save again" : "Speicherung erneut prüfen",
+            });
+            await expect(retry).toBeEnabled();
+            await retry.focus();
+            await retry.press("Shift+Tab");
+            await page.keyboard.press("Tab");
+            await expect(retry).toBeFocused();
+            await expect(retry).not.toHaveCSS("outline-style", "none");
+          }
+          if (id === "konflikt") {
+            await expect(
+              page.getByText(english ? "Dexterity 9" : "Geschicklichkeit 9", {
+                exact: true,
+              }),
+            ).toBeVisible();
+          }
+          const save = page.getByRole("button", {
+            name: english ? "Save character" : "Figur speichern",
+          });
+          if (id === "abgelehnt") await expect(save).toBeEnabled();
+          else await expect(save).toBeDisabled();
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth),
+          ).toBe(width);
+          await page.screenshot({
+            path: info.outputPath(
+              [id, width, light ? "light" : "dark", english ? "en" : "de"].join(
+                "-",
+              ) + ".png",
+            ),
+            fullPage: true,
+          });
+        }
+      }
+    }
+  });
+}
+import { checkPartialSheet } from "./partial-sheet";
+test("shows only known results on a partial sheet", async ({ page }, info) => {
+  await page.goto(
+    "/iframe.html?id=spielansicht-teilstand--nera&viewMode=story",
+  );
+  await checkPartialSheet(page, info);
+});
+import { checkCharacterEntry } from "./character-entry";
+test("enters and discards a character", async ({ page }, info) => {
+  await page.goto("/iframe.html?id=konto-einstieg--leer&viewMode=story");
+  await checkCharacterEntry(page, info);
+});
 test("explains an unconfirmed activity", async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 780 });
   await page.goto(
@@ -858,3 +945,27 @@ for (const [story, expected] of [
     });
   });
 }
+
+import { checkCorrection } from "./check-correction";
+test("shows the correction and its sources", async ({ page }, info) => {
+  await page.goto(
+    "/iframe.html?id=spielansicht-korrektur--scores&viewMode=story",
+  );
+  await checkCorrection(page, info, "scores");
+});
+
+test("shows the older background supplements", async ({ page }, info) => {
+  await page.goto(
+    "/iframe.html?id=spielansicht-korrektur--origin&viewMode=story",
+  );
+  await checkCorrection(page, info, "origin");
+});
+
+test("shows expertise alongside its independent save", async ({
+  page,
+}, info) => {
+  await page.goto(
+    "/iframe.html?id=spielansicht-korrektur--training&viewMode=story",
+  );
+  await checkCorrection(page, info, "training");
+});

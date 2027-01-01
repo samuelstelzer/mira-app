@@ -39,6 +39,9 @@ test("distinguishes ambiguous entry from a specific owned destination", async ({
   await page.goto("/sheet");
   await signIn(page, many);
   await expect(heading(page, "Mehrere Figuren")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Figur erfassen" }),
+  ).toHaveCount(0);
   await expect(page.locator("main")).not.toContainText(/Ash|Elm|Noch keine/);
   await page.screenshot({ path: info.outputPath("multiple.png") });
   await page.goto("/#character=" + ash);
@@ -61,6 +64,9 @@ for (const target of [nera, "f".repeat(64)]) {
       expect(page.url()).not.toContain(target);
       await signIn(page, jo);
       await expect(heading(page, "Figur nicht verfügbar")).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Figur erfassen" }),
+      ).toHaveCount(0);
       await expect(page.locator("body")).not.toContainText(/Nera|Sora/);
       expect(reads).toBe(1);
       await page.getByRole("switch").tap();
@@ -127,9 +133,13 @@ test("validates the actual inventory parent and ignores forged roles, owners and
   }
   expect((await read(other, samId)).status()).toBe(401);
   for (const origin of ["https://elsewhere.example.test", String(baseURL)]) {
+    const headers = { origin, "X-Mira-Session": joId };
+    const data = { owner: jo, role: "DM", character: a, name: "Changed" };
+    const unmarked = await other.request.patch(sheet, { headers, data });
+    expect(unmarked.status()).toBe(403);
     const forged = await other.request.patch(sheet, {
-      headers: { origin, "X-Mira-Session": joId },
-      data: { owner: jo, role: "DM", character: a, name: "Changed" },
+      headers: { ...headers, "X-Mira-Request": "correct-character" },
+      data,
     });
     expect(forged.status()).toBe(origin === baseURL ? 404 : 403);
   }

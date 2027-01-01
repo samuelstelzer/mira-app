@@ -9,7 +9,9 @@ import { useSignOut } from "./useSignOut";
 export function useSignIn(reset: () => void) {
   const source = inject(sessionSourceKey);
   if (!source) throw new Error("SessionSource wurde nicht bereitgestellt.");
-  const exit = useSignOut(source.exit, reset);
+  const exit = useSignOut(source.exit, reset, () => {
+    void refetch();
+  });
   const { data, error, isLoading, refetch } = useQuery(() =>
     sessionQuery(source, !exit.pending.value && !exit.storageError.value),
   );

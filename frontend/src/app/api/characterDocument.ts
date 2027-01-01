@@ -127,7 +127,92 @@ function levels(value: unknown) {
   return entries;
 }
 
+function readOrigin(raw: unknown) {
+  const origin = object(raw, ["creationRules", "species", "background"]);
+  const species = object(origin.species, ["speciesId", "selections"]);
+  const background = object(origin.background, [
+    "backgroundId",
+    "selections",
+    "featId",
+  ]);
+  const rules = origin.creationRules;
+  if (rules !== "2014" && rules !== "2024") throw new InvalidResponse();
+  if (rules === "2014" ? "selections" in background : "selections" in species)
+    throw new InvalidResponse();
+  const source = rules === "2014" ? species : background;
+  return {
+    creationRules: rules,
+    speciesId: text(species.speciesId),
+    backgroundId: text(background.backgroundId),
+    featId: "featId" in background ? text(background.featId) : undefined,
+    increases:
+      "selections" in source
+        ? selections(source.selections).abilityScoreIncrease
+        : {},
+  } as const;
+}
+function training(raw: unknown) {
+  const record = object(raw, ["entries", "grants"]);
+  function value(row: Record<string, unknown>) {
+    const { category, rank } = row;
+    if (
+      category !== "tool" &&
+      category !== "skill" &&
+      category !== "save" &&
+      category !== "language" &&
+      category !== "other"
+    )
+      throw new InvalidResponse();
+    if (
+      rank !== "trained" &&
+      rank !== "expertise" &&
+      rank !== "half" &&
+      rank !== "none"
+    )
+      throw new InvalidResponse();
+    return {
+      category,
+      rank,
+      target: text(row.target),
+      source: "source" in row ? text(row.source) : undefined,
+    } as const;
+  }
+  const keys = ["category", "target", "rank", "source"];
+  const entries = array(record.entries).map((item) => {
+    const row = object(item, [...keys, "id", "acquired"]);
+    if (typeof row.acquired !== "boolean") throw new InvalidResponse();
+    return { ...value(row), id: uuid(row.id), acquired: row.acquired };
+  });
+  unique(entries);
+  const grants = array(record.grants).map((item) => {
+    const row = object(item, keys);
+    return { ...value(row), source: text(row.source) };
+  });
+  return { entries, grants };
+}
 export function characterDocument(value: unknown) {
+  if (value && typeof value === "object" && "kind" in value) {
+    const row = object(value, [
+      "name",
+      "kind",
+      "baseAbilities",
+      "origin",
+      "training",
+    ]);
+    if (row.kind !== "partial" || !text(row.name).trim())
+      throw new InvalidResponse();
+    const scores = object(row.baseAbilities, abilities);
+    const known: Partial<ReturnType<typeof baseAbilities>> = {};
+    for (const key of abilities)
+      if (key in scores) known[key] = integer(scores[key], 1);
+    return {
+      name: text(row.name),
+      kind: "partial" as const,
+      baseAbilities: known,
+      ...("training" in row ? { training: training(row.training) } : {}),
+      origin: "origin" in row ? readOrigin(row.origin) : undefined,
+    };
+  }
   const data = object(value, [
     "name",
     "health",
@@ -137,15 +222,9 @@ export function characterDocument(value: unknown) {
     "baseAbilities",
     "origin",
     "levels",
+    "training",
   ]);
-  const origin = object(data.origin, [
-    "creationRules",
-    "species",
-    "background",
-  ]);
-  const species = object(origin.species, ["speciesId"]);
-  const background = object(origin.background, ["backgroundId", "selections"]);
-  if (origin.creationRules !== "2024") throw new InvalidResponse();
+
   return {
     name: text(data.name),
     health: "health" in data ? health(data.health) : undefined,
@@ -155,15 +234,9 @@ export function characterDocument(value: unknown) {
     illustrationId:
       "illustrationId" in data ? uuid(data.illustrationId) : undefined,
     baseAbilities: baseAbilities(data.baseAbilities),
-    origin: {
-      creationRules: "2024" as const,
-      species: { speciesId: text(species.speciesId) },
-      background: {
-        backgroundId: text(background.backgroundId),
-        selections: selections(background.selections),
-      },
-    },
+    origin: readOrigin(data.origin),
     levels: levels(data.levels),
+    ...("training" in data ? { training: training(data.training) } : {}),
   };
 }
 

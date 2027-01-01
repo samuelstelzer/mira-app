@@ -1,9 +1,14 @@
 import {
   CharacterReadError,
   type CharacterSource,
+  type FirstSaveInput,
+  type SavedEntryViewModel,
 } from "@/features/character-sheet";
 import {
   fetchCharacter,
+  postCharacter,
+  patchCharacter,
+  storedCreation,
   InvalidResponse,
   InvalidCharacter,
   InvalidJson,
@@ -13,32 +18,32 @@ import {
 import {
   accessKey,
   damageAtRequest,
+  hasCreation,
+  reserveCreation,
+  pendingCreation,
   currentNonce,
   requireCurrent,
 } from "@/app/api/browserSignOut";
+import { protectedInput } from "@/app/api/protectedInput";
 import portrait from "@mondwacht/mira.png";
 import { damageTab } from "@/app/api/damage";
 import illustration from "@mondwacht/reise.png";
 
-function mapCharacter({ character, items, definitions }: CharacterDto) {
-  const { origin, levels, baseAbilities } = character;
+function mapCharacter({
+  character,
+  items,
+  definitions,
+  originOptions,
+}: CharacterDto) {
   const index = new Map(definitions.map((entry) => [entry.id, entry]));
   const used = new Set<string>();
   function lookup(id: string) {
     used.add(id);
     return index.get(id);
   }
-  const species = lookup(origin.species.speciesId);
-  const background = lookup(origin.background.backgroundId);
   const sets = definitions.filter((entry) => entry.type === "rule-set");
   const [set] = sets;
-  if (
-    species?.type !== "species" ||
-    background?.type !== "background" ||
-    sets.length !== 1 ||
-    !set
-  )
-    throw new InvalidResponse();
+  if (sets.length !== 1 || !set) throw new InvalidResponse();
   used.add(set.id);
   const links = set.data.rules;
   const maximum = lookup(links.abilityScoreMaximum);
@@ -54,6 +59,46 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
     ac.data.mechanic !== "armorClass" ||
     initiative?.type !== "rule" ||
     initiative.data.mechanic !== "initiative"
+  )
+    throw new InvalidResponse();
+  const origin = character.origin;
+  const species = origin && lookup(origin.speciesId);
+  const background = origin && lookup(origin.backgroundId);
+  if (origin) {
+    if (species?.type !== "species" || background?.type !== "background")
+      throw new InvalidResponse();
+    if (
+      origin.creationRules === "2014" &&
+      (species.edition === "2024" || background.edition === "2024")
+    )
+      throw new InvalidResponse();
+    if (origin.featId) {
+      const feat = lookup(origin.featId);
+      if (feat?.type !== "feat" || !("originFeat" in feat.data))
+        throw new InvalidResponse();
+    }
+    if (
+      originOptions &&
+      [origin.speciesId, origin.backgroundId, origin.featId].some(
+        (id) => id && !originOptions.some((option) => option.id === id),
+      )
+    )
+      throw new InvalidResponse();
+  }
+  if ("kind" in character) {
+    if (items.length || used.size !== index.size) throw new InvalidResponse();
+    return {
+      ...character,
+      originOptions,
+      initiative: initiative.data.ability,
+      edition: set.edition,
+    };
+  }
+  const { levels, baseAbilities } = character;
+  if (
+    !origin ||
+    species?.type !== "species" ||
+    background?.type !== "background"
   )
     throw new InvalidResponse();
   function level(row: (typeof levels)[number]) {
@@ -91,6 +136,8 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
   let armored = false;
   const result = {
     name: character.name,
+    ...(character.training ? { training: character.training } : {}),
+    ...(originOptions ? { origin, originOptions } : {}),
     spells: levels.flatMap(({ classId, selections }) =>
       (selections?.spells ?? []).map((grant) => {
         const source = lookup(classId);
@@ -122,10 +169,17 @@ function mapCharacter({ character, items, definitions }: CharacterDto) {
       hitPointBonus: character.hitPointBonus,
       baseAbilities,
       creationRules: origin.creationRules,
-      species: { id: species.id, speedFeet: species.data.speedFeet },
+      species: {
+        id: species.id,
+        speedFeet: species.data.speedFeet,
+        ...(origin.creationRules === "2014"
+          ? { abilityScoreIncrease: origin.increases }
+          : {}),
+      },
       background: {
         id: background.id,
-        abilityScoreIncrease: origin.background.selections.abilityScoreIncrease,
+        abilityScoreIncrease:
+          origin.creationRules === "2024" ? origin.increases : {},
       },
       levels: history,
       classes: definitions
@@ -170,7 +224,13 @@ type Access =
     }
   | { kind: "expired" | "denied"; reference?: string }
   | { kind: "empty" | "multiple"; deadline: number; excluded?: string[] }
-  | { kind: "sheet"; reference: string; deadline: number; excluded?: string[] };
+  | {
+      kind: "sheet";
+      saved: SavedEntryViewModel;
+      reference: string;
+      deadline: number;
+      excluded?: string[];
+    };
 export function createSheetTab() {
   const tab = damageTab();
   return {
@@ -258,13 +318,63 @@ export function personalCharacter(
         }
         target = result.reference;
         const character = mapCharacter(result.dto);
-        if (original === session && drafts)
+        if (original === session && drafts) {
           source.damage = drafts.open(target, result.damageKey);
+          const reference = target;
+          const basis = result.basis;
+
+          source.correction = {
+            ...drafts.open(reference, result.damageKey, "correction"),
+            basis,
+            operation: () => crypto.randomUUID(),
+            async submit(input) {
+              try {
+                requireCurrent(nonce);
+                if (
+                  localStorage.getItem(accessKey) !== session ||
+                  !navigator.onLine ||
+                  Date.now() >= result.deadline
+                )
+                  return "blocked";
+                const remove = damageAtRequest(session);
+                const outcome = await patchCharacter(session, reference, input);
+                requireCurrent(nonce);
+                if (localStorage.getItem(accessKey) !== session)
+                  return "blocked";
+                if (outcome === "denied") {
+                  const change = remove((ref) => ref === reference);
+                  if (change.recheck.length)
+                    notify({
+                      kind: "recheck",
+                      references: change.recheck,
+                      excluded: change.removed,
+                    });
+                  else notify({ kind: "denied", reference });
+                  return "blocked";
+                }
+                if (outcome === "expired") {
+                  notify({ kind: "expired" });
+                  return "blocked";
+                }
+                return outcome;
+              } catch {
+                return "unknown";
+              }
+            },
+          };
+        }
         notify({
           kind: "sheet",
           reference: target,
           deadline: result.deadline,
           excluded,
+          saved: {
+            name: character.name,
+            baseAbilities:
+              "kind" in character
+                ? character.baseAbilities
+                : character.input.baseAbilities,
+          },
         });
         return character;
       } catch (error) {
@@ -288,4 +398,110 @@ export function personalCharacter(
     },
   };
   return source;
+}
+
+export { hasCreation };
+export async function saveCharacter(
+  session: string,
+  input: FirstSaveInput,
+  creationKey: (session: string) => string,
+  onReserved?: (raw: string) => void,
+) {
+  const request = { ...input, operation: crypto.randomUUID() };
+  let clear;
+  let sealed;
+  try {
+    sealed = await protectedInput(creationKey(session)).encrypt(
+      JSON.stringify(request),
+    );
+    clear = await reserveCreation(session, sealed);
+  } catch {
+    return "storage" as const;
+  }
+  if (!clear) return "pending" as const;
+  onReserved?.(sealed);
+  try {
+    currentNonce();
+    if (localStorage.getItem(accessKey) !== session) return "unknown" as const;
+    if (!navigator.onLine) {
+      clear();
+      return "offline" as const;
+    }
+    return await navigator.locks.request(
+      "mira-create-character",
+      {},
+      async () => {
+        const current = pendingCreation(session);
+        if (!current || current.raw !== sealed) return "unknown" as const;
+        const result = await postCharacter(session, request);
+        if (result === "absent" || result === "removed")
+          return "unknown" as const;
+        clear();
+        return result;
+      },
+    );
+  } catch {
+    return "unknown" as const;
+  }
+}
+export async function reconcileCharacter(
+  session: string,
+  verifySession: (signal: AbortSignal) => Promise<string | false>,
+  signal: AbortSignal,
+  creationKey: (session: string) => string,
+  original?: string,
+) {
+  try {
+    return await navigator.locks.request(
+      "mira-create-character",
+      { signal },
+      async () => {
+        const record = pendingCreation(session, original);
+        if (!record) return "settled" as const;
+        const active = () => {
+          signal.throwIfAborted();
+          record.verify();
+          if (!navigator.onLine) throw new SourceUnavailable();
+        };
+        active();
+        if ((await verifySession(signal)) !== session)
+          return "expired" as const;
+        active();
+        const snapshot = await fetchCharacter(
+          AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+          session,
+        );
+        active();
+        if (snapshot.kind === "expired") return "expired" as const;
+        if (snapshot.kind === "denied" || snapshot.deadline <= Date.now())
+          return "unknown" as const;
+        if (snapshot.kind === "sheet") mapCharacter(snapshot.dto);
+        const raw = await protectedInput(creationKey(session)).decrypt(
+          record.raw,
+        );
+        const input = storedCreation(raw);
+        active();
+        let result = await postCharacter(session, input, true, signal);
+        active();
+        if (result === "absent") {
+          if (
+            !record.reserved ||
+            snapshot.kind !== "empty" ||
+            snapshot.deadline <= Date.now()
+          )
+            return "unknown" as const;
+          result = await postCharacter(session, input, false, signal);
+          active();
+        }
+        if (result === "expired") return "expired" as const;
+        if (result === "absent" || snapshot.deadline <= Date.now())
+          return "unknown" as const;
+        record.clear();
+        if (typeof result === "object" || result === "removed") return result;
+        return { reason: result, input };
+      },
+    );
+  } catch {
+    return "unknown" as const;
+  }
 }

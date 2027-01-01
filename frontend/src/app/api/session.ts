@@ -17,9 +17,17 @@ export function sessionDeadline(started: number, remaining: unknown) {
 function reference(value: unknown): value is string {
   return typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 }
-export async function fetchSession(signal: AbortSignal) {
+export async function fetchSession(
+  signal: AbortSignal,
+  creationSession?: string,
+) {
   const started = Date.now();
-  const response = await sessionRequest({ signal });
+  const response = await sessionRequest({
+    signal,
+    ...(creationSession
+      ? { headers: { "X-Mira-Creation-Session": creationSession } }
+      : {}),
+  });
   if (response.status !== 200) throw new InvalidResponse();
   const { authenticated, signOutId, returnFrom, remainingMs } = object(
     await response.json(),
@@ -35,6 +43,7 @@ export async function fetchSession(signal: AbortSignal) {
   )
     return {
       session: false,
+      keepCreation: response.headers.get("X-Mira-Creation-Pending") === "1",
       expired,
       returnFrom: undefined,
       deadline: undefined,
@@ -48,8 +57,18 @@ export async function fetchSession(signal: AbortSignal) {
     throw new InvalidResponse();
   const deadline = sessionDeadline(started, remainingMs);
   if (deadline <= Date.now()) throw new InvalidResponse();
+  const secret = response.headers.get("X-Mira-Creation-Key");
+  const prior = response.headers.get("X-Mira-Creation-Previous");
+  if (
+    (secret !== null && !reference(secret)) ||
+    (prior !== null && !reference(prior)) ||
+    (creationSession && !secret)
+  )
+    throw new InvalidResponse();
   return {
     session: signOutId,
+    secret,
+    prior,
     deadline,
     returnFrom: returnFrom ?? undefined,
     expired: undefined,

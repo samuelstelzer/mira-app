@@ -112,10 +112,14 @@ export interface SignInStore {
     target: string | undefined,
     accept: (current: StoredSession) => number | undefined,
   ): Promise<number | "denied" | undefined>;
-  session(browserDigest: string): Promise<StoredSession | undefined>;
+  session(
+    browserDigest: string,
+  ): Promise<(StoredSession & { accountId: string }) | undefined>;
   signOutTarget(
     id: string,
-  ): Promise<(StoredSession & { browserDigest: string }) | undefined>;
+  ): Promise<
+    (StoredSession & { browserDigest: string; accountId: string }) | undefined
+  >;
   expire(browserDigest: string, sessionDigest: string): Promise<void>;
   // Serialize competing attempts for the browser, mailbox and source through commit.
   attempt(
@@ -131,6 +135,7 @@ export interface SignInStore {
 export interface SessionSecrets {
   create: () => string;
   digest: (secret: string) => string;
+  creationKey: (binding: string, account: string) => string;
   verify: Verify;
 }
 
@@ -161,22 +166,46 @@ export function sessions(
         },
       );
     },
-    async check(browser?: string, token?: string) {
+    async check(browser?: string, token?: string, creationSession?: string) {
+      // Read the predecessor first. Only the subsequent authenticated account
+      // check may release a key, including after both cookies have disappeared.
+      const prior = creationSession
+        ? await store.signOutTarget(creationSession)
+        : undefined;
       const session = browser
         ? await store.session(secrets.digest(browser))
         : undefined;
       const now = clock();
       const active = session && sessionActive(session, now);
-      if (active && token && session.sessionDigest === secrets.digest(token))
+      if (
+        active &&
+        browser &&
+        token &&
+        session.sessionDigest === secrets.digest(token)
+      ) {
+        const key = secrets.creationKey(
+          secrets.digest(browser),
+          session.accountId,
+        );
         return {
+          key,
+          previousKey:
+            prior && !prior.suspended && prior.accountId === session.accountId
+              ? secrets.creationKey(prior.browserDigest, session.accountId)
+              : undefined,
           authenticated: true,
           signOutId: secrets.digest("sign-out:" + session.sessionDigest),
           returnFrom: session.returnFrom ?? null,
           remainingMs: sessionDeadline(session) - now,
         } as const;
+      }
       // If a committed sign-in lost its cookie, start over without disclosing the orphan session.
       return {
         authenticated: false,
+        keepCreation:
+          !!prior &&
+          !prior.suspended &&
+          (!token || prior.sessionDigest === secrets.digest(token)),
         expired:
           session &&
           !session.suspended &&

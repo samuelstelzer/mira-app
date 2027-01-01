@@ -30,7 +30,7 @@ One character per player is sufficient for 1.0.0. The four reading journeys abov
 
 ### First release · Getting a character ready
 
-Players [enter an existing character](../concepts/character-management.md#bringing-an-existing-character-or-creating-a-new-one) at any level through ordinary editing. They can leave earlier choices unknown. Neither a campaign nor a dedicated transfer assistant is required.
+Players [enter an existing character](../concepts/character-management.md#bringing-an-existing-character-or-creating-a-new-one) at any level through the [ordinary editor (MIR-16)](../../specs/features/character-editing.md). They can leave earlier choices unknown. Neither a campaign nor a dedicated transfer assistant is required.
 
 | Feature                                                         | Name                | Player outcome and boundary                                                                                                                                             |
 | --------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

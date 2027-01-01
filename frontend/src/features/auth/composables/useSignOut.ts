@@ -1,7 +1,11 @@
 import { ref, onMounted, onUnmounted } from "vue";
 import type { SessionSource } from "@/features/auth/ports/sessionSource";
 
-export function useSignOut(exit: SessionSource["exit"], reset: () => void) {
+export function useSignOut(
+  exit: SessionSource["exit"],
+  reset: () => void,
+  recheck: () => void,
+) {
   const warning = ref<string>();
   const pending = ref<string | null>(null);
   const ending = ref(false);
@@ -53,13 +57,17 @@ export function useSignOut(exit: SessionSource["exit"], reset: () => void) {
         return;
       }
     }
-    lock(id);
     try {
-      exit.lock(id);
+      if (exit.lock(id) === "stale") {
+        warning.value = undefined;
+        recheck();
+        return;
+      }
     } catch {
       storageError.value = true;
       return;
     }
+    lock(id);
     void retryExit();
   }
   const stop = exit.observe(lock, reset);

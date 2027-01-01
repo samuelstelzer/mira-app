@@ -249,6 +249,45 @@ function recordMetadata() {
   };
 }
 
+// The outcome outlives removal or transfer of the character.
+export const creationReceipts = app.table(
+  "creation_receipts",
+  {
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => accounts.id),
+    operation: uuid().notNull(),
+    fingerprint: text().notNull(),
+    outcome: text().notNull(),
+    characterId: uuid("character_id"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.ownerId, t.operation] }),
+    check(
+      "creation_outcome",
+      sql`(${t.outcome}='saved' AND ${t.characterId} IS NOT NULL) OR (${t.outcome} IN ('rules','conflict') AND ${t.characterId} IS NULL)`,
+    ),
+  ],
+);
+
+export const correctionReceipts = app.table(
+  "correction_receipts",
+  {
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => accounts.id),
+    operation: uuid().notNull(),
+    fingerprint: text().notNull(),
+    outcome: text().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.ownerId, t.operation] }),
+    check(
+      "correction_outcome",
+      sql`${t.outcome} IN ('saved','invalid','conflict')`,
+    ),
+  ],
+);
 export const characters = app.table(
   "characters",
   {
@@ -260,12 +299,19 @@ export const characters = app.table(
       .notNull()
       .unique()
       .references(() => ruleContexts.id),
+    creationId: uuid("creation_id"),
+    creationDigest: text("creation_digest"),
     name: text().notNull(),
     data: jsonb().notNull(),
     schemaVersion: integer("schema_version").notNull(),
   },
   (t) => [
     check("positive_revision", sql`${t.revision}>0`),
+    unique("owner_creation").on(t.ownerId, t.creationId),
+    check(
+      "creation_pair",
+      sql`(${t.creationId} IS NULL) = (${t.creationDigest} IS NULL)`,
+    ),
     check("positive_schema_version", sql`${t.schemaVersion}>0`),
   ],
 );

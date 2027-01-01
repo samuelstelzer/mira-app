@@ -1,3 +1,4 @@
+import { buildPartialSheet } from "@/features/character-sheet/application/buildPartialSheet";
 import { computed, inject, onUnmounted, ref, watch } from "vue";
 import { useQuery, useQueryCache } from "@pinia/colada";
 import { characterQuery } from "@/features/character-sheet/characterQuery";
@@ -15,19 +16,29 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
     signal.throwIfAborted();
     return {
       character,
-      sheet: buildCharacterSheet(character),
+      sheet:
+        "kind" in character
+          ? buildPartialSheet(character)
+          : buildCharacterSheet(character),
       loadedAt: new Date(),
     };
   }, scope);
   const { data, error, state, isLoading, refetch } = useQuery(() =>
     covered() ? options.covered : options.active,
   );
+  const inputs = computed(() => data.value?.character);
   const character = computed(() => data.value && data.value.sheet);
   const loadedAt = computed(() => data.value?.loadedAt);
   async function retry() {
     if (!covered() && !isLoading.value) await refetch();
   }
   const cache = useQueryCache();
+  async function refreshAfterWrite() {
+    if (covered()) return;
+    if (isLoading.value)
+      cache.cancelQueries({ key: options.active.key, exact: true });
+    await refetch();
+  }
   const interrupted = ref(false);
   function disconnect() {
     if (!data.value) return;
@@ -86,5 +97,14 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
     onCleanup(() => clearTimeout(timer));
     delayMs = Math.min(delayMs * 2, 60_000);
   });
-  return { character, loadedAt, problem, isLoading, retry, source };
+  return {
+    inputs,
+    character,
+    loadedAt,
+    problem,
+    isLoading,
+    retry,
+    refreshAfterWrite,
+    source,
+  };
 }

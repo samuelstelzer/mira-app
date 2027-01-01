@@ -25,7 +25,7 @@ const post = {
   payload: { email: "Sam@example.test", password: "secret!" },
 } as const;
 function fixture(registration?: Parameters<typeof sessionApi>[2]) {
-  let session: StoredSession | undefined;
+  let session: (StoredSession & { accountId: string }) | undefined;
   let now = 0;
   const store: SignInStore = {
     async activity(binding, secret, _target, accept) {
@@ -62,6 +62,7 @@ function fixture(registration?: Parameters<typeof sessionApi>[2]) {
       );
       if (result.kind === "signed-in")
         session = {
+          accountId: result.accountId,
           signedInAt: now,
           lastActiveAt: now,
           suspended: false,
@@ -74,6 +75,7 @@ function fixture(registration?: Parameters<typeof sessionApi>[2]) {
     sessions(
       store,
       {
+        creationKey: () => "e".repeat(64),
         create: () => token,
         digest,
         verify: async (password) => password === "secret!",
@@ -91,6 +93,30 @@ function fixture(registration?: Parameters<typeof sessionApi>[2]) {
     },
   };
 }
+
+it("keeps a restorable submission sealed until the account signs in again", async () => {
+  const { api } = fixture();
+  await api.inject(post);
+  const pending = { "x-mira-creation-session": "d".repeat(64) };
+  const missing = await api.inject({ url: "/api/session", headers: pending });
+  expect(missing.headers["x-mira-creation-pending"]).toBe("1");
+  expect(missing.headers["x-mira-creation-key"]).toBeUndefined();
+  const expiredBinding = await api.inject({
+    url: "/api/session",
+    headers: { ...pending, cookie: "__Host-mira-session=" + token },
+  });
+  expect(expiredBinding.headers["x-mira-creation-pending"]).toBe("1");
+  expect(expiredBinding.headers["x-mira-creation-key"]).toBeUndefined();
+  const active = await api.inject({
+    url: "/api/session",
+    headers: {
+      ...pending,
+      cookie: headers.cookie + "; __Host-mira-session=" + token,
+    },
+  });
+  expect(active.headers["x-mira-creation-key"]).toMatch(/^[a-f0-9]{64}$/);
+  expect(active.body).not.toContain("creation");
+});
 
 describe("registration preview", () => {
   const preview = {
