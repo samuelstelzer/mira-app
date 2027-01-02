@@ -12,6 +12,7 @@ const meta = {
 export default meta;
 const current = scoreDraft(mira);
 const fields = { ...current, dexterity: "11" };
+const armor = { kind: "modifier" as const, value: "+2", source: "" };
 export const Scores: StoryObj<typeof meta> = {
   args: {
     current,
@@ -19,8 +20,15 @@ export const Scores: StoryObj<typeof meta> = {
     complete: true,
     canSubmit: true,
     stale: false,
-    draft: { basis: "a".repeat(64), kind: "scores", fields, original: current },
-    preview: previewScores(mira, fields),
+    currentArmor: { kind: "calculated", value: "", source: "" },
+    draft: {
+      basis: "a".repeat(64),
+      kind: "scores",
+      fields,
+      original: current,
+      armor,
+    },
+    preview: previewScores(mira, fields, undefined, armor),
   },
 };
 

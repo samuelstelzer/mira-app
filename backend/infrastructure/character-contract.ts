@@ -12,7 +12,7 @@ import {
   type Training,
   type LevelEntry,
   partialTotals,
-  calculateHealth,
+  calculateCharacter,
   calculatePartialCharacter,
 } from "@mira/character-mechanics";
 import Type from "typebox";
@@ -167,7 +167,13 @@ export function correctedTraining(
     return;
   }
 }
+const armorAdjustment = closed({
+  kind: Type.Union([Type.Literal("total"), Type.Literal("modifier")]),
+  value: number,
+  source: Type.Optional(label),
+});
 const character = closed({
+  armorAdjustment: Type.Optional(armorAdjustment),
   training: Type.Optional(training),
   health: Type.Optional(
     closed({
@@ -302,12 +308,26 @@ export const correction = closed({
     }),
     closed({
       kind: Type.Literal("scores"),
+      armorAdjustment: Type.Optional(
+        Type.Union([armorAdjustment, Type.Null()]),
+      ),
       baseAbilities: partialFields.baseAbilities,
     }),
   ]),
 });
+function persistable(text: string | undefined) {
+  return (
+    text === undefined || (text.isWellFormed() && !text.includes("\u0000"))
+  );
+}
 export function parseCorrection(value: unknown) {
-  if (Value.Check(correction, value)) return value;
+  if (!Value.Check(correction, value)) return;
+  if (
+    value.change.kind === "scores" &&
+    !persistable(value.change.armorAdjustment?.source)
+  )
+    return;
+  return value;
 }
 export function parseCreation(value: unknown) {
   if (Value.Check(creation, value)) return value;
@@ -568,7 +588,15 @@ function checkHealth({
     (d) => d.mechanic === "abilityScoreMaximum",
   );
   const species = definitions.find((d) => d.type === "species");
-  if (!hitPoints || !abilityScoreMaximum || !species)
+  const armorClass = rules.find((d) => d.mechanic === "armorClass");
+  const initiative = rules.find((d) => d.mechanic === "initiative");
+  if (
+    !hitPoints ||
+    !abilityScoreMaximum ||
+    !species ||
+    !armorClass ||
+    !initiative
+  )
     throw new Error("Fehlende Berechnungsgrundlagen");
   const { origin, levels, baseAbilities, health, hitPointBonus } = character;
   const [first, ...rest] = levels;
@@ -580,7 +608,8 @@ function checkHealth({
       feat: feat && { id: feat.id, featId: feat.featId, ...feat.selections },
     };
   }
-  const result = calculateHealth({
+  const result = calculateCharacter({
+    armorAdjustment: character.armorAdjustment,
     health,
     hitPointBonus,
     baseAbilities,
@@ -598,6 +627,8 @@ function checkHealth({
     rules: {
       hitPoints,
       abilityScoreMaximum,
+      armorClass,
+      initiative,
     },
     items,
     itemDefinitions: definitions

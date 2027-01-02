@@ -21,8 +21,12 @@ export function calculateEquipment(
     items,
     itemDefinitions,
     species,
+    armorAdjustment,
     rules,
-  }: Pick<CharacterInput, "items" | "itemDefinitions" | "species" | "rules">,
+  }: Pick<
+    CharacterInput,
+    "items" | "itemDefinitions" | "species" | "rules" | "armorAdjustment"
+  >,
   modifiers: AbilityScores,
 ) {
   const speed: Step[] = [
@@ -71,13 +75,28 @@ export function calculateEquipment(
       maximum: c.maximum,
       source: { ...source, resultId: c.ability + "Modifier" },
     });
+  const calculated = armor.reduce((sum, s) => sum + s.value, value);
+  const effective =
+    armorAdjustment?.kind === "total"
+      ? armorAdjustment.value
+      : calculated + (armorAdjustment?.value ?? 0);
+  if (
+    !Number.isSafeInteger(calculated) ||
+    !Number.isSafeInteger(effective) ||
+    (armorAdjustment && !Number.isSafeInteger(armorAdjustment.value))
+  )
+    throw new RangeError("Invalid armor class");
   return {
     speedFeet: result("speedFeet", totalSpeedFeet(speed), speed, inactiveSpeed),
-    armorClass: result(
-      "armorClass",
-      armor.reduce((sum, s) => sum + s.value, value),
-      [...armorSteps, ...armor],
-      inactiveArmor,
-    ),
+    armorClass: {
+      ...result(
+        "armorClass",
+        effective,
+        [...armorSteps, ...armor],
+        inactiveArmor,
+      ),
+      calculated,
+      adjustment: armorAdjustment,
+    },
   };
 }

@@ -89,6 +89,7 @@ export type CorrectionInput = {
     | { kind: "origin"; choice: OriginChoice }
     | {
         kind: "scores";
+        armorAdjustment?: CharacterInput["armorAdjustment"] | null;
         baseAbilities: Partial<CharacterInput["baseAbilities"]>;
       };
 };

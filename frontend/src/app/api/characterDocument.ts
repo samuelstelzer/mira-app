@@ -9,6 +9,24 @@ import {
   uuid,
 } from "./validation";
 
+function armorAdjustment(value: unknown) {
+  const data = object(value, ["kind", "value", "source"]);
+  const kind = data.kind;
+  if (kind !== "total" && kind !== "modifier") throw new InvalidResponse();
+  const source = "source" in data ? text(data.source) : undefined;
+  if (
+    source !== undefined &&
+    ([...source].length > 120 ||
+      source.trim() !== source ||
+      /[\r\n\u2028\u2029]/.test(source))
+  )
+    throw new InvalidResponse();
+  return {
+    kind,
+    value: integer(data.value),
+    ...(source ? { source } : {}),
+  } as const;
+}
 function baseAbilities(value: unknown) {
   const scores = object(value, abilities);
   return {
@@ -292,6 +310,7 @@ export function characterDocument(value: unknown) {
     "name",
     "health",
     "hitPointBonus",
+    "armorAdjustment",
     "portraitId",
     "illustrationId",
     "baseAbilities",
@@ -309,6 +328,9 @@ export function characterDocument(value: unknown) {
     illustrationId:
       "illustrationId" in data ? uuid(data.illustrationId) : undefined,
     baseAbilities: baseAbilities(data.baseAbilities),
+    ...("armorAdjustment" in data
+      ? { armorAdjustment: armorAdjustment(data.armorAdjustment) }
+      : {}),
     origin: readOrigin(data.origin),
     levels: levels(data.levels),
     ...("training" in data ? { training: training(data.training) } : {}),

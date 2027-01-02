@@ -1,3 +1,4 @@
+import { parseArmor, savedArmor, reviewedArmor } from "./armor";
 import { levelOrigin, validDraftRows } from "./levels";
 import { isTrainingEdit } from "./training";
 import {
@@ -45,6 +46,7 @@ export function reviewScores(
   draft: CorrectionDraft,
   current: ScoreDraft,
   basis: string,
+  currentArmor?: CorrectionDraft["armor"],
 ): CorrectionDraft | undefined {
   if (draft.kind !== "scores" || draft.operation || basis === draft.basis)
     return;
@@ -57,6 +59,8 @@ export function reviewScores(
     ...draft,
     basis,
     original: current,
+    originalArmor: currentArmor,
+    armor: reviewedArmor(draft.originalArmor, draft.armor, currentArmor),
     fields,
     decision: reviewedDecision(draft.decision),
   };
@@ -117,7 +121,10 @@ export function previewScores(
   sheet: Sheet,
   draft: ScoreDraft,
   origin = sheet.origin,
+  armor?: CorrectionDraft["armor"],
 ): ScorePreview | undefined {
+  const adjustment = armor && parseArmor(armor);
+  if (armor && (adjustment === undefined || "kind" in sheet)) return;
   const baseAbilities = parsedScores(draft, "kind" in sheet);
   if (!baseAbilities || levelLimit(sheet, draft, origin)) return;
   const sources: ScorePreview["sources"] = {};
@@ -164,6 +171,7 @@ export function previewScores(
       origin && assessOrigin(sheet.originOptions ?? [], origin, baseAbilities);
     const input = {
       ...sheet.input,
+      ...(armor ? { armorAdjustment: adjustment ?? undefined } : {}),
       ...(origin
         ? {
             creationRules: origin.creationRules,
@@ -212,6 +220,7 @@ export function previewScores(
       sources,
       initiative: result.initiativeBonus.value,
       armor: result.armorClass.value,
+      armorDetails: result.armorClass,
       speed: result.speedFeet.value,
       hp: result.maxHitPoints?.value,
     };
@@ -289,6 +298,14 @@ export function restoreCorrection(raw: string): CorrectionDraft {
       !/^[a-f0-9-]{36}$/.test(operation))
   )
     throw Error("Invalid operation");
+  const originalArmor =
+    "originalArmor" in data ? savedArmor(data.originalArmor) : undefined;
+  const armor = "armor" in data ? savedArmor(data.armor) : undefined;
+  if (
+    armor &&
+    (data.kind !== "scores" || (operation && parseArmor(armor) === undefined))
+  )
+    throw Error("Unexpected armor change");
   const origin = "origin" in data ? data.origin : undefined;
   const gains = "gain" in data ? [data.gain] : [];
   if (!validDraftRows(gains) || gains.length !== (data.kind === "gain" ? 1 : 0))
@@ -313,6 +330,8 @@ export function restoreCorrection(raw: string): CorrectionDraft {
   return {
     basis: data.basis,
     kind: data.kind,
+    originalArmor,
+    armor,
     gain: gains[0],
     originalLevels,
     levels: validDraftRows(levels) ? levels : undefined,

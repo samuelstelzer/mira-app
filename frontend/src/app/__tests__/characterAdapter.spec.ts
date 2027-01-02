@@ -30,6 +30,18 @@ describe("characterAdapter", () => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
   });
+  it("reads the API limit of 120 Unicode characters for a personal armor source", async () => {
+    const dto = characterResponse();
+    const armorAdjustment = {
+      kind: "modifier",
+      value: -1,
+      source: "a".repeat(119) + "🛡",
+    };
+    Object.assign(dto.character, { armorAdjustment });
+    expect((await read(dto)).input.armorAdjustment).toEqual(armorAdjustment);
+    armorAdjustment.source += "x";
+    await expect(read(dto)).rejects.toMatchObject({ reason: "contract" });
+  });
   it.each(["", "malformed"])(
     "rejects a missing or invalid correction basis %s",
     async (basis) => {

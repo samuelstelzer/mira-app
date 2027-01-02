@@ -1,8 +1,17 @@
 import type { LevelDraft } from "./levelViewModel";
-import type { Abilities } from "@/features/character-sheet/overview/characterSheetViewModel";
+import type {
+  Abilities,
+  ArmorDetails,
+} from "@/features/character-sheet/overview/characterSheetViewModel";
 type Ability = keyof Abilities;
 export type ScoreDraft = Partial<Record<Ability, string>>;
+export interface ArmorDraft {
+  kind: "modifier" | "total" | "calculated";
+  value: string;
+  source: string;
+}
 export interface ScorePreview {
+  armorDetails?: ArmorDetails;
   baseAbilities: Partial<Record<Ability, number>>;
   totals: Partial<Record<Ability, number>>;
   sources: Partial<
@@ -70,6 +79,8 @@ export interface CorrectionDraft {
   levels?: LevelDraft[];
   training?: TrainingEdit;
   origin?: OriginDraft;
+  originalArmor?: ArmorDraft;
+  armor?: ArmorDraft;
   fields: ScoreDraft;
   original: ScoreDraft;
   operation?: string;

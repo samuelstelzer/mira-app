@@ -49,3 +49,17 @@ it("rejects moving the source of a later class decision", () => {
   ).toBeUndefined();
   expect(correctDocument(saved, { kind: "levels", levels })).toBeDefined();
 });
+
+it("keeps an untouched armor choice, clears only an explicit reset and requires a complete calculation", () => {
+  const change = { kind: "scores" as const, baseAbilities: { dexterity: 11 } };
+  const armorAdjustment = { kind: "total" as const, value: 21 };
+  const saved = { ...document, armorAdjustment };
+  expect(correctDocument(saved, change)).toMatchObject({ armorAdjustment });
+  expect(
+    correctDocument(saved, { ...change, armorAdjustment: null }),
+  ).not.toHaveProperty("armorAdjustment");
+  const partial = { ...document, kind: "partial" };
+  expect(
+    correctDocument(partial, { ...change, armorAdjustment }),
+  ).toBeUndefined();
+});

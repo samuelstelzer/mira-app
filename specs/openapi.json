@@ -3419,6 +3419,46 @@
                             "type": "string",
                             "const": "scores"
                           },
+                          "armorAdjustment": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "kind",
+                                  "value"
+                                ],
+                                "properties": {
+                                  "kind": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "const": "total"
+                                      },
+                                      {
+                                        "type": "string",
+                                        "const": "modifier"
+                                      }
+                                    ]
+                                  },
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 120,
+                                    "pattern": "^\\S(?:.*\\S)?$"
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "baseAbilities": {
                             "type": "object",
                             "properties": {
@@ -4116,6 +4156,39 @@
                             "levels"
                           ],
                           "properties": {
+                            "armorAdjustment": {
+                              "type": "object",
+                              "required": [
+                                "kind",
+                                "value"
+                              ],
+                              "properties": {
+                                "kind": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "const": "total"
+                                    },
+                                    {
+                                      "type": "string",
+                                      "const": "modifier"
+                                    }
+                                  ]
+                                },
+                                "value": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "source": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 120,
+                                  "pattern": "^\\S(?:.*\\S)?$"
+                                }
+                              },
+                              "additionalProperties": false
+                            },
                             "training": {
                               "type": "object",
                               "required": [

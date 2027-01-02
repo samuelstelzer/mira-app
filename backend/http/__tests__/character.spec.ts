@@ -84,6 +84,19 @@ describe("first save", () => {
       });
     try {
       expect((await send(input)).statusCode).toBe(204);
+      for (const source of ["A\u0000B", "\ud800", "\udfff"]) {
+        expect(
+          (
+            await send({
+              ...input,
+              change: {
+                ...input.change,
+                armorAdjustment: { kind: "modifier", value: 2, source },
+              },
+            })
+          ).statusCode,
+        ).toBe(400);
+      }
       expect((await send(input, { origin: "null" })).statusCode).toBe(403);
       expect(
         (await send(input, { "x-mira-character": "bad" })).statusCode,

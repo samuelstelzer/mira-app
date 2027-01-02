@@ -266,3 +266,59 @@ it("allows a class change after undoing unsaved ranger choices", async () => {
   );
   expect(model.canSubmit.value).toBe(true);
 });
+
+it("replays the exact personal choice and keeps a concurrent choice on a scores-only review", async () => {
+  const request = {
+    ...pending("11"),
+    armor: { kind: "modifier", value: "-2", source: "Storm" },
+  };
+  const { model, store, sheet } = await setup("saved", request);
+  expect(store.submit).toHaveBeenCalledWith(
+    expect.objectContaining({
+      operation: request.operation,
+      change: expect.objectContaining({
+        armorAdjustment: { kind: "modifier", value: -2, source: "Storm" },
+      }),
+    }),
+  );
+  model.begin();
+  model.edit({ ...scoreDraft(mira), dexterity: "11" });
+  store.basis = "b".repeat(64);
+  sheet.value = {
+    ...mira,
+    input: { ...mira.input, armorAdjustment: { kind: "total", value: 21 } },
+  };
+  model.review();
+  expect(model.preview.value?.armor).toBe(21);
+  await model.submit();
+  expect(store.submit.mock.calls[1]?.[0].change).not.toHaveProperty(
+    "armorAdjustment",
+  );
+});
+
+it("reviews a changed armor value against an independently corrected source", async () => {
+  const { model, sheet, store } = await setup("saved");
+  const withArmor = (source: string) => ({
+    ...mira,
+    input: {
+      ...mira.input,
+      armorAdjustment: { kind: "modifier" as const, value: 2, source },
+    },
+  });
+  sheet.value = withArmor("Band");
+  await nextTick();
+  model.begin();
+  model.editArmor({ kind: "modifier", value: "3", source: "Band" });
+  expect(
+    restoreCorrection(JSON.stringify(model.draft.value)).originalArmor?.source,
+  ).toBe("Band");
+  store.basis = "b".repeat(64);
+  sheet.value = withArmor("Ring");
+  model.review();
+  expect(model.draft.value?.armor).toEqual({
+    kind: "modifier",
+    value: "3",
+    source: "Ring",
+  });
+  expect(store.submit).not.toHaveBeenCalled();
+});

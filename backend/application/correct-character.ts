@@ -1,4 +1,4 @@
-import type { RecordedLevel } from "./character.ts";
+import type { ArmorAdjustment, RecordedLevel } from "./character.ts";
 export interface TrainingValue {
   category: "skill" | "save" | "tool" | "other" | "language";
   target: string;
@@ -15,6 +15,7 @@ export type TrainingEdit =
   | { action: "remove"; id: string };
 type ScoreChange = {
   kind: "scores";
+  armorAdjustment?: ArmorAdjustment | null;
   baseAbilities: Partial<
     Record<
       | "strength"
@@ -72,6 +73,7 @@ export type CharacterCorrection = (request: {
 export function correctDocument(
   document: {
     name: string;
+    armorAdjustment?: ArmorAdjustment;
     levels?: (RecordedLevel & {
       subclass?: { selections: { technique: string } };
       selections?: {
@@ -180,6 +182,11 @@ export function correctDocument(
         },
       },
     };
+  }
+  if (change.armorAdjustment !== undefined) {
+    if ("kind" in document) return;
+    if (change.armorAdjustment === null) delete rest.armorAdjustment;
+    else rest.armorAdjustment = change.armorAdjustment;
   }
   return { ...rest, baseAbilities: change.baseAbilities };
 }

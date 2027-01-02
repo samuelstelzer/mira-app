@@ -26,6 +26,11 @@ interface ItemDefinition {
 }
 
 export interface CharacterInput {
+  readonly armorAdjustment?: {
+    readonly kind: "total" | "modifier";
+    readonly value: number;
+    readonly source?: string;
+  };
   readonly health?: {
     readonly current?: number;
     readonly temporary?: number;

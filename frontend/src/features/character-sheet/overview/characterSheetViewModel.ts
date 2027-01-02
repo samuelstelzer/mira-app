@@ -12,7 +12,14 @@ export type Abilities = Record<
   { score: number; modifier: number }
 >;
 
+export interface ArmorDetails {
+  calculated: number;
+  steps: readonly { value: number }[];
+  adjustment?: { kind: "modifier" | "total"; value: number; source?: string };
+  value: number;
+}
 export interface CharacterSheetViewModel {
+  armorDetails?: ArmorDetails;
   name: string;
   portraitUrl?: string;
   illustrationUrl?: string;

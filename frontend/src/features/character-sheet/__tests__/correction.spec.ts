@@ -20,6 +20,40 @@ it("recomputes the score and derived effects without changing its sources", () =
   ]);
   expect(mira.input.baseAbilities.dexterity).toBe(13);
 });
+it("retains a pending armor edit, rejects malformed drafts and recalculates only an explicit modifier", () => {
+  const fields = { ...scoreDraft(mira), dexterity: "11" };
+  const armor = { kind: "modifier" as const, value: "+2", source: "" };
+  const pending = {
+    basis: "a".repeat(64),
+    kind: "scores",
+    fields,
+    original: scoreDraft(mira),
+    armor,
+    operation: "b".repeat(36),
+  };
+  expect(restoreCorrection(JSON.stringify(pending))).toMatchObject(pending);
+  expect(() =>
+    restoreCorrection(
+      JSON.stringify({ ...pending, armor: { ...armor, value: 4 } }),
+    ),
+  ).toThrow();
+  const saved = {
+    ...mira,
+    input: {
+      ...mira.input,
+      armorAdjustment: { kind: "total" as const, value: 21 },
+    },
+  };
+  expect(previewScores(saved, fields)?.armor).toBe(21);
+  expect(previewScores(saved, fields, undefined, armor)?.armor).toBe(17);
+  expect(
+    previewScores(saved, fields, undefined, { ...armor, kind: "calculated" })
+      ?.armor,
+  ).toBe(15);
+  expect(
+    previewScores(saved, fields, undefined, { ...armor, value: "2.3" }),
+  ).toBeUndefined();
+});
 it("never guesses bases from totals", () => {
   expect(previewScores(mira, {})).toBeUndefined();
   expect(
@@ -62,3 +96,16 @@ it("reviews only changed scores against the latest state without replaying the o
   ).toBeUndefined();
   expect(reviewScores(draft, current, "old")).toBeUndefined();
 });
+
+it.each(["A\u0000B", "\ud800", "\udfff"])(
+  "blocks invalid armor source text %#",
+  (source) => {
+    expect(
+      previewScores(mira, scoreDraft(mira), undefined, {
+        kind: "modifier",
+        value: "1",
+        source,
+      }),
+    ).toBeUndefined();
+  },
+);

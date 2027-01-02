@@ -1827,3 +1827,122 @@ test(
     );
   },
 );
+
+for (const kind of ["total", "modifier"]) {
+  test(
+    "preserves an explicit armor " + kind + " across a base correction",
+    { tag: "@individual" },
+    async ({ page, browser }, info) => {
+      const item = "'00000000-0000-4000-8000-000000000128'";
+      const definition = "'00000000-0000-4000-8000-000000000129'";
+      sql(`UPDATE app.items SET equipped=false WHERE character_id=${owner} AND compendium_entry_id IS NOT NULL;
+ INSERT INTO homebrew.entries(id,rule_context_id,type,data) SELECT ${definition},rule_context_id,'item','{"spells":[],"armorClass":{"base":16,"modifiers":[{"ability":"dexterity"}]}}' FROM app.characters WHERE id=${owner};
+ INSERT INTO app.items(id,character_id,homebrew_entry_id,quantity,equipped,attuned) VALUES(${item},${owner},${definition},1,true,false)`);
+      const other = () =>
+        sql(
+          "SELECT id,revision,data FROM app.characters WHERE id<>" +
+            owner +
+            " ORDER BY id",
+        );
+      const saved = () =>
+        sql(
+          "SELECT data->'armorAdjustment' FROM app.characters WHERE id=" +
+            owner,
+        );
+      const rest = other();
+      try {
+        await open(page);
+        await button(page, "Grundwerte korrigieren").click();
+        await expect(page.locator(".effect")).toContainText(
+          "Rüstungsklasse 19",
+        );
+        await page.getByLabel("Wert für den Bogen").selectOption(kind);
+        const input = page.getByRole("textbox", {
+          name:
+            kind === "total" ? "Persönlicher Gesamtwert" : "Bonus oder Abzug",
+        });
+        await input.fill("2.5");
+        await expect(correct(page)).toBeDisabled();
+        await input.fill(kind === "total" ? "21" : "+2");
+        const before = sheet();
+        if (kind === "total") await checkCorrection(page, info, "armor");
+        await page.route(
+          "**/api/character",
+          async (route) => {
+            const post = route.request().postDataJSON();
+            const foreign = await route.fetch({
+              headers: {
+                ...route.request().headers(),
+                "x-mira-character": String(process.env.MIRA_TEST_TARGET),
+              },
+            });
+            expect(foreign.status()).toBe(404);
+            const invalid = await route.fetch({
+              postData: {
+                ...post,
+                change: {
+                  ...post.change,
+                  armorAdjustment: { kind, value: 1.5 },
+                },
+              },
+            });
+            expect(invalid.status()).toBe(400);
+            expect(sheet()).toBe(before);
+            const first = await route.fetch();
+            expect(first.status()).toBe(204);
+            expect((await route.fetch()).status()).toBe(204);
+            await route.fulfill({ response: first });
+          },
+          { times: 1 },
+        );
+        await correct(page).tap();
+        await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+        expect(Number(sheet().split("|")[1])).toBe(
+          Number(before.split("|")[1]) + 1,
+        );
+        expect(JSON.parse(saved())).toEqual({
+          kind,
+          value: kind === "total" ? 21 : 2,
+        });
+        await change(page);
+        await expect(page.locator(".effect")).toContainText(
+          "Rüstungsklasse " + (kind === "total" ? 21 : 20),
+        );
+        await correct(page).click();
+        await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+        const peer = await browser.newPage({ locale: "de-DE" });
+        try {
+          await open(peer);
+          const result = peer.locator(".sheet .armor-details");
+          await expect(result).toContainText(/16\s*\+\s*2\s*=\s*18/);
+          await expect(result).toContainText("Quelle unbekannt");
+          await expect(result).toContainText(
+            kind === "total" ? "Gesamtwert 21" : "Abzug +2",
+          );
+          if (kind === "modifier") {
+            await button(peer, "Grundwerte korrigieren").click();
+            await peer
+              .getByRole("textbox", { name: "Bonus oder Abzug" })
+              .fill("-1");
+            const source = "Frost" + "a".repeat(114) + "🛡";
+            await peer.getByLabel("Quelle (optional)").fill(source);
+            await correct(peer).click();
+            await expect(result).toContainText(/-1.*Frost/);
+            expect(JSON.parse(saved())).toEqual({
+              kind,
+              value: -1,
+              source,
+            });
+          }
+        } finally {
+          await peer.close();
+        }
+        expect(other()).toBe(rest);
+      } finally {
+        sql(
+          `DELETE FROM app.items WHERE id=${item}; DELETE FROM homebrew.entries WHERE id=${definition}; UPDATE app.items SET equipped=true WHERE character_id=${owner} AND compendium_entry_id IS NOT NULL`,
+        );
+      }
+    },
+  );
+}

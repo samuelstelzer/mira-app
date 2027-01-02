@@ -8,9 +8,12 @@ import LevelComparison from "./LevelComparison.vue";
 import LevelSummary from "./LevelSummary.vue";
 import TrainingEditor from "./TrainingEditor.vue";
 import OriginEditor from "./OriginEditor.vue";
+import ArmorEditor from "./ArmorEditor.vue";
+import ArmorCalculation from "./ArmorCalculation.vue";
 import CharacterEditor from "./CharacterEditor.vue";
 import { abilityNames } from "@/features/character-sheet/overview/characterSheetViewModel";
 import type {
+  ArmorDraft,
   ScoreDraft,
   TrainingEdit,
   TrainingView,
@@ -34,12 +37,14 @@ defineProps<{
   status?: string;
   stale: boolean;
   preview?: ScorePreview;
+  currentArmor?: ArmorDraft;
   current: ScoreDraft;
   canSubmit: boolean;
 }>();
 defineEmits<{
   begin: [kind: CorrectionDraft["kind"]];
   origin: [choice: OriginDraft];
+  armor: [draft: ArmorDraft];
   edit: [fields: ScoreDraft];
   training: [change: TrainingEdit];
   discard: [];
@@ -221,6 +226,16 @@ const { t } = useI18n({
       <template #heading
         ><h2>{{ t("title") }}</h2></template
       >
+      <ArmorEditor
+        v-if="draft.kind === 'scores' && currentArmor"
+        :draft="draft.armor ?? draft.originalArmor ?? currentArmor"
+        :original="draft.originalArmor"
+        :disabled="locked"
+        :current="
+          stale || draft.decision === 'reviewed' ? currentArmor : undefined
+        "
+        @edit="$emit('armor', $event)"
+      />
       <OriginEditor
         v-if="draft.origin"
         :choice="draft.origin"
@@ -291,6 +306,10 @@ const { t } = useI18n({
             · {{ t("hp") }} {{ preview.hp }}</template
           >
         </p>
+        <ArmorCalculation
+          v-if="preview.armorDetails"
+          :armor="preview.armorDetails"
+        />
       </div>
       <template v-if="stale && !locked">
         <p role="alert">

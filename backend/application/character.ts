@@ -20,7 +20,13 @@ interface Origin {
   species: { speciesId: string; selections?: Increase };
   background: { backgroundId: string; selections?: Increase; featId?: string };
 }
+export interface ArmorAdjustment {
+  kind: "total" | "modifier";
+  value: number;
+  source?: string;
+}
 interface Character {
+  armorAdjustment?: ArmorAdjustment;
   contextId: string;
   name: string;
   health?: {

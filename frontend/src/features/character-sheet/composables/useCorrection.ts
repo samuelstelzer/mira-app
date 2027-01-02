@@ -1,4 +1,8 @@
 import {
+  armorDraft,
+  parseArmor,
+} from "@/features/character-sheet/application/armor";
+import {
   normalizeChoices,
   changedSpecialization,
   changedIncrease,
@@ -45,6 +49,12 @@ export function useCorrection(
   >();
   const restoring = ref(false);
   const enabled = computed(() => !!inputs() && !!source.correction);
+  const currentArmor = computed(() => {
+    const data = inputs();
+    return data && !("kind" in data)
+      ? armorDraft(data.input.armorAdjustment)
+      : undefined;
+  });
   const current = computed(() => {
     const data = inputs();
     return data ? scoreDraft(data) : {};
@@ -120,7 +130,7 @@ export function useCorrection(
           !["open", "unverified"].includes(advice.value.issue)))
     )
       return;
-    return previewScores(data, value.fields, choice);
+    return previewScores(data, value.fields, choice, value.armor);
   });
   const locked = computed(() => restoring.value || !!draft.value?.operation);
   const stale = computed(
@@ -147,7 +157,8 @@ export function useCorrection(
             : draft.value?.kind === "origin"
               ? JSON.stringify(draft.value.origin) !==
                 JSON.stringify(savedOrigin.value)
-              : Object.entries({
+              : !!draft.value?.armor ||
+                Object.entries({
                   ...current.value,
                   ...draft.value?.fields,
                 }).some(
@@ -243,6 +254,7 @@ export function useCorrection(
               increases: {},
             })
           : undefined,
+      originalArmor: kind === "scores" ? currentArmor.value : undefined,
       basis: store.basis,
       fields: current.value,
       original: current.value,
@@ -254,7 +266,7 @@ export function useCorrection(
   function update(
     patch: Pick<
       Partial<CorrectionDraft>,
-      "training" | "origin" | "fields" | "levels" | "gain"
+      "armor" | "training" | "origin" | "fields" | "levels" | "gain"
     >,
   ) {
     if (!draft.value || locked.value) return;
@@ -280,6 +292,18 @@ export function useCorrection(
   function editOrigin(origin: OriginDraft) {
     if (draft.value?.kind === "origin") update({ origin });
   }
+  function editArmor(armor: NonNullable<CorrectionDraft["armor"]>) {
+    const current = draft.value?.originalArmor ?? currentArmor.value;
+    if (draft.value?.kind === "scores" && current)
+      update({
+        armor:
+          armor.kind === current.kind &&
+          armor.value === current.value &&
+          armor.source === current.source
+            ? undefined
+            : armor,
+      });
+  }
   function edit(fields: ScoreDraft) {
     if (draft.value?.kind === "scores") update({ fields });
   }
@@ -299,7 +323,7 @@ export function useCorrection(
             original: current.value,
             decision: reviewedDecision(value.decision),
           }
-        : reviewScores(value, current.value, basis);
+        : reviewScores(value, current.value, basis, currentArmor.value);
     if (!reviewed) return;
     draft.value = reviewed;
     status.value = reviewed.decision === "invalid" ? "invalid" : undefined;
@@ -360,7 +384,13 @@ export function useCorrection(
             ? { kind: "training", edit: value.training }
             : choice
               ? { kind: "origin", choice }
-              : { kind: "scores", baseAbilities: scores },
+              : {
+                  kind: "scores",
+                  baseAbilities: scores,
+                  ...(value.armor
+                    ? { armorAdjustment: parseArmor(value.armor) }
+                    : {}),
+                },
     });
     if (active !== generation) return;
     if (outcome === "blocked" || outcome === "unknown") {
@@ -416,6 +446,8 @@ export function useCorrection(
     editOrigin,
     enabled,
     preview,
+    currentArmor,
+    editArmor,
     current,
     status,
     locked,

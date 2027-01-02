@@ -208,6 +208,7 @@ function mapCharacter({
       health: character.health,
       hitPointBonus: character.hitPointBonus,
       baseAbilities,
+      armorAdjustment: character.armorAdjustment,
       creationRules: origin.creationRules,
       species: {
         id: species.id,

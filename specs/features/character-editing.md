@@ -19,7 +19,7 @@ After a fresh session check and account read, send the same body to the same end
 
 ### Correction API
 
-Use the opaque `X-Mira-Basis` from the authenticated read. Send `PATCH /api/character` on the same origin with `X-Mira-Request: correct-character`, `X-Mira-Session` and `X-Mira-Character`. Include an operation UUID, the basis and a closed change. For `scores` send all known base abilities. A full character needs all six. Preserve all granting choices and inventory.
+Use the opaque `X-Mira-Basis` from the authenticated read. Send `PATCH /api/character` on the same origin with `X-Mira-Request: correct-character`, `X-Mira-Session` and `X-Mira-Character`. Include an operation UUID, the basis and a closed change. For `scores` send all known base abilities. A full character needs all six. Preserve all granting choices and inventory. For a full sheet, omit `armorAdjustment` to preserve the saved choice, send `null` to restore calculated armor, or send an object with `kind` (`total` or `modifier`), a safe integer `value` and an optional `source` label. Recalculate from definitions before applying either choice.
 
 For `gain` send exactly one `level` with a fresh `id`, a selected `classId` and an integer `hitPointRoll`. Require an existing first level and the permanent ability score for HP. Derive the adjustment before equipment, validate the die from the personal context and append in the correction transaction. A later correction keeps the level ID and uses a separate operation.
 

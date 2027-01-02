@@ -71,6 +71,51 @@ function unequip(id: string): CharacterInput {
   };
 }
 describe("calculateCharacter", () => {
+  it("keeps a personal total distinct from a signed change to calculated armor", () => {
+    const base = reference();
+    const input = {
+      ...base,
+      itemDefinitions: base.itemDefinitions.map((d) =>
+        d.id === "leather" ? { ...d, armorClassBonus: 4 } : d,
+      ),
+    };
+    const lower = {
+      ...input,
+      baseAbilities: { ...base.baseAbilities, dexterity: 11 },
+    };
+    for (const [sheet, calculated] of [
+      [input, 19],
+      [lower, 18],
+    ] as const) {
+      const original = calculateCharacter(sheet).armorClass;
+      expect(original.value).toBe(calculated);
+      for (const [armorAdjustment, value] of [
+        [{ kind: "total", value: 21 }, 21],
+        [{ kind: "modifier", value: 2 }, calculated + 2],
+        [{ kind: "modifier", value: -1, source: "Oath" }, calculated - 1],
+      ] as const) {
+        expect(
+          calculateCharacter({ ...sheet, armorAdjustment }).armorClass,
+        ).toMatchObject({
+          value,
+          calculated,
+          adjustment: armorAdjustment,
+          steps: original.steps,
+        });
+      }
+    }
+    const armorAdjustment = { kind: "total", value: 21 } as const;
+    expect(() =>
+      calculateCharacter({ ...input, armorAdjustment, itemDefinitions: [] }),
+    ).toThrow();
+    for (const value of [1.5, NaN, Number.MAX_SAFE_INTEGER])
+      expect(() =>
+        calculateCharacter({
+          ...input,
+          armorAdjustment: { kind: "modifier", value },
+        }),
+      ).toThrow();
+  });
   it.each([0, 2.5, 11, 47])("rejects a final d10 roll of %s", (roll) => {
     expect(() => calculateCharacter(lastRoll(roll))).toThrow(
       "Invalid hit point roll",

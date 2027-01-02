@@ -8,6 +8,7 @@ import type { SpellRowViewModel } from "@/features/spells";
 import CharacterHeader from "./CharacterHeader.vue";
 import CompactIdentity from "./CompactIdentity.vue";
 import type { CharacterSheetViewModel } from "@/features/character-sheet/overview/characterSheetViewModel";
+import ArmorCalculation from "./ArmorCalculation.vue";
 import CombatStats from "./CombatStats.vue";
 import AbilityScores from "./AbilityScores.vue";
 
@@ -50,6 +51,10 @@ watch(
         :armor-class="character.armorClass"
         :initiative-bonus="character.initiativeBonus"
         :speed-feet="character.speedFeet"
+      />
+      <ArmorCalculation
+        v-if="character.armorDetails"
+        :armor="character.armorDetails"
       />
       <slot name="damage" />
       <AbilityScores class="abilities" :abilities="character.abilities" />

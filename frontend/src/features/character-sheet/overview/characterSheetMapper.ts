@@ -1,5 +1,8 @@
 import type { Ability } from "@mira/character-mechanics";
-import type { CharacterSheetViewModel } from "./characterSheetViewModel";
+import type {
+  CharacterSheetViewModel,
+  ArmorDetails,
+} from "./characterSheetViewModel";
 
 interface Value {
   readonly value: number;
@@ -10,7 +13,7 @@ interface AbilityResult {
 }
 interface Overview {
   level: Value;
-  armorClass: Value;
+  armorClass: Value | ArmorDetails;
   initiativeBonus: Value;
   speedFeet: Value;
   maxHitPoints: Value | undefined;
@@ -50,6 +53,10 @@ export function mapCharacterSheet(
     illustrationUrl,
     level: level.value,
     armorClass: armorClass.value,
+    armorDetails:
+      "adjustment" in armorClass && armorClass.adjustment
+        ? armorClass
+        : undefined,
     initiativeBonus: initiativeBonus.value,
     speedFeet: speedFeet.value,
     maxHitPoints: maxHitPoints?.value,
