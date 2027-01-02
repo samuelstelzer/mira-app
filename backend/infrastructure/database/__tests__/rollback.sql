@@ -1,5 +1,20 @@
 -- Isolierter Rückweg zu DB17–DB21 ohne Anwendungsobjekte.
 BEGIN;
+DROP FUNCTION app.finish_play(uuid,uuid,text,jsonb,integer,text,text,timestamptz,bigint);
+DROP TRIGGER verify_play_action ON app.slot_spends;
+DROP TRIGGER verify_play_action ON app.play_transitions;
+DROP FUNCTION app.guard_play_action();
+DROP TRIGGER capture_play_state ON app.play_sessions;
+DROP TRIGGER capture_play_state ON app.characters;
+DROP TRIGGER capture_play_state ON app.items;
+DROP TRIGGER capture_play_state ON app.rule_contexts;
+DROP TRIGGER capture_play_state ON app.rule_context_packages;
+DROP TRIGGER capture_play_state ON app.rule_context_rule_sets;
+DROP FUNCTION app.capture_play_state();
+DROP TABLE app.play_states;
+DROP FUNCTION app.play_state(uuid);
+DROP FUNCTION app.play_context(uuid);
+DROP FUNCTION app.play_clock();
 DROP FUNCTION app.correct_character(uuid,uuid,bigint,jsonb,jsonb,text); DROP FUNCTION app.lock_character(uuid,uuid);
 DROP TABLE app.slot_spends;
 DROP FUNCTION app.apply_slot_spend();

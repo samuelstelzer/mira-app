@@ -33,6 +33,7 @@ const props = defineProps<{
   savedAction?: "start" | "pause" | "resume" | "finish";
   state?: "sending" | "uncertain" | "rejected" | "pending" | "confirmed";
   disabled: boolean;
+  finishBlocked?: boolean;
 }>();
 const emit = defineEmits<{
   confirm: [end?: number];
@@ -193,9 +194,11 @@ function time(value: Date) {
       :number="number"
       :start="timing.startedAt.getTime()"
       :since="timing.since.getTime()"
+      :latest="timing.lastActivityAt.getTime()"
       :timeline="timing.timeline"
       :initial-end="draft.end"
       :disabled="disabled"
+      :blocked="finishBlocked"
       :changed="draft.transition !== timing.transition"
       :rejected="state === 'rejected'"
       @discard="emit('discard')"
@@ -260,7 +263,10 @@ function time(value: Date) {
       <button
         type="button"
         :disabled="
-          disabled || state === 'sending' || finishResult?.confirmed === false
+          disabled ||
+          (pendingEnd !== undefined && finishBlocked) ||
+          state === 'sending' ||
+          finishResult?.confirmed === false
         "
         :key="label"
         :data-session-retry="
@@ -295,7 +301,11 @@ function time(value: Date) {
         ref="finishButton"
         class="secondary"
         v-if="timing?.timeline && (!state || state === 'rejected')"
-        :disabled="disabled || finishResult?.confirmed === false"
+        :disabled="
+          disabled ||
+          (state !== 'rejected' && finishBlocked) ||
+          finishResult?.confirmed === false
+        "
         @click="
           if ($event.detail <= 1)
             state === 'rejected' ? emit('discard') : emit('prepare');

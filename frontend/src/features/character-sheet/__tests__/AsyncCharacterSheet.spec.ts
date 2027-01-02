@@ -115,6 +115,7 @@ describe("AsyncCharacterSheet", () => {
                     since: time,
                     playedMs: 0,
                     status: mode === "resume" ? "paused" : "active",
+                    timeline: { observedAt: time.getTime(), boundaries: [] },
                     transition: mode === "resume" ? "continue" : "pause",
                   },
           },
@@ -217,6 +218,15 @@ describe("AsyncCharacterSheet", () => {
         await vi.waitFor(() =>
           expect(sheet.text()).toContain("Stand geändert"),
         );
+        await vi.waitFor(() =>
+          expect(
+            sheet.get(".play button").attributes("disabled"),
+          ).toBeUndefined(),
+        );
+        if (mode === "active")
+          expect(
+            sheet.get(".play button.secondary").attributes("disabled"),
+          ).toBeDefined();
         expect(stored?.state).toBe("rejected");
         expect(submit).toHaveBeenCalledTimes(1);
         expect(sheet.text()).toContain("Neu prüfen");
@@ -402,6 +412,131 @@ describe("AsyncCharacterSheet", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
+  it("reconciles an outstanding spend before replaying a pending finish", async () => {
+    sheet.unmount();
+    const time = new Date(2026, 11, 29, 18);
+    const save = vi.fn(async () => "confirmed" as const);
+    const submit = vi.fn(async () => "confirmed" as const);
+    let work: ResourceWork | undefined = {
+      id: "spend",
+      operation: "session",
+      version: "v1",
+      rank: 1,
+      remaining: 2,
+      state: "pending",
+    };
+    const timing = {
+      startedAt: time,
+      since: time,
+      lastActivityAt: time,
+      playedMs: 1000,
+      status: "active" as const,
+      transition: "end",
+      timeline: { observedAt: time.getTime() + 1000, boundaries: [] },
+    };
+    sheet = openSheet(
+      async () => ({
+        ...mira,
+        play: {
+          number: 1,
+          operation: "session",
+          pending: true,
+          pendingEnd: time.getTime() + 1000,
+          timing,
+        },
+      }),
+      i18n,
+      undefined,
+      save,
+      {
+        list: () => (work ? [work] : []),
+        replace: (_, next) => {
+          work = next;
+          return true;
+        },
+        observe: () => () => {},
+        submit,
+      },
+    );
+    const retry = await waitFor(".play button");
+    await retry.trigger("click");
+    expect(save).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(submit).toHaveBeenCalledTimes(1), {
+      timeout: 3000,
+    });
+    expect(save).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(1), {
+      timeout: 3000,
+    });
+  });
+  it.each(["fresh", "stale", "valid"])(
+    "allows the exact last action in the minute of the last resume for %s proposals",
+    async (mode) => {
+      sheet.unmount();
+      const start = new Date(2026, 11, 29, 23);
+      const since = new Date(2026, 11, 30, 0, 30, 15);
+      const last = new Date(2026, 11, 30, 0, 30, 45, 123);
+      const valid = last.getTime() + 10000;
+      const rejectedEnd =
+        mode === "fresh"
+          ? undefined
+          : mode === "stale"
+            ? since.getTime()
+            : valid;
+      const save = vi.fn(async () => "confirmed" as const);
+      const timing = {
+        startedAt: start,
+        since,
+        lastActivityAt: last,
+        playedMs: 3600000,
+        status: "active" as const,
+        transition: "end",
+        timeline: {
+          observedAt: new Date(2026, 11, 30, 1).getTime(),
+          boundaries: [start.getTime() + 1800000, since.getTime()],
+        },
+      };
+      sheet = openSheet(
+        async () => ({
+          ...mira,
+          play: {
+            number: 1,
+            operation: "start",
+            pending: false,
+            timing,
+            rejectedEnd,
+          },
+        }),
+        i18n,
+        undefined,
+        save,
+      );
+      if (mode === "fresh")
+        await (await waitFor(".play button.secondary")).trigger("click");
+      const field = await waitFor(".play input");
+      if (mode === "stale")
+        expect(
+          sheet.get(".play button[type=submit]").attributes("disabled"),
+        ).toBeDefined();
+      await field.setValue("2026-12-30T00:29");
+      expect(
+        sheet.get(".play button[type=submit]").attributes("disabled"),
+      ).toBeDefined();
+      await field.setValue("2026-12-30T00:30");
+      expect(
+        sheet.get(".play button[type=submit]").attributes("disabled"),
+      ).toBeUndefined();
+      await sheet.get(".play form").trigger("submit");
+      expect(save).toHaveBeenCalledWith(
+        "start",
+        expect.anything(),
+        false,
+        expect.objectContaining({
+          endedAt: mode === "valid" ? valid : last.getTime(),
+        }),
+      );
+    },
+  );
   it("waits for reconciliation before discarding a rejected finish, including Escape", async () => {
     sheet.unmount();
     const time = new Date(2026, 11, 29, 18, 30);

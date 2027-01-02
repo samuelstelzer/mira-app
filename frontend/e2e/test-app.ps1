@@ -159,7 +159,7 @@ RETURNING name
             }
             $env:MIRA_TEST_PROJECT = $project
             $env:MIRA_TEST_SNAPSHOT = $snapshot
-                } elseif ($scenario -eq 'invalidRoll') {
+        } elseif ($scenario -eq 'invalidRoll') {
             Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character','T02')
             $changed = docker @compose exec -T db sh /migrator-psql.sh -qAt -c 'SET ROLE mira_owner' -c @'
 UPDATE app.characters SET data = jsonb_set(data,'{levels,2,hitPointRoll}','11',false)

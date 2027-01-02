@@ -381,6 +381,19 @@ export const playSessions = app.table(
   ],
 );
 
+export const playStates = app.table(
+  "play_states",
+  {
+    session: text()
+      .notNull()
+      .references(() => playSessions.operation, { onDelete: "cascade" }),
+    position: bigint({ mode: "bigint" }).notNull(),
+    effectiveAt: timestamp("effective_at", { withTimezone: true }).notNull(),
+    state: jsonb().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.session, t.position] })],
+);
+
 export const playTransitions = app.table(
   "play_transitions",
   {

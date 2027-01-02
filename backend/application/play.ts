@@ -87,7 +87,11 @@ export function decideFinish(
   endedAt: number,
   now: number,
 ) {
-  if ("startedAt" in state && state.transition === transition) {
+  if (
+    "startedAt" in state &&
+    state.transition === transition &&
+    endedAt >= state.lastActivityAt
+  ) {
     const time = finishTiming(state.startedAt, state.boundaries, endedAt, now);
     if (time)
       return { kind: "finish", position: state.position, ...time } as const;

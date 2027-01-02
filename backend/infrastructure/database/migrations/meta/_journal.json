@@ -148,6 +148,13 @@
       "when": 1798816558857,
       "tag": "0032_character_write_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798816558858,
+      "tag": "0033_play_end_state",
+      "breakpoints": true
     }
   ]
 }

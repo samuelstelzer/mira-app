@@ -7,6 +7,8 @@ const props = defineProps<{
   number: number;
   start: number;
   since: number;
+  latest?: number;
+  blocked?: boolean;
   timeline: { observedAt: number; boundaries: number[] };
   initialEnd: number;
   disabled: boolean;
@@ -28,10 +30,24 @@ function localTime(value: number) {
 }
 const original = props.initialEnd;
 const value = ref(localTime(original));
+const edited = ref(false);
+watch(
+  value,
+  () => {
+    edited.value = true;
+  },
+  { flush: "sync" },
+);
 // The minute picker hides seconds. Preserve exact instants at both inclusive limits.
 const end = computed(() => {
-  if (value.value === localTime(original)) return original;
-  if (value.value === localTime(props.since)) return props.since;
+  const earliest = Math.max(props.since, props.latest ?? props.start);
+  // A stale proposal must stay visibly invalid until the user chooses again.
+  if (
+    value.value === localTime(original) &&
+    (!edited.value || original >= earliest)
+  )
+    return original;
+  if (value.value === localTime(earliest)) return earliest;
   return new Date(value.value).getTime();
 });
 const opened = Date.now();
@@ -51,6 +67,7 @@ onMounted(() => {
 onUnmounted(() => clearInterval(interval));
 const duration = computed(() => {
   const chosen = end.value;
+  if (chosen < (props.latest ?? props.start)) return;
   if (!Number.isFinite(chosen) || localTime(chosen) !== value.value) return;
   return finishDuration(
     props.start,
@@ -60,7 +77,7 @@ const duration = computed(() => {
   );
 });
 function submit() {
-  if (duration.value !== undefined && !props.disabled)
+  if (duration.value !== undefined && !props.disabled && !props.blocked)
     emit("confirm", end.value);
 }
 </script>
@@ -101,7 +118,10 @@ function submit() {
       >
         {{ t(rejected ? "discardEnd" : "cancelEnd") }}
       </button>
-      <button type="submit" :disabled="disabled || duration === undefined">
+      <button
+        type="submit"
+        :disabled="disabled || blocked || duration === undefined"
+      >
         {{ t(rejected ? "retryEnd" : "confirmEnd") }}
       </button>
     </footer>

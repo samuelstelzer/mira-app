@@ -203,6 +203,7 @@ export interface CorrectionSource extends DamageSource {
 }
 export interface CharacterSource {
   correction?: CorrectionSource;
+  observeCorrections?(notify: (pending: boolean) => void): () => void;
   damage?: DamageSource;
   create?: (input: FirstSaveInput) => Promise<void>;
   resources?: {

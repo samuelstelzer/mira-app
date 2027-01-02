@@ -409,3 +409,126 @@ test("keeps a confirmed spend across a concurrent language correction and its re
   ).toBe("Gnomisch");
   await other.close();
 });
+
+test.describe("Midnight boundary", () => {
+  test.use({ timezoneId: "UTC" });
+  test("reconciles an unconfirmed action and finish with the original evening after restart", async ({
+    page,
+  }) => {
+    at(6);
+    await open(page);
+    at(6.5);
+    await page.getByRole("button", { name: "Pausieren" }).click();
+    await expect(
+      page.getByRole("button", { name: "Fortsetzen" }),
+    ).toBeEnabled();
+    at(7.25);
+    await page.getByRole("button", { name: "Fortsetzen" }).click();
+    await expect(choose(page)).toBeEnabled();
+    at(7.5);
+    const lose = async () => {
+      await page.route(
+        "**/api/play",
+        async (route) => {
+          expect((await route.fetch()).status()).toBe(204);
+          await route.abort();
+        },
+        { times: 1 },
+      );
+    };
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    await choose(page).click();
+    await lose();
+    const action = page.waitForRequest("**/api/play");
+    await confirm(page).click();
+    await expect(slots(page)).toContainText("Noch unbestätigt");
+    await expect(button("Spielabend beenden")).toBeDisabled();
+    await expect(counts(page).first()).toHaveText("3 von 4");
+    await expect(button("Spielabend beenden")).toBeEnabled();
+    at(8);
+    await button("Spielabend beenden").click();
+    const end = page.getByLabel("Ende ändern", { exact: true });
+    await end.fill("2026-12-30T00:29");
+    await expect(button("Ende bestätigen")).toBeDisabled();
+    await end.fill("2026-12-30T01:00");
+    await expect(page.getByText("1 Std. 15 Min.")).toBeVisible();
+    await lose();
+    const finish = page.waitForRequest("**/api/play");
+    await button("Ende bestätigen").click();
+    await expect(page.getByText(/Änderung unbestätigt/)).toBeVisible();
+    await expect(page.getByText("Beendet · Gespeichert")).toBeVisible();
+    await button("Spielabend starten").click();
+    await expect(button("Pausieren")).toBeEnabled();
+    const original = await action,
+      headers = original.headers(),
+      data = original.postDataJSON();
+    const replay = (body: unknown, request = "spend-slot") =>
+      page.request.post("/api/play", {
+        headers: { ...headers, "x-mira-request": request },
+        data: body,
+      });
+    expect((await replay(data, "check-slot")).status()).toBe(204);
+    expect((await replay(data)).status()).toBe(204);
+    expect((await replay({ ...data, remaining: 2 })).status()).toBe(409);
+    expect(
+      (
+        await page.request.post("/api/play", {
+          headers: (await finish).headers(),
+        })
+      ).status(),
+    ).toBe(204);
+    expect(timeline()).toBe("2|3|1|3");
+    expect(
+      sql(
+        "SELECT ending_state#>>'{character,slotBalances,0,remaining}',played_ms FROM app.play_sessions WHERE number=1",
+      ),
+    ).toBe("3|4500000");
+  });
+});
+
+for (const spendFirst of [true, false])
+  test(
+    "settles competing proposals at the same instant, spend first=" +
+      spendFirst,
+    async ({ page, browser }) => {
+      await open(page);
+      at(1);
+      const peer = await browser.newPage({
+        locale: "de-DE",
+        timezoneId: "UTC",
+      });
+      await open(peer, false);
+      const button = (name: string) =>
+        peer.getByRole("button", { name, exact: true });
+      await choose(page).click();
+      await button("Spielabend beenden").click();
+      await expect(peer.getByLabel("Ende ändern", { exact: true })).toHaveValue(
+        "2026-12-29T18:00",
+      );
+      async function submit(target: Page, action: ReturnType<typeof confirm>) {
+        const response = target.waitForResponse("**/api/play");
+        await action.click();
+        return (await response).status();
+      }
+      const spend = () => submit(page, confirm(page));
+      const finish = () => submit(peer, button("Ende bestätigen"));
+      if (spendFirst) {
+        expect(await spend()).toBe(204);
+        expect(await finish()).toBe(409);
+        expect(timeline()).toBe("1|0|1|3");
+        expect(await submit(peer, button("Abschluss wiederholen"))).toBe(204);
+      } else {
+        expect(await finish()).toBe(204);
+        expect(await spend()).toBe(409);
+      }
+      await expect(peer.getByText("Beendet · Gespeichert")).toBeVisible();
+      expect(timeline()).toBe(spendFirst ? "1|1|1|3" : "1|1|0|4");
+      expect(
+        sql(
+          "SELECT ending_state#>>'{character,slotBalances,0,remaining}',played_ms FROM app.play_sessions",
+        ),
+      ).toBe(spendFirst ? "3|3600000" : "4|3600000");
+      await peer.close();
+    },
+  );

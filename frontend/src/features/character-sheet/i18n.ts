@@ -82,7 +82,7 @@ export function createSheetI18n(language: string) {
         openBreak: "bis zum Ende",
         endDraft: "Noch nicht gespeichert",
         invalidEnd:
-          "Wähle ein Ende ab Beginn oder dem letzten Wechsel bis jetzt.",
+          "Das Ende darf nicht vor dem Beginn, der letzten Spielaktion oder dem letzten Wechsel liegen und nicht in der Zukunft.",
         finished: "Beendet · Gespeichert",
         detailsEnd: "Abschluss ansehen",
         resumePlay: "Fortsetzen",
@@ -277,7 +277,8 @@ export function createSheetI18n(language: string) {
         noBreaks: "None",
         openBreak: "until the end",
         endDraft: "Not saved yet",
-        invalidEnd: "Choose a time from the start or latest change up to now.",
+        invalidEnd:
+          "The end must be at or after the start, last action and latest pause or resume, and no later than now.",
         finished: "Ended · Saved",
         detailsEnd: "View session",
         resumePlay: "Resume",

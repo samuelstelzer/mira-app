@@ -34,12 +34,8 @@
           "tableFrom": "account_profiles",
           "tableTo": "accounts",
           "schemaTo": "app",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -87,9 +83,7 @@
         "accounts_email_unique": {
           "name": "accounts_email_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "email"
-          ]
+          "columns": ["email"]
         }
       },
       "policies": {},
@@ -177,12 +171,8 @@
           "tableFrom": "characters",
           "tableTo": "accounts",
           "schemaTo": "app",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -191,12 +181,8 @@
           "tableFrom": "characters",
           "tableTo": "rule_contexts",
           "schemaTo": "app",
-          "columnsFrom": [
-            "rule_context_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["rule_context_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -206,17 +192,12 @@
         "characters_rule_context_id_unique": {
           "name": "characters_rule_context_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "rule_context_id"
-          ]
+          "columns": ["rule_context_id"]
         },
         "owner_creation": {
           "name": "owner_creation",
           "nullsNotDistinct": false,
-          "columns": [
-            "owner_id",
-            "creation_id"
-          ]
+          "columns": ["owner_id", "creation_id"]
         }
       },
       "policies": {},
@@ -272,12 +253,8 @@
           "tableFrom": "correction_receipts",
           "tableTo": "accounts",
           "schemaTo": "app",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -285,10 +262,7 @@
       "compositePrimaryKeys": {
         "correction_receipts_owner_id_operation_pk": {
           "name": "correction_receipts_owner_id_operation_pk",
-          "columns": [
-            "owner_id",
-            "operation"
-          ]
+          "columns": ["owner_id", "operation"]
         }
       },
       "uniqueConstraints": {},
@@ -343,12 +317,8 @@
           "tableFrom": "creation_receipts",
           "tableTo": "accounts",
           "schemaTo": "app",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -356,10 +326,7 @@
       "compositePrimaryKeys": {
         "creation_receipts_owner_id_operation_pk": {
           "name": "creation_receipts_owner_id_operation_pk",
-          "columns": [
-            "owner_id",
-            "operation"
-          ]
+          "columns": ["owner_id", "operation"]
         }
       },
       "uniqueConstraints": {},
@@ -451,12 +418,8 @@
           "tableFrom": "entry_references",
           "tableTo": "entry_identities",
           "schemaTo": "compendium",
-          "columnsFrom": [
-            "target_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["target_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -465,16 +428,8 @@
           "tableFrom": "entry_references",
           "tableTo": "package_entries",
           "schemaTo": "compendium",
-          "columnsFrom": [
-            "namespace",
-            "version",
-            "source_id"
-          ],
-          "columnsTo": [
-            "namespace",
-            "version",
-            "entry_id"
-          ],
+          "columnsFrom": ["namespace", "version", "source_id"],
+          "columnsTo": ["namespace", "version", "entry_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -545,12 +500,8 @@
           "tableFrom": "entries",
           "tableTo": "rule_contexts",
           "schemaTo": "app",
-          "columnsFrom": [
-            "rule_context_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["rule_context_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -608,12 +559,8 @@
           "tableFrom": "entry_references",
           "tableTo": "entries",
           "schemaTo": "homebrew",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -622,12 +569,8 @@
           "tableFrom": "entry_references",
           "tableTo": "entry_identities",
           "schemaTo": "compendium",
-          "columnsFrom": [
-            "compendium_entry_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["compendium_entry_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -636,12 +579,8 @@
           "tableFrom": "entry_references",
           "tableTo": "entries",
           "schemaTo": "homebrew",
-          "columnsFrom": [
-            "homebrew_entry_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["homebrew_entry_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -743,12 +682,8 @@
           "tableFrom": "items",
           "tableTo": "characters",
           "schemaTo": "app",
-          "columnsFrom": [
-            "character_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["character_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -757,12 +692,8 @@
           "tableFrom": "items",
           "tableTo": "entry_identities",
           "schemaTo": "compendium",
-          "columnsFrom": [
-            "compendium_entry_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["compendium_entry_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -771,12 +702,8 @@
           "tableFrom": "items",
           "tableTo": "entries",
           "schemaTo": "homebrew",
-          "columnsFrom": [
-            "homebrew_entry_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["homebrew_entry_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -842,12 +769,8 @@
           "tableFrom": "package_entries",
           "tableTo": "entry_identities",
           "schemaTo": "compendium",
-          "columnsFrom": [
-            "entry_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["entry_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -856,14 +779,8 @@
           "tableFrom": "package_entries",
           "tableTo": "packages",
           "schemaTo": "compendium",
-          "columnsFrom": [
-            "namespace",
-            "version"
-          ],
-          "columnsTo": [
-            "namespace",
-            "version"
-          ],
+          "columnsFrom": ["namespace", "version"],
+          "columnsTo": ["namespace", "version"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -871,11 +788,7 @@
       "compositePrimaryKeys": {
         "package_entries_namespace_version_entry_id_pk": {
           "name": "package_entries_namespace_version_entry_id_pk",
-          "columns": [
-            "namespace",
-            "version",
-            "entry_id"
-          ]
+          "columns": ["namespace", "version", "entry_id"]
         }
       },
       "uniqueConstraints": {},
@@ -922,10 +835,7 @@
       "compositePrimaryKeys": {
         "packages_namespace_version_pk": {
           "name": "packages_namespace_version_pk",
-          "columns": [
-            "namespace",
-            "version"
-          ]
+          "columns": ["namespace", "version"]
         }
       },
       "uniqueConstraints": {},
@@ -967,9 +877,7 @@
         "registration_approvals_id_unique": {
           "name": "registration_approvals_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "policies": {},
@@ -1107,12 +1015,8 @@
           "tableFrom": "rule_context_packages",
           "tableTo": "rule_contexts",
           "schemaTo": "app",
-          "columnsFrom": [
-            "rule_context_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["rule_context_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1121,14 +1025,8 @@
           "tableFrom": "rule_context_packages",
           "tableTo": "packages",
           "schemaTo": "compendium",
-          "columnsFrom": [
-            "namespace",
-            "version"
-          ],
-          "columnsTo": [
-            "namespace",
-            "version"
-          ],
+          "columnsFrom": ["namespace", "version"],
+          "columnsTo": ["namespace", "version"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1136,10 +1034,7 @@
       "compositePrimaryKeys": {
         "rule_context_packages_rule_context_id_namespace_pk": {
           "name": "rule_context_packages_rule_context_id_namespace_pk",
-          "columns": [
-            "rule_context_id",
-            "namespace"
-          ]
+          "columns": ["rule_context_id", "namespace"]
         }
       },
       "uniqueConstraints": {},
@@ -1171,12 +1066,8 @@
           "tableFrom": "rule_context_rule_sets",
           "tableTo": "rule_contexts",
           "schemaTo": "app",
-          "columnsFrom": [
-            "rule_context_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["rule_context_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1185,12 +1076,8 @@
           "tableFrom": "rule_context_rule_sets",
           "tableTo": "entry_identities",
           "schemaTo": "compendium",
-          "columnsFrom": [
-            "compendium_entry_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["compendium_entry_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1319,12 +1206,8 @@
           "tableFrom": "sign_in_sessions",
           "tableTo": "accounts",
           "schemaTo": "app",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1334,9 +1217,7 @@
         "sign_in_sessions_session_digest_unique": {
           "name": "sign_in_sessions_session_digest_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "session_digest"
-          ]
+          "columns": ["session_digest"]
         }
       },
       "policies": {},
@@ -1445,12 +1326,8 @@
           "tableFrom": "play_sessions",
           "tableTo": "accounts",
           "schemaTo": "app",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1459,12 +1336,8 @@
           "tableFrom": "play_sessions",
           "tableTo": "characters",
           "schemaTo": "app",
-          "columnsFrom": [
-            "character_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["character_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1474,17 +1347,12 @@
         "play_sessions_operation_unique": {
           "name": "play_sessions_operation_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "operation"
-          ]
+          "columns": ["operation"]
         },
         "play_number": {
           "name": "play_number",
           "nullsNotDistinct": false,
-          "columns": [
-            "owner_id",
-            "number"
-          ]
+          "columns": ["owner_id", "number"]
         }
       },
       "policies": {},
@@ -1546,12 +1414,8 @@
           "tableFrom": "play_transitions",
           "tableTo": "play_sessions",
           "schemaTo": "app",
-          "columnsFrom": [
-            "session"
-          ],
-          "columnsTo": [
-            "operation"
-          ],
+          "columnsFrom": ["session"],
+          "columnsTo": ["operation"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1559,19 +1423,14 @@
       "compositePrimaryKeys": {
         "play_transitions_session_position_pk": {
           "name": "play_transitions_session_position_pk",
-          "columns": [
-            "session",
-            "position"
-          ]
+          "columns": ["session", "position"]
         }
       },
       "uniqueConstraints": {
         "play_transitions_operation_unique": {
           "name": "play_transitions_operation_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "operation"
-          ]
+          "columns": ["operation"]
         }
       },
       "policies": {},
@@ -1643,12 +1502,8 @@
           "tableFrom": "slot_spends",
           "tableTo": "play_sessions",
           "schemaTo": "app",
-          "columnsFrom": [
-            "session"
-          ],
-          "columnsTo": [
-            "operation"
-          ],
+          "columnsFrom": ["session"],
+          "columnsTo": ["operation"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1656,10 +1511,7 @@
       "compositePrimaryKeys": {
         "slot_spends_session_action_pk": {
           "name": "slot_spends_session_action_pk",
-          "columns": [
-            "session",
-            "action"
-          ]
+          "columns": ["session", "action"]
         }
       },
       "uniqueConstraints": {},

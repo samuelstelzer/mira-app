@@ -33,5 +33,15 @@ export function sql(statement: string) {
   ).trim();
 }
 export function at(hours: number) {
-  writeFileSync(String(clock), String(start + hours * hour));
+  const instant = start + hours * hour;
+  if (
+    ["play", "spend", "dice", "counter", "choice"].includes(
+      process.env.MIRA_TEST_CASE ?? "",
+    )
+  ) {
+    if (!Number.isSafeInteger(instant)) throw Error("Invalid test clock");
+    sql(`CREATE OR REPLACE FUNCTION app.play_clock() RETURNS timestamptz LANGUAGE sql VOLATILE
+       SET search_path = pg_catalog, pg_temp AS $$ SELECT to_timestamp(${instant / 1000}) $$`);
+  }
+  writeFileSync(String(clock), String(instant));
 }

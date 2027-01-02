@@ -32,6 +32,7 @@ export function useResourceSpending(
   draftBlocked: () => boolean,
   blocked: () => boolean,
   refresh: () => Promise<unknown>,
+  reconciliationBlocked: () => boolean = blocked,
 ) {
   const port = source.resources;
   const work = ref<ResourceWork[]>([]);
@@ -159,7 +160,9 @@ export function useResourceSpending(
     { immediate: true },
   );
   async function send(item: ResourceWork, check: boolean) {
-    if (!port || sending.has(item.id) || blocked() || !navigator.onLine) return;
+    const unavailable = check ? reconciliationBlocked : blocked;
+    if (!port || sending.has(item.id) || unavailable() || !navigator.onLine)
+      return;
     const controller = new AbortController();
     const { signal } = controller;
     sending.set(item.id, controller);
@@ -168,7 +171,7 @@ export function useResourceSpending(
       if (
         result === "ready" &&
         !signal.aborted &&
-        !blocked() &&
+        !unavailable() &&
         navigator.onLine &&
         matches(item)
       )
@@ -186,8 +189,8 @@ export function useResourceSpending(
       if (!signal.aborted) await refresh();
     }
   }
-  watch([work, blocked], (_, __, cleanup) => {
-    if (blocked() || !pending.value) return;
+  watch([work, reconciliationBlocked], (_, __, cleanup) => {
+    if (reconciliationBlocked() || !pending.value) return;
     const timer = setTimeout(() => {
       for (const item of work.value)
         if (item.state === "pending") void send(item, true);

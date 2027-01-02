@@ -41,11 +41,9 @@ mkdirSync(dist, { recursive: true });
 const artifactName =
   stand === "lantern"
     ? "lantern-J"
-    : stand === "lantern-old"
-      ? "lantern-A"
-      : stand === "paths" || stand === "origin" || stand === "trail"
-        ? stand + "-A"
-        : "core-" + stand;
+    : namespace === "core"
+      ? "core-" + stand
+      : namespace + "-A";
 const output = resolve(dist, artifactName);
 writeFileSync(output + ".json", artifact.bytes);
 writeFileSync(output + ".sha256", artifact.checksum + "\n");

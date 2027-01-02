@@ -1,4 +1,3 @@
-import { discardPlay } from "./characterAdapter";
 import { ref, shallowRef } from "vue";
 
 export type EntryState = "empty" | "multiple" | "denied" | "expired";
@@ -20,6 +19,7 @@ type SheetAccess<SavedEntry> =
     };
 
 export function personalAccess<SavedEntry>(
+  discardPlay: (session: string, target: string) => void,
   destination?: string,
   channel = new BroadcastChannel("mira-access"),
   discardEntry: () => void = () => {},

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
+import { discardPlay } from "@/app/characterAdapter";
 import { personalAccess } from "@/app/personalAccess";
 describe("personalAccess", () => {
   let channel: BroadcastChannel;
@@ -8,8 +9,8 @@ describe("personalAccess", () => {
   beforeEach(() => {
     channel = new BroadcastChannel("mira-access");
     discard.mockClear();
-    first = personalAccess(undefined, channel, discard);
-    peer = personalAccess("nera");
+    first = personalAccess(discardPlay, undefined, channel, discard);
+    peer = personalAccess(discardPlay, "nera");
   });
   it("requires a fresh session and account after reconnection", () => {
     const empty = { kind: "empty", deadline: Date.now() + 10000 } as const;
@@ -80,7 +81,7 @@ describe("personalAccess", () => {
     result: Parameters<ReturnType<typeof first.bind>["notify"]>[0],
   ) {
     const sender = new BroadcastChannel("mira-access");
-    const entry = personalAccess(undefined, sender);
+    const entry = personalAccess(discardPlay, undefined, sender);
     try {
       const delivered = new Promise<void>((resolve) => {
         function marker(event: MessageEvent) {
@@ -220,7 +221,7 @@ describe("personalAccess", () => {
     const delivered = new Promise<void>((resolve) =>
       channel.addEventListener("message", () => resolve(), { once: true }),
     );
-    const entry = personalAccess();
+    const entry = personalAccess(discardPlay);
     try {
       entry.bind("sam").notify({ kind: "denied" });
       await delivered;
@@ -241,7 +242,7 @@ describe("personalAccess", () => {
       const delivered = new Promise<void>((resolve) =>
         channel.addEventListener("message", () => resolve(), { once: true }),
       );
-      const entry = personalAccess();
+      const entry = personalAccess(discardPlay);
       try {
         const check = entry.bind("sam");
         if (kind === "recheck")
@@ -321,7 +322,13 @@ describe("personalAccess", () => {
       first.dispose();
       discard.mockClear();
       channel = new BroadcastChannel("mira-access");
-      first = personalAccess(undefined, channel, discard, () => true);
+      first = personalAccess(
+        discardPlay,
+        undefined,
+        channel,
+        discard,
+        () => true,
+      );
       const read = first.bind("sam");
       const deadline = Date.now() + 10000;
       async function deny() {
@@ -353,7 +360,13 @@ describe("personalAccess", () => {
   it("keeps an authorised target while a rejected creation awaits explicit review", () => {
     first.dispose();
     discard.mockClear();
-    first = personalAccess("nera", undefined, discard, () => "review");
+    first = personalAccess(
+      discardPlay,
+      "nera",
+      undefined,
+      discard,
+      () => "review",
+    );
     first.bind("sam").notify({
       kind: "sheet",
       reference: "nera",

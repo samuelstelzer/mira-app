@@ -433,6 +433,53 @@ describe("characterAdapter", () => {
       localStorage.removeItem(key);
     }
   });
+  it("checks sealed peer corrections for this session and target even before the storage event", async () => {
+    localStorage.setItem("mira:access", session);
+    await read(characterResponse());
+    const target = headers["X-Mira-Character"];
+    const peer = (id: string) =>
+      "mira:personal:" +
+      session +
+      ":correction:" +
+      id +
+      ":" +
+      crypto.randomUUID();
+    const key = peer(target);
+    const sealed = crypto.randomUUID() + ":!opaque";
+    localStorage.setItem(peer("9".repeat(64)), sealed);
+    localStorage.setItem(peer(target), crypto.randomUUID() + ":ordinary");
+    const observed = vi.fn();
+    const stop = characterAdapter.observeCorrections?.(observed);
+    try {
+      expect(observed).toHaveBeenLastCalledWith(false);
+      const send = vi.fn(async () => new Response(null, { status: 204 }));
+      vi.stubGlobal("fetch", send);
+      localStorage.setItem(key, sealed);
+      const finish = () =>
+        characterAdapter.savePlay?.(
+          headers["X-Mira-Start"],
+          new AbortController().signal,
+          false,
+          {
+            transition: "e".repeat(64),
+            status: "active",
+            endedAt: Date.UTC(2026, 11, 29, 18),
+          },
+        );
+      await finish();
+      expect(send).not.toHaveBeenCalled();
+      window.dispatchEvent(new StorageEvent("storage", { key }));
+      expect(observed).toHaveBeenLastCalledWith(true);
+      expect(localStorage.getItem(key)).toBe(sealed);
+      localStorage.removeItem(key);
+      window.dispatchEvent(new StorageEvent("storage", { key }));
+      expect(observed).toHaveBeenLastCalledWith(false);
+      await finish();
+      expect(send).toHaveBeenCalledTimes(1);
+    } finally {
+      stop?.();
+    }
+  });
   it("never resubmits after a peer clears the original operation", async () => {
     const operation = headers["X-Mira-Start"];
     const key =

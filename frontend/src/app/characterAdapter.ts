@@ -26,6 +26,7 @@ import {
   pendingCreation,
   playKey,
   submittedPlay,
+  submittedCorrections,
   currentNonce,
   requireCurrent,
 } from "@/app/api/browserSignOut";
@@ -423,8 +424,26 @@ export function personalCharacter(
       generation++;
     },
   );
+  function submittedCorrection() {
+    try {
+      return (
+        !!target &&
+        submittedCorrections(session).some(
+          (key) => key.split(":")[4] === target,
+        )
+      );
+    } catch {
+      return true;
+    }
+  }
   const source: CharacterSource = {
     resources,
+    observeCorrections(notify) {
+      const update = () => notify(submittedCorrection());
+      addEventListener("storage", update);
+      update();
+      return () => removeEventListener("storage", update);
+    },
     discardConflict(marker) {
       if (!target || localStorage.getItem(accessKey) !== session) return;
       const key = playKey(session, target);
@@ -440,6 +459,14 @@ export function personalCharacter(
         notify({ kind: "expired" });
         return "rejected";
       }
+      // Recheck synchronously before claiming a finish, even if a storage event
+      // from another tab has yet to reach this sheet.
+      if (
+        endedAt !== undefined &&
+        (submittedCorrection() ||
+          resources.list().some((item) => item.state !== "draft"))
+      )
+        return retry ? "uncertain" : "rejected";
       const nonce = currentNonce();
       const key = playKey(session, target);
       signal.throwIfAborted();

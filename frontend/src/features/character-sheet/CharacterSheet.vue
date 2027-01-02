@@ -96,7 +96,6 @@ watch(
       />
     </section>
     <div v-if="!showSpells" class="sheet">
-      <div v-if="$slots.default" class="session"><slot /></div>
       <CharacterHeader
         class="identity"
         :portrait-url="character.portraitUrl"
@@ -117,6 +116,7 @@ watch(
         v-if="character.armorDetails"
         :armor="character.armorDetails"
       />
+      <div v-if="$slots.default" class="session"><slot /></div>
       <slot name="damage" />
       <AbilityScores class="abilities" :abilities="character.abilities" />
       <SpellSlots
@@ -276,12 +276,6 @@ main {
   container-type: inline-size;
   display: grid;
   grid-template-rows: 1fr auto auto;
-  &:has(> .session) {
-    grid-template-rows: auto 1fr auto auto;
-  }
-  .session {
-    margin-bottom: var(--space-md);
-  }
   grid-template-columns: minmax(0, 1fr);
 }
 .spell-entry,
@@ -327,6 +321,7 @@ nav {
   box-shadow: var(--shadow-panel);
 }
 
+.session,
 .slots,
 .abilities {
   margin-top: var(--space-md);

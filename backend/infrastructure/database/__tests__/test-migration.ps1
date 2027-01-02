@@ -118,6 +118,33 @@ $snapshot = Get-RowSnapshotSql $tables
 $dropRegistration = 'DROP TABLE app.registration_sources, app.registration_links, app.registration_approvals;'
 $forgetOwnership = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[8].when);"
 $forgetProfiles = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[9].when);"
+$forgetState = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[21].when);"
+$removeState = @'
+DROP FUNCTION app.finish_play(uuid,uuid,text,jsonb,integer,text,text,timestamptz,bigint);
+DROP TRIGGER verify_play_action ON app.slot_spends;
+DROP TRIGGER verify_play_action ON app.play_transitions;
+DROP FUNCTION app.guard_play_action();
+DROP TRIGGER capture_play_state ON app.play_sessions;
+DROP TRIGGER capture_play_state ON app.characters;
+DROP TRIGGER capture_play_state ON app.items;
+DROP TRIGGER capture_play_state ON app.rule_contexts;
+DROP TRIGGER capture_play_state ON app.rule_context_packages;
+DROP TRIGGER capture_play_state ON app.rule_context_rule_sets;
+DROP FUNCTION app.capture_play_state();
+DROP TABLE app.play_states;
+DROP FUNCTION app.play_state(uuid);
+DROP FUNCTION app.play_context(uuid);
+DROP FUNCTION app.play_clock();
+GRANT UPDATE (ended_at,played_ms,finish_reference) ON app.play_sessions TO mira_app;
+'@
+$oldEnd = ((Get-Content -Raw "$PSScriptRoot/../migrations/$($journal[16].tag).sql") -split '--> statement-breakpoint' | Where-Object { $_ -match 'CREATE FUNCTION app.record_play_end' }).Replace('CREATE FUNCTION','CREATE OR REPLACE FUNCTION')
+$oldRevision = ((Get-Content -Raw "$PSScriptRoot/../migrations/$($journal[13].tag).sql") -split '--> statement-breakpoint' | Where-Object { $_ -match 'CREATE FUNCTION app.advance_character_revision' }).Replace('CREATE FUNCTION','CREATE OR REPLACE FUNCTION')
+$dropState = "$removeState $oldEnd $oldRevision $forgetState"
+Invoke-OwnerSql $forgetState
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[21])',$($journal[21].when)); ALTER TABLE app.slot_spends DISABLE TRIGGER verify_play_action"
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql $dropState
 $forgetGuard = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[20].when);"
 $dropGuard = "DROP FUNCTION app.correct_character(uuid,uuid,bigint,jsonb,jsonb,text); DROP FUNCTION app.lock_character(uuid,uuid); $forgetGuard"
 Invoke-OwnerSql $forgetGuard
@@ -164,7 +191,7 @@ Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[15])',$($journal[15].when)); DROP TABLE app.play_transitions"
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql $forgetTransitions
-$dropPlay = "$dropGuard DROP TABLE app.slot_spends; DROP FUNCTION app.apply_slot_spend(); $forgetSpends $dropTransitions DROP TABLE app.play_sessions; $forgetPlay"
+$dropPlay = "$dropState $dropGuard DROP TABLE app.slot_spends; DROP FUNCTION app.apply_slot_spend(); $forgetSpends $dropTransitions DROP TABLE app.play_sessions; $forgetPlay"
 Invoke-OwnerSql $forgetPlay
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[14])',$($journal[14].when)); DROP TABLE app.play_sessions"
@@ -459,7 +486,55 @@ DO $$ BEGIN
  EXCEPTION WHEN serialization_failure THEN NULL; END;
 END $$;
 '@
-$allRows = Get-RowSnapshotSql ($tables + 'app.slot_spends' + 'app.creation_receipts' + 'app.correction_receipts' + 'app.play_transitions' + 'app.play_sessions' + $characterTables + $signInTables + $registrationTables)
+# A genuine spend followed by a pause has a provable lower bound even if the
+# character differs from its start. Older inputs only contain resolved definitions.
+Invoke-OwnerSql @'
+UPDATE app.characters SET data=data||'{"slotBalances":[{"rank":1,"remaining":2}]}';
+UPDATE app.play_sessions p SET starting_state=
+  ((app.play_state(p.character_id) - ARRAY['ruleContext','schemaVersion']) #- '{revisions,context}')
+  || '{"definitions":[],"classOptions":[],"originOptions":[]}'::jsonb;
+'@
+Invoke-OwnerSql $dropState
+Invoke-OwnerSql @'
+INSERT INTO app.slot_spends(session,action,proposal,rank,remaining,balance_index,occurred_at)
+SELECT operation,gen_random_uuid(),'legacy',1,1,0,started_at FROM app.play_sessions;
+UPDATE app.play_transitions t SET checkpoint=jsonb_set(jsonb_set(p.starting_state,
+  '{character,slotBalances,0,remaining}','1'),'{revisions,character}',to_jsonb(c.revision::text))
+FROM app.play_sessions p JOIN app.characters c ON c.id=p.character_id WHERE t.session=p.operation;
+'@
+Invoke-OwnerSql 'GRANT UPDATE ON app.play_sessions TO mira_app'
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql 'REVOKE UPDATE ON app.play_sessions FROM mira_app; GRANT UPDATE (ended_at,played_ms,finish_reference) ON app.play_sessions TO mira_app'
+Invoke-OwnerSql "UPDATE app.characters SET name=name||'!',revision=revision+1 WHERE id IN (SELECT character_id FROM app.play_sessions)"
+$legacy = Get-RowSnapshotSql @('app.play_sessions','app.play_transitions','app.slot_spends','app.characters','app.items','drizzle.__drizzle_migrations')
+$unchanged = @(Invoke-OwnerSql $legacy)
+foreach ($attempt in 1,2) {
+    Invoke-TestCommand @('run','db:migrate') 'MIRA_DB_MIGRATOR_PASSWORD' 'Offener Spielabend ohne belegbare Historie'
+    if ((Invoke-OwnerSql "SELECT to_regclass('app.play_states') IS NULL") -ne 't' -or
+        (Compare-Object $unchanged @(Invoke-OwnerSql $legacy) -CaseSensitive)) { throw 'Ablehnung änderte den Altbestand.' }
+}
+# Independently exercise a provably unchanged paused fixture.
+Invoke-OwnerSql "UPDATE app.characters c SET name=t.checkpoint#>>'{character,name}',revision=(t.checkpoint#>>'{revisions,character}')::bigint FROM app.play_sessions p JOIN app.play_transitions t ON t.session=p.operation WHERE p.character_id=c.id"
+Invoke-OwnerSql 'UPDATE app.items SET equipped=NOT equipped'
+Invoke-TestCommand @('run','db:migrate') 'MIRA_DB_MIGRATOR_PASSWORD' 'Offener Spielabend ohne belegbare Historie'
+Invoke-OwnerSql 'UPDATE app.items SET equipped=NOT equipped'
+Invoke-Migration
+Assert-Journal
+if ((Invoke-OwnerSql 'SELECT count(*) FROM app.play_states h JOIN app.play_transitions t USING(session) WHERE h.state=t.checkpoint AND h.effective_at=t.occurred_at') -ne '1') { throw 'Belegten Pausenstand nicht erhalten.' }
+# Pause without a checkpoint, then a checkpoint at the same instant as a spend.
+Invoke-OwnerSql $dropState
+Invoke-OwnerSql 'UPDATE app.play_transitions SET checkpoint=NULL'
+Invoke-Migration
+Assert-Journal
+if ((Invoke-OwnerSql "SELECT state#>>'{character,slotBalances,0,remaining}' FROM app.play_states") -ne '1') { throw 'Buchung vor alter Pause fehlt.' }
+Invoke-OwnerSql "UPDATE app.play_transitions t SET checkpoint=h.state FROM app.play_states h WHERE h.session=t.session"
+Invoke-OwnerSql $dropState
+Invoke-OwnerSql "UPDATE app.slot_spends s SET occurred_at=t.occurred_at FROM app.play_transitions t WHERE s.session=t.session;
+INSERT INTO app.play_transitions(session,position,operation,occurred_at,checkpoint) SELECT session,2,'resume',occurred_at,checkpoint FROM app.play_transitions"
+Invoke-Migration
+Assert-Journal
+if ((Invoke-OwnerSql "SELECT state#>>'{character,slotBalances,0,remaining}' FROM app.play_states") -ne '1') { throw 'Zeitgleiche Buchung doppelt angewandt.' }
+$allRows = Get-RowSnapshotSql ($tables + 'app.play_states' + 'app.slot_spends' + 'app.creation_receipts' + 'app.correction_receipts' + 'app.play_transitions' + 'app.play_sessions' + $characterTables + $signInTables + $registrationTables)
 $beforeRepeat = @(Invoke-OwnerSql $allRows)
 foreach ($table in ($signInTables + $registrationTables)) {
     if (!($beforeRepeat -like "$table|*")) { throw "0006 ohne Testbestand in $table." }
@@ -530,12 +605,13 @@ docker @compose exec -T db sh -c (Get-Content -Raw "$PSScriptRoot/test-grants.sh
 if ($LASTEXITCODE) { throw 'Rechteprobe fehlgeschlagen.' }
 
 foreach ($entry in $journal) {
-    $at = "WHERE created_at=$($entry.when)"
+    # Adjacent migration timestamps can differ by one millisecond.
+    $at = "WHERE id=(SELECT id FROM drizzle.__drizzle_migrations ORDER BY id OFFSET $($entry.idx) LIMIT 1)"
     Invoke-OwnerSql "UPDATE drizzle.__drizzle_migrations SET hash=repeat('f',64) $at"
     Invoke-Migration -ExpectNonEmpty
     Invoke-OwnerSql "UPDATE drizzle.__drizzle_migrations SET hash='$($hashes[$entry.idx])', created_at=created_at+1 $at"
     Invoke-Migration -ExpectNonEmpty
-    Invoke-OwnerSql "UPDATE drizzle.__drizzle_migrations SET created_at=$($entry.when) WHERE created_at=$($entry.when)+1"
+    Invoke-OwnerSql "UPDATE drizzle.__drizzle_migrations SET created_at=$($entry.when) $at"
 }
 Assert-Journal
 Write-Output 'Falscher SQL-Hash und abweichender Zeitstempel abgewiesen'
@@ -565,5 +641,14 @@ Assert-DatabaseState 'app,compendium,drizzle,homebrew,public'
 Assert-Journal
 if ((Invoke-OwnerSql 'SELECT count(*) FROM compendium.packages') -ne '0') { throw 'Paketbestand nicht leer.' }
 Write-Output 'Rückmigration und erneute Migration bestanden'
+Invoke-OwnerSql "INSERT INTO compendium.packages VALUES('context','A',1,repeat('0',64))"
 Invoke-TestCommand @('exec','--','node','backend/infrastructure/database/__tests__/play-integrity.ts','isolated-migration') 'MIRA_DB_PASSWORD' ''
+$ends = Invoke-OwnerSql @'
+SELECT count(*) FROM app.play_sessions p JOIN app.characters c ON p.character_id=c.id
+WHERE p.ended_at IS NOT NULL AND p.ending_state->'character'=(c.data || jsonb_build_object('name',c.name))
+AND p.ending_state#>>'{revisions,character}'=c.revision::text
+AND p.ending_state->'ruleContext'=app.play_context(c.rule_context_id)
+AND EXISTS (SELECT FROM app.play_states h WHERE h.session=p.operation AND h.state=p.ending_state AND h.effective_at<=p.ended_at);
+'@
+if ($ends -ne '12') {throw 'Abschluss passt nicht zu Buchung und Kontext.'}
 Write-Output 'Konkurrierende Schreibvorgänge bestanden'

@@ -78,6 +78,10 @@ query mira_app -c 'SELECT owner_id,character_id,operation,number,started_at,last
 deny mira_app 'SELECT hidden FROM app.play_sessions'
 deny mira_app 'SELECT starting_state FROM app.play_sessions'
 query mira_app -c 'SELECT ended_at,played_ms,finish_reference FROM app.play_sessions' >/dev/null
+deny mira_app 'UPDATE app.play_sessions SET ended_at=now()'
+deny mira_app 'SELECT state FROM app.play_states'
+deny mira_app 'INSERT INTO app.play_states DEFAULT VALUES'
+deny mira_importer 'SELECT state FROM app.play_states'
 deny mira_app 'SELECT ending_state FROM app.play_sessions'
 deny mira_app 'UPDATE app.play_sessions SET ending_state=NULL'
 deny mira_app 'SELECT checkpoint FROM app.play_transitions'

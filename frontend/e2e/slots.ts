@@ -103,8 +103,9 @@ export async function checkSlots(page: Page, info: TestInfo) {
   );
   await expect(shared).toContainText("Mondwächter 2024");
   await expect(shared.locator("dt")).toHaveText(["Grad 2"]);
+  // The three remaining core ranger levels grant neither the arcana path nor the level-four feat.
   await change(
-    `replace((data #- '{levels,2,selections,subclass}')::text,'arcana:class:ranger:2024','core:class:ranger:2024')::jsonb`,
+    `replace((data #- '{levels,2,selections}')::text,'arcana:class:ranger:2024','core:class:ranger:2024')::jsonb`,
     [],
   );
   await expect(

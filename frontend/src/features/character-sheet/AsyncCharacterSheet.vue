@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 import CharacterCorrection from "./CharacterCorrection.vue";
-import { useCorrection } from "@/features/character-sheet/composables/useCorrection";
 import PartialSheet from "./PartialSheet.vue";
 import PlaySession from "./PlaySession.vue";
 import CharacterSheet from "./CharacterSheet.vue";
@@ -15,7 +14,8 @@ const props = defineProps<{
   entryRefresh?: boolean;
 }>();
 const {
-  inputs,
+  correction,
+  finishBlocked,
   play,
   saveState,
   savedAction,
@@ -38,15 +38,10 @@ const {
   problem,
   isLoading,
   retry,
-  refreshAfterWrite,
   source,
-} = useCharacterSheet(() => props.covered);
-const correction = useCorrection(
-  source,
-  () => (props.covered ? undefined : inputs.value),
-  () =>
-    !!props.covered || isLoading.value || !!problem.value || !!props.pending,
-  refreshAfterWrite,
+} = useCharacterSheet(
+  () => props.covered,
+  () => !!props.pending,
 );
 const { t, locale } = useI18n();
 const { draft, restoring, failed, reserve, update } = useDamageDraft(
@@ -206,6 +201,7 @@ const { draft, restoring, failed, reserve, update } = useDamageDraft(
         @accept="acceptRecordedFinish"
         :draft="finishing"
         :pending-end="play.pendingEnd"
+        :finish-blocked="finishBlocked"
         @prepare="prepareFinish"
         @discard="discardChange"
         :timing="savedAction ? undefined : play.timing"

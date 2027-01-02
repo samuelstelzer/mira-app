@@ -1,6 +1,7 @@
 import { validLevelChoices } from "@/features/character-sheet/application/levels";
 import { validTraining } from "@/features/character-sheet/application/training";
 import { buildPartialSheet } from "@/features/character-sheet/application/buildPartialSheet";
+import { useCorrection } from "./useCorrection";
 import { useResourceSpending } from "./useResourceSpending";
 import { computed, inject, onUnmounted, ref, watch } from "vue";
 import { useQuery, useQueryCache } from "@pinia/colada";
@@ -9,7 +10,10 @@ import { characterSourceKey } from "@/features/character-sheet/characterSourceKe
 import { createSheetBuilder } from "@/features/character-sheet/application/buildCharacterSheet";
 import { CharacterReadError } from "@/features/character-sheet/ports/characterSource";
 
-export function useCharacterSheet(covered: () => boolean = () => false) {
+export function useCharacterSheet(
+  covered: () => boolean = () => false,
+  externalPending: () => boolean = () => false,
+) {
   const source = inject(characterSourceKey);
   if (!source) throw new Error("CharacterSource wurde nicht bereitgestellt.");
   const { scope } = source;
@@ -59,6 +63,7 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
     const original = play.value;
     if (
       !original?.timing ||
+      finishBlocked.value ||
       pending.value ||
       savedAction.value ||
       isLoading.value ||
@@ -74,6 +79,7 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
       !current ||
       current.operation !== original.operation ||
       !timing?.timeline ||
+      finishBlocked.value ||
       saveState.value ||
       problem.value ||
       covered()
@@ -161,6 +167,7 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
       return;
     }
     const endedAt = current.pendingEnd ?? end;
+    if (endedAt !== undefined && finishBlocked.value) return;
     if (
       end !== undefined &&
       (!finishing.value || !current.timing || current.pending)
@@ -266,11 +273,45 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
     () => draftBlocked.value,
     () => resourceBlocked.value,
     refetch,
+    () =>
+      play.value?.pendingEnd === undefined
+        ? resourceBlocked.value
+        : covered() || !!problem.value || isLoading.value,
+  );
+  const correction = useCorrection(
+    source,
+    () => (covered() ? undefined : inputs.value),
+    () => covered() || isLoading.value || !!problem.value || externalPending(),
+    refreshAfterWrite,
+  );
+  const submittedCorrection = ref(false);
+  watch(
+    [inputs, correction.status],
+    ([value], _, cleanup) => {
+      if (!value) return;
+      const stop = source.observeCorrections?.((pending) => {
+        submittedCorrection.value = pending;
+      });
+      if (stop) cleanup(stop);
+    },
+    { immediate: true },
+  );
+  const finishBlocked = computed(
+    () =>
+      submittedCorrection.value ||
+      externalPending() ||
+      resources.pending.value ||
+      resources.failed.value ||
+      resources.previews.value.some((item) => item.state === "rejected") ||
+      correction.locked.value ||
+      correction.status.value === "saving" ||
+      correction.status.value === "unknown" ||
+      correction.status.value === "storage",
   );
   // Only an authorized read can turn an unknown result into a retryable proposal.
   let checkDelay = 2000;
   watch(
-    [saveState, isLoading, problem, covered],
+    [saveState, isLoading, problem, covered, finishBlocked],
     ([state, loading, failure, hidden], _, onCleanup) => {
       if (!state || state === "rejected" || state === "confirmed")
         checkDelay = 2000;
@@ -320,7 +361,8 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
     if (action && outcome.value === "rejected") outcome.value = undefined;
   });
   return {
-    inputs,
+    correction,
+    finishBlocked,
     play,
     finishing,
     editFinish,
@@ -353,7 +395,6 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
     problem,
     isLoading,
     retry,
-    refreshAfterWrite,
     source,
   };
 }

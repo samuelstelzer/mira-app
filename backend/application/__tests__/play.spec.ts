@@ -121,6 +121,29 @@ describe("decideTransition", () => {
     position: 2,
     boundaries: [5],
   } as const;
+  it("includes a post-midnight action and rejects an earlier finish", () => {
+    const minute = 60000;
+    const start = Date.UTC(2026, 11, 29, 23);
+    const latest = start + 90 * minute;
+    const state = {
+      ...active,
+      startedAt: start,
+      boundaries: [start + 30 * minute, start + 75 * minute],
+      lastActivityAt: latest,
+      position: 3,
+    };
+    const close = (at: number) =>
+      decideFinish(state, "pause", at, start + 120 * minute);
+    expect(close(latest - minute)).toEqual({ kind: "conflict" });
+    expect(close(latest)).toMatchObject({
+      kind: "finish",
+      playedMs: 45 * minute,
+    });
+    expect(close(start + 120 * minute)).toMatchObject({
+      kind: "finish",
+      playedMs: 75 * minute,
+    });
+  });
   it("finishes directly at the pause and rejects stale revisions", () => {
     expect(decideFinish(paused, "resume", 5, 15)).toEqual({
       kind: "finish",

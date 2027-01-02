@@ -150,7 +150,11 @@ async function playContext(
   snapshot: NonNullable<Awaited<ReturnType<typeof readSnapshot>>>,
 ): Promise<{
   play: Play;
-  revisions: { character: string; items: Record<string, string> };
+  revisions: {
+    character: string;
+    items: Record<string, string>;
+    context: string;
+  };
 }> {
   const {
     rows: [row],
@@ -165,17 +169,23 @@ async function playContext(
     highest: number | null;
     revision: string;
     inventory: Record<string, string>;
+    context: string;
   }>(sql`
  SELECT p.operation,p.number,(extract(epoch from p.started_at)*1000)::float8 AS started_at,
  (extract(epoch from p.ended_at)*1000)::float8 AS ended_at,p.played_ms::float8,p.finish_reference,
  (extract(epoch from p.last_activity_at)*1000)::float8 AS last_activity_at,c.revision::text,
+ encode(sha256(convert_to(app.play_context(c.rule_context_id)::text,'UTF8')),'hex') AS context,
  (SELECT max(number) FROM app.play_sessions WHERE owner_id=${owner}) AS highest,
  COALESCE((SELECT jsonb_object_agg(id,revision::text) FROM app.items WHERE character_id=c.id),'{}') AS inventory
  FROM app.characters c LEFT JOIN app.play_sessions p ON p.character_id=c.id AND p.owner_id=c.owner_id
  WHERE c.id=${id} AND c.owner_id=${owner}
  ORDER BY (p.ended_at IS NULL) DESC,p.number DESC LIMIT 1`);
   if (!row) throw new InvalidSnapshot();
-  const revisions = { character: row.revision, items: row.inventory };
+  const revisions = {
+    character: row.revision,
+    items: row.inventory,
+    context: row.context,
+  };
   const number = preview(row.highest);
   const proposal = () => ({
     number,
@@ -514,19 +524,15 @@ export function playStore(
                 clock(),
               );
               if (decision.kind !== "finish") return decision.kind;
-              // Claim the same next position as a racing pause or resume before releasing the open slot.
               await tx.execute(sql`
-                INSERT INTO app.play_transitions(session,position,operation,occurred_at)
-                VALUES (${request.operation},${decision.position},${digest("finish:" + transition + ":" + endedAt)},${end})`);
-              await tx.execute(sql`
-                UPDATE app.play_sessions SET ended_at=${end},played_ms=${decision.playedMs},finish_reference=${transition}
-                WHERE operation=${request.operation} AND ended_at IS NULL`);
+                SELECT app.finish_play(${result.owner},${result.id},${request.operation},${JSON.stringify(result.revisions)}::jsonb,
+                  ${decision.position},${transition},${digest("finish:" + transition + ":" + endedAt)},${end},${decision.playedMs})`);
               if (!sessionActive(result.current, clock()))
                 throw new ExpiredDuringSave();
               return "confirmed" as const;
             }
             const { play, snapshot } = result;
-            if (play.operation !== request.operation)
+            if (!request.spend && play.operation !== request.operation)
               return "conflict" as const;
             const now = clock();
             const spend = request.spend;
@@ -577,13 +583,15 @@ export function playStore(
               );
               const saved = (
                 await tx.execute<{ proposal: string; applied: boolean }>(sql`
-                SELECT proposal,balance_index IS NOT NULL AS applied FROM app.slot_spends
-                WHERE session=${play.operation} AND action=${id}`)
+                SELECT proposal,balance_index IS NOT NULL AS applied FROM app.slot_spends s JOIN app.play_sessions p ON p.operation=s.session
+                WHERE s.session=${request.operation} AND s.action=${id} AND p.owner_id=${result.owner} AND p.character_id=${result.id}`)
               ).rows[0];
               if (saved)
                 return saved.applied && saved.proposal === proposal
                   ? ("confirmed" as const)
                   : ("conflict" as const);
+              if (play.operation !== request.operation)
+                return "conflict" as const;
               decision = decideActivation(play, activate, version, now);
               const context = {
                 version:

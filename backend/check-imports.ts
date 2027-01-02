@@ -3,6 +3,16 @@ import { ESLint } from "eslint";
 import { checkImport } from "./check-import.ts";
 
 const eslint = new ESLint();
+const playProbe = "infrastructure/database/__tests__/play-integrity.ts";
+await checkImport(
+  eslint,
+  playProbe,
+  'import {runtimePool} from "../runtime-pool.ts"',
+  [],
+);
+await checkImport(eslint, playProbe, 'import "../owner.ts"', [
+  "boundaries/dependencies",
+]);
 await checkImport(
   eslint,
   "infrastructure/__tests__/damage-key.spec.ts",

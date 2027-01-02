@@ -32,7 +32,7 @@ $env:MIRA_TEST_TARGET = Invoke-AccessSql "SELECT encode(sha256(convert_to('chara
 $env:MIRA_TEST_NERA = Invoke-AccessSql "SELECT encode(sha256(convert_to('character:'||id::text,'UTF8')),'hex') FROM app.characters WHERE name='Nera'"
 if ($scenario -eq 'play') {
     Invoke-AccessSql @'
-CREATE TABLE app.play_test_characters AS SELECT id,owner_id,name,revision FROM app.characters;
+CREATE TABLE app.play_test_characters AS SELECT id,owner_id,name,revision,data FROM app.characters;
 CREATE TABLE app.play_test_items AS SELECT id,equipped,revision FROM app.items;
 '@
 }

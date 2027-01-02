@@ -756,7 +756,7 @@ if (scenario === "Catalogue" || scenario === "Spells") {
     await expect(page.getByRole("heading", { name: "Nera" })).toBeVisible();
     expect(requests).toEqual(["GET /api/character", "GET /api/character"]);
   });
-} else
+} else if (scenario !== "slots")
   test("opens and reloads the overview for " + scenario, async ({ page }) => {
     const requests: string[] = [];
     page.on("request", (request) => {

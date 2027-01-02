@@ -56,6 +56,7 @@ test.beforeEach(() => {
     DROP FUNCTION IF EXISTS app.rollback_play();
     DROP SEQUENCE IF EXISTS app.arrivals;
     DELETE FROM app.play_sessions;
+    UPDATE app.characters c SET data=s.data FROM app.play_test_characters s WHERE c.id=s.id AND c.data IS DISTINCT FROM s.data;
     UPDATE app.characters c SET owner_id=s.owner_id,name=s.name,revision=s.revision
       FROM app.play_test_characters s WHERE c.id=s.id;
     UPDATE app.items i SET equipped=s.equipped,revision=s.revision
@@ -287,6 +288,19 @@ test("edits a finish, excludes a break and confirms the same result after a lost
   await page.setViewportSize({ width: 320, height: 820 });
   await open(page);
   const before = untouched();
+  const header = page.locator("main header");
+  await expect(header.locator("strong")).toBeInViewport({ ratio: 1 });
+  const bottom = await header.evaluate(
+    (el) => el.getBoundingClientRect().bottom,
+  );
+  expect(
+    await button(page).evaluate((el) => el.getBoundingClientRect().top),
+  ).toBeGreaterThan(bottom);
+  await page
+    .getByRole("button", { name: "Stufe hinzufügen", exact: true })
+    .focus();
+  await page.keyboard.press("Tab");
+  await expect(button(page)).toBeFocused();
   await button(page).tap();
   await expect(pause(page)).toBeEnabled();
   at(3);
@@ -296,7 +310,10 @@ test("edits a finish, excludes a break and confirms the same result after a lost
   await resume(page).tap();
   await expect(finish(page)).toBeEnabled();
   at(6.5);
-  await finish(page).press("Enter");
+  await pause(page).focus();
+  await page.keyboard.press("Tab");
+  await expect(finish(page)).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(endField(page)).toHaveValue("2026-12-29T23:30");
   await page.getByRole("button", { name: "Abbrechen" }).click();
   await expect(finish(page)).toBeFocused();
@@ -398,7 +415,10 @@ test("cancels and ends directly at 21:00 while preserving the later sheet", asyn
   await pause(page).click();
   await expect(resume(page)).toBeEnabled();
   at(4.25);
-  await finish(page).click();
+  await resume(page).focus();
+  await page.keyboard.press("Tab");
+  await expect(finish(page)).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(endField(page)).toHaveValue("2026-12-29T21:00");
   await page.getByRole("button", { name: "Abbrechen" }).click();
   await expect(resume(page)).toBeEnabled();
@@ -554,6 +574,17 @@ test("retains a rejected end and retries only the original finish after rollback
     path: info.outputPath("finish-rejected.png"),
     fullPage: true,
   });
+  expect(changes()).toBe("0");
+  // A context revision alone also invalidates the first retry.
+  sql(
+    "UPDATE app.rule_contexts SET revision=revision+1 WHERE id IN (SELECT rule_context_id FROM app.characters WHERE name='Nera')",
+  );
+  const stale = page.waitForResponse("**/api/play");
+  await page.getByRole("button", { name: "Abschluss wiederholen" }).click();
+  expect((await stale).status()).toBe(409);
+  await expect(
+    page.getByRole("button", { name: "Abschluss wiederholen" }),
+  ).toBeEnabled();
   expect(changes()).toBe("0");
   sql(`CREATE FUNCTION app.rollback_play() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'rollback'; END $$;
   CREATE TRIGGER play_probe AFTER UPDATE ON app.play_sessions FOR EACH ROW EXECUTE FUNCTION app.rollback_play()`);
@@ -828,3 +859,99 @@ test("shows the saved pause while the sheet cannot refresh", async ({
   await expect(resume(page)).toBeEnabled();
   await expect(page.getByText("1 Std. 00 Min.")).toBeVisible();
 });
+
+// The owner injects only the known-HP edit, which has no public command yet.
+// Revision, history, a language correction and both session writes follow the real paths.
+for (const include of [false, true])
+  test(
+    "records the inclusive pause cutoff at " + (include ? "22:10" : "22:00"),
+    async ({ page }) => {
+      const clock = (minutes: number) => at(5 + minutes / 60);
+      sql(
+        "UPDATE app.characters SET data=data||'{\"health\":{\"current\":27}}' WHERE name='Nera'",
+      );
+      const revision = Number(
+        sql("SELECT revision FROM app.characters WHERE name='Nera'"),
+      );
+      at(4);
+      await open(page);
+      await button(page).click();
+      await expect(pause(page)).toBeEnabled();
+      clock(0);
+      await pause(page).click();
+      await expect(resume(page)).toBeEnabled();
+      clock(10);
+      sql(
+        "UPDATE app.characters SET data=jsonb_set(data,'{health,current}','30') WHERE name='Nera'",
+      );
+      expect(sql("SELECT revision FROM app.characters WHERE name='Nera'")).toBe(
+        String(revision + 1),
+      );
+      await page.reload();
+      await expect(
+        page.locator("main header b,main header strong").first(),
+      ).toHaveText("30");
+      const action = (name: string) =>
+        page.getByRole("button", { name, exact: true });
+      await action("Ausbildung und Sprachen").click();
+      await action("Bestehendes nachtragen").click();
+      await page
+        .getByRole("combobox", { name: "Art", exact: true })
+        .selectOption("language");
+      await page.getByLabel("Bezeichnung").fill("Gnomisch");
+      const peer = await page.context().newPage();
+      await peer.goto("/sheet");
+      await expect(finish(peer)).toBeEnabled();
+      let release!: () => void;
+      const wait = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const patch = page.waitForRequest((r) => r.method() === "PATCH");
+      await page.route("**/api/character", async (route) => {
+        if (route.request().method() === "PATCH") await wait;
+        await route.continue();
+      });
+      try {
+        await action("Korrektur speichern").click();
+        await patch;
+        await expect(finish(peer)).toBeDisabled();
+        await peer.reload();
+        await expect(resume(peer)).toBeEnabled();
+        await expect(finish(peer)).toBeDisabled();
+      } finally {
+        release();
+      }
+      await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+      await expect(finish(peer)).toBeEnabled();
+      await peer.close();
+      expect(
+        sql(
+          "SELECT string_agg(state#>>'{revisions,character}',',' ORDER BY position) FROM app.play_states",
+        ),
+      ).toBe([revision, revision + 1, revision + 2].join(","));
+      clock(15);
+      await finish(page).click();
+      await expect(endField(page)).toHaveValue("2026-12-29T22:00");
+      if (include) await endField(page).fill("2026-12-29T22:10");
+      await confirmEnd(page).click();
+      await expect(completed(page)).toBeVisible();
+      expect(
+        sql(`SELECT ending_state#>>'{character,health,current}',ending_state#>>'{character,training,entries,0,target}',
+    ending_state#>>'{revisions,character}',played_ms,ending_state->'items'=starting_state->'items',
+    ending_state#>>'{ruleContext,packages,core}' FROM app.play_sessions`),
+      ).toBe(
+        (include ? "30|Gnomisch|" + (revision + 2) : "27||" + revision) +
+          "|3600000|t|C",
+      );
+      await expect(
+        page.locator("main header b,main header strong").first(),
+      ).toHaveText("30");
+      await button(page).click();
+      await expect(pause(page)).toBeEnabled();
+      expect(
+        sql(
+          "SELECT starting_state#>>'{character,health,current}',starting_state#>>'{character,training,entries,0,target}' FROM app.play_sessions WHERE number=2",
+        ),
+      ).toBe("30|Gnomisch");
+    },
+  );

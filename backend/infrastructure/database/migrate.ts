@@ -286,6 +286,33 @@ async function assertMigrationTarget(client: Client) {
         "Zieldatenbank ist nicht leer und die Korrekturrechte sind zu weit",
       );
   }
+  const history = await client.query(`
+    SELECT EXISTS(SELECT FROM pg_class WHERE oid=to_regclass('app.play_states') AND relowner=current_user::regrole AND relkind='r') AS present,
+    (SELECT count(*)::int FROM pg_trigger t JOIN pg_proc f ON f.oid=t.tgfoid
+      WHERE t.tgenabled='O' AND f.proowner=current_user::regrole AND f.prosecdef AND
+        f.proconfig @> ARRAY['search_path=pg_catalog, pg_temp'] AND
+        ((t.tgname='verify_play_action' AND f.oid=to_regprocedure('app.guard_play_action()')
+        AND t.tgrelid IN (to_regclass('app.slot_spends'),to_regclass('app.play_transitions'))) OR
+        (t.tgname='capture_play_state' AND f.oid=to_regprocedure('app.capture_play_state()') AND
+        t.tgrelid IN (to_regclass('app.play_sessions'),to_regclass('app.characters'),to_regclass('app.items'),
+        to_regclass('app.rule_contexts'),to_regclass('app.rule_context_packages'),to_regclass('app.rule_context_rule_sets'))))) AS triggers,
+    EXISTS(SELECT FROM pg_proc WHERE oid=to_regprocedure('app.finish_play(uuid,uuid,text,jsonb,integer,text,text,timestamptz,bigint)')
+      AND proowner=current_user::regrole AND prosecdef AND proconfig @> ARRAY['search_path=pg_catalog, pg_temp']
+      AND has_function_privilege('mira_app',oid,'EXECUTE') AND NOT has_function_privilege('public',oid,'EXECUTE')) AS finish,
+    coalesce(has_table_privilege('mira_app',to_regclass('app.play_states'),'DELETE,TRUNCATE'),false) OR
+    coalesce(has_any_column_privilege('mira_app',to_regclass('app.play_states'),'SELECT,UPDATE,INSERT'),false) OR
+    coalesce(has_any_column_privilege('mira_app',to_regclass('app.play_sessions'),'UPDATE'),false) AS excessive`);
+  const state = history.rows[0],
+    required = applied.length >= 22;
+  if (
+    state.present !== required ||
+    state.triggers !== (required ? 8 : 0) ||
+    state.finish !== required ||
+    (required && state.excessive)
+  )
+    throw Error(
+      "Zieldatenbank ist nicht leer und die Spielhistorie passt nicht zum Journal",
+    );
   // Migration 0001 introduces the importer's only write operation.
   const installer = await client.query(`
     SELECT proowner = current_user::regrole AND prosecdef AS owned

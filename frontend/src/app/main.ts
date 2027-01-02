@@ -13,6 +13,7 @@ import PlayFrame from "./PlayFrame.vue";
 import AccountEntry from "./AccountEntry.vue";
 import CreationRecovery from "./CreationRecovery.vue";
 import {
+  discardPlay,
   reconcileCharacter,
   createSheetTab,
   saveCharacter,
@@ -113,6 +114,7 @@ function startPersonal() {
   if (match || location.hash === "#/sheet")
     history.replaceState(null, "", "/sheet");
   const access = personalAccess<SavedEntryViewModel>(
+    discardPlay,
     match
       ? /^[a-f0-9]{64}$/.test(match[1] ?? "")
         ? match[1]
