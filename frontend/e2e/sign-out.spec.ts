@@ -1,10 +1,10 @@
 import {
-  test,
   expect,
   chromium,
   type Page,
   type BrowserContext,
 } from "@playwright/test";
+import { test } from "./chromiumProfile";
 
 const endpoint = "/api/session";
 const leave = (page: Page) =>
@@ -313,9 +313,10 @@ test("retries a lost acknowledgement and leaves a new session intact", async ({
 test("keeps the lock across persistent restarts until online startup", async ({
   browser,
   baseURL,
+  profileDirectory,
 }, info) => {
   const open = () =>
-    chromium.launchPersistentContext(info.project.outputDir + "/profile", {
+    chromium.launchPersistentContext(profileDirectory, {
       baseURL,
       locale: "de-DE",
       hasTouch: true,
