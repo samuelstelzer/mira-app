@@ -9,6 +9,7 @@ import {
   postCharacter,
   patchCharacter,
   storedCreation,
+  postPlay,
   InvalidResponse,
   InvalidCharacter,
   InvalidJson,
@@ -21,6 +22,8 @@ import {
   hasCreation,
   reserveCreation,
   pendingCreation,
+  playKey,
+  submittedPlay,
   currentNonce,
   requireCurrent,
 } from "@/app/api/browserSignOut";
@@ -272,6 +275,25 @@ type Access =
       deadline: number;
       excluded?: string[];
     };
+export function discardPlay(session: string, reference: string) {
+  localStorage.removeItem(playKey(session, reference));
+}
+function submittedEnd(marker: string | null | undefined) {
+  if (!marker) return;
+  const parts = /^(rejected:)?finish:([a-f0-9]{64}):([a-f0-9]{64}):(\d+)$/.exec(
+    marker,
+  );
+  if (!parts?.[2] || !parts[3]) return;
+  const end = Number(parts[4]);
+  if (!Number.isFinite(new Date(end).getTime())) return;
+  return {
+    rejected: !!parts[1],
+    operation: parts[2],
+    transition: parts[3],
+    end,
+  };
+}
+
 export function createSheetTab() {
   const tab = damageTab();
   return {
@@ -296,6 +318,50 @@ export function personalCharacter(
   submissionKey?: (session: string) => string,
 ): CharacterSource {
   const source: CharacterSource = {
+    discardConflict(marker) {
+      if (!target || localStorage.getItem(accessKey) !== session) return;
+      const key = playKey(session, target);
+      if (localStorage.getItem(key) === marker) localStorage.removeItem(key);
+    },
+    async savePlay(start, signal, retry, change) {
+      const endedAt = change?.endedAt;
+      const operation =
+        endedAt !== undefined && change
+          ? `finish:${start}:${change.transition}:${endedAt}`
+          : (change?.transition ?? start);
+      if (!target || localStorage.getItem(accessKey) !== session) {
+        notify({ kind: "expired" });
+        return "rejected";
+      }
+      const nonce = currentNonce();
+      const key = playKey(session, target);
+      signal.throwIfAborted();
+      const pending = localStorage.getItem(key);
+      if (retry || pending !== null) {
+        if (pending !== operation) return "uncertain";
+      } else localStorage.setItem(key, operation);
+      const outcome = await postPlay(
+        session,
+        target,
+        start,
+        change,
+        AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+        endedAt,
+      );
+      signal.throwIfAborted();
+      requireCurrent(nonce);
+      if (localStorage.getItem(accessKey) !== session) return "uncertain";
+      if (outcome !== "uncertain" && localStorage.getItem(key) === operation) {
+        if (outcome === "rejected" && endedAt !== undefined)
+          localStorage.setItem(key, "rejected:" + operation);
+        else localStorage.removeItem(key);
+      }
+      if (outcome === "expired" || outcome === "denied") {
+        notify({ kind: outcome });
+        return "rejected";
+      }
+      return outcome;
+    },
     scope: [session, target ?? "entry", crypto.randomUUID()],
     async read(signal) {
       try {
@@ -310,7 +376,17 @@ export function personalCharacter(
         requireCurrent(nonce);
         target ??= drafts?.target;
         const forget = damageAtRequest(session);
-        const result = await fetchCharacter(signal, session, target);
+        const observed = submittedPlay(session);
+        const submitted = target
+          ? observed.get(playKey(session, target))
+          : [...observed.values()].find((value) => submittedEnd(value));
+        const checkFinish = submittedEnd(submitted)?.operation;
+        const result = await fetchCharacter(
+          signal,
+          session,
+          target,
+          checkFinish,
+        );
         signal.throwIfAborted();
         requireCurrent(nonce);
         if (localStorage.getItem(accessKey) !== original) {
@@ -349,8 +425,10 @@ export function personalCharacter(
           );
         }
         if (result.kind !== "sheet") {
-          if (result.kind === "denied" && target)
+          if (result.kind === "denied" && target) {
+            discardPlay(session, target);
             exclude((ref) => ref === target);
+          }
           notify(
             result.kind === "denied"
               ? { ...result, reference: target }
@@ -360,7 +438,15 @@ export function personalCharacter(
           );
           throw new CharacterReadError("missing");
         }
+        const key = playKey(session, result.reference);
+        const pending = observed.get(key) ?? null;
+        // A peer submitted or resolved work after this read began. Recheck before reconciling.
+        if (localStorage.getItem(key) !== pending)
+          throw new CharacterReadError("unavailable");
         target = result.reference;
+        const intent = submittedEnd(pending);
+        if (intent && intent.operation !== checkFinish)
+          throw new CharacterReadError("unavailable");
         const character = mapCharacter(result.dto);
         if (original === session && drafts) {
           source.damage = drafts.open(target, result.damageKey);
@@ -425,7 +511,58 @@ export function personalCharacter(
                 : character.input.baseAbilities,
           },
         });
-        return character;
+        if ("kind" in character) return character;
+        const { operation, timing, lastTransition, finished } = result.play;
+        const recorded =
+          result.checkedFinish ??
+          (finished?.operation === intent?.operation ? finished : undefined);
+        if (intent && recorded && pending) {
+          const confirmed =
+            recorded.transition === intent.transition &&
+            recorded.endedAt === intent.end;
+          if (confirmed) localStorage.removeItem(key);
+          return {
+            ...character,
+            play: {
+              ...result.play,
+              pending: false,
+              finishResult: {
+                number: recorded.number,
+                chosen: intent.end,
+                endedAt: recorded.endedAt,
+                confirmed,
+              },
+              ...(confirmed ? {} : { finishConflict: pending }),
+            },
+          };
+        }
+        const end = intent?.end;
+        const repeatFinish =
+          timing &&
+          intent &&
+          !intent.rejected &&
+          end !== undefined &&
+          end >= timing.since.getTime() &&
+          end <= timing.timeline.observedAt &&
+          intent.operation === operation &&
+          intent.transition === timing.transition;
+        const repeat =
+          !!repeatFinish || pending === (timing?.transition ?? operation);
+        const saved =
+          timing && (pending === operation || pending === lastTransition);
+        if (pending && !repeat) localStorage.removeItem(key);
+        return {
+          ...character,
+          play: {
+            ...result.play,
+            ...(repeatFinish ? { pendingEnd: end } : {}),
+            ...(!repeat && intent && timing && intent.operation === operation
+              ? { rejectedEnd: intent.end }
+              : {}),
+            ...(pending && !repeat && !saved ? { changed: true } : {}),
+            pending: repeat,
+          },
+        };
       } catch (error) {
         if (
           signal.aborted ||

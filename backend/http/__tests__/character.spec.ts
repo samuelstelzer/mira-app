@@ -9,7 +9,7 @@ import {
   SourceUnavailable,
   type CharacterRead,
 } from "../../application/character.ts";
-import { characterApi } from "../character.ts";
+import { characterApi, playApi } from "../character.ts";
 
 describe("first save", () => {
   const body = {
@@ -152,6 +152,28 @@ describe("first save", () => {
   });
 });
 describe("characterApi", () => {
+  it("rejects malformed historical references before querying the sheet", async () => {
+    const api = characterApi(async () => ({ kind: "unauthorized" }));
+    try {
+      const response = await api.inject({
+        method: "GET",
+        url: "/api/character",
+        headers: {
+          cookie:
+            "__Host-mira-browser=" +
+            "a".repeat(64) +
+            "; __Host-mira-session=" +
+            "b".repeat(64),
+          "x-mira-session": "c".repeat(64),
+          "x-mira-check-finish": "invalid",
+        },
+      });
+      expect(response.statusCode).toBe(404);
+      expect(response.json()).toEqual({ code: "character_missing" });
+    } finally {
+      await api.close();
+    }
+  });
   const cases: [CharacterRead, number, string][] = [
     [async () => ({ kind: "unauthorized" }), 401, "session_changed"],
     [
@@ -237,6 +259,80 @@ describe("characterApi", () => {
   });
 });
 
+describe("playApi", () => {
+  const origin = "https://mira.test";
+  const reference = "a".repeat(64);
+  const headers = {
+    origin,
+    cookie:
+      "__Host-mira-browser=" + reference + "; __Host-mira-session=" + reference,
+    "x-mira-session": reference,
+    "x-mira-character": reference,
+    "x-mira-request": "start-play",
+    "x-mira-start": reference,
+  };
+  it.each([
+    ["confirmed", 204],
+    ["conflict", 409],
+    ["denied", 404],
+    ["unauthorized", 401],
+    ["failed", 503],
+  ] as const)(
+    "maps %s without returning personal data",
+    async (kind, status) => {
+      const api = characterApi(async () => ({ kind: "unauthorized" }));
+      playApi(api, origin, async () => {
+        if (kind === "failed") throw Error("private");
+        return kind;
+      });
+      try {
+        const res = await api.inject({
+          method: "POST",
+          url: "/api/play",
+          headers,
+        });
+        expect(res.statusCode).toBe(status);
+        expect(res.body).not.toContain("private");
+      } finally {
+        await api.close();
+      }
+    },
+  );
+  it.each([
+    { origin: "https://other.test" },
+    { "x-mira-start": "bad" },
+    { "x-mira-request": "activity" },
+    { "x-mira-request": "pause-play" },
+    { "x-mira-end": "2026-12-29T18:00:00.000Z" },
+    { "x-mira-request": "finish-play", "x-mira-transition": reference },
+    {
+      "x-mira-request": "finish-play",
+      "x-mira-transition": reference,
+      "x-mira-end": "2026-02-31T12:00:00.000Z",
+    },
+    { "x-mira-request": "resume-play", "x-mira-transition": "bad" },
+    { "x-mira-transition": reference },
+    { cookie: "" },
+  ])("rejects forged headers %o before storage", async (change) => {
+    const api = characterApi(async () => ({ kind: "unauthorized" }));
+    let sent = false;
+    playApi(api, origin, async () => {
+      sent = true;
+      return "confirmed";
+    });
+    try {
+      const res = await api.inject({
+        method: "POST",
+        url: "/api/play",
+        headers: { ...headers, ...change },
+      });
+      expect([400, 401, 403]).toContain(res.statusCode);
+      expect(sent).toBe(false);
+    } finally {
+      await api.close();
+    }
+  });
+});
 describe("openapi", () => {
   let published: unknown;
   beforeEach(() => {

@@ -256,7 +256,7 @@ function startPersonal() {
           !(
             e.target instanceof Element &&
             e.target.closest(
-              ".masthead button, main:not(.request-state) button",
+              ".masthead button, main:not(.request-state) button:not([data-session-retry])",
             )
           )
         )

@@ -13,6 +13,7 @@ import {
   timestamp,
   uuid,
   unique,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 export const app = pgSchema("app");
@@ -340,5 +341,59 @@ export const items = app.table(
       "one_definition",
       sql`num_nonnulls(${t.compendiumEntryId},${t.homebrewEntryId})=1`,
     ),
+  ],
+);
+
+export const playSessions = app.table(
+  "play_sessions",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => accounts.id),
+    characterId: uuid("character_id")
+      .notNull()
+      .references(() => characters.id),
+    operation: text().notNull().unique(),
+    number: integer().notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+    lastActivityAt: timestamp("last_activity_at", {
+      withTimezone: true,
+    }).notNull(),
+    startingState: jsonb("starting_state").notNull(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    playedMs: bigint("played_ms", { mode: "number" }),
+    finishReference: text("finish_reference"),
+    endingState: jsonb("ending_state"),
+  },
+  (t) => [
+    unique("play_number").on(t.ownerId, t.number),
+    uniqueIndex("one_open_evening")
+      .on(t.characterId)
+      .where(sql`${t.endedAt} IS NULL`),
+    check(
+      "play_finish",
+      sql`num_nonnulls(${t.endedAt},${t.playedMs},${t.finishReference},${t.endingState}) IN (0,4)
+      AND (${t.endedAt} IS NULL OR (${t.endedAt}>=${t.startedAt} AND ${t.playedMs} BETWEEN 0 AND extract(epoch FROM (${t.endedAt}-${t.startedAt}))*1000))`,
+    ),
+    check("positive_number", sql`${t.number}>0`),
+    check("play_time", sql`${t.lastActivityAt}>=${t.startedAt}`),
+  ],
+);
+
+export const playTransitions = app.table(
+  "play_transitions",
+  {
+    session: text()
+      .notNull()
+      .references(() => playSessions.operation),
+    position: integer().notNull(),
+    operation: text().notNull().unique(),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+    checkpoint: jsonb(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.session, t.position] }),
+    check("positive_position", sql`${t.position}>0`),
   ],
 );

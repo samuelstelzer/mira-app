@@ -21,6 +21,7 @@ const store = backend("infrastructure/database/package-store.ts");
 const homebrew = backend("application/homebrew.ts");
 const ownSchema = backend("infrastructure/compendium/homebrew.ts");
 const artifact = backend("infrastructure/compendium/artifact.ts");
+const play = backend("application/play.ts");
 const character = backend("application/character.ts");
 const contract = backend("infrastructure/character-contract.ts");
 const correction = backend("application/correct-character.ts");
@@ -95,7 +96,11 @@ export default [
           to: [catalogueRoute, external("fastify"), external("vitest")],
         },
       },
-      { from: character, allow: { to: [homebrew, rules] } },
+      {
+        from: backend("application/__tests__/play.spec.ts"),
+        allow: { to: [play, external("vitest")] },
+      },
+      { from: character, allow: { to: [homebrew, rules, play] } },
       { from: correction, allow: { to: character } },
       {
         from: backend("application/__tests__/correct-character.spec.ts"),
@@ -147,6 +152,7 @@ export default [
         allow: {
           to: [
             character,
+            play,
             reader,
             contract,
             runtimePool,
@@ -169,6 +175,7 @@ export default [
             external("fastify"),
             character,
             correction,
+            play,
             contract,
             sessionApi,
           ],

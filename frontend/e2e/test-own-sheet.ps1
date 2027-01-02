@@ -30,7 +30,13 @@ END $$;
 '@
 $env:MIRA_TEST_TARGET = Invoke-AccessSql "SELECT encode(sha256(convert_to('character:'||id::text,'UTF8')),'hex') FROM app.characters WHERE name='Ash'"
 $env:MIRA_TEST_NERA = Invoke-AccessSql "SELECT encode(sha256(convert_to('character:'||id::text,'UTF8')),'hex') FROM app.characters WHERE name='Nera'"
-if ($scenario -in 'return','first','damage','correction') {
+if ($scenario -eq 'play') {
+    Invoke-AccessSql @'
+CREATE TABLE app.play_test_characters AS SELECT id,owner_id,name,revision FROM app.characters;
+CREATE TABLE app.play_test_items AS SELECT id,equipped,revision FROM app.items;
+'@
+}
+if ($scenario -in 'play','return','first','damage','correction') {
     Invoke-AccessSql @'
 INSERT INTO app.accounts(id,email,password_hash)
  SELECT gen_random_uuid(),label,password_hash FROM app.accounts CROSS JOIN (VALUES ('Empty@example.test'), ('Second@example.test')) AS names(label)

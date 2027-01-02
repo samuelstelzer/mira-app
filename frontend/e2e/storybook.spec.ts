@@ -1008,3 +1008,87 @@ test("reviews fixed hit points, a pending reaction and a split increase", async 
   );
   await checkCorrection(page, info, "advancement");
 });
+test("confirms a game session with keyboard focus in both layouts", async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto(
+    "/iframe.html?id=spielansicht-abruf--spielabend&viewMode=story",
+  );
+  await expect(page.getByText("Spielabend 47")).toBeVisible();
+  await page.screenshot({
+    path: info.outputPath("proposal.png"),
+    fullPage: true,
+  });
+  const button = page.getByRole("button", { name: "Spielabend starten" });
+  await button.focus();
+  await expect(button).not.toHaveCSS("outline-style", "none");
+  await button.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Spielabend 47" }),
+  ).toBeFocused();
+  await expect(page.getByText("Aktiv · Gespeichert")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page.screenshot({
+    path: info.outputPath("playing.png"),
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Pausieren" }).press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Spielabend 47" }),
+  ).toBeFocused();
+  await expect(page.getByText("Pausiert · Gespeichert")).toBeVisible();
+  await expect(page.getByText("1 Std. 00 Min.")).toBeVisible();
+  await page.screenshot({
+    path: info.outputPath("paused.png"),
+    fullPage: true,
+  });
+  const finish = page.getByRole("button", { name: "Spielabend beenden" });
+  await finish.press("Enter");
+  await expect(page.getByLabel("Ende ändern", { exact: true })).toBeFocused();
+  await expect(page.getByText("Noch nicht gespeichert")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page.screenshot({
+    path: info.outputPath("finish-story.png"),
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Abbrechen" }).press("Enter");
+  await expect(finish).toBeFocused();
+  await page.getByRole("switch").tap();
+  await page.getByRole("button", { name: "English" }).tap();
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await expect(page.getByText("Paused · Saved")).toBeVisible();
+  await page.screenshot({
+    path: info.outputPath("paused-en.png"),
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Resume" }).tap();
+  await expect(page.getByText("Active · Saved")).toBeVisible();
+  await page.screenshot({
+    path: info.outputPath("playing-en.png"),
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "End session" }).click();
+  const field = page.getByLabel("Change end");
+  const suggested = await field.inputValue();
+  await field.fill(
+    new Date(Date.parse(suggested + "Z") - 600000).toISOString().slice(0, 16),
+  );
+  await expect(page.getByText("1 h 05 min")).toBeVisible();
+  await page.getByRole("button", { name: "Confirm end" }).click();
+  await expect(page.getByText("Ended · Saved")).toBeVisible();
+  await expect(page.getByText("1 h 05 min")).toBeVisible();
+  await page.getByText("View session").click();
+  await page.screenshot({
+    path: info.outputPath("finished-story.png"),
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Start session" }).click();
+  await expect(page.getByText("Active · Saved")).toBeVisible();
+  await expect(page.getByText("Session 48")).toBeVisible();
+});

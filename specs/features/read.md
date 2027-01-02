@@ -20,6 +20,26 @@ For a [partial document](../domains/persistence.md#character-document) use `char
 
 As views expand, include creation rules, decisions and acquisitions, ordered level IDs, one copy per personal storage location, item names and direct locations, favorites, costs and shared pools, optional profile fields and structured notes. Use [record boundaries](../domains/persistence.md) and load [images](../domains/media.md) separately. Update OpenAPI and consumers together.
 
+## Starting personal play
+
+A successful sheet response includes `X-Mira-Number` and `X-Mira-Start` for the [unassigned evening](../../docs/adr/0050-play.md). An active or paused evening also returns both `X-Mira-Started` and `X-Mira-Last-Activity` as UTC timestamps. The sheet overview with these details is the initial play overview. Keep an open spell detail in place on refresh.
+
+Send `POST /api/play` without a body using both cookies, the configured `Origin`, `X-Mira-Request: start-play`, the verified `X-Mira-Session`, original `X-Mira-Character` and displayed `X-Mira-Start`. Only 204 confirms the operation. Refresh the authorized sheet to display it. Protect access on 401 or 404. Treat 400, 403 and 409 as rejections. A changed proposal requires fresh confirmation. On an uncertain outcome reconcile the original operation through the sheet before retrying.
+
+### Pausing and resuming
+
+For an open session read `X-Mira-Play-Status` (active or paused), `X-Mira-Play-Since` (UTC time of the last status change), `X-Mira-Played-Ms` (active time at the read) and `X-Mira-Transition` (next operation). A paused session opens the sheet with **Resume**. An active session shows the play overview with **Pause**. Display elapsed minutes from the confirmed duration while active. Refresh from the server on return. Passive reads, closing Mira, connectivity changes and sign-out never change play status.
+
+Use the same POST and start reference with `X-Mira-Request` set to `pause-play` or `resume-play` and the original `X-Mira-Transition`. After losing a reply compare the submitted reference with `X-Mira-Last-Transition` (present after the first change). A match confirms the operation. Only retry if the original proposal is still current. Otherwise display the current state and require a new decision. Manual checks and retries never extend sign-in. If the operation is confirmed but the following read fails, name the saved action and hide the outdated timer until a fresh read succeeds.
+
+## Finishing an empty evening
+
+Preserve the unsent end locally across sheet navigation and a covered tab while the authorized target remains available. When reconciling a submitted end, include the original start reference in `X-Mira-Check-Finish` on the sheet GET. A matching `checkedFinish` identifies the recorded number, operation, transition and end even after a later start. Compare the exact reference and end. Keep conflicting proposals visible alongside the recorded end until the player accepts the saved record. Never apply the old request to a later evening.
+
+Refresh the authorized sheet before offering the end. For open sessions `timeline.observedAt` supplies server time and `timeline.boundaries` lists alternating pause and resume instants in epoch milliseconds. Suggest the observation time while active or the open pause start while paused. Show the start, pauses and resulting duration. Accept an end from the last boundary (or start) through now inclusive. Cancel without a write.
+
+Confirm with the same POST using `finish-play`, the original start and transition references and `X-Mira-End` in UTC with milliseconds. Only a finish accepts this header. Resolve uncertainty before offering a different action. Retry the identical submitted end only while its proposal still matches. After confirmation the sheet shows the next proposal and `finished` with the previous number, start operation, transition reference, start, end, boundaries and active duration. Historical documents stay on the server. Finishing neither advances game time nor changes the current sheet.
+
 ## Personal entry
 
 [Accounts and access](../../docs/features/k-accounts-and-access.md) verifies the sign-in session, ownership and permission for the requested object. Apply [account isolation (AC-005)](../../docs/product.md#synthetic-acceptance-scenarios) before showing any personal data. On fresh entry, use the first applicable destination.

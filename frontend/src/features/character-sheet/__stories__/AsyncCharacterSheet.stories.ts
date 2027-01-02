@@ -3,6 +3,7 @@ import { setup, type Meta, type StoryObj } from "@storybook/vue3-vite";
 import { createPinia } from "pinia";
 import { h, provide } from "vue";
 import { mira } from "./mira";
+import { finishDuration } from "@/features/character-sheet/finishDuration";
 import AsyncCharacterSheet from "@/features/character-sheet/AsyncCharacterSheet.vue";
 import {
   CharacterReadError,
@@ -158,6 +159,76 @@ export const NeuerVersuch = scene(() => {
         throw new CharacterReadError("unavailable");
       }
       return mira;
+    },
+  };
+});
+
+export const Spielabend = scene(() => {
+  let number = 47;
+  let start = Date.parse("2026-12-29T19:00:00Z");
+  let now = start + 3600000;
+  let boundaries: number[] = [];
+  let open = false;
+  let finished:
+    | {
+        number: number;
+        startedAt: number;
+        endedAt: number;
+        boundaries: number[];
+        playedMs: number;
+      }
+    | undefined;
+  return {
+    async read() {
+      const paused = boundaries.length % 2 === 1;
+      const since = boundaries.at(-1) ?? start;
+      return {
+        ...mira,
+        name: "Mira von der Wintersturmlichtung",
+        play: {
+          number,
+          finished,
+          operation: String(number),
+          pending: false,
+          timing: open
+            ? {
+                startedAt: new Date(start),
+                lastActivityAt: new Date(
+                  (paused ? boundaries.at(-2) : boundaries.at(-1)) ?? start,
+                ),
+                status: paused ? "paused" : "active",
+                since: new Date(since),
+                timeline: { observedAt: now, boundaries: [...boundaries] },
+                playedMs: finishDuration(start, boundaries, now, now) ?? 0,
+                transition: number + "-" + boundaries.length,
+              }
+            : undefined,
+        },
+      };
+    },
+    async savePlay(_start, _signal, _retry, change) {
+      if (!change) {
+        open = true;
+        finished = undefined;
+      } else if (change.endedAt !== undefined) {
+        const playedMs = finishDuration(start, boundaries, change.endedAt, now);
+        if (playedMs === undefined) return "rejected";
+        finished = {
+          number,
+          startedAt: start,
+          endedAt: change.endedAt,
+          boundaries,
+          playedMs,
+        };
+        number++;
+        start = now;
+        boundaries = [];
+        open = false;
+      } else {
+        boundaries.push(now);
+        now += 900000;
+      }
+      return "confirmed";
     },
   };
 });

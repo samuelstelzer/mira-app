@@ -188,6 +188,44 @@ async function assertMigrationTarget(client: Client) {
     throw new Error(
       "Zieldatenbank ist nicht leer und die Erstanlage passt nicht zum Journal",
     );
+  const play = await client.query(`
+    SELECT relkind='r' AND relowner=current_user::regrole AS owned
+    FROM pg_class WHERE oid=to_regclass('app.play_sessions')`);
+  if (applied.length >= 15 ? !play.rows[0]?.owned : play.rows.length)
+    throw new Error(
+      "Zieldatenbank ist nicht leer und die Spielsitzungen passen nicht zum Journal",
+    );
+
+  const transitions = await client.query(`
+    SELECT relkind='r' AND relowner=current_user::regrole AS owned
+    FROM pg_class WHERE oid=to_regclass('app.play_transitions')`);
+  if (
+    applied.length >= 16 ? !transitions.rows[0]?.owned : transitions.rows.length
+  )
+    throw new Error(
+      "Zieldatenbank ist nicht leer und die Spielintervalle passen nicht zum Journal",
+    );
+
+  const finish = await client.query(`
+    SELECT to_regclass('app.one_open_evening') IS NOT NULL AS open_index,
+      to_regprocedure('app.record_play_end()') IS NOT NULL AS recorder,
+      EXISTS (SELECT FROM pg_trigger WHERE tgrelid=to_regclass('app.play_sessions')
+        AND tgname='record_play_end' AND tgenabled='O'
+        AND tgfoid=to_regprocedure('app.record_play_end()')) AS enabled,
+      (SELECT count(*) FROM information_schema.columns WHERE table_schema='app' AND
+       ((table_name='play_sessions' AND column_name IN ('ended_at','played_ms','finish_reference','ending_state'))
+        OR (table_name='play_transitions' AND column_name='checkpoint')))::int AS columns`);
+  const end = finish.rows[0];
+  const finished = applied.length >= 17;
+  if (
+    end.open_index !== finished ||
+    end.recorder !== finished ||
+    end.enabled !== finished ||
+    end.columns !== (finished ? 5 : 0)
+  )
+    throw new Error(
+      "Zieldatenbank ist nicht leer und der Spielabschluss passt nicht zum Journal",
+    );
 
   // Migration 0001 introduces the importer's only write operation.
   const installer = await client.query(`

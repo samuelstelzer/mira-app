@@ -9,6 +9,69 @@ export function createSheetI18n(language: string) {
       de: {
         unconfirmedSave:
           "Speicherung unbestätigt. Der Auftrag bleibt gesichert.",
+        play: "Spielabend",
+        evening: "Spielabend {number}",
+        playing: "Aktiv · Gespeichert",
+        unassigned: "Ohne Spielreihe",
+        paused: "Pausiert · Gespeichert",
+        lastPaused: "Zuletzt bestätigt · Pausiert",
+        lastPlaying: "Zuletzt bestätigt · Aktiv",
+        pausePlay: "Pausieren",
+        finishPlay: "Spielabend beenden",
+        finishConflict:
+          "Spielabend {number} wurde bereits beendet. Gespeichert ist {saved}. Dein Vorschlag {chosen} wurde nicht übernommen.",
+        finishRevisionConflict:
+          "Spielabend {number} wurde zum gewählten Ende {saved} mit einem anderen Stand gespeichert.",
+        acceptFinish: "Gespeichertes Ende übernehmen",
+        previousFinish:
+          "Spielabend {number} wurde zum gewählten Ende {end} gespeichert.",
+        confirmEnd: "Ende bestätigen",
+        cancelEnd: "Abbrechen",
+        discardEnd: "Verwerfen",
+        retryEnd: "Abschluss wiederholen",
+        finishSaved: "Abschluss gespeichert. Lade den Bogen erneut.",
+        finishRejected:
+          "Abschluss nicht gespeichert. Prüfe die Zeiten und bestätige erneut oder verwirf den Entwurf.",
+        finishChanged:
+          "Der Spielabend hat sich geändert. Prüfe die neuen Zeiten vor dem Bestätigen.",
+        end: "Ende",
+        editEnd: "Ende ändern",
+        breaks: "Pausen",
+        noBreaks: "Keine",
+        openBreak: "bis zum Ende",
+        endDraft: "Noch nicht gespeichert",
+        invalidEnd:
+          "Wähle ein Ende ab Beginn oder dem letzten Wechsel bis jetzt.",
+        finished: "Beendet · Gespeichert",
+        detailsEnd: "Abschluss ansehen",
+        resumePlay: "Fortsetzen",
+        duration: "Spielzeit",
+        hoursMinutes: "{hours} Std. {minutes} Min.",
+        checkPlay: "Status prüfen",
+        retryPause: "Pause wiederholen",
+        retryResume: "Fortsetzung wiederholen",
+        savingPlay: "Wird gespeichert …",
+        changeRejected:
+          "Der Spielabend hat sich geändert. Prüfe den aktuellen Stand.",
+        pauseSaved: "Pause gespeichert.",
+        resumeSaved: "Fortsetzung gespeichert.",
+        changePending:
+          "Noch unbestätigt. Mira wiederholt dieselbe Änderung automatisch.",
+        changeUncertain:
+          "Änderung unbestätigt. Mira prüft den Spielabend automatisch.",
+        started: "Beginn",
+        activity: "Letzte Aktivität",
+        startPlay: "Spielabend starten",
+        starting: "Wird gestartet …",
+        checkStart: "Start prüfen",
+        retryStart: "Start wiederholen",
+        startRejected:
+          "Start abgelehnt. Prüfe den aktuellen Bogen und bestätige erneut.",
+        startSaved: "Start gespeichert. Lade die Spielansicht erneut.",
+        startPending:
+          "Noch kein Start bestätigt. Mira wiederholt denselben Start automatisch.",
+        startUncertain:
+          "Start unbestätigt. Mira prüft automatisch, ob der Abend gespeichert wurde.",
         title: "Mira · Charakterbogen",
         overview: "Übersicht",
         spells: "Zauber",
@@ -73,6 +136,67 @@ export function createSheetI18n(language: string) {
       },
       en: {
         unconfirmedSave: "Save unconfirmed. Your request is stored.",
+        play: "Game session",
+        evening: "Session {number}",
+        playing: "Active · Saved",
+        unassigned: "No series",
+        paused: "Paused · Saved",
+        lastPaused: "Last confirmed · Paused",
+        lastPlaying: "Last confirmed · Active",
+        pausePlay: "Pause",
+        finishPlay: "End session",
+        finishConflict:
+          "Session {number} already ended at {saved}. Your proposed end of {chosen} was not saved.",
+        finishRevisionConflict:
+          "Session {number} was saved at your chosen end of {saved} with a different state.",
+        acceptFinish: "Accept saved end",
+        previousFinish:
+          "Session {number} was saved with your chosen end of {end}.",
+        confirmEnd: "Confirm end",
+        cancelEnd: "Cancel",
+        discardEnd: "Discard",
+        retryEnd: "Retry finish",
+        finishSaved: "Session ended and saved. Reload the sheet.",
+        finishRejected:
+          "End not saved. Review the times and confirm again or discard the draft.",
+        finishChanged:
+          "The session changed. Review the new times before confirming.",
+        end: "End",
+        editEnd: "Change end",
+        breaks: "Breaks",
+        noBreaks: "None",
+        openBreak: "until the end",
+        endDraft: "Not saved yet",
+        invalidEnd: "Choose a time from the start or latest change up to now.",
+        finished: "Ended · Saved",
+        detailsEnd: "View session",
+        resumePlay: "Resume",
+        duration: "Play time",
+        hoursMinutes: "{hours} h {minutes} min",
+        checkPlay: "Check status",
+        retryPause: "Retry pause",
+        retryResume: "Retry resume",
+        savingPlay: "Saving …",
+        changeRejected: "The session changed. Check its current status.",
+        pauseSaved: "Pause saved.",
+        resumeSaved: "Resume saved.",
+        changePending:
+          "Still unconfirmed. Mira will retry the same change automatically.",
+        changeUncertain:
+          "Change unconfirmed. Mira will check the session automatically.",
+        started: "Started",
+        activity: "Last activity",
+        startPlay: "Start session",
+        starting: "Starting …",
+        checkStart: "Check start",
+        retryStart: "Retry start",
+        startRejected:
+          "Start rejected. Review the current sheet and confirm again.",
+        startSaved: "Start saved. Reload the play overview.",
+        startPending:
+          "No start confirmed yet. Mira will retry the same start automatically.",
+        startUncertain:
+          "Start unconfirmed. Mira will automatically check whether the session was saved.",
         title: "Mira · Character Sheet",
         overview: "Overview",
         spells: "Spells",

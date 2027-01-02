@@ -1,3 +1,4 @@
+import { discardPlay } from "./characterAdapter";
 import { ref, shallowRef } from "vue";
 
 export type EntryState = "empty" | "multiple" | "denied" | "expired";
@@ -67,6 +68,7 @@ export function personalAccess<SavedEntry>(
     generation++;
     loaded.value = false;
     state.value = reason;
+    if (reason === "denied" && session && target) discardPlay(session, target);
     comparison.value = undefined;
     entryRefresh.value = undefined;
     if (reason === "denied" || forget) {
@@ -155,7 +157,10 @@ export function personalAccess<SavedEntry>(
         return;
       }
       if (typeof data.target !== "string") return;
-      if (target === undefined) denied.add(data.target);
+      if (target === undefined) {
+        denied.add(data.target);
+        discardPlay(session, data.target);
+      }
       if (comparison.value?.reference === data.target)
         comparison.value = undefined;
       if (target === data.target) protect("denied");

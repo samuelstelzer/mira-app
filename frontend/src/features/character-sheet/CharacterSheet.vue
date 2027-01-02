@@ -36,6 +36,7 @@ watch(
 <template>
   <main :class="{ 'spell-page': showSpells }">
     <div v-if="!showSpells" class="sheet">
+      <div v-if="$slots.default" class="session"><slot /></div>
       <CharacterHeader
         class="identity"
         :portrait-url="character.portraitUrl"
@@ -143,6 +144,12 @@ main {
   container-type: inline-size;
   display: grid;
   grid-template-rows: 1fr auto auto;
+  &:has(> .session) {
+    grid-template-rows: auto 1fr auto auto;
+  }
+  .session {
+    margin-bottom: var(--space-md);
+  }
   grid-template-columns: minmax(0, 1fr);
 }
 .spell-entry,

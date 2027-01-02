@@ -32,6 +32,19 @@ export function requireCurrent(nonce: string | null) {
     throw Error("Session changed");
 }
 
+export function playKey(session: string, reference: string) {
+  return prefix(session) + "play:" + reference;
+}
+
+export function submittedPlay(session: string) {
+  const submissions = new Map<string, string | null>();
+  for (const key of personalKeys(session)) {
+    if (key.startsWith(playKey(session, "")))
+      submissions.set(key, localStorage.getItem(key));
+  }
+  return submissions;
+}
+
 const entryPrefix = (id: string) => prefix(id) + "entry:";
 // The same-account return moves the request together with the draft markers.
 const creationKey = (session: string) => entryPrefix(session) + "creation";
@@ -177,7 +190,9 @@ export async function clearPersonal(
       // Only a verified timeout return may carry protected drafts forward.
       if (
         returning &&
-        (sheetRecord(id, key) || key.startsWith(entryPrefix(id)))
+        (sheetRecord(id, key) ||
+          key.startsWith(playKey(id, "")) ||
+          key.startsWith(entryPrefix(id)))
       )
         continue;
       localStorage.removeItem(key);
@@ -243,7 +258,14 @@ export async function transferSubmissions(
 export function transferDrafts(id: string, returning: string) {
   for (const key of personalKeys(id)) {
     const value = localStorage.getItem(key);
-    if (!value || !(sheetRecord(id, key) || key.startsWith(entryPrefix(id))))
+    if (
+      !value ||
+      !(
+        sheetRecord(id, key) ||
+        key.startsWith(playKey(id, "")) ||
+        key.startsWith(entryPrefix(id))
+      )
+    )
       continue;
     // Both session references have equal length. Don't require space for a
     // second copy of the ciphertext when returning with storage at quota.

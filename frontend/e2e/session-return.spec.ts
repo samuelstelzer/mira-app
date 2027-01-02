@@ -8,8 +8,6 @@ import { once } from "node:events";
 const sam = "Sam.a+Table@example.test",
   jo = "Jo@example.test",
   many = "Many@example.test";
-const hour = 3600000,
-  start = Date.UTC(2026, 11, 29, 17);
 const activity = "/api/session/activity";
 const target = process.env.MIRA_TEST_TARGET;
 const clock = process.env.MIRA_TEST_CLOCK;

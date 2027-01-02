@@ -1,5 +1,8 @@
 -- Isolierter Rückweg zu DB17–DB21 ohne Anwendungsobjekte.
 BEGIN;
+DROP TABLE app.play_transitions;
+DROP TABLE app.play_sessions;
+DROP FUNCTION app.record_play_end();
 DROP TRIGGER advance_character_revision ON app.characters;
 DROP FUNCTION app.advance_character_revision();
 DROP TABLE app.correction_receipts;

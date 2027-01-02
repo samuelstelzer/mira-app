@@ -20,6 +20,37 @@ export interface CharacterData {
   classOptions?: readonly ClassDie[];
   origin?: OriginChoice;
   originOptions?: readonly OriginOption[];
+  play?: {
+    operation: string;
+    number: number;
+    pendingEnd?: number;
+    rejectedEnd?: number;
+    finishResult?: {
+      number: number;
+      chosen: number;
+      endedAt: number;
+      confirmed: boolean;
+    };
+    finishConflict?: string;
+    finished?: {
+      number: number;
+      startedAt: number;
+      endedAt: number;
+      playedMs: number;
+      boundaries: number[];
+    };
+    timing?: {
+      timeline?: { observedAt: number; boundaries: number[] };
+      startedAt: Date;
+      lastActivityAt: Date;
+      since: Date;
+      playedMs: number;
+      status: "active" | "paused";
+      transition: string;
+    };
+    pending: boolean;
+    changed?: boolean;
+  };
   name: string;
   spells?: {
     classId: string;
@@ -110,6 +141,17 @@ export interface CharacterSource {
   create?: (input: FirstSaveInput) => Promise<void>;
   scope?: string[];
   read(signal: AbortSignal): Promise<CharacterData | PartialCharacterData>;
+  discardConflict?(marker: string): void;
+  savePlay?(
+    operation: string,
+    signal: AbortSignal,
+    retry: boolean,
+    change?: {
+      status: "active" | "paused";
+      transition: string;
+      endedAt?: number;
+    },
+  ): Promise<"confirmed" | "rejected" | "uncertain">;
 }
 
 export class CharacterReadError extends Error {

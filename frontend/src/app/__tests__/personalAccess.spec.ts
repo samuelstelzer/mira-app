@@ -71,6 +71,7 @@ describe("personalAccess", () => {
     },
   );
   afterEach(() => {
+    localStorage.clear();
     first.dispose();
     peer.dispose();
   });
@@ -146,6 +147,36 @@ describe("personalAccess", () => {
       });
       expect(first.loaded.value).toBe(true);
       expect(first.revision.value).toBe(0);
+    },
+  );
+  it.each(["activity", "peer"])(
+    "removes only the revoked proposal on denial via %s",
+    async (source) => {
+      first.bind("sam").notify({
+        kind: "sheet",
+        reference: "nera",
+        deadline: Date.now() + 10000,
+      });
+      const key = "mira:personal:sam:play:";
+      localStorage.setItem(key + "nera", "start");
+      localStorage.setItem(key + "ash", "other");
+      if (source === "activity") await first.interact(async () => "denied");
+      else {
+        const sender = new BroadcastChannel("mira-access");
+        const received = new Promise<void>((resolve) =>
+          channel.addEventListener("message", () => resolve(), { once: true }),
+        );
+        sender.postMessage({
+          reason: "denied",
+          session: "sam",
+          target: "nera",
+        });
+        await received;
+        sender.close();
+      }
+      expect(first.state.value).toBe("denied");
+      expect(localStorage.getItem(key + "nera")).toBeNull();
+      expect(localStorage.getItem(key + "ash")).toBe("other");
     },
   );
   it("rejects a late ordinary read of a character denied in a peer tab", async () => {

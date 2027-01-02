@@ -441,6 +441,63 @@ export const openapi = {
         },
       },
     },
+    "/api/play": {
+      post: {
+        operationId: "savePlay",
+        description:
+          "Confirm start, pause, resume or finish with both cookies. No body. Read the protected sheet again after saving or losing a reply. A matching operation is idempotent.",
+        parameters: [
+          {
+            in: "header",
+            name: "Origin",
+            required: true,
+            schema: { type: "string" },
+          },
+          {
+            in: "header",
+            name: "X-Mira-Request",
+            required: true,
+            schema: {
+              enum: ["start-play", "pause-play", "resume-play", "finish-play"],
+            },
+          },
+          {
+            in: "header",
+            name: "X-Mira-End",
+            schema: {
+              type: "string",
+              format: "date-time",
+              pattern: "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+            },
+            description: "Required only for finish. UTC with milliseconds.",
+          },
+          {
+            in: "header",
+            name: "X-Mira-Transition",
+            schema: signOutId,
+            description:
+              "Required for pause, resume or finish, forbidden for start.",
+          },
+          ...["X-Mira-Session", "X-Mira-Character", "X-Mira-Start"].map(
+            (name) => ({
+              in: "header",
+              name,
+              required: true,
+              schema: signOutId,
+            }),
+          ),
+        ],
+        responses: {
+          204: { description: "Session change confirmed" },
+          400: error("invalid_request"),
+          401: error("session_changed"),
+          403: forbidden,
+          404: error("character_missing"),
+          409: error("start_changed"),
+          503: unavailable,
+        },
+      },
+    },
     "/api/character": {
       patch: {
         operationId: "correctCharacter",
@@ -545,12 +602,55 @@ export const openapi = {
             name: "X-Mira-Item",
             schema: { type: "string", format: "uuid" },
           },
+          {
+            in: "header",
+            name: "X-Mira-Check-Finish",
+            schema: signOutId,
+            description:
+              "Original start reference. Return checkedFinish only for the authorized character's matching finished session, even during later play.",
+          },
         ],
         responses: {
           200: {
             ...response("Berechnungsgrundlagen", responses[200]),
             headers: {
               ...deadline,
+              "X-Mira-Start": {
+                required: true,
+                schema: signOutId,
+                description:
+                  "Proposal or saved start operation for this owner and sheet.",
+              },
+              "X-Mira-Number": {
+                required: true,
+                schema: { type: "integer", minimum: 1 },
+              },
+              "X-Mira-Started": {
+                schema: { type: "string", format: "date-time" },
+                description:
+                  "Present for active and paused sessions, together with last activity, status, duration and next transition.",
+              },
+              "X-Mira-Play-Status": { schema: { enum: ["active", "paused"] } },
+              "X-Mira-Play-Since": {
+                schema: { type: "string", format: "date-time" },
+                description: "Server time of the start or latest transition.",
+              },
+              "X-Mira-Played-Ms": {
+                schema: { type: "integer", minimum: 0 },
+                description:
+                  "Real play duration at read time, excluding pauses.",
+              },
+              "X-Mira-Transition": {
+                schema: signOutId,
+                description: "Next pause, resume or finish revision.",
+              },
+              "X-Mira-Last-Transition": {
+                schema: signOutId,
+                description: "Most recently saved pause or resume, if any.",
+              },
+              "X-Mira-Last-Activity": {
+                schema: { type: "string", format: "date-time" },
+              },
               "X-Mira-Character": {
                 required: true,
                 schema: { type: "string", pattern: "^[a-f0-9]{64}$" },

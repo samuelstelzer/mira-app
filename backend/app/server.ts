@@ -2,8 +2,11 @@ import { registerCatalogue } from "../http/catalogue.ts";
 import { catalogueReader } from "../infrastructure/database/catalogue.ts";
 import { correctCharacter } from "../infrastructure/database/correct-character.ts";
 import { firstCharacter } from "../infrastructure/database/create-character.ts";
-import { characterApi } from "../http/character.ts";
-import { characterStore } from "../infrastructure/database/character.ts";
+import { characterApi, playApi } from "../http/character.ts";
+import {
+  characterStore,
+  playStore,
+} from "../infrastructure/database/character.ts";
 import { sessions } from "../application/sign-in.ts";
 import { sessionApi } from "../http/session.ts";
 import { sessionSecrets } from "../infrastructure/session-secrets.ts";
@@ -44,6 +47,7 @@ export async function startServer(clock: () => number) {
     save: firstCharacter(pool, clock),
     correct: correctCharacter(pool, clock),
   });
+  playApi(api, origin, playStore(pool, clock));
   api.addHook("onClose", async () => {
     await registration.drain();
     await pool.end();

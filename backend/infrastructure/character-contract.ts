@@ -492,8 +492,31 @@ export const overview = closed({
     ),
   ),
   character: Type.Union([character, partial]),
+  checkedFinish: Type.Optional(
+    closed({
+      operation: Type.String({ pattern: "^[a-f0-9]{64}$" }),
+      transition: Type.String({ pattern: "^[a-f0-9]{64}$" }),
+      number: positive,
+      endedAt: nonnegative,
+    }),
+  ),
+  character,
   items: Type.Array(item),
   definitions: Type.Array(definition, { minItems: 1 }),
+  timeline: Type.Optional(
+    closed({ observedAt: nonnegative, boundaries: Type.Array(nonnegative) }),
+  ),
+  finished: Type.Optional(
+    closed({
+      number: positive,
+      operation: Type.String({ pattern: "^[a-f0-9]{64}$" }),
+      transition: Type.String({ pattern: "^[a-f0-9]{64}$" }),
+      startedAt: nonnegative,
+      endedAt: nonnegative,
+      playedMs: nonnegative,
+      boundaries: Type.Array(nonnegative),
+    }),
+  ),
 });
 export function validateOverviewSchema(value: unknown) {
   if (!Value.Check(overview, value))

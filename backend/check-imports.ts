@@ -27,6 +27,15 @@ await checkImport(
   'import "./__tests__/session-clock.ts"',
   ["import-x/no-cycle", "boundaries/dependencies"],
 );
+await checkImport(
+  eslint,
+  "infrastructure/database/character.ts",
+  'import {decideStart} from "../../application/play.ts"',
+  [],
+);
+await checkImport(eslint, "application/play.ts", 'import "drizzle-orm"', [
+  "boundaries/dependencies",
+]);
 const filePath = "check-imports.ts";
 for (const [source, expected] of [
   [

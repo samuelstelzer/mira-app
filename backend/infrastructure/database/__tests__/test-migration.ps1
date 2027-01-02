@@ -118,7 +118,30 @@ $snapshot = Get-RowSnapshotSql $tables
 $dropRegistration = 'DROP TABLE app.registration_sources, app.registration_links, app.registration_approvals;'
 $forgetOwnership = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[8].when);"
 $forgetProfiles = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[9].when);"
-$dropReceipts = "DROP TRIGGER advance_character_revision ON app.characters; DROP FUNCTION app.advance_character_revision();
+$forgetPlay = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[14].when);"
+$forgetTransitions = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[15].when);"
+$forgetFinish = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[16].when);"
+$dropFinish = "DROP TRIGGER record_play_end ON app.play_sessions; DROP FUNCTION app.record_play_end();
+ ALTER TABLE app.play_sessions DROP COLUMN ended_at, DROP COLUMN played_ms, DROP COLUMN finish_reference, DROP COLUMN ending_state;
+ ALTER TABLE app.play_transitions DROP COLUMN checkpoint; $forgetFinish"
+Invoke-OwnerSql $forgetFinish
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[16])',$($journal[16].when)); ALTER TABLE app.play_sessions DISABLE TRIGGER record_play_end"
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql $dropFinish
+$dropTransitions = "$dropFinish DROP TABLE app.play_transitions; $forgetTransitions"
+Invoke-OwnerSql $forgetTransitions
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[15])',$($journal[15].when)); DROP TABLE app.play_transitions"
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql $forgetTransitions
+$dropPlay = "$dropTransitions DROP TABLE app.play_sessions; $forgetPlay"
+Invoke-OwnerSql $forgetPlay
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[14])',$($journal[14].when)); DROP TABLE app.play_sessions"
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql $forgetPlay
+$dropReceipts = "$dropPlay DROP TRIGGER advance_character_revision ON app.characters; DROP FUNCTION app.advance_character_revision();
 DROP TABLE app.correction_receipts; REVOKE SELECT (revision), UPDATE (data) ON app.characters FROM mira_app;
 DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[13].when); DROP TABLE app.creation_receipts; DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[12].when);"
 $dropCreation = "$dropReceipts
@@ -129,7 +152,7 @@ REVOKE INSERT (id,owner_id,rule_context_id,name,data,schema_version) ON app.char
 ALTER TABLE app.characters DROP COLUMN creation_id, DROP COLUMN creation_digest; DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[11].when);"
 Invoke-OwnerSql 'ALTER TABLE app.characters DROP COLUMN creation_id'
 Invoke-Migration -ExpectNonEmpty
-Invoke-OwnerSql ($dropCreation.Replace('DROP COLUMN creation_id, ', ''))
+Invoke-OwnerSql ($dropCreation.Replace($dropPlay,'').Replace('DROP COLUMN creation_id, ', ''))
 $forgetReturn = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[10].when);"
 $dropReturn = "DROP TRIGGER end_suspended_sessions ON app.accounts; DROP FUNCTION app.end_suspended_sessions(); ALTER TABLE app.sign_in_sessions DROP COLUMN return_from; $forgetReturn"
 $dropProfiles = "$dropReturn DROP TABLE app.account_profiles; $forgetProfiles"
@@ -335,7 +358,39 @@ END $body$;
 ROLLBACK;
 '@
 Write-Output 'Eigentümerbindung, Operationsidentität, Spaltenpaare und Belegzustände für 0011 bis 0013 bestanden'
-$allRows = Get-RowSnapshotSql ($tables + $characterTables + $signInTables + $registrationTables + 'app.creation_receipts' + 'app.correction_receipts')
+Invoke-OwnerSql @'
+INSERT INTO app.play_sessions(owner_id,character_id,operation,number,started_at,last_activity_at,starting_state)
+ SELECT owner_id,id,'first',1,now(),now(),'{}' FROM app.characters;
+DO $$ BEGIN
+ BEGIN
+  UPDATE app.play_sessions SET number=0;
+  RAISE EXCEPTION 'Ungültige Nummer akzeptiert';
+ EXCEPTION WHEN check_violation THEN NULL; END;
+ BEGIN
+  INSERT INTO app.play_sessions(owner_id,character_id,operation,number,started_at,last_activity_at,starting_state)
+   SELECT owner_id,character_id,'duplicate',2,now(),now(),'{}' FROM app.play_sessions;
+  RAISE EXCEPTION 'Doppelstart akzeptiert';
+ EXCEPTION WHEN unique_violation THEN NULL; END;
+ BEGIN
+  UPDATE app.play_sessions SET ended_at=started_at, played_ms=1, finish_reference='bad';
+  RAISE EXCEPTION 'Zu lange Spielzeit akzeptiert';
+ EXCEPTION WHEN check_violation THEN NULL; END;
+END $$;
+'@
+Invoke-OwnerSql @'
+INSERT INTO app.play_transitions SELECT operation,1,'pause',now() FROM app.play_sessions;
+DO $$ BEGIN
+ BEGIN
+  INSERT INTO app.play_transitions SELECT operation,1,'other',now() FROM app.play_sessions;
+  RAISE EXCEPTION 'Doppelter Wechsel';
+ EXCEPTION WHEN unique_violation THEN NULL; END;
+ BEGIN
+  INSERT INTO app.play_transitions SELECT operation,0,'zero',now() FROM app.play_sessions;
+  RAISE EXCEPTION 'Ungültige Position';
+ EXCEPTION WHEN check_violation THEN NULL; END;
+END $$;
+'@
+$allRows = Get-RowSnapshotSql ($tables + 'app.creation_receipts' + 'app.correction_receipts' + 'app.play_transitions' + 'app.play_sessions' + $characterTables + $signInTables + $registrationTables)
 $beforeRepeat = @(Invoke-OwnerSql $allRows)
 foreach ($table in ($signInTables + $registrationTables)) {
     if (!($beforeRepeat -like "$table|*")) { throw "0006 ohne Testbestand in $table." }

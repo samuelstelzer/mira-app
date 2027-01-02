@@ -32,6 +32,172 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
   );
   const inputs = computed(() => data.value?.character);
   const character = computed(() => data.value && data.value.sheet);
+  const play = computed(() => data.value?.character.play);
+  const outcome = ref<"sending" | "uncertain" | "rejected" | "confirmed">();
+  const submittedAction = ref<"start" | "pause" | "resume" | "finish">();
+  const finishDraft = ref<{
+    operation: string;
+    transition: string;
+    end: number;
+  }>();
+  const finishing = computed(() =>
+    finishDraft.value?.operation === play.value?.operation
+      ? finishDraft.value
+      : undefined,
+  );
+  function editFinish(end: number) {
+    if (finishing.value) finishing.value.end = end;
+  }
+  async function acceptRecordedFinish() {
+    const marker = play.value?.finishConflict;
+    if (!marker || covered() || isLoading.value) return;
+    source?.discardConflict?.(marker);
+    await retry();
+  }
+  async function prepareFinish() {
+    const original = play.value;
+    if (
+      !original?.timing ||
+      pending.value ||
+      savedAction.value ||
+      isLoading.value ||
+      problem.value ||
+      covered()
+    )
+      return;
+    outcome.value = undefined;
+    await retry();
+    const current = play.value;
+    const timing = current?.timing;
+    if (
+      !current ||
+      current.operation !== original.operation ||
+      !timing?.timeline ||
+      saveState.value ||
+      problem.value ||
+      covered()
+    )
+      return;
+    finishDraft.value = {
+      operation: current.operation,
+      transition: timing.transition,
+      end:
+        timing.status === "paused"
+          ? timing.since.getTime()
+          : timing.timeline.observedAt,
+    };
+  }
+  function discardChange() {
+    if (pending.value || savedAction.value) return;
+    finishDraft.value = undefined;
+    outcome.value = undefined;
+    if (play.value?.changed) void retry();
+  }
+  const savedAction = computed(() =>
+    outcome.value === "confirmed" ? submittedAction.value : undefined,
+  );
+  const saveState = computed(
+    () =>
+      outcome.value ??
+      (play.value?.changed
+        ? "rejected"
+        : play.value?.pending
+          ? "pending"
+          : undefined),
+  );
+  const pending = computed(() =>
+    ["sending", "uncertain", "pending"].includes(saveState.value ?? ""),
+  );
+  let submission: AbortController | undefined;
+  function cancelSave() {
+    submission?.abort();
+    outcome.value = undefined;
+  }
+  watch(covered, cancelSave);
+  watch(data, (value) => {
+    if (!value) {
+      cancelSave();
+      if (value === null) finishDraft.value = undefined;
+    } else {
+      const current = value.character.play;
+      if (current?.rejectedEnd !== undefined && current.timing) {
+        finishDraft.value = {
+          operation: current.operation,
+          transition: current.timing.transition,
+          end: current.rejectedEnd,
+        };
+        outcome.value = "rejected";
+      } else if (
+        current?.operation !== finishDraft.value?.operation ||
+        current?.pending
+      )
+        finishDraft.value = undefined;
+      if (
+        outcome.value === "confirmed" ||
+        outcome.value === "uncertain" ||
+        (current?.finishResult &&
+          outcome.value === "rejected" &&
+          submittedAction.value === "finish")
+      )
+        outcome.value = undefined;
+    }
+  });
+  async function confirmPlay(end?: number) {
+    const current = play.value;
+    if (
+      !current ||
+      current.finishConflict ||
+      !source?.savePlay ||
+      covered() ||
+      problem.value ||
+      isLoading.value ||
+      !navigator.onLine ||
+      outcome.value === "sending"
+    )
+      return;
+    if (outcome.value === "uncertain" || outcome.value === "confirmed") {
+      await retry();
+      return;
+    }
+    const endedAt = current.pendingEnd ?? end;
+    if (
+      end !== undefined &&
+      (!finishing.value || !current.timing || current.pending)
+    )
+      return;
+    if (endedAt !== undefined && current.timing) {
+      // A retry can have been restored after a reload without a mounted editor.
+      finishDraft.value = {
+        operation: current.operation,
+        transition: current.timing.transition,
+        end: endedAt,
+      };
+    }
+    submission = new AbortController();
+    const { signal } = submission;
+    submittedAction.value =
+      endedAt !== undefined
+        ? "finish"
+        : !current.timing
+          ? "start"
+          : current.timing.status === "active"
+            ? "pause"
+            : "resume";
+    outcome.value = "sending";
+    const result = await source
+      .savePlay(
+        current.operation,
+        signal,
+        current.pending,
+        current.timing && endedAt !== undefined
+          ? { ...current.timing, endedAt }
+          : current.timing,
+      )
+      .catch(() => "uncertain" as const);
+    if (signal.aborted || covered()) return;
+    outcome.value = result;
+    if (result !== "uncertain") await refetch();
+  }
   const loadedAt = computed(() => data.value?.loadedAt);
   async function retry() {
     if (!covered() && !isLoading.value) await refetch();
@@ -66,6 +232,7 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
   }
   watch(covered, forgetRead, { flush: "post" });
   onUnmounted(() => {
+    cancelSave();
     removeEventListener("offline", disconnect);
     forgetRead();
   });
@@ -82,6 +249,31 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
   });
   const problem = computed(() =>
     interrupted.value ? "network" : readFailure.value,
+  );
+  // Only an authorized read can turn an unknown result into a retryable proposal.
+  let checkDelay = 2000;
+  watch(
+    [saveState, isLoading, problem, covered],
+    ([state, loading, failure, hidden], _, onCleanup) => {
+      if (!state || state === "rejected" || state === "confirmed")
+        checkDelay = 2000;
+      if (
+        hidden ||
+        loading ||
+        failure ||
+        (state !== "uncertain" && state !== "pending")
+      )
+        return;
+      const timer = setTimeout(
+        () => {
+          if (state === "uncertain")
+            checkDelay = Math.min(checkDelay * 2, 60000);
+          if (saveState.value === state) void confirmPlay();
+        },
+        state === "uncertain" ? checkDelay : 1500,
+      );
+      onCleanup(() => clearTimeout(timer));
+    },
   );
   // Going offline changes the warning, but cannot make invalid data retryable.
   const retryable = computed(() => {
@@ -103,6 +295,16 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
   });
   return {
     inputs,
+    play,
+    finishing,
+    editFinish,
+    acceptRecordedFinish,
+    prepareFinish,
+    discardChange,
+    saveState,
+    savedAction,
+    confirmPlay,
+    pending,
     character,
     loadedAt,
     problem,

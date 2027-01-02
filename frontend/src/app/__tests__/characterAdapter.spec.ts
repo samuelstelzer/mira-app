@@ -9,6 +9,8 @@ const headers = {
   "X-Mira-Damage-Key": "c".repeat(64),
   "X-Mira-Remaining-Ms": "1000",
   "X-Mira-Character": "b".repeat(64),
+  "X-Mira-Number": "1",
+  "X-Mira-Start": "c".repeat(64),
 };
 let characterAdapter: ReturnType<typeof personalCharacter>;
 function readAny(body: unknown, status = 200) {
@@ -171,6 +173,113 @@ describe("characterAdapter", () => {
       characterAdapter.read(new AbortController().signal),
     ).rejects.toMatchObject({ reason: "contract" });
   });
+  it("binds the proposal to the authorized read", async () => {
+    expect((await read(characterResponse())).play).toEqual({
+      operation: "c".repeat(64),
+      number: 1,
+      pending: false,
+    });
+  });
+  it("preserves a newer submission while an earlier ordinary read is in flight", async () => {
+    const key =
+      "mira:personal:" + session + ":play:" + headers["X-Mira-Character"];
+    const operation = "e".repeat(64);
+    vi.stubGlobal("fetch", async () => {
+      localStorage.setItem(key, operation);
+      return Response.json(characterResponse(), { headers });
+    });
+    try {
+      const result = await characterAdapter
+        .read(new AbortController().signal)
+        .catch((error: unknown) => error);
+      expect(localStorage.getItem(key)).toBe(operation);
+      expect(result).toMatchObject({ reason: "unavailable" });
+    } finally {
+      localStorage.removeItem(key);
+    }
+  });
+  it("never resubmits after a peer clears the original operation", async () => {
+    const operation = headers["X-Mira-Start"];
+    const key =
+      "mira:personal:" + session + ":play:" + headers["X-Mira-Character"];
+    localStorage.setItem("mira:access", session);
+    localStorage.setItem(key, operation);
+    try {
+      await read(characterResponse());
+      localStorage.removeItem(key);
+      const send = vi.fn(async () => new Response(null, { status: 204 }));
+      vi.stubGlobal("fetch", send);
+      await characterAdapter.savePlay?.(
+        operation,
+        new AbortController().signal,
+        true,
+      );
+      expect(send).not.toHaveBeenCalled();
+    } finally {
+      localStorage.removeItem(key);
+      localStorage.removeItem("mira:access");
+    }
+  });
+  it.each([
+    ["d", true, false],
+    ["e", false, false],
+    ["f", false, true],
+  ] as const)(
+    "reconciles the recorded operation %s against the paused session",
+    async (marker, pending, changed) => {
+      const key =
+        "mira:personal:" + session + ":play:" + headers["X-Mira-Character"];
+      localStorage.setItem(key, marker.repeat(64));
+      try {
+        vi.stubGlobal("fetch", async () =>
+          Response.json(
+            {
+              ...characterResponse(),
+              timeline: {
+                observedAt: Date.parse("2026-12-29T20:01:00Z"),
+                boundaries: [Date.parse("2026-12-29T20:00:00Z")],
+              },
+            },
+            {
+              headers: {
+                ...headers,
+                "X-Mira-Started": "2026-12-29T19:00:00Z",
+                "X-Mira-Last-Activity": "2026-12-29T19:00:00Z",
+                "X-Mira-Play-Since": "2026-12-29T20:00:00Z",
+                "X-Mira-Play-Status": "paused",
+                "X-Mira-Played-Ms": "3600000",
+                "X-Mira-Transition": "d".repeat(64),
+                "X-Mira-Last-Transition": "e".repeat(64),
+              },
+            },
+          ),
+        );
+        const play = (await characterAdapter.read(new AbortController().signal))
+          .play;
+        expect(play?.timing).toMatchObject({
+          status: "paused",
+          playedMs: 3600000,
+        });
+        expect(play?.pending).toBe(pending);
+        expect(!!play?.changed).toBe(changed);
+        expect(localStorage.getItem(key)).toBe(
+          pending ? marker.repeat(64) : null,
+        );
+      } finally {
+        localStorage.removeItem(key);
+      }
+    },
+  );
+  it("rejects incomplete active timing", async () => {
+    vi.stubGlobal("fetch", async () =>
+      Response.json(characterResponse(), {
+        headers: { ...headers, "X-Mira-Started": "2026-12-29T19:00:00.000Z" },
+      }),
+    );
+    await expect(
+      characterAdapter.read(new AbortController().signal),
+    ).rejects.toMatchObject({ reason: "contract" });
+  });
   it("preserves confirmed zero, expiry and explicitly unknown level gains", async () => {
     const dto = characterResponse();
     const health = { current: 0, temporary: 9, temporaryExpiry: "longRest" };
@@ -197,6 +306,59 @@ describe("characterAdapter", () => {
       readAny({ character, items: [], definitions }),
     ).resolves.toMatchObject({ ...character, initiative: "wisdom" });
   });
+  it("recognizes the exact confirmed finish without repeating a start", async () => {
+    const key =
+      "mira:personal:" + session + ":play:" + headers["X-Mira-Character"];
+    const operation = "e".repeat(64),
+      transition = "d".repeat(64);
+    localStorage.setItem(key, `finish:${operation}:${transition}:5000`);
+    try {
+      const { play } = await read({
+        ...characterResponse(),
+        finished: {
+          operation,
+          transition,
+          number: 1,
+          startedAt: 1000,
+          endedAt: 5000,
+          playedMs: 3000,
+          boundaries: [2000, 3000],
+        },
+      });
+      expect(play?.finished?.playedMs).toBe(3000);
+      expect(play?.pending).toBe(false);
+      expect(play?.changed).toBeFalsy();
+      expect(localStorage.getItem(key)).toBeNull();
+    } finally {
+      localStorage.removeItem(key);
+    }
+  });
+  it.each([5000, 6000])(
+    "checks a lost finish against the actual end %i even after another start",
+    async (endedAt) => {
+      const key =
+        "mira:personal:" + session + ":play:" + headers["X-Mira-Character"];
+      const operation = "e".repeat(64),
+        transition = "d".repeat(64);
+      localStorage.setItem(key, `finish:${operation}:${transition}:5000`);
+      try {
+        const { play } = await read({
+          ...characterResponse(),
+          checkedFinish: { operation, transition, number: 1, endedAt },
+        });
+        expect(play?.finishResult).toEqual({
+          number: 1,
+          chosen: 5000,
+          endedAt,
+          confirmed: endedAt === 5000,
+        });
+        expect(play?.changed).toBeFalsy();
+        expect(play?.pending).toBe(false);
+      } finally {
+        localStorage.removeItem(key);
+      }
+    },
+  );
   it("discards a late positive response without revoking a possibly extended session", async () => {
     vi.useFakeTimers();
     const notify = vi.fn();

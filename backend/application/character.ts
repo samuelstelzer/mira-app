@@ -1,3 +1,4 @@
+import type { Play } from "./play.ts";
 import { readHomebrew } from "./homebrew.ts";
 import {
   readStandardRules,
@@ -289,6 +290,7 @@ export async function readCharacter(reader: CharacterReader) {
 }
 
 export type CharacterRead = (request: {
+  checkFinish?: string;
   browser: string;
   token: string;
   session: string;
@@ -299,6 +301,13 @@ export type CharacterRead = (request: {
   | { kind: "denied" | "empty" | "multiple"; remainingMs: number }
   | {
       kind: "sheet";
+      play: Play;
+      checkedFinish?: {
+        operation: string;
+        transition: string;
+        number: number;
+        endedAt: number;
+      };
       reference: string;
       damageKey: string;
       basis: string;

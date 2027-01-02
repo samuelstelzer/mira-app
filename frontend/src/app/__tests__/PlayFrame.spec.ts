@@ -27,6 +27,8 @@ describe("PlayFrame", () => {
             "X-Mira-Character": "b".repeat(64),
             "X-Mira-Basis": "d".repeat(64),
             "X-Mira-Damage-Key": "c".repeat(64),
+            "X-Mira-Number": "1",
+            "X-Mira-Start": "c".repeat(64),
           },
         }),
       );

@@ -3,6 +3,7 @@ import { useI18n } from "vue-i18n";
 import CharacterCorrection from "./CharacterCorrection.vue";
 import { useCorrection } from "@/features/character-sheet/composables/useCorrection";
 import PartialSheet from "./PartialSheet.vue";
+import PlaySession from "./PlaySession.vue";
 import CharacterSheet from "./CharacterSheet.vue";
 import DamagePreview from "./DamagePreview.vue";
 import { useDamageDraft } from "@/features/character-sheet/composables/useDamageDraft";
@@ -15,6 +16,16 @@ const props = defineProps<{
 }>();
 const {
   inputs,
+  play,
+  saveState,
+  savedAction,
+  confirmPlay,
+  finishing,
+  editFinish,
+  acceptRecordedFinish,
+  prepareFinish,
+  discardChange,
+  pending: playPending,
   character,
   loadedAt,
   problem,
@@ -85,8 +96,9 @@ const { draft, restoring, failed, reserve, update } = useDamageDraft(
   </p>
   <ConnectionStatus
     v-if="!covered && character && loadedAt"
+    :saved-at="savedAction ? undefined : play?.timing?.since"
     :loaded-at="loadedAt"
-    :pending="pending"
+    :pending="pending || playPending"
     :refreshing="isLoading"
     :has-draft="!!draft"
     :correction="
@@ -160,6 +172,24 @@ const { draft, restoring, failed, reserve, update } = useDamageDraft(
           @update="update"
         />
       </template>
+      <PlaySession
+        v-if="play"
+        :number="play.number"
+        :finished="play.finished"
+        :finish-result="play.finishResult"
+        @edit="editFinish"
+        @accept="acceptRecordedFinish"
+        :draft="finishing"
+        :pending-end="play.pendingEnd"
+        @prepare="prepareFinish"
+        @discard="discardChange"
+        :timing="savedAction ? undefined : play.timing"
+        :saved-action="savedAction"
+        :loaded-at="loadedAt"
+        :disabled="isLoading || !!problem"
+        :state="saveState"
+        @confirm="confirmPlay"
+      />
     </CharacterSheet>
   </KeepAlive>
 </template>

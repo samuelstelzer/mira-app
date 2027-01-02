@@ -46,3 +46,4 @@ Use [the template](template.md) for one independently changeable decision. Choos
 | [ADR-0054](0054-damage-draft.md)          | Protecting unsent damage               | accepted   | 2026-12-30 |
 | [ADR-0055](0055-creation-recovery.md)     | Recovering a submitted first save      | accepted   | 2027-01-01 |
 | [ADR-0056](0056-character-corrections.md) | Correcting a saved character           | accepted   | 2027-01-01 |
+| [ADR-0050](0050-play.md)                  | Confirm a personal game session        | accepted   | 2026-12-29 |
