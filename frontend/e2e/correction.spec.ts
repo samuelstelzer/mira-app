@@ -2074,3 +2074,164 @@ test(
     }
   },
 );
+
+test(
+  "preserves a 2014 spell and an explicit armor bonus through language switches and a rejection",
+  { tag: "@individual" },
+  async ({ page, browser }, info) => {
+    const name = "Nera " + "Morgenstern".repeat(8);
+    sql(`INSERT INTO app.rule_context_packages SELECT rule_context_id,'trail','A' FROM app.characters WHERE id=${owner};
+ UPDATE app.characters SET name='${name}',data=jsonb_set(jsonb_set(data #- '{levels,3,selections}','{levels,1,classId}','"trail:class:pathfinder:2024"'),'{levels,1,selections}','{"spells":[{"grantKey":"guidingLight","spellId":"trail:spell:starlight:2014","prepared":true}]}') WHERE id=${owner}`);
+    const saved = () =>
+      sql("SELECT name,revision,data FROM app.characters WHERE id=" + owner);
+    const before = saved();
+    let writes = 0;
+    page.on("request", (r) => {
+      if (r.method() === "PATCH") writes++;
+    });
+    await page.setViewportSize({ width: 320, height: 820 });
+    await page.goto("/sheet");
+    await login(page);
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+    await button(page, "Grundwerte korrigieren").tap();
+    const statusProof = async (label: string) => {
+      const message = page
+        .locator(".correction [role=alert], .correction [role=status]")
+        .last();
+      await expect(message).toBeVisible();
+      await message.scrollIntoViewIfNeeded();
+      expect(
+        await message.evaluate(
+          (el) =>
+            el.scrollWidth <= el.clientWidth &&
+            el.scrollHeight <= el.clientHeight,
+        ),
+      ).toBe(true);
+      await page.screenshot({ path: info.outputPath(label + ".png") });
+    };
+    await dex(page).fill("19");
+    await expect(page.locator(".correction [role=alert]")).toContainText(
+      "Herkunftsbonus",
+    );
+    await statusProof("limit-de-320");
+    await button(page, "English").tap();
+    await expect(page.locator(".correction [role=alert]")).toContainText(
+      "origin increase",
+    );
+    await statusProof("limit-en-320");
+    await page.getByLabel("Dexterity").fill("11");
+    await page.getByLabel("Value on the sheet").selectOption("modifier");
+    const bonus = page.getByRole("textbox", { name: "Bonus or penalty" });
+    await bonus.fill("2.5");
+    await expect(page.getByText(/Enter a whole number/)).toBeVisible();
+    await bonus.fill("");
+    await bonus.tap();
+    await page.keyboard.type("+2");
+    const source = page.getByLabel("Source (optional)");
+    await source.fill("x".repeat(121));
+    await expect(page.getByText(/120 characters/)).toBeVisible();
+    await expect(button(page, "Save correction")).toBeDisabled();
+    await source.fill("");
+    await expect(page.locator(".effect")).toContainText("Unknown source");
+    await checkCorrection(page, info, "bilingual");
+    await expect(page.locator(".effect")).toContainText("Quelle unbekannt");
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+    expect(writes).toBe(0);
+    expect(saved()).toBe(before);
+    await page.route(
+      "**/api/character",
+      async (route) => {
+        if (route.request().method() !== "PATCH") return route.continue();
+        const post = route.request().postDataJSON();
+        const response = await route.fetch({
+          postData: {
+            ...post,
+            change: { ...post.change, baseAbilities: { dexterity: 11 } },
+          },
+        });
+        expect(response.status()).toBe(422);
+        await route.fulfill({ response });
+      },
+      { times: 1 },
+    );
+    await correct(page).press("Enter");
+    await expect(page.getByText(/Korrektur abgelehnt/)).toBeVisible();
+    await page.reload();
+    await expect(page.getByText(/Korrektur abgelehnt/)).toBeVisible();
+    await button(page, "English").tap();
+    await expect(page.getByText(/Correction rejected/)).toBeVisible();
+    await statusProof("rejected-en-1280");
+    await page.setViewportSize({ width: 320, height: 820 });
+    await statusProof("rejected-en-320");
+    await expect(bonus).toHaveValue("+2");
+    await expect(page.getByLabel("Source (optional)")).toHaveValue("");
+    await expect(button(page, "Save correction")).toBeDisabled();
+    expect(saved()).toBe(before);
+    await bonus.fill("2");
+    await page.route(
+      "**/api/character",
+      async (route) => {
+        if (route.request().method() !== "PATCH") return route.continue();
+        const answer = await route.fetch();
+        expect(answer.status()).toBe(204);
+        await expect(page.getByText(/Saving\. This preview/)).toBeVisible();
+        await statusProof("saving-en-320");
+        await route.fulfill({ response: answer });
+      },
+      { times: 1 },
+    );
+    await button(page, "Save correction").tap();
+    await expect(page.getByText("Change saved.")).toBeVisible();
+    expect(writes).toBe(2);
+    const after = saved();
+    const peer = await browser.newPage({ locale: "de-DE" });
+    try {
+      await peer.goto("/sheet");
+      await login(peer);
+      await expect(peer.getByRole("heading", { name })).toBeVisible();
+      for (const english of [false, true]) {
+        const read = peer.waitForResponse("**/api/character");
+        await peer.reload();
+        const { character, definitions } = await (await read).json();
+        expect(character.name).toBe(name);
+        expect(character.baseAbilities.dexterity).toBe(11);
+        expect(character.armorAdjustment).toEqual({
+          kind: "modifier",
+          value: 2,
+        });
+        expect(character.levels[1].selections.spells).toEqual([
+          {
+            grantKey: "guidingLight",
+            spellId: "trail:spell:starlight:2014",
+            prepared: true,
+          },
+        ]);
+        expect(definitions).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ type: "rule-set", edition: "2024" }),
+            expect.objectContaining({
+              id: "trail:spell:starlight:2014",
+              edition: "2014",
+            }),
+          ]),
+        );
+        if (english) await button(peer, "English").click();
+        await expect(peer.locator(".sheet .armor-details")).toContainText(
+          english ? "Unknown source" : "Quelle unbekannt",
+        );
+        await peer
+          .getByRole("button", { name: english ? /Spells/ : /Zauber/ })
+          .click();
+        await expect(
+          peer.getByRole("button", {
+            name: english ? /Starlight.*2014/ : /Sternenlicht.*2014/,
+          }),
+        ).toBeVisible();
+        await button(peer, english ? "Overview" : "Übersicht").click();
+      }
+      expect(saved()).toBe(after);
+    } finally {
+      await peer.close();
+    }
+  },
+);

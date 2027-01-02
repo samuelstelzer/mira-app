@@ -121,6 +121,7 @@ const { draft, restoring, failed, reserve, update } = useDamageDraft(
     :preview="correction.preview.value"
     :current="correction.current.value"
     :current-armor="correction.currentArmor.value"
+    :armor-issue="correction.armorIssue.value"
     @armor="correction.editArmor"
     :status="correction.status.value"
     :locked="correction.locked.value"

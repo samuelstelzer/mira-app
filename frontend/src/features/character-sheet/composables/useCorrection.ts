@@ -1,5 +1,6 @@
 import {
   armorDraft,
+  armorIssue,
   parseArmor,
 } from "@/features/character-sheet/application/armor";
 import {
@@ -446,6 +447,7 @@ export function useCorrection(
     editOrigin,
     enabled,
     preview,
+    armorIssue: computed(() => armorIssue(draft.value?.armor)),
     currentArmor,
     editArmor,
     current,

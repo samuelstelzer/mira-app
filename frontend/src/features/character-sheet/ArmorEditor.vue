@@ -3,6 +3,7 @@ import { useI18n } from "vue-i18n";
 import type { ArmorDraft } from "./correctionViewModel";
 const props = defineProps<{
   draft: ArmorDraft;
+  issue?: "value" | "source";
   disabled: boolean;
   original?: ArmorDraft;
   current?: ArmorDraft;
@@ -35,6 +36,9 @@ const { t } = useI18n({
       original: "Ausgangswert",
       saved: "Gespeichert",
       unknown: "Quelle unbekannt",
+      valueError: "Gib eine ganze Zahl ein, zum Beispiel 2 oder -1.",
+      sourceError:
+        "Gib die Quelle in einer Zeile mit höchstens 120 Zeichen ein. Entferne ungültige Zeichen.",
     },
     en: {
       title: "Armor Class",
@@ -49,6 +53,9 @@ const { t } = useI18n({
       original: "Original",
       saved: "Saved",
       unknown: "Unknown source",
+      valueError: "Enter a whole number, such as 2 or -1.",
+      sourceError:
+        "Enter the source on one line using up to 120 characters. Remove invalid characters.",
     },
   },
 });
@@ -89,20 +96,36 @@ const { t } = useI18n({
         }}<input
           autocomplete="off"
           :value="draft.value"
-          aria-describedby="armor-guide"
+          :aria-invalid="issue === 'value'"
+          :aria-describedby="
+            issue === 'value' ? 'armor-guide armor-value-error' : 'armor-guide'
+          "
           @input="edit('value', $event)"
       /></label>
+      <p v-if="issue === 'value'" role="alert" id="armor-value-error">
+        {{ t("valueError") }}
+      </p>
       <label
         >{{ t("source")
         }}<input
           autocomplete="off"
           :value="draft.source"
+          :aria-invalid="issue === 'source'"
+          :aria-describedby="
+            issue === 'source' ? 'armor-source-error' : undefined
+          "
           @input="edit('source', $event)"
       /></label>
+      <p v-if="issue === 'source'" role="alert" id="armor-source-error">
+        {{ t("sourceError") }}
+      </p>
     </template>
   </fieldset>
 </template>
 <style scoped>
+[role="alert"] {
+  color: var(--color-error);
+}
 fieldset {
   min-width: 0;
   margin: var(--space-md) 0;

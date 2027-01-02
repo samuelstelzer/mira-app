@@ -38,6 +38,7 @@ defineProps<{
   stale: boolean;
   preview?: ScorePreview;
   currentArmor?: ArmorDraft;
+  armorIssue?: "value" | "source";
   current: ScoreDraft;
   canSubmit: boolean;
 }>();
@@ -230,6 +231,7 @@ const { t } = useI18n({
         v-if="draft.kind === 'scores' && currentArmor"
         :draft="draft.armor ?? draft.originalArmor ?? currentArmor"
         :original="draft.originalArmor"
+        :issue="armorIssue"
         :disabled="locked"
         :current="
           stale || draft.decision === 'reviewed' ? currentArmor : undefined
@@ -363,7 +365,10 @@ const { t } = useI18n({
           t("limit", { ability: t("ability." + advice.limitKey + ".label") })
         }}
       </p>
-      <p v-else-if="!preview && !draft.origin && !draft.gain" role="alert">
+      <p
+        v-else-if="!armorIssue && !preview && !draft.origin && !draft.gain"
+        role="alert"
+      >
         {{ t("check") }}
       </p>
       <p

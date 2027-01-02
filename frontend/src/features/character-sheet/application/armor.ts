@@ -8,20 +8,31 @@ export function armorDraft(value: Adjustment): ArmorDraft {
     source: value?.source ?? "",
   };
 }
-export function parseArmor(draft: ArmorDraft): Adjustment | null {
-  if (draft.kind === "calculated") return null;
-  const source = draft.source.trim();
-  const value = Number(draft.value);
+export function armorIssue(draft?: ArmorDraft) {
+  if (!draft || draft.kind === "calculated") return;
   if (
     !/^[+-]?\d+$/.test(draft.value.trim()) ||
-    !Number.isSafeInteger(value) ||
+    !Number.isSafeInteger(Number(draft.value))
+  )
+    return "value" as const;
+  const source = draft.source.trim();
+  if (
     [...source].length > 120 ||
     source.includes("\u0000") ||
     /\p{Surrogate}/u.test(source) ||
     /[\r\n\u2028\u2029]/.test(source)
   )
-    return;
-  return { kind: draft.kind, value, ...(source ? { source } : {}) };
+    return "source" as const;
+}
+export function parseArmor(draft: ArmorDraft): Adjustment | null {
+  if (draft.kind === "calculated") return null;
+  if (armorIssue(draft)) return;
+  const source = draft.source.trim();
+  return {
+    kind: draft.kind,
+    value: Number(draft.value),
+    ...(source ? { source } : {}),
+  };
 }
 export function reviewedArmor(
   original: ArmorDraft | undefined,

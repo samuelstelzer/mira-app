@@ -68,7 +68,7 @@ header {
     linear-gradient(0deg, var(--color-shade) 12%, transparent 92%),
     linear-gradient(
       100deg,
-      transparent 12%,
+      var(--identity-shade, transparent) 12%,
       color-mix(in srgb, var(--color-shade) 85%, transparent) 36%,
       transparent 95%
     ),
@@ -76,6 +76,7 @@ header {
 }
 
 header:not(:has(.portrait)) {
+  --identity-shade: var(--color-shade);
   grid-template-columns: minmax(0, 1fr) auto;
 }
 .portrait {

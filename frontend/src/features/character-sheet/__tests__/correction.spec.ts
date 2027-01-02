@@ -109,3 +109,15 @@ it.each(["A\u0000B", "\ud800", "\udfff"])(
     ).toBeUndefined();
   },
 );
+
+import { armorIssue } from "@/features/character-sheet/application/armor";
+it("identifies malformed armor fields and counts Unicode characters", () => {
+  const draft = {
+    kind: "modifier" as const,
+    value: "+2",
+    source: "a".repeat(119) + "🛡",
+  };
+  expect(armorIssue(draft)).toBeUndefined();
+  expect(armorIssue({ ...draft, source: draft.source + "x" })).toBe("source");
+  expect(armorIssue({ ...draft, value: "2.5" })).toBe("value");
+});
