@@ -52,7 +52,11 @@ test("creates one partial character and reopens the same sheet on another device
   const choices = page.getByRole("button", { name: /eintragen$/ });
   await expect(choices).toHaveCount(4);
   await rules(page).press("Tab");
-  for (const choice of await choices.all()) {
+  for (const choice of [
+    page.getByLabel("Persönliches TP-Maximum"),
+    page.getByLabel("Zusätzliche Sprache"),
+    ...(await choices.all()),
+  ]) {
     await expect(choice).toBeFocused();
     await page.keyboard.press("Tab");
   }
