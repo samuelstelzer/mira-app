@@ -303,7 +303,7 @@ export async function readCharacter(reader: CharacterReader) {
     } else if (definitions.get(level.classId)?.type !== "class")
       throw new Error("Falscher Definitionstyp");
     const subclass = level.selections?.subclass;
-    if (subclass) {
+    if (subclass && level.classId !== "core:class:ranger:2024") {
       await include(subclass, "subclass");
       if (
         subclasses.has(level.classId) ||

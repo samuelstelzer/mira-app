@@ -45,8 +45,9 @@ for relation in app.correction_receipts app.creation_receipts app.registration_a
                 deny "$role" "INSERT INTO $relation(hidden) VALUES ('x')"
                 deny "$role" "UPDATE $relation SET hidden='x'"
                 deny "$role" "UPDATE $relation SET revision=2"
-                writable=$(query "$role" -c "SELECT NOT (array_agg(column_name::text ORDER BY column_name)=ARRAY['data']) FROM information_schema.column_privileges WHERE table_schema='app' AND table_name='characters' AND grantee='mira_app' AND privilege_type='UPDATE'") ;;
-            mira_app:correction_receipts|mira_app:creation_receipts|mira_app:rule_contexts|mira_app:rule_context_packages|mira_app:rule_context_rule_sets)
+                deny "$role" "UPDATE $relation SET data=jsonb_set(data,'{slotBalances,0,remaining}','2')"
+                writable=$(query "$role" -c "SELECT has_any_column_privilege('$relation','UPDATE')") ;;
+            mira_app:creation_receipts|mira_app:rule_contexts|mira_app:rule_context_packages|mira_app:rule_context_rule_sets)
                 deny "$role" "INSERT INTO $relation(hidden) VALUES ('x')"
                 writable=$(query "$role" -c "SELECT has_any_column_privilege('$relation','UPDATE')") ;;
             *) deny "$role" "INSERT INTO $relation DEFAULT VALUES" ;;
@@ -60,6 +61,8 @@ for relation in app.correction_receipts app.creation_receipts app.registration_a
 done
 query mira_app -c 'SELECT id,owner_id,rule_context_id,name,data,schema_version FROM app.characters' \
     -c 'SELECT id,character_id,compendium_entry_id,homebrew_entry_id,quantity,equipped,attuned FROM app.items' >/dev/null
+deny mira_app "INSERT INTO app.correction_receipts(owner_id,operation,fingerprint,outcome) VALUES(gen_random_uuid(),gen_random_uuid(),'x','saved')"
+deny mira_importer "SELECT app.lock_character(gen_random_uuid(),gen_random_uuid())"
 deny mira_app 'INSERT INTO app.characters(revision) VALUES (9)'
 deny mira_app 'INSERT INTO app.rule_contexts(revision) VALUES (9)'
 deny mira_app 'UPDATE app.characters SET owner_id=gen_random_uuid()'

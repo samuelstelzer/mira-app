@@ -89,7 +89,9 @@ function level(source: Record<string, unknown>) {
         )
       : undefined;
   const specialization =
-    subclass || classTechnique || technique
+    (classId === "core:class:ranger:2024" && subclass) ||
+    classTechnique ||
+    technique
       ? { levelId: id, subclass, classTechnique, technique }
       : undefined;
   if (!Object.keys(choice).length) throw new InvalidResponse();

@@ -5237,20 +5237,8 @@
                                     "type": "object",
                                     "properties": {
                                       "subclass": {
-                                        "anyOf": [
-                                          {
-                                            "type": "string",
-                                            "const": "warden"
-                                          },
-                                          {
-                                            "type": "string",
-                                            "const": "mirror"
-                                          },
-                                          {
-                                            "type": "string",
-                                            "const": "scout"
-                                          }
-                                        ]
+                                        "type": "string",
+                                        "minLength": 1
                                       },
                                       "technique": {
                                         "anyOf": [
@@ -5442,20 +5430,8 @@
                                       "type": "object",
                                       "properties": {
                                         "subclass": {
-                                          "anyOf": [
-                                            {
-                                              "type": "string",
-                                              "const": "warden"
-                                            },
-                                            {
-                                              "type": "string",
-                                              "const": "mirror"
-                                            },
-                                            {
-                                              "type": "string",
-                                              "const": "scout"
-                                            }
-                                          ]
+                                          "type": "string",
+                                          "minLength": 1
                                         },
                                         "technique": {
                                           "anyOf": [

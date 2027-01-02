@@ -37,7 +37,7 @@ const timeline = () =>
 
 async function prepare(page: Page, resume: boolean, amount = 3) {
   sql(
-    `UPDATE app.characters SET data=jsonb_set(data,'{slotBalances,0,remaining}','${amount}')`,
+    `UPDATE app.characters SET data=jsonb_set(data,'{slotBalances,0,remaining}','${amount}'); UPDATE app.original_slots SET revision=(SELECT revision FROM app.characters)`,
   );
   await open(page, resume);
   if (resume) {
@@ -335,4 +335,77 @@ test("rejects foreign pools, unknown amounts and spending outside the active int
   await expect(choose(page)).toBeEnabled();
   expect((await post(1)).status()).toBe(409);
   expect(spent()).toBe("0");
+});
+
+test("keeps a confirmed spend across a concurrent language correction and its retry", async ({
+  page,
+  browser,
+}) => {
+  const other = await browser.newPage({ locale: "de-DE" });
+  await open(page);
+  await open(other, false);
+  const button = (name: string) =>
+    other.getByRole("button", { name, exact: true });
+  await button("Ausbildung und Sprachen").click();
+  await button("Bestehendes nachtragen").click();
+  await other
+    .getByRole("combobox", { name: "Art", exact: true })
+    .selectOption("language");
+  await other.getByLabel("Bezeichnung").fill("Gnomisch");
+  const save = button("Korrektur speichern");
+  const pending = other.waitForEvent("request", (r) => r.method() === "PATCH");
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await other.route("**/api/character", async (route) => {
+    if (route.request().method() === "PATCH") await wait;
+    await route.continue();
+  });
+  const reply = other.waitForResponse((r) => r.request().method() === "PATCH");
+  await save.click();
+  await pending;
+  try {
+    await choose(page).click();
+    await confirm(page).click();
+    await expect(counts(page).first()).toHaveText("3 von 4");
+  } finally {
+    release();
+  }
+  expect((await reply).status()).toBe(409);
+  expect(spent()).toBe("1");
+  const version = () =>
+    sql("SELECT revision,data-'training' FROM app.characters");
+  const before = version();
+  const session = (await (await other.request.get("/api/session")).json())
+    .signOutId;
+  const headers = (
+    await other.request.get("/api/character", {
+      headers: { "X-Mira-Session": session },
+    })
+  ).headers();
+  const request = await pending;
+  const data = {
+    ...request.postDataJSON(),
+    operation: crypto.randomUUID(),
+    basis: headers["x-mira-basis"],
+  };
+  const retry = () =>
+    other.request.patch("/api/character", {
+      headers: {
+        "X-Mira-Session": session,
+        "X-Mira-Character": headers["x-mira-character"] ?? "",
+        "X-Mira-Request": "correct-character",
+        Origin: new URL(other.url()).origin,
+      },
+      data,
+    });
+  expect((await retry()).ok()).toBe(true);
+  expect((await retry()).ok()).toBe(true);
+  const [revision, stored] = before.split("|");
+  expect(version()).toBe(String(Number(revision) + 1) + "|" + stored);
+  expect(
+    sql("SELECT data#>>'{training,entries,0,target}' FROM app.characters"),
+  ).toBe("Gnomisch");
+  await other.close();
 });

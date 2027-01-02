@@ -1,5 +1,6 @@
 -- Isolierter Rückweg zu DB17–DB21 ohne Anwendungsobjekte.
 BEGIN;
+DROP FUNCTION app.correct_character(uuid,uuid,bigint,jsonb,jsonb,text); DROP FUNCTION app.lock_character(uuid,uuid);
 DROP TABLE app.slot_spends;
 DROP FUNCTION app.apply_slot_spend();
 DROP TABLE app.play_transitions;

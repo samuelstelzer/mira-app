@@ -264,6 +264,28 @@ async function assertMigrationTarget(client: Client) {
       "Zieldatenbank ist nicht leer und die Zählerbuchungen passen nicht zum Journal",
     );
 
+  const guards = await client.query(`
+    SELECT proowner=current_user::regrole AND prosecdef AND proconfig @> ARRAY['search_path=pg_catalog, pg_temp']
+      AND has_function_privilege('mira_app',oid,'EXECUTE')
+      AND NOT has_function_privilege('public',oid,'EXECUTE') AS restricted
+    FROM pg_proc WHERE oid IN (to_regprocedure('app.lock_character(uuid,uuid)'),
+      to_regprocedure('app.correct_character(uuid,uuid,bigint,jsonb,jsonb,text)'))`);
+  if (
+    guards.rows.length !== (applied.length >= 21 ? 2 : 0) ||
+    guards.rows.some((row) => !row.restricted)
+  )
+    throw new Error(
+      "Zieldatenbank ist nicht leer und der Schreibschutz passt nicht zum Journal",
+    );
+  if (applied.length >= 21) {
+    const access =
+      await client.query(`SELECT has_any_column_privilege('mira_app','app.characters','UPDATE') OR
+      has_any_column_privilege('mira_app','app.correction_receipts','INSERT,UPDATE') AS writable`);
+    if (access.rows[0].writable)
+      throw new Error(
+        "Zieldatenbank ist nicht leer und die Korrekturrechte sind zu weit",
+      );
+  }
   // Migration 0001 introduces the importer's only write operation.
   const installer = await client.query(`
     SELECT proowner = current_user::regrole AND prosecdef AS owned

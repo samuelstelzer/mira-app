@@ -118,6 +118,16 @@ $snapshot = Get-RowSnapshotSql $tables
 $dropRegistration = 'DROP TABLE app.registration_sources, app.registration_links, app.registration_approvals;'
 $forgetOwnership = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[8].when);"
 $forgetProfiles = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[9].when);"
+$forgetGuard = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[20].when);"
+$dropGuard = "DROP FUNCTION app.correct_character(uuid,uuid,bigint,jsonb,jsonb,text); DROP FUNCTION app.lock_character(uuid,uuid); $forgetGuard"
+Invoke-OwnerSql $forgetGuard
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[20])',$($journal[20].when)); GRANT UPDATE(data) ON app.characters TO mira_app"
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "REVOKE UPDATE(data) ON app.characters FROM mira_app; $dropGuard"
+Invoke-OwnerSql "GRANT UPDATE ON app.characters TO mira_app"
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "REVOKE UPDATE ON app.characters FROM mira_app"
 $forgetCounters = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[19].when);"
 Invoke-OwnerSql $forgetCounters
 Invoke-Migration -ExpectNonEmpty
@@ -154,7 +164,7 @@ Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[15])',$($journal[15].when)); DROP TABLE app.play_transitions"
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql $forgetTransitions
-$dropPlay = "DROP TABLE app.slot_spends; DROP FUNCTION app.apply_slot_spend(); $forgetSpends $dropTransitions DROP TABLE app.play_sessions; $forgetPlay"
+$dropPlay = "$dropGuard DROP TABLE app.slot_spends; DROP FUNCTION app.apply_slot_spend(); $forgetSpends $dropTransitions DROP TABLE app.play_sessions; $forgetPlay"
 Invoke-OwnerSql $forgetPlay
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[14])',$($journal[14].when)); DROP TABLE app.play_sessions"
@@ -514,6 +524,8 @@ $after = @(Invoke-OwnerSql $snapshot)
 if ($before.Count -ne (16 + $journal.Count)) { throw 'Testbestand vor Wiederholung unvollständig.' }
 if (Compare-Object $before $after -CaseSensitive) { throw 'Wiederholung änderte den Bestand.' }
 Write-Output 'Journal, Pakete, Identitäten, Fassungen und Beziehungen unverändert'
+docker @compose exec -T db sh /role-psql.sh mira_app -c (Get-Content -Raw "$PSScriptRoot/character-guard.sql")
+if ($LASTEXITCODE) { throw 'Korrekturschutz fehlgeschlagen.' }
 docker @compose exec -T db sh -c (Get-Content -Raw "$PSScriptRoot/test-grants.sh")
 if ($LASTEXITCODE) { throw 'Rechteprobe fehlgeschlagen.' }
 
@@ -553,3 +565,5 @@ Assert-DatabaseState 'app,compendium,drizzle,homebrew,public'
 Assert-Journal
 if ((Invoke-OwnerSql 'SELECT count(*) FROM compendium.packages') -ne '0') { throw 'Paketbestand nicht leer.' }
 Write-Output 'Rückmigration und erneute Migration bestanden'
+Invoke-TestCommand @('exec','--','node','backend/infrastructure/database/__tests__/play-integrity.ts','isolated-migration') 'MIRA_DB_PASSWORD' ''
+Write-Output 'Konkurrierende Schreibvorgänge bestanden'

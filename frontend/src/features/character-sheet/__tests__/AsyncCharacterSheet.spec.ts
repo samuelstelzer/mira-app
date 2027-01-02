@@ -332,7 +332,9 @@ describe("AsyncCharacterSheet", () => {
       if (changed) {
         await vi.waitFor(() => expect(sheet.text()).toContain("Vorher: 2"));
         expect(sheet.text()).toContain("Eingabe: 0");
-        expect(sheet.get(".pools article .balance").text()).toMatch(/1\s+von 5/);
+        expect(sheet.get(".pools article .balance").text()).toMatch(
+          /1\s+von 5/,
+        );
       } else {
         await vi.waitFor(() =>
           expect(sheet.get(".confirm").attributes("disabled")).toBeUndefined(),

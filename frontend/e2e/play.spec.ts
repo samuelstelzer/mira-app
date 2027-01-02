@@ -7,7 +7,7 @@ test.use({ timezoneId: "UTC" });
 const button = (page: Page) =>
   page.getByRole("button", { name: "Spielabend starten" });
 async function open(page: Page, jo = false, expected = "Spielabend starten") {
-  await page.goto("/");
+  await page.goto("/sheet");
   await page
     .getByLabel("E-Mail-Adresse")
     .fill(jo ? "Jo@example.test" : "Sam.a+Table@example.test");
@@ -227,7 +227,7 @@ test("discards a delayed start after sign-out and keeps the saved evening privat
 }) => {
   await open(page);
   const peer = await context.newPage();
-  await peer.goto("/");
+  await peer.goto("/sheet");
   await expect(button(peer)).toBeEnabled();
   let finish!: () => void;
   const reply = new Promise<void>((resolve) => {

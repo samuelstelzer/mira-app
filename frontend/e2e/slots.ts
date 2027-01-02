@@ -8,7 +8,7 @@ export async function checkSlots(page: Page, info: TestInfo) {
   const initial = current();
   await page.setViewportSize({ width: 320, height: 820 });
   const response = page.waitForResponse("**/api/character");
-  await page.goto("/");
+  await page.goto("/sheet");
   const dto = await (await response).json();
   expect(dto.definitions).toContainEqual(
     expect.objectContaining({

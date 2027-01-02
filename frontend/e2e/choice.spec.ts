@@ -4,7 +4,7 @@ import { sql, at, start, hour } from "./sessionFixture";
 resetResources();
 test.setTimeout(75000);
 async function open(page: Page, begin = true) {
-  await page.goto("/");
+  await page.goto("/sheet");
   await page.getByLabel("E-Mail-Adresse").fill("Sam.a+Table@example.test");
   await page.locator("input[name=password]").fill("Café at the table ");
   await page.getByRole("button", { name: "Anmelden", exact: true }).click();
@@ -147,7 +147,7 @@ for (const saved of [true, false]) {
           paid.push(r.postData() ?? "");
       });
       const check = next.waitForRequest("**/api/play");
-      await next.goto("/");
+      await next.goto("/sheet");
       expect((await check).headers()["x-mira-request"]).toBe("check-counter");
       expect((await check).postData()).toBe(original);
       await expect(chooseFree(next)).toBeEnabled();

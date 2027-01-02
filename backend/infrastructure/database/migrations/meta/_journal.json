@@ -141,6 +141,13 @@
       "when": 1798816558855,
       "tag": "0030_lovely_bastion",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798816558857,
+      "tag": "0032_character_write_guard",
+      "breakpoints": true
     }
   ]
 }

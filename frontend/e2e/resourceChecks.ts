@@ -46,7 +46,7 @@ export function resourceChecks({
     await page.getByRole("button", { name: "Anmelden", exact: true }).click();
   }
   async function open(page: Page, begin = true) {
-    await page.goto("/");
+    await page.goto("/sheet");
     await login(page);
     if (begin) {
       await page.getByRole("button", { name: "Spielabend starten" }).click();
@@ -81,7 +81,7 @@ export function resourceChecks({
             retries.push(request.postData() ?? "");
         });
         const check = next.waitForRequest("**/api/play");
-        await next.goto("/");
+        await next.goto("/sheet");
         expect((await check).headers()["x-mira-request"]).toBe("check-" + kind);
         expect((await check).postData()).toBe(original);
         await expect(counts(next)).toHaveText(after, {
@@ -105,7 +105,7 @@ export function resourceChecks({
     await page.clock.install({ time: new Date(start) });
     await open(page);
     const peer = await context.newPage();
-    await peer.goto("/");
+    await peer.goto("/sheet");
     await expect(choose(peer)).toBeEnabled();
     await choose(page, 1).click();
     await expect(confirm(peer)).toBeVisible();
@@ -173,7 +173,7 @@ export function resourceChecks({
     const other = await browser.newPage({ locale: "de-DE" });
     await open(other, false);
     const peer = await context.newPage();
-    await peer.goto("/");
+    await peer.goto("/sheet");
     await expect(choose(peer)).toBeEnabled();
     let finish!: () => void;
     const wait = new Promise<void>((resolve) => {
@@ -248,7 +248,7 @@ export function resourceChecks({
     await page.clock.install({ time: new Date(start) });
     await open(page);
     const peer = await context.newPage();
-    await peer.goto("/");
+    await peer.goto("/sheet");
     await expect(choose(peer)).toBeEnabled();
     let finish!: () => void;
     const wait = new Promise<void>((resolve) => {
@@ -274,7 +274,7 @@ export function resourceChecks({
       await tab.goBack();
       await expect(panel(tab)).toHaveCount(0);
     }
-    await page.goto("/");
+    await page.goto("/sheet");
     await expect(panel(page)).toHaveCount(0);
     expect(
       await page.evaluate(() =>
@@ -331,6 +331,7 @@ export function resetResources() {
  DROP FUNCTION IF EXISTS app.spend_probe();
  DROP SEQUENCE IF EXISTS app.arrivals;
  DELETE FROM app.slot_spends; DELETE FROM app.play_transitions; DELETE FROM app.play_sessions;
- UPDATE app.characters c SET data=o.data,revision=o.revision,owner_id=o.owner_id FROM app.original_slots o WHERE c.id=o.id`);
+ UPDATE app.characters c SET data=o.data,owner_id=o.owner_id FROM app.original_slots o WHERE c.id=o.id;
+ UPDATE app.characters c SET revision=o.revision FROM app.original_slots o WHERE c.id=o.id`);
   });
 }

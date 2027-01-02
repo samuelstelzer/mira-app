@@ -156,7 +156,7 @@ function mapCharacter({
   const subclasses = new Set<string>();
   for (const { classId, selections } of levels) {
     const id = selections?.subclass;
-    if (!id) continue;
+    if (!id || classId === "core:class:ranger:2024") continue;
     const subclass = lookup(id);
     if (
       subclasses.has(classId) ||

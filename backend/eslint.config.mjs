@@ -237,6 +237,10 @@ export default [
         },
       },
       {
+        from: backend("infrastructure/database/__tests__/play-integrity.ts"),
+        allow: { to: runtimePool },
+      },
+      {
         from: backend("infrastructure/database/__tests__/check-session.ts"),
         allow: {
           to: [sessionApi, sessionSecrets, sessionStore, signIn, runtimePool],

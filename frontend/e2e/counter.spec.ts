@@ -231,7 +231,7 @@ for (const held of [true, false]) {
         },
         { times: 1 },
       );
-      await peer.goto("/");
+      await peer.goto("/sheet");
       await first;
       let deliver!: () => void;
       const saved = new Promise<void>((resolve) => {

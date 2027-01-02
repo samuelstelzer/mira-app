@@ -83,7 +83,7 @@ const level = {
   selections: Type.Optional(
     Type.Object(
       {
-        subclass,
+        subclass: Type.Optional(text),
         technique,
         feat: Type.Optional(closed({ id: uuid, featId: text, selections })),
         spells: Type.Optional(
@@ -676,7 +676,11 @@ function checkHealth({
   const before = partialTotals(character.baseAbilities, choice);
   const recorded = character.levels ?? [];
   for (const row of recorded) {
-    if (row.selections?.subclass || row.selections?.technique || row.subclass) {
+    if (
+      (row.selections?.subclass && row.classId === "core:class:ranger:2024") ||
+      row.selections?.technique ||
+      row.subclass
+    ) {
       const path = rangerSpecialization(recorded, {
         levelId: row.id,
         subclass: row.selections?.subclass,
@@ -686,7 +690,8 @@ function checkHealth({
       if (!path) throw Error("Invalid subclass source");
     }
     const feat = row.selections?.feat;
-    if (!feat || row.classId === "trail:class:pathfinder:2024") continue;
+    if (!feat || !standardClasses.some((entry) => entry.id === row.classId))
+      continue;
     const assessment = assessLevelIncrease(
       recorded,
       before,
