@@ -242,6 +242,7 @@ function signIn(e: SubmitEvent) {
       name="account"
       :session="accountSession"
       :covered="covered"
+      :hidden="!!warning"
       :recheck="retry"
     />
     <footer v-if="!covered">

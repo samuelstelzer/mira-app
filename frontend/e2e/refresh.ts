@@ -112,7 +112,10 @@ async function checkReturn(
   );
   const covered = equipment === "armor";
   if (covered) {
+    await page.getByRole("button", { name: "Verbunden" }).tap();
+    await expect(page.locator(".masthead time")).toBeVisible();
     await visibility(page, true);
+    await expect(page.locator(".masthead aside")).toHaveCount(0);
     await expect(page.getByText("Mira Thalwind")).toHaveCount(0);
   }
   const request = page.waitForRequest("**/api/character");
@@ -120,6 +123,7 @@ async function checkReturn(
   try {
     await request;
     if (covered) {
+      await expect(page.locator(".masthead aside")).toHaveCount(0);
       await expect(previous).toHaveCount(0);
       await expect(current).toHaveCount(0);
     } else {
@@ -137,6 +141,10 @@ async function checkReturn(
     release();
   }
   await expect(current).toBeVisible();
+  await expect(page.locator(".masthead button[aria-expanded]")).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
   await expect(previous).toHaveCount(0);
   await expect(page.locator("mark")).toHaveText([to]);
   await expect(page.locator("mark")).toHaveCSS(

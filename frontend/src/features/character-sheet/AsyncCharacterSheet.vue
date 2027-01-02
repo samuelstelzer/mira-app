@@ -1,11 +1,14 @@
 <script setup lang="ts">
+import { inject } from "vue";
+import { mastheadTarget } from "@/shared/mastheadTarget";
 import { useI18n } from "vue-i18n";
 import CharacterSheet from "./CharacterSheet.vue";
 import DamagePreview from "./DamagePreview.vue";
 import { useDamageDraft } from "@/features/character-sheet/composables/useDamageDraft";
 import ConnectionStatus from "./ConnectionStatus.vue";
 import { useCharacterSheet } from "@/features/character-sheet/composables/useCharacterSheet";
-const props = defineProps<{ covered?: boolean }>();
+const masthead = inject(mastheadTarget, null);
+const props = defineProps<{ covered?: boolean; hideConnection?: boolean }>();
 const { character, loadedAt, problem, isLoading, retry, source } =
   useCharacterSheet(() => props.covered);
 const { t, locale } = useI18n();
@@ -43,20 +46,25 @@ const { draft, restoring, failed, reserve, update } = useDamageDraft(
       {{ t("retry") }}
     </button>
   </component>
-  <ConnectionStatus
-    v-if="!covered && character && loadedAt"
-    :loaded-at="loadedAt"
-    :refreshing="isLoading"
-    :has-draft="!!draft"
-    :connection="
-      problem === 'network'
-        ? 'disconnected'
-        : problem
-          ? 'uncertain'
-          : 'connected'
-    "
-    @refresh="retry"
-  />
+  <Teleport
+    v-if="!covered && !hideConnection && character && loadedAt"
+    :to="masthead ?? 'body'"
+    :disabled="!masthead"
+  >
+    <ConnectionStatus
+      :loaded-at="loadedAt"
+      :refreshing="isLoading"
+      :has-draft="!!draft"
+      :connection="
+        problem === 'network'
+          ? 'disconnected'
+          : problem
+            ? 'uncertain'
+            : 'connected'
+      "
+      @refresh="retry"
+    />
+  </Teleport>
   <KeepAlive v-if="problem !== 'missing'">
     <CharacterSheet v-if="!covered && character" :character="character">
       <template #damage>

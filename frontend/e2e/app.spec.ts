@@ -761,6 +761,10 @@ if (scenario === "Catalogue" || scenario === "Spells") {
     if (scenario === "T02") {
       await page.getByRole("link", { name: /Mira/ }).focus();
       await page.keyboard.press("Tab");
+      const connection = page.getByRole("button", { name: "Verbunden" });
+      await expect(connection).toBeFocused();
+      await expect(connection).not.toHaveCSS("outline-style", "none");
+      await page.keyboard.press("Tab");
       const english = page.getByRole("button", { name: "English" });
       await expect(english).toBeFocused();
       await expect(english).not.toHaveCSS("outline-style", "none");

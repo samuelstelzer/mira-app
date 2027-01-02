@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { SwitchRoot } from "reka-ui";
-import { ref } from "vue";
+import { provide, ref } from "vue";
+import { mastheadTarget } from "@/shared/mastheadTarget";
 import { useI18n } from "vue-i18n";
 import { LanguageSwitch } from "@/features/character-sheet/ui";
 
@@ -10,6 +11,8 @@ const props = defineProps<{
   initialTheme?: "light" | "dark";
 }>();
 const dark = ref(props.initialTheme !== "light");
+const tools = ref<HTMLElement | null>(null);
+provide(mastheadTarget, tools);
 </script>
 
 <template>
@@ -41,6 +44,7 @@ const dark = ref(props.initialTheme !== "light");
         </svg>
         Mira
       </component>
+      <div class="tools" ref="tools"></div>
       <LanguageSwitch />
       <SwitchRoot
         v-model="dark"
@@ -86,6 +90,7 @@ const dark = ref(props.initialTheme !== "light");
   gap: var(--space-sm);
 }
 .masthead {
+  position: relative;
   max-width: var(--page-width);
   margin: auto;
   padding: 0.7rem var(--page-gutter);
@@ -134,6 +139,23 @@ const dark = ref(props.initialTheme !== "light");
   }
   .masthead {
     gap: var(--space-xs);
+  }
+}
+.tools:empty {
+  display: none;
+}
+@media (max-width: 470px) {
+  .masthead:has(.tools:not(:empty)) {
+    gap: 0.15rem;
+    .brand {
+      font-size: 1.4rem;
+    }
+    .brand svg {
+      display: none;
+    }
+    button[lang] {
+      padding-inline: 0.3rem;
+    }
   }
 }
 </style>

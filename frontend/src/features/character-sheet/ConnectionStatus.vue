@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 defineProps<{
@@ -12,6 +12,20 @@ const emit = defineEmits<{ refresh: [] }>();
 const { t, locale } = useI18n();
 const expanded = ref(false);
 const trigger = ref<HTMLButtonElement>();
+const panel = ref<HTMLElement>();
+watch(expanded, (open, _, cleanup) => {
+  if (!open) return;
+  function dismiss(event: Event) {
+    if (event.target instanceof Node && !panel.value?.contains(event.target))
+      expanded.value = false;
+  }
+  document.addEventListener("pointerdown", dismiss, true);
+  document.addEventListener("focusin", dismiss, true);
+  cleanup(() => {
+    document.removeEventListener("pointerdown", dismiss, true);
+    document.removeEventListener("focusin", dismiss, true);
+  });
+});
 
 function close() {
   expanded.value = false;
@@ -24,7 +38,7 @@ function refresh() {
 </script>
 
 <template>
-  <aside :aria-label="t('connection')" @keydown.esc="close">
+  <aside ref="panel" :aria-label="t('connection')" @keydown.esc="close">
     <button
       ref="trigger"
       type="button"
@@ -32,21 +46,7 @@ function refresh() {
       :class="{ warning: connection !== 'connected' }"
       @click="expanded = !expanded"
     >
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 20 20"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.7"
-        stroke-linecap="round"
-        aria-hidden="true"
-      >
-        <circle cx="10" cy="10" r="8" />
-        <path v-if="connection !== 'connected'" d="M10 6v5m0 3v.1" />
-        <path v-else-if="refreshing" d="M10 5v5l3 2" />
-        <path v-else d="m6 10 3 3 5-6" />
-      </svg>
+      <span class="dot" aria-hidden="true"></span>
       <span v-if="refreshing" role="status">{{ t("refreshing") }}</span>
       <span v-else>{{ t(connection) }}</span>
       <svg
@@ -89,14 +89,12 @@ function refresh() {
 
 <style scoped lang="scss">
 aside {
-  max-width: var(--page-width);
-  margin: auto;
-  padding: var(--space-xs) var(--page-gutter) 0;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 button[aria-expanded] {
   display: flex;
-  gap: var(--space-sm);
+  gap: 0.38rem;
   align-items: center;
   margin-left: auto;
   padding: 0 var(--space-sm);
@@ -112,12 +110,16 @@ button[aria-expanded] {
   }
 }
 .details {
-  max-width: 24rem;
-  margin: var(--space-xs) 0 0 auto;
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: var(--page-gutter);
+  width: min(22rem, 100% - 2 * var(--page-gutter));
+  box-sizing: border-box;
+  z-index: 20;
   padding: var(--space-md);
   border-radius: var(--radius-panel);
   border: var(--panel-border);
-  background: var(--panel-background);
+  background: var(--color-surface);
   box-shadow: var(--shadow-panel);
   font: var(--font-control);
   button {
@@ -129,7 +131,7 @@ button[aria-expanded] {
 dl {
   margin: 0 0 var(--space-md);
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--space-sm);
 }
 dt {
@@ -139,24 +141,17 @@ dd {
   margin: 0;
   text-align: right;
 }
-@media (min-width: 55rem) {
-  .details {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-md);
-    max-width: none;
-  }
-  dl {
-    grid-template-columns: 1fr 1.4fr 1fr 1fr;
-    margin: 0;
-  }
-  dt {
-    grid-row: 1;
-  }
-  dd {
-    grid-row: 2;
-    text-align: left;
+.dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  flex: none;
+  background: currentColor;
+}
+@media (max-width: 470px) {
+  button[aria-expanded] {
+    padding: 0 0.25rem;
+    gap: 0.22rem;
   }
 }
 </style>

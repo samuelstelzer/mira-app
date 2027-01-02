@@ -292,8 +292,17 @@ test("warns across tabs, cancels and then locks until server sign-out", async ({
   const initial = stored();
   await begin(page, "unfinished");
   const exit = peer.getByRole("button", { name: "Diesen Browser abmelden" });
+  const indicator = peer.locator(".masthead aside");
+  await expect(indicator).toBeVisible();
+  await indicator.getByRole("button", { name: "Verbunden" }).click();
+  await expect(indicator.locator("time")).toBeVisible();
   await exit.click();
+  await expect(indicator).toHaveCount(0);
+  await expect(peer.locator(".masthead time")).toHaveCount(0);
   await peer.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(indicator).toBeVisible();
+  await indicator.getByRole("button", { name: "Verbunden" }).click();
+  await expect(indicator.locator("time")).toBeVisible();
   await expect(field(page)).toHaveValue("unfinished");
   await context.setOffline(true);
   await page.getByRole("button", { name: "Diesen Browser abmelden" }).click();
@@ -303,6 +312,7 @@ test("warns across tabs, cancels and then locks until server sign-out", async ({
   await peer.getByRole("button", { name: "Trotzdem abmelden" }).click();
   for (const tab of [page, peer]) {
     await expect(tab.getByText("Browser gesperrt")).toBeVisible();
+    await expect(tab.locator(".masthead aside, .masthead time")).toHaveCount(0);
     await expect(panel(tab)).toHaveCount(0);
   }
   expect(await drafts(page)).toHaveLength(1);

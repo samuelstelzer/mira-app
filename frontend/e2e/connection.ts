@@ -2,8 +2,11 @@ import { expect, test, type Page } from "@playwright/test";
 
 export async function checkConnection(page: Page, loadedAt: number) {
   const trigger = page.getByRole("button", { name: "Verbunden" });
-  await page.getByRole("switch").focus();
-  await page.keyboard.press("Tab");
+  await page.getByRole("button", { name: "English" }).focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(
+    page.locator(".masthead").getByRole("button", { name: "Verbunden" }),
+  ).toBeVisible();
   await expect(trigger).toBeFocused();
   await expect(trigger).not.toHaveCSS("outline-style", "none");
   await trigger.press("Enter");
@@ -15,6 +18,9 @@ export async function checkConnection(page: Page, loadedAt: number) {
   await expect(trigger).toBeFocused();
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
   expect((await trigger.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await trigger.tap();
+  await page.locator(".masthead").tap({ position: { x: 4, y: 4 } });
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
   await trigger.tap();
   const panel = page.getByRole("complementary");
   await expect(panel.locator("time")).toHaveAttribute(
@@ -30,6 +36,11 @@ export async function checkConnection(page: Page, loadedAt: number) {
           "aria-checked",
           String(theme === "dark"),
         );
+        const toggle = panel.getByRole("button", {
+          name: en ? "Connected" : "Verbunden",
+        });
+        if ((await toggle.getAttribute("aria-expanded")) === "false")
+          await toggle.tap();
         await expect(panel.locator("dd")).toHaveText([
           en ? "Connected" : "Verbunden",
           /\d/,
@@ -54,11 +65,16 @@ export async function checkConnection(page: Page, loadedAt: number) {
             .outputPath(`connection-${width}-${theme}-${language}.jpg`),
           fullPage: true,
         });
-        await page
-          .getByRole("button", { name: en ? "Deutsch" : "English" })
-          .click();
+        const languageSwitch = page.getByRole("button", {
+          name: en ? "Deutsch" : "English",
+        });
+        await action.press("Tab");
+        await expect(languageSwitch).toBeFocused();
+        await expect(panel.locator("time")).toHaveCount(0);
+        await languageSwitch.click();
       }
       await page.getByRole("switch").click();
     }
   }
+  await trigger.tap();
 }

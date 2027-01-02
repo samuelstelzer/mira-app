@@ -88,10 +88,16 @@ function startPersonal() {
   const Account = {
     props: {
       covered: Boolean,
+      hidden: Boolean,
       session: { type: String, required: true as const },
       recheck: { type: Function, required: true as const },
     },
-    setup(props: { covered: boolean; session: string; recheck: () => void }) {
+    setup(props: {
+      covered: boolean;
+      hidden: boolean;
+      session: string;
+      recheck: () => void;
+    }) {
       provide(
         characterSourceKey,
         tab.character(
@@ -148,7 +154,7 @@ function startPersonal() {
           !(
             e.target instanceof Element &&
             e.target.closest(
-              ".masthead button, main:not(.request-state) button",
+              ".masthead > button, main:not(.request-state) button",
             )
           )
         )
@@ -190,7 +196,10 @@ function startPersonal() {
               !props.covered && access.interrupted.value && access.loaded.value
                 ? h(ConnectionNotice)
                 : null,
-              h(AsyncCharacterSheet, { covered: props.covered }),
+              h(AsyncCharacterSheet, {
+                covered: props.covered,
+                hideConnection: props.hidden,
+              }),
             ];
     },
   };
@@ -220,10 +229,12 @@ function startPersonal() {
             {
               account: ({
                 covered,
+                hidden,
                 session,
                 recheck,
               }: {
                 covered: boolean;
+                hidden: boolean;
                 session: string;
                 recheck: () => void;
               }) =>
@@ -232,6 +243,7 @@ function startPersonal() {
                   : h(Account, {
                       key: session + access.revision.value,
                       covered,
+                      hidden,
                       session,
                       recheck,
                     }),

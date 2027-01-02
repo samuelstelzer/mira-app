@@ -1,3 +1,4 @@
+import { h, ref } from "vue";
 import { mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia } from "pinia";
@@ -19,7 +20,11 @@ describe("PlayFrame", () => {
   beforeEach(() => vi.clearAllMocks());
 
   describe("given an open character sheet", () => {
+    const covered = ref(false);
+    const hidden = ref(false);
     beforeEach(async () => {
+      covered.value = false;
+      hidden.value = false;
       vi.stubGlobal("fetch", async () =>
         Response.json(characterResponse(), {
           headers: {
@@ -39,11 +44,43 @@ describe("PlayFrame", () => {
             }),
           },
         },
-        slots: { default: AsyncCharacterSheet },
+        slots: {
+          default: () =>
+            h(AsyncCharacterSheet, {
+              covered: covered.value,
+              hideConnection: hidden.value,
+            }),
+        },
       });
       await vi.waitFor(() => view.get("h1"));
     });
-    afterEach(() => vi.unstubAllGlobals());
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+    it("keeps the connection and open details inside the frame only while the sheet is visible", async () => {
+      const bar = view.get(".masthead");
+      await vi.waitFor(() => bar.get("aside button"));
+      expect(bar.get("aside").text()).toContain("Verbunden");
+      await bar.get("aside button").trigger("click");
+      expect(bar.find("time").exists()).toBe(true);
+      covered.value = true;
+      await vi.waitFor(() => expect(view.find("aside").exists()).toBe(false));
+      expect(view.find("time").exists()).toBe(false);
+    });
+    it("dismisses the connection panel during a sign-out warning without unloading the sheet", async () => {
+      const bar = view.get(".masthead");
+      await bar.get("aside button").trigger("click");
+      hidden.value = true;
+      await vi.waitFor(() => expect(bar.find("aside").exists()).toBe(false));
+      expect(view.find("h1").exists()).toBe(true);
+      hidden.value = false;
+      await vi.waitFor(() =>
+        expect(bar.get("aside button").attributes("aria-expanded")).toBe(
+          "false",
+        ),
+      );
+      expect(calculateCharacter).toHaveBeenCalledTimes(1);
+    });
     it("reuses the calculation when switching themes", async () => {
       await control().trigger("click");
       expect(control().attributes("aria-checked")).toBe("false");
