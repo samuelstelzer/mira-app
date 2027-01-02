@@ -247,9 +247,22 @@ function startPersonal() {
 }
 
 function startPublic() {
+  function editLookup(input: string, category?: Category, caret?: number) {
+    // Update this entry in place. Only opening a detail records a selected row.
+    history.replaceState(
+      {
+        ...history.state,
+        search: null,
+        choice: null,
+        restore: null,
+        draft: input ? { input, category, caret } : null,
+      },
+      "",
+    );
+  }
   function openCategory(category: Category, focusField = false) {
     const overview = current.value.path === "/catalogue";
-    if (overview) {
+    if (overview && !focusField) {
       // The overview can restore its position only after the new counts arrive.
       history.replaceState(
         { ...history.state, search: null, restore: { category, top: scrollY } },
@@ -259,13 +272,15 @@ function startPublic() {
     const target = {
       path: "/catalogue/" + category,
       state: {
-        fromCatalogue: overview || !!history.state?.fromCatalogue,
+        fromCatalogue:
+          (overview && !focusField) || !!history.state?.fromCatalogue,
         focusField,
+        draft: focusField ? history.state?.draft : null,
         choice: null,
         search: null,
       },
     };
-    if (overview) void router.push(target);
+    if (overview && !focusField) void router.push(target);
     else void router.replace(target);
   }
   function backToCategories(focusField = false) {
@@ -275,6 +290,7 @@ function startPublic() {
         path: "/catalogue",
         state: {
           focusField: true,
+          draft: focusField ? history.state?.draft : null,
           fromCatalogue: false,
           choice: null,
           search: null,
@@ -299,6 +315,7 @@ function startPublic() {
         ...history.state,
         choice: null,
         restore: null,
+        draft: null,
         search: { id, input, category, top: scrollY },
       },
       "",
@@ -334,6 +351,8 @@ function startPublic() {
   function lookupProps() {
     return {
       search: history.state?.search,
+      draft: history.state?.draft,
+      onEdit: editLookup,
       focusField: history.state?.focusField,
       onMatch: openRule,
       onOpen: openCategory,

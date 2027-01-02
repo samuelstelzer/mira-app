@@ -15,6 +15,7 @@ const props = defineProps<{
   choice?: Choice;
   restore?: { category: Kind; top: number };
   search?: Choice & { input: string; category?: Kind };
+  draft?: { input: string; category?: Kind; caret?: number };
   searchOnly?: boolean;
   focusField?: boolean;
 }>();
@@ -23,6 +24,7 @@ const emit = defineEmits<{
   back: [focusField?: boolean];
   read: [id: string];
   match: [id: string, input: string, category?: Kind];
+  edit: [input: string, category?: Kind, caret?: number];
 }>();
 const { t } = useI18n({
   useScope: "local",
@@ -65,7 +67,8 @@ const { t } = useI18n({
 });
 const header = ref<InstanceType<typeof CompendiumHeader>>();
 const heading = ref<HTMLElement>();
-const active = ref(props.search ? props.search.category : props.category);
+const prior = props.search ?? props.draft;
+const active = ref(prior ? prior.category : props.category);
 const selected = ref(props.search ?? props.choice);
 const restored = ref(props.restore);
 const lost = ref(false);
@@ -76,7 +79,7 @@ const {
   error: searchError,
   isLoading: searching,
   retry: retrySearch,
-} = useNameSearch(props.search?.input);
+} = useNameSearch(prior?.input);
 const {
   data: overview,
   error: overviewError,
@@ -134,7 +137,8 @@ const total = computed(() =>
 );
 const showingList = computed(() => !!query.value || !!props.category);
 onMounted(() => {
-  if (props.searchOnly || props.focusField) header.value?.focus();
+  if (!selected.value && (props.draft || props.searchOnly || props.focusField))
+    header.value?.focus(props.draft?.caret);
   else if (props.category && !props.search && !props.choice)
     heading.value?.focus({ preventScroll: true });
 });
@@ -144,6 +148,7 @@ watch(
     selected.value = undefined;
     restored.value = undefined;
     lost.value = false;
+    emit("edit", input.value, active.value, header.value?.caret());
     if (!query.value && active.value !== props.category) {
       if (active.value) emit("open", active.value, true);
       else emit("back", true);
@@ -156,6 +161,7 @@ function choose(category?: Kind) {
     if (category !== active.value) {
       active.value = category;
       selected.value = undefined;
+      emit("edit", input.value, category, header.value?.caret());
     }
   } else if (!category) emit("back");
   else if (category !== props.category) emit("open", category);
@@ -183,6 +189,7 @@ watch(
 );
 function reset() {
   if (props.category || props.searchOnly) {
+    emit("edit", "");
     emit("back");
     return;
   }

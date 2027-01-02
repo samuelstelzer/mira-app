@@ -24,14 +24,15 @@ const { t } = useI18n({
     },
   },
 });
-function focus() {
+function focus(caret?: number) {
   field.value?.focus({ preventScroll: true });
+  if (caret !== undefined) field.value?.setSelectionRange(caret, caret);
 }
 function clear() {
   input.value = "";
   focus();
 }
-defineExpose({ focus });
+defineExpose({ focus, caret: () => field.value?.selectionStart ?? undefined });
 </script>
 <template>
   <header>

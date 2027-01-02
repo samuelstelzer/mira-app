@@ -438,6 +438,68 @@ export async function checkDirectReturn(page: Page) {
 }
 
 export function searchTests() {
+  test("does not revive a cleared or edited search after history navigation and reload", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.getByRole("link", { name: /Nachschlagewerk/ }).click();
+    const field = page.getByRole("searchbox");
+    const rows = page.getByRole("listitem");
+    const selected = rows.getByRole("button", { pressed: true });
+    const filters = page.getByRole("group", { name: "Kategorien" });
+    async function selectMatch() {
+      await field.fill("Bless");
+      await rows.first().getByRole("button").click();
+      await returnFromRule(page, /Segnen/, "Meersalz");
+    }
+    await selectMatch();
+    await page.getByRole("button", { name: "Zur Übersicht" }).click();
+    await page.goBack();
+    await expect(
+      page.getByRole("link", { name: /Nachschlagewerk/ }),
+    ).toBeVisible();
+    await page.goForward();
+    await expect(field).toHaveValue("");
+    await expect(rows).toHaveCount(4);
+    await expect(selected).toHaveCount(0);
+    await selectMatch();
+    await page.getByRole("button", { name: "Zur Übersicht" }).click();
+    await page.reload();
+    await expect(field).toHaveValue("");
+    await expect(rows).toHaveCount(4);
+    await selectMatch();
+    await field.fill(" f ");
+    await filters.getByRole("button", { name: /Klassen.*1/ }).click();
+    await page.reload();
+    await expect(field).toHaveValue(" f ");
+    await expect(rows).toHaveText([/Pfadfinderin/]);
+    await expect(selected).toHaveCount(0);
+    await page.goBack();
+    await expect(
+      page.getByRole("link", { name: /Nachschlagewerk/ }),
+    ).toBeVisible();
+  });
+  test("keeps whitespace and the caret when the final letter leaves a category active", async ({
+    page,
+  }) => {
+    await page.goto("/#/catalogue");
+    const field = page.getByRole("searchbox");
+    await field.fill(" f ");
+    await page
+      .getByRole("group", { name: "Kategorien" })
+      .getByRole("button", { name: /Klassen.*1/ })
+      .click();
+    await field.press("End");
+    await field.press("ArrowLeft");
+    await field.press("Backspace");
+    await expect(page).toHaveURL(/#\/catalogue\/class$/);
+    await expect(page.getByRole("listitem")).toHaveText([/Pfadfinderin/]);
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue("  ");
+    await expect(field).toHaveJSProperty("selectionStart", 1);
+    await field.press("f");
+    await expect(field).toHaveValue(" f ");
+  });
   test("combines category browsing with live name matches and returns to the filtered result", async ({
     page,
   }) => {
