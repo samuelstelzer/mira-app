@@ -16,6 +16,9 @@ export async function checkCharacterEntry(page: Page, info: TestInfo) {
   await expect(scores.first()).not.toHaveCSS("outline-style", "none");
   for (const [i, value] of ["12", "15", "10", "8", "14", "11"].entries())
     await scores.nth(i).fill(value);
+  await page.getByRole("checkbox", { name: /Standard 2024/ }).check();
+  await page.getByLabel("Persönliches TP-Maximum").fill("97");
+  await page.getByLabel("Zusätzliche Sprache").fill("Gnomisch");
   const longName = "Nera " + "Morgenstern".repeat(12);
   for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 800 });
@@ -27,6 +30,14 @@ export async function checkCharacterEntry(page: Page, info: TestInfo) {
           name: english ? "English" : "Deutsch",
         });
         if (await change.isVisible()) await change.tap();
+        await expect(
+          page.getByLabel(
+            english ? "Personal HP maximum" : "Persönliches TP-Maximum",
+          ),
+        ).toHaveValue("97");
+        await expect(
+          page.getByLabel(english ? "Extra language" : "Zusätzliche Sprache"),
+        ).toHaveValue("Gnomisch");
         const field = page.getByLabel(english ? "Strength" : "Stärke");
         await field.tap();
         await expect(field).toHaveValue(english ? "13" : "12");

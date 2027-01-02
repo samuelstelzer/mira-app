@@ -45,3 +45,58 @@ it("keeps the original level identities and both unanswered gain inputs", () => 
     }),
   ).toBeUndefined();
 });
+
+it("submits a known maximum and an extra language without inventing their origins", () => {
+  const draft = {
+    name: "Nera",
+    rules: true,
+    recordedMaximum: "97",
+    language: " Gnomisch ",
+  };
+  expect(firstSave(draft)).toEqual({
+    name: "Nera",
+    baseAbilities: {},
+    ruleSet: "core:rule-set:standard:2024",
+    version: "C",
+    recordedMaximum: 97,
+    language: "Gnomisch",
+  });
+  for (const recordedMaximum of ["0", "-1", "1.5", "9e1", "9007199254740992"])
+    expect(firstSave({ ...draft, recordedMaximum })).toBeUndefined();
+  expect(firstSave({ ...draft, language: "x".repeat(121) })).toBeUndefined();
+});
+
+import { buildPartialSheet } from "@/features/character-sheet/application/buildPartialSheet";
+it("keeps a granted language visible when its individual entry is removed", () => {
+  const language = {
+    category: "language" as const,
+    rank: "trained" as const,
+    target: "Gnomisch",
+  };
+  const sheet = {
+    kind: "partial" as const,
+    name: "Nera",
+    edition: "2024",
+    baseAbilities: {},
+    initiative: "dexterity" as const,
+  };
+  const grants = [{ ...language, source: "Guide" }];
+  const own = { ...language, id: "individual", acquired: false };
+  expect(
+    buildPartialSheet({ ...sheet, training: { entries: [own], grants } })
+      .languages,
+  ).toEqual([
+    { target: language.target },
+    { target: language.target, source: "Guide" },
+  ]);
+  expect(
+    buildPartialSheet({ ...sheet, training: { entries: [], grants } })
+      .languages,
+  ).toEqual([{ target: language.target, source: "Guide" }]);
+});
+it.each(["A\u0000B", "\ud800", "\udfff"])(
+  "blocks invalid paper text %#",
+  (language) => {
+    expect(firstSave({ name: "Nel", rules: true, language })).toBeUndefined();
+  },
+);

@@ -50,6 +50,12 @@ describe("first save", () => {
       await api.close();
     }
   }
+  it.each(["A\u0000B", "\ud800", "\udfff"])(
+    "rejects a language that cannot be persisted %#",
+    async (language) => {
+      expect((await submit({ ...body, language })).statusCode).toBe(400);
+    },
+  );
   it("only sends a closed correction to its authenticated target", async () => {
     const target = "f".repeat(64);
     const input = {
@@ -322,6 +328,22 @@ describe("parseCharacter", () => {
         { ...partial, levels: [level, { ...next, hitPointRoll: undefined }] },
         2,
       ),
+    ).toThrow();
+  });
+  it("keeps a personal maximum separate from temporary hit points in a partial document", () => {
+    const sheet = {
+      ...partial,
+      recordedMaximum: 97,
+      health: { current: 97, temporary: 120 },
+    };
+    expect(parseCharacter(sheet, 2)).toEqual(sheet);
+    for (const health of [{ current: 98 }, { current: -1 }, {}])
+      expect(() => parseCharacter({ ...sheet, health }, 2)).toThrow();
+    expect(() =>
+      parseCharacter({ ...partial, recordedMaximum: 0 }, 2),
+    ).toThrow();
+    expect(() =>
+      parseCharacter({ ...partial, health: { current: 97 } }, 2),
     ).toThrow();
   });
   it("accepts known scores without requiring an origin or level in format two", () => {

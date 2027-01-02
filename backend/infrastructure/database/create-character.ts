@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { sql, DrizzleQueryError } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import {
+  initialPaperValues,
   selectedRules,
   type CharacterCreation,
 } from "../../application/character.ts";
@@ -62,6 +63,15 @@ export function firstCharacter(
                     l.hitPointRollAdjustment,
                     ...(l.hitPointMethod ? [l.hitPointMethod] : []),
                   ]),
+                ]
+              : []),
+            ...(input.recordedMaximum !== undefined ||
+            input.language !== undefined
+              ? [
+                  {
+                    recordedMaximum: input.recordedMaximum,
+                    language: input.language,
+                  },
                 ]
               : []),
           ]),
@@ -138,6 +148,7 @@ export function firstCharacter(
             }
             const data = JSON.stringify({
               kind: "partial",
+              ...initialPaperValues(input),
               baseAbilities,
               levels: input.levels,
             });

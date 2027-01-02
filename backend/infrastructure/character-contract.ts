@@ -233,6 +233,8 @@ const recordedDecision = closed({
   ),
 });
 const partial = closed({
+  recordedMaximum: Type.Optional(positive),
+  health: character.properties.health,
   kind: Type.Literal("partial"),
   training: Type.Optional(training),
   origin: Type.Optional(originDocument),
@@ -249,6 +251,8 @@ const partial = closed({
   ),
 });
 export const creation = closed({
+  recordedMaximum: Type.Optional(positive),
+  language: Type.Optional(label),
   ...partialFields,
   operation: uuid,
   ruleSet: text,
@@ -330,10 +334,30 @@ export function parseCorrection(value: unknown) {
   return value;
 }
 export function parseCreation(value: unknown) {
-  if (Value.Check(creation, value)) return value;
+  if (
+    Value.Check(creation, value) &&
+    persistable(value.language) &&
+    persistable(value.name)
+  )
+    return value;
+}
+function validatePaperHealth({
+  recordedMaximum,
+  health,
+}: Type.Static<typeof partial>) {
+  if (recordedMaximum === undefined && health === undefined) return;
+  if (
+    recordedMaximum === undefined ||
+    health?.current === undefined ||
+    health.current > recordedMaximum
+  )
+    throw Error("Invalid recorded hit points");
 }
 export function parseCharacter(value: unknown, version = 1) {
-  if (version === 2 && Value.Check(partial, value)) return value;
+  if (version === 2 && Value.Check(partial, value)) {
+    validatePaperHealth(value);
+    return value;
+  }
   if (version === 1 && Value.Check(character, value)) return value;
   throw new Error("Ungültiges Charakterdokument");
 }
@@ -560,6 +584,7 @@ function checkHealth({
     .map(({ id, data }) => ({ id, ...data }));
   const hitPoints = rules.find((d) => d.mechanic === "hitPoints");
   if ("kind" in character) {
+    validatePaperHealth(character);
     const initiative = rules.find((r) => r.mechanic === "initiative");
     if (!initiative || items.length)
       throw new Error("Ungültige Berechnungsgrundlagen");

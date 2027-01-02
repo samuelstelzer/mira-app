@@ -11,6 +11,8 @@ describe("saveCharacter", () => {
   const key = () => "c".repeat(64);
   const input = {
     name: "Nera",
+    recordedMaximum: 97,
+    language: "Gnomisch",
     baseAbilities: { dexterity: 16 },
     ruleSet: "core:rule-set:standard:2024",
     version: "C",

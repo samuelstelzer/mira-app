@@ -72,7 +72,11 @@ function name(id: string) {
     }}</span>
     <span v-if="summary.unknown">{{ t("gaps") }} · {{ summary.unknown }}</span>
     <span v-if="summary.hp !== undefined"
-      >{{ t("hp") }} · {{ summary.hp }}</span
+      >{{ t(summary.recordedMaximum ? "calculatedHP" : "hp") }} ·
+      {{ summary.hp }}</span
+    >
+    <span v-if="summary.recordedMaximum"
+      >{{ t("personalHP") }} · {{ summary.recordedMaximum }}</span
     >
   </div>
 </template>

@@ -27,6 +27,7 @@ export interface ScorePreview {
   initiative?: number;
   speed?: number;
   armor?: number;
+  recordedMaximum?: number;
   hp?: number;
 }
 export interface OriginDraft {

@@ -346,6 +346,8 @@ function startPersonal() {
           draft.value = {
             name,
             rules: true,
+            recordedMaximum: result.input.recordedMaximum?.toString(),
+            language: result.input.language,
             ...values,
             levels: result.input.levels?.map(
               ({

@@ -3,10 +3,11 @@ import type { LevelView } from "./levelViewModel";
 import LevelEditor from "./LevelEditor.vue";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import type {
-  CharacterDraftViewModel,
-  SavedEntryViewModel,
-  SaveStateViewModel,
+import {
+  validPaperText,
+  type CharacterDraftViewModel,
+  type SavedEntryViewModel,
+  type SaveStateViewModel,
 } from "./characterDraftViewModel";
 import { abilityNames } from "@/features/character-sheet/overview/characterSheetViewModel";
 
@@ -35,6 +36,16 @@ const { t } = useI18n({
       missing: "Gib deiner Figur einen Namen.",
       required: "Pflichtfeld",
       scores: "Grundwerte",
+      invalidText:
+        "Gib die Sprache in einer Zeile mit höchstens 120 Zeichen ein. Entferne ungültige Zeichen.",
+      invalidName: "Entferne ungültige Zeichen im Namen.",
+      paper: "Angaben vom Papierbogen",
+      maximum: "Persönliches TP-Maximum",
+      language: "Zusätzliche Sprache",
+      paperHint:
+        "Beide Angaben sind optional. Du startest mit vollen Trefferpunkten. Die Quelle der Sprache bleibt offen.",
+      invalidMaximum:
+        "Trage eine positive ganze Zahl ein oder lass das Maximum offen.",
       complete: "Trage alle sechs Werte vor Boni ein.",
       hint: "Trage die Werte vor Boni ein. Unbekannte Werte kannst du frei lassen.",
       status:
@@ -68,6 +79,16 @@ const { t } = useI18n({
       missing: "Give your character a name.",
       required: "Required",
       scores: "Base scores",
+      invalidText:
+        "Enter the language on one line using up to 120 characters. Remove invalid characters.",
+      invalidName: "Remove invalid characters from the name.",
+      paper: "From the paper sheet",
+      maximum: "Personal HP maximum",
+      language: "Extra language",
+      paperHint:
+        "Both fields are optional. You start at full hit points. The source of the language stays unknown.",
+      invalidMaximum:
+        "Enter a positive whole number or leave the maximum blank.",
       complete: "Enter all six scores before bonuses.",
       hint: "Enter scores before bonuses. Leave unknown scores blank.",
       status:
@@ -102,6 +123,22 @@ const status = computed(() =>
     ? props.state
     : (props.unavailable ?? props.state),
 );
+const invalidName = computed(() => !validPaperText(props.draft.name));
+const invalidText = computed(
+  () =>
+    !validPaperText(props.draft.language) ||
+    /[\r\n\u2028\u2029]/.test(props.draft.language?.trim() ?? "") ||
+    (props.draft.language?.trim().length ?? 0) > 120,
+);
+const invalidMaximum = computed(() => {
+  const value = props.draft.recordedMaximum?.trim();
+  return (
+    !!value &&
+    (!/^\d+$/.test(value) ||
+      !Number.isSafeInteger(Number(value)) ||
+      Number(value) < 1)
+  );
+});
 const invalid = computed(() =>
   abilityNames.filter((key) => {
     const value = props.draft[key]?.trim();
@@ -146,7 +183,7 @@ function edit(
           autocomplete="off"
           required
           :value="draft.name"
-          :aria-invalid="missing"
+          :aria-invalid="missing || invalidName"
           :aria-describedby="missing ? 'name-error' : undefined"
           @input="edit('name', $event)"
           @blur="touched = true"
@@ -159,6 +196,7 @@ function edit(
         >
           {{ t("missing") }}
         </p>
+        <p v-if="invalidName" role="alert">{{ t("invalidName") }}</p>
       </template>
       <template v-if="!correction || showScores"
         ><h2 id="base-scores">{{ t("scores") }}</h2>
@@ -197,6 +235,40 @@ function edit(
             >{{ t("selection") }}<small>{{ t("source") }}</small></span
           ></label
         >
+        <template v-if="draft.rules">
+          <h2>{{ t("paper") }}</h2>
+          <p id="paper-hint">{{ t("paperHint") }}</p>
+          <label
+            >{{ t("maximum")
+            }}<input
+              :value="draft.recordedMaximum"
+              inputmode="numeric"
+              autocomplete="off"
+              :disabled="locked"
+              :aria-invalid="invalidMaximum"
+              :aria-describedby="invalidMaximum ? 'paper-error' : 'paper-hint'"
+              @input="edit('recordedMaximum', $event)"
+          /></label>
+          <p v-if="invalidMaximum" id="paper-error" role="alert">
+            {{ t("invalidMaximum") }}
+          </p>
+          <label
+            >{{ t("language")
+            }}<input
+              :value="draft.language"
+              maxlength="120"
+              :disabled="locked"
+              autocomplete="off"
+              :aria-invalid="invalidText"
+              :aria-describedby="
+                invalidText ? 'paper-text-error' : 'paper-hint'
+              "
+              @input="edit('language', $event)"
+          /></label>
+          <p v-if="invalidText" id="paper-text-error" role="alert">
+            {{ t("invalidText") }}
+          </p>
+        </template>
         <LevelEditor
           v-if="levels && draft.rules"
           :rows="draft.levels ?? []"
@@ -208,6 +280,7 @@ function edit(
           first
           @edit="$emit('edit', { ...draft, levels: $event })"
         />
+
         <footer>
           <p v-if="status" :role="locked ? 'status' : 'alert'">
             {{ t(status, { name: draft.name }) }}
@@ -240,6 +313,9 @@ function edit(
               !draft.name?.trim() ||
               !draft.rules ||
               (!!draft.levels?.length && !levels?.preview) ||
+              invalidName ||
+              invalidText ||
+              invalidMaximum ||
               invalid.length > 0
             "
             @click="$emit('save')"

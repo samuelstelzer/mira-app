@@ -222,6 +222,7 @@ function summary(
       const rule = sheet.gainRule;
       return {
         ...result,
+        recordedMaximum: sheet.recordedMaximum,
         hp:
           rule &&
           partialHitPoints(

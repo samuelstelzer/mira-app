@@ -62,6 +62,8 @@ export interface RecordedLevel {
   hitPointRollAdjustment?: number | "unknown";
 }
 interface PartialCharacter {
+  recordedMaximum?: number;
+  health?: Character["health"];
   levels?: Character["levels"];
   origin?: Origin;
   kind: "partial";
@@ -87,6 +89,8 @@ export type CharacterCreation = (request: {
     name: string;
     baseAbilities: PartialCharacter["baseAbilities"];
     levels?: RecordedLevel[];
+    recordedMaximum?: number;
+    language?: string;
     operation: string;
     ruleSet: string;
     version: string;
@@ -95,6 +99,34 @@ export type CharacterCreation = (request: {
   | { kind: "unauthorized" | "conflict" | "rules" | "absent" | "removed" }
   | { kind: "saved"; reference: string }
 >;
+
+export function initialPaperValues({
+  recordedMaximum,
+  language,
+  operation,
+}: Parameters<CharacterCreation>[0]["input"]) {
+  return {
+    ...(recordedMaximum !== undefined
+      ? { recordedMaximum, health: { current: recordedMaximum } }
+      : {}),
+    ...(language
+      ? {
+          training: {
+            entries: [
+              {
+                id: operation,
+                category: "language",
+                target: language,
+                rank: "trained",
+                acquired: false,
+              },
+            ],
+            grants: [],
+          },
+        }
+      : {}),
+  };
+}
 
 export function selectedRules({
   ruleSet,

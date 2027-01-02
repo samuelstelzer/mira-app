@@ -156,6 +156,7 @@ export function previewScores(
         totals,
         sources,
         initiative: partial.initiativeBonus,
+        recordedMaximum: sheet.recordedMaximum,
         hp:
           sheet.gainRule && sheet.levels && sheet.classOptions
             ? partialHitPoints(

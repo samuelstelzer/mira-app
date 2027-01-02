@@ -30,6 +30,7 @@ export interface LevelSummary {
   grants: { classId: string; level: number; key: string }[];
   unknown: number;
   fixed?: { level: number; amount: number }[];
+  recordedMaximum?: number;
   hp?: number;
 }
 export interface LevelComparison {

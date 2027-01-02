@@ -37,6 +37,8 @@ export interface CharacterData {
 }
 
 export interface PartialCharacterData {
+  recordedMaximum?: number;
+  health?: CharacterInput["health"];
   training?: Training;
   classOptions?: readonly ClassDie[];
   origin?: OriginChoice;
@@ -57,6 +59,8 @@ export interface PartialCharacterData {
   edition: string;
 }
 export interface FirstSaveInput {
+  recordedMaximum?: number;
+  language?: string;
   levels?: LevelEntry[];
   name: string;
   baseAbilities: Partial<CharacterInput["baseAbilities"]>;

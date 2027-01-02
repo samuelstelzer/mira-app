@@ -16,6 +16,11 @@ const { t } = useI18n({
       origin: "Spezies und Hintergrund",
       levels: "Klasse und Stufe",
       health: "Trefferpunkte",
+      known: "{n} von {max}",
+      personal: "Persönliches Maximum",
+      temporary: "Temporäre Trefferpunkte",
+      languages: "Sprachen",
+      unknownSource: "Quelle unbekannt",
       unknown: "Unbekannt",
     },
     en: {
@@ -26,6 +31,11 @@ const { t } = useI18n({
       origin: "Species and background",
       levels: "Class and level",
       health: "Hit points",
+      known: "{n} of {max}",
+      personal: "Personal maximum",
+      temporary: "Temporary hit points",
+      languages: "Languages",
+      unknownSource: "Unknown source",
       unknown: "Unknown",
     },
   },
@@ -42,6 +52,24 @@ function bonus(value?: number) {
         <h1>{{ sheet.name }}</h1>
         <small>{{ t("rules") }} · Standard {{ sheet.edition }}</small>
       </header>
+      <div v-if="sheet.recordedMaximum !== undefined" class="recorded-health">
+        <h2>{{ t("health") }}</h2>
+        <strong>{{
+          t("known", { n: sheet.current, max: sheet.recordedMaximum })
+        }}</strong>
+        · {{ t("personal") }}
+        <small
+          >{{ t("temporary") }} · {{ sheet.temporary ?? t("unknown") }}</small
+        >
+      </div>
+      <template v-if="sheet.languages?.length">
+        <h2>{{ t("languages") }}</h2>
+        <ul>
+          <li v-for="(entry, index) in sheet.languages" :key="index">
+            {{ entry.target }} · {{ entry.source ?? t("unknownSource") }}
+          </li>
+        </ul>
+      </template>
       <div class="initiative">
         <span>{{ t("initiative") }}</span><strong>{{
           bonus(sheet.initiativeBonus)
@@ -64,13 +92,15 @@ function bonus(value?: number) {
           <dd v-else>{{ t("unknown") }}</dd>
         </div>
       </dl>
-      <h2>{{ t("gaps") }}</h2>
+      <h2 v-if="!sheet.hasOrigin || !sheet.hasLevels || !sheet.recordedMaximum">
+        {{ t("gaps") }}
+      </h2>
       <ul>
         <li
           v-for="gap in [
             ...(!sheet.hasOrigin ? ['origin'] : []),
             ...(!sheet.hasLevels ? ['levels'] : []),
-            'health',
+            ...(!sheet.recordedMaximum ? ['health'] : []),
           ]"
           :key="gap"
         >
@@ -93,6 +123,9 @@ section {
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-panel);
   overflow-wrap: anywhere;
+}
+.recorded-health small {
+  display: block;
 }
 header {
   text-align: center;

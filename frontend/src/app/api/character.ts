@@ -154,6 +154,8 @@ export async function fetchCharacter(
 }
 
 export interface CreationDto {
+  recordedMaximum?: number;
+  language?: string;
   levels?: ReturnType<typeof recordedLevels>;
   operation: string;
   name: string;
@@ -173,6 +175,8 @@ export interface CreationDto {
 }
 export function storedCreation(raw: string): CreationDto {
   const value = object(JSON.parse(raw), [
+    "recordedMaximum",
+    "language",
     "operation",
     "name",
     "ruleSet",
@@ -187,6 +191,10 @@ export function storedCreation(raw: string): CreationDto {
   });
   return {
     name: partial.name,
+    ...("recordedMaximum" in value
+      ? { recordedMaximum: integer(value.recordedMaximum, 1) }
+      : {}),
+    ...("language" in value ? { language: text(value.language) } : {}),
     ...("levels" in value ? { levels: recordedLevels(value.levels) } : {}),
     baseAbilities: partial.baseAbilities,
     ruleSet: text(value.ruleSet),

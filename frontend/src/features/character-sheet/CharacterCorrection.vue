@@ -302,7 +302,11 @@ const { t } = useI18n({
           >
           <template v-if="draft.origin && preview.speed !== undefined">
             · {{ t("movement", { feet: preview.speed }) }}</template
-          ><template v-if="preview.hp !== undefined">
+          ><template v-if="preview.recordedMaximum"
+            ><br /><template v-if="preview.hp !== undefined"
+              >{{ t("calculatedHP") }} · {{ preview.hp }}<br /></template
+            >{{ t("personalHP") }} · {{ preview.recordedMaximum }}</template
+          ><template v-else-if="preview.hp !== undefined">
             · {{ t("hp") }} {{ preview.hp }}</template
           >
         </p>

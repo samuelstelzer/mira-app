@@ -5,19 +5,34 @@ import {
 import type { PartialCharacterData } from "@/features/character-sheet/ports/characterSource";
 import type { PartialSheetViewModel } from "@/features/character-sheet/partialSheetViewModel";
 
-export function buildPartialSheet({
-  name,
-  baseAbilities,
-  initiative,
-  edition,
-  origin,
-  levels,
-}: PartialCharacterData): PartialSheetViewModel {
+import { trainingView } from "./training";
+export function buildPartialSheet(
+  sheet: PartialCharacterData,
+): PartialSheetViewModel {
+  const {
+    name,
+    baseAbilities,
+    initiative,
+    edition,
+    origin,
+    levels,
+    recordedMaximum,
+    health,
+  } = sheet;
+  const training = trainingView(sheet);
   return {
     kind: "partial",
     name,
     baseAbilities,
     edition,
+    recordedMaximum,
+    current: health?.current,
+    temporary: health?.temporary,
+    languages:
+      training &&
+      [...training.entries, ...training.grants]
+        .filter((e) => e.category === "language")
+        .map(({ target, source }) => ({ target, source })),
     hasLevels: !!levels?.length,
     ...(origin || levels?.some((row) => row.feat)
       ? {

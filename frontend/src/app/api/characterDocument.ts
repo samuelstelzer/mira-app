@@ -281,10 +281,20 @@ function training(raw: unknown) {
   });
   return { entries, grants };
 }
+function paperHealth(row: Record<string, unknown>) {
+  if (!("recordedMaximum" in row) && !("health" in row)) return {};
+  const recordedMaximum = integer(row.recordedMaximum, 1);
+  const points = health(row.health);
+  if (points.current === undefined || points.current > recordedMaximum)
+    throw new InvalidResponse();
+  return { recordedMaximum, health: { ...points, current: points.current } };
+}
 export function characterDocument(value: unknown) {
   if (value && typeof value === "object" && "kind" in value) {
     const row = object(value, [
       "name",
+      "recordedMaximum",
+      "health",
       "kind",
       "baseAbilities",
       "origin",
@@ -300,6 +310,7 @@ export function characterDocument(value: unknown) {
     return {
       name: text(row.name),
       kind: "partial" as const,
+      ...paperHealth(row),
       baseAbilities: known,
       ...("levels" in row ? { levels: recordedLevels(row.levels, true) } : {}),
       ...("training" in row ? { training: training(row.training) } : {}),

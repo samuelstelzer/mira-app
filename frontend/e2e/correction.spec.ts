@@ -1946,3 +1946,131 @@ for (const kind of ["total", "modifier"]) {
     },
   );
 }
+
+test(
+  "saves the known paper maximum and a language once with twelve existing levels",
+  { tag: "@individual" },
+  async ({ page, browser }, info) => {
+    const mail = "Paper@example.test";
+    const read = () =>
+      JSON.parse(sql("SELECT data FROM app.characters WHERE name='Nera'"));
+    const counts = () =>
+      sql(
+        "SELECT (SELECT count(*) FROM app.characters),(SELECT count(*) FROM app.rule_contexts),(SELECT count(*) FROM app.rule_context_packages)",
+      );
+    await page.goto("/sheet");
+    await login(page, mail);
+    await button(page, "Figur erfassen").click();
+    await page.getByRole("checkbox", { name: /Standard 2024/ }).check();
+    await page.getByLabel("Name der Figur").fill("Nera");
+    const max = page.getByLabel("Persönliches TP-Maximum");
+    await max.fill("9.7");
+    await expect(button(page, "Figur speichern")).toBeDisabled();
+    await max.fill("97");
+    await page.getByLabel("Zusätzliche Sprache").fill("Gnomisch");
+    for (let i = 0; i < 12; i++)
+      await page
+        .getByRole("button", {
+          name: i < 8 ? /Paladin eintragen/ : /Hexenmeister eintragen/,
+        })
+        .click();
+    await expect(page.locator(".level-summary")).toContainText(
+      "Offene Zuwächse · 11",
+    );
+    const initial = counts();
+    await page.route("**/api/character", async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      const input = route.request().postDataJSON();
+      for (const fields of [
+        { recordedMaximum: -1 },
+        { language: " " },
+        { health: { current: 1 } },
+      ]) {
+        expect(
+          (await route.fetch({ postData: { ...input, ...fields } })).status(),
+        ).toBe(400);
+      }
+      const broken = structuredClone(input);
+      broken.operation = crypto.randomUUID();
+      broken.levels[3].classId = "missing";
+      expect((await route.fetch({ postData: broken })).status()).toBe(422);
+      expect(counts()).toBe(initial);
+      const answer = await route.fetch();
+      expect(answer.status()).toBe(200);
+      expect((await route.fetch()).status()).toBe(200);
+      for (const fields of [{ recordedMaximum: 98 }, { language: "Elfisch" }]) {
+        expect(
+          (await route.fetch({ postData: { ...input, ...fields } })).status(),
+        ).toBe(409);
+      }
+      return route.fulfill({ response: answer });
+    });
+    await button(page, "Figur speichern").tap();
+    await expect(page.locator(".recorded-health")).toContainText("97 von 97");
+    const data = read();
+    expect(data).toEqual({
+      kind: "partial",
+      baseAbilities: {},
+      levels: Array.from({ length: 12 }, (_, i) => ({
+        id: expect.any(String),
+        classId:
+          i < 8 ? "paths:class:paladin:2024" : "paths:class:warlock:2024",
+        ...(i
+          ? { hitPointRoll: "unknown", hitPointRollAdjustment: "unknown" }
+          : {}),
+      })),
+      health: { current: 97 },
+      recordedMaximum: 97,
+      training: {
+        entries: [
+          {
+            id: expect.any(String),
+            category: "language",
+            target: "Gnomisch",
+            rank: "trained",
+            acquired: false,
+          },
+        ],
+        grants: [],
+      },
+    });
+    const peer = await browser.newPage({
+      locale: "de-DE",
+      viewport: { width: 320, height: 820 },
+      hasTouch: true,
+    });
+    try {
+      await peer.goto("/sheet");
+      await login(peer, mail);
+      await expect(peer.locator(".level-summary")).toContainText("Stufe 12");
+      await expect(peer.locator(".recorded-health")).toContainText(
+        /97 von 97.*Persönliches Maximum.*Temporäre Trefferpunkte · Unbekannt/,
+      );
+      await expect(peer.getByText("Gnomisch · Quelle unbekannt")).toBeVisible();
+      await peer.screenshot({
+        path: info.outputPath("paper-320.png"),
+        fullPage: true,
+      });
+      await button(peer, "Ausbildung und Sprachen").tap();
+      await expect(
+        peer.getByRole("button", { name: /Gnomisch/ }),
+      ).toBeVisible();
+      await button(peer, "Entwurf verwerfen").click();
+      await button(peer, "Grundwerte korrigieren").click();
+      await expect(dex(peer)).toHaveValue("");
+      await button(peer, "Entwurf verwerfen").click();
+      expect(read()).toEqual(data);
+      sql(
+        "UPDATE app.characters SET data=jsonb_set(data,'{health}','{\"current\":73,\"temporary\":8}'),revision=revision+1 WHERE name='Nera'",
+      );
+      await peer.reload();
+      await expect(peer.locator(".recorded-health")).toContainText("73 von 97");
+      await change(peer);
+      await correct(peer).click();
+      await expect(peer.getByText("Änderung gespeichert.")).toBeVisible();
+      expect(read().health).toEqual({ current: 73, temporary: 8 });
+    } finally {
+      await peer.close();
+    }
+  },
+);
