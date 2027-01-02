@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import RefreshValue from "@/shared/RefreshValue.vue";
 defineProps<{
@@ -11,6 +12,13 @@ defineProps<{
   bloodied: boolean;
 }>();
 const { t } = useI18n();
+const directions = computed(() => ({ up: t("hpUp"), down: t("hpDown") }));
+const dismissed = ref(false);
+function showSaved(event: MouseEvent) {
+  dismissed.value = false;
+  if (event.currentTarget instanceof HTMLButtonElement)
+    event.currentTarget.focus({ preventScroll: true });
+}
 </script>
 <template>
   <header>
@@ -25,22 +33,24 @@ const { t } = useI18n();
         <RefreshValue :value="level">{{ t("level", { level }) }}</RefreshValue>
       </p>
       <h1><RefreshValue :value="name" /></h1>
-      <span v-if="bloodied" class="bloodied">
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linejoin="round"
-          stroke-linecap="round"
-        >
-          <path d="M12 21 3.5 12.4C-1 7 5 1 10 5l2 2 2-2c5-4 11 2 6.5 7.4Z" />
-          <path d="M5 14h14l-7 7Z" fill="currentColor" stroke="none" />
-          <path d="M6 14h12" />
-        </svg>
-        Bloodied
-      </span>
+      <div class="status-line">
+        <span v-if="bloodied" class="bloodied">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <path d="M12 21 3.5 12.4C-1 7 5 1 10 5l2 2 2-2c5-4 11 2 6.5 7.4Z" />
+            <path d="M5 14h14l-7 7Z" fill="currentColor" stroke="none" />
+            <path d="M6 14h12" />
+          </svg>
+          Bloodied
+        </span>
+      </div>
     </div>
     <div class="health">
       <div class="balance">
@@ -48,26 +58,37 @@ const { t } = useI18n();
           <span>{{ t("currentHP") }}</span><b
             :class="{ unknown: currentHitPoints === undefined }"
             ><RefreshValue
-              underline-only
+              :directions="directions"
               :value="currentHitPoints ?? t('unknown')"
           /></b>
         </div>
         <div>
           <span>{{ t("maxHP") }}</span><strong
             :class="{ unknown: maxHitPoints === undefined }"
-            ><RefreshValue underline-only :value="maxHitPoints ?? t('unknown')"
+            ><RefreshValue
+              :directions="directions"
+              :value="maxHitPoints ?? t('unknown')"
           /></strong>
         </div>
         <div>
           <span>{{ t("temporaryHP") }}</span><b
             :class="{ unknown: temporaryHitPoints === undefined }"
             ><RefreshValue
-              underline-only
+              :directions="directions"
               :value="temporaryHitPoints ?? t('unknown')"
           /></b>
         </div>
       </div>
-      <div class="saved">
+      <button
+        type="button"
+        class="saved"
+        :aria-label="t('savedHP')"
+        :class="{ dismissed }"
+        @focus="dismissed = false"
+        @pointerenter="dismissed = false"
+        @click="showSaved"
+        @keydown.esc="dismissed = true"
+      >
         <svg
           aria-hidden="true"
           viewBox="0 0 16 16"
@@ -79,8 +100,8 @@ const { t } = useI18n();
         >
           <path d="m2 8 4 4 8-8" />
         </svg>
-        <span>{{ t("savedHP") }}</span>
-      </div>
+        <span aria-hidden="true">{{ t("savedHP") }}</span>
+      </button>
     </div>
   </header>
 </template>
@@ -137,6 +158,8 @@ p,
   overflow-wrap: anywhere;
 }
 .health {
+  position: relative;
+  container-type: inline-size;
   width: min(22rem, 45cqi);
   background: var(--color-shade);
   border: var(--panel-border);
@@ -176,24 +199,90 @@ p,
   color: var(--color-text);
 }
 .saved {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-xs);
-  margin-top: var(--space-xs);
-  font: var(--font-small);
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: 0.55rem;
+  top: 0.4rem;
+  width: 1.4rem;
+  height: 1.4rem;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
   color: var(--color-success);
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -0.35rem -0.45rem auto auto;
+    width: var(--control-height);
+    height: var(--control-height);
+  }
+  svg {
+    width: 1.22rem;
+    height: 1.22rem;
+  }
+  span {
+    display: none;
+    position: absolute;
+    white-space: nowrap;
+    right: 0;
+    bottom: calc(100% + 0.35rem);
+    padding: 0.32rem 0.62rem;
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: var(--panel-border);
+    border-radius: var(--radius-control);
+    box-shadow: var(--shadow-panel);
+    z-index: 5;
+  }
+  &:focus:not(.dismissed) span {
+    display: block;
+  }
+  @media (hover: hover) {
+    &:hover:not(.dismissed) span {
+      display: block;
+    }
+  }
 }
-.saved svg {
-  width: 1em;
-  height: 1em;
+@container (max-width:425px) {
+  .saved {
+    right: 0.35rem;
+    top: 0.3rem;
+    width: 1.22rem;
+    height: 1.22rem;
+    svg {
+      width: 1.05rem;
+      height: 1.05rem;
+    }
+    &::after {
+      right: -0.28rem;
+      top: -0.18rem;
+    }
+  }
+  .balance {
+    margin-right: 1.55rem;
+  }
+  .balance span {
+    font-size: 0.77rem;
+  }
+}
+.status-line {
+  margin-top: 0.45rem;
+  min-height: 1.9rem;
 }
 .bloodied {
   display: flex;
   align-items: center;
   gap: var(--space-xs);
-  margin-top: var(--space-xs);
-  color: light-dark(#922e28, #ffa298);
+  min-height: 1.9rem;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0.25rem 0.55rem;
+  color: light-dark(#952629, #ff9997);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, currentColor 8%, var(--color-shade));
+  border: 1px solid color-mix(in srgb, currentColor 65%, transparent);
   font: var(--font-control);
   overflow-wrap: anywhere;
 }

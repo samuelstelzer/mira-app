@@ -1,12 +1,16 @@
 import { mount, type VueWrapper } from "@vue/test-utils";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { ref } from "vue";
+import { refreshKey } from "@/shared/refreshKey";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import CharacterHeader from "@/features/character-sheet/CharacterHeader.vue";
 import { createSheetI18n } from "@/features/character-sheet/i18n";
 
 describe("CharacterHeader", () => {
   let header: VueWrapper;
+  const snapshot = ref({});
   beforeEach(() => {
     header = mount(CharacterHeader, {
+      attachTo: document.body,
       props: {
         portraitUrl: "portrait.png",
         name: "Mira Thalwind",
@@ -14,10 +18,23 @@ describe("CharacterHeader", () => {
         maxHitPoints: 42,
         bloodied: false,
       },
-      global: { plugins: [createSheetI18n("de")] },
+      global: {
+        plugins: [createSheetI18n("de")],
+        provide: {
+          [refreshKey]: { snapshot: () => snapshot.value, locale: ref("de") },
+        },
+      },
     });
   });
   afterEach(() => header.unmount());
+
+  it("exposes the saved hint when touch activation does not move focus", async () => {
+    const saved = header.get("button.saved");
+    await saved.trigger("click");
+    expect(document.activeElement).toBe(saved.element);
+    await saved.trigger("keydown.esc");
+    expect(saved.classes()).toContain("dismissed");
+  });
 
   it("shows a decorative heart only with the supplied Bloodied hint", async () => {
     await header.setProps({ currentHitPoints: 1 });
@@ -28,11 +45,13 @@ describe("CharacterHeader", () => {
     expect(hint.get("svg").attributes("aria-hidden")).toBe("true");
     const health = header.get(".health");
     expect(health.text()).not.toContain("Bloodied");
-    expect(health.get(".saved").text()).toBe("Gespeichert");
+    expect(health.get("button.saved").attributes("aria-label")).toBe(
+      "Gespeichert",
+    );
     expect(health.get(".saved svg").attributes("aria-hidden")).toBe("true");
     await header.setProps({ bloodied: false });
     expect(header.find(".bloodied").exists()).toBe(false);
-    expect(header.text()).toContain("Gespeichert");
+    expect(header.get(".saved").attributes("aria-label")).toBe("Gespeichert");
   });
 
   it("shows all confirmed balances and the low health hint", async () => {
@@ -48,8 +67,34 @@ describe("CharacterHeader", () => {
     ]);
     expect(header.text()).toContain("Bloodied");
     expect(header.text()).toContain("Temporäre TP");
-    expect(header.text()).toContain("Gespeichert");
+    expect(header.get(".saved").attributes("aria-label")).toBe("Gespeichert");
   });
+  it("distinguishes gains and losses for two seconds without guessing a direction for unknown HP", async () => {
+    vi.useFakeTimers();
+    try {
+      await header.setProps({ currentHitPoints: 18 });
+      expect(header.find("mark").exists()).toBe(false);
+      snapshot.value = {};
+      await header.setProps({
+        currentHitPoints: 14,
+        maxHitPoints: 45,
+        temporaryHitPoints: 9,
+      });
+      expect(
+        header.findAll("mark").map((el) => el.attributes("data-change")),
+      ).toEqual(["down", "up", undefined]);
+      expect(
+        header
+          .findAll("mark [role=img]")
+          .map((el) => el.attributes("aria-label")),
+      ).toEqual(["Gesunken", "Gestiegen"]);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(header.find("mark").exists()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   describe("when the identity changes", () => {
     beforeEach(async () => {
       await header.setProps({

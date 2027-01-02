@@ -15,7 +15,9 @@ async function balances(
     temporary,
   ]);
   await expect(header.getByText("Bloodied")).toHaveCount(bloodied ? 1 : 0);
-  await expect(header.getByText(/^(Gespeichert|Saved)$/)).toBeVisible();
+  await expect(
+    header.getByRole("button", { name: /^(Gespeichert|Saved)$/ }),
+  ).toBeVisible();
   await expect(
     page.getByRole("definition").filter({ hasText: /^\+4$/ }),
   ).toBeVisible();
@@ -54,6 +56,25 @@ export async function checkHealth(phone: Page, desktop: Page) {
     });
     expect(dto.character).not.toHaveProperty("bloodied");
     await balances(page, "35", "60", "5");
+    const box = page.locator("main header .health");
+    const label = page === phone ? "Gespeichert" : "Saved";
+    const saved = box.getByRole("button", { name: label, exact: true });
+    const hint = saved.getByText(label, { exact: true });
+    await expect(saved).toBeVisible();
+    await expect(hint).toBeHidden();
+    const corner = await box.boundingBox();
+    const icon = await saved.boundingBox();
+    if (!corner || !icon) throw new Error("Missing health indicator");
+    expect(
+      Math.abs(icon.x + icon.width - corner.x - corner.width),
+    ).toBeLessThan(14);
+    expect(Math.abs(icon.y - corner.y)).toBeLessThan(12);
+    if (page === phone) await saved.tap();
+    else await saved.focus();
+    await expect(hint).toBeVisible();
+    await saved.press("Escape");
+    await expect(hint).toBeHidden();
+    await page.getByRole("switch").focus();
     if (page === phone)
       await page.screenshot({
         path: test.info().outputPath("start.png"),
@@ -119,6 +140,8 @@ export async function checkHealth(phone: Page, desktop: Page) {
       `UPDATE app.characters SET data=data || '${data}',revision=revision+1`,
     );
     const before = fixture(snapshot);
+    const name = phone.locator("main header h1");
+    const namePosition = await name.boundingBox();
     await refresh(phone, true);
     await balances(
       phone,
@@ -127,15 +150,25 @@ export async function checkHealth(phone: Page, desktop: Page) {
       "9",
       low,
     );
+    expect(await name.boundingBox()).toEqual(namePosition);
     if (current === 29) {
       const updatedHP = phone.locator("main header mark");
       await expect(updatedHP).toHaveText("29");
       await expect(updatedHP).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-      await expect(updatedHP).toHaveCSS("text-decoration-line", "underline");
+      await expect(updatedHP).toHaveCSS("text-decoration-line", "none");
+      await expect(updatedHP).toHaveAttribute("data-change", "down");
+      await expect(
+        updatedHP.getByRole("img", { name: "Gesunken" }),
+      ).toBeVisible();
       await desktop.getByRole("button", { name: "English" }).click();
       await desktop.getByRole("switch").click();
       await refresh(desktop, false);
       await balances(desktop, "29", "60", "9", true);
+      await expect(desktop.locator("main header mark")).toHaveText(["29", "9"]);
+      await expect(desktop.locator("main header mark").last()).toHaveAttribute(
+        "data-change",
+        "up",
+      );
       for (const page of [phone, desktop]) {
         const header = page.locator("main header");
         await expect(header.getByText("Bloodied")).toBeVisible();
@@ -149,6 +182,7 @@ export async function checkHealth(phone: Page, desktop: Page) {
             .outputPath(page === phone ? "hint-de.png" : "hint-en.png"),
         });
       }
+      await expect(phone.locator("main header mark")).toHaveCount(0);
       await phone.screenshot({
         path: test.info().outputPath("bloodied.png"),
         fullPage: true,
