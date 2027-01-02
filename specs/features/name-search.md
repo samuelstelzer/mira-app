@@ -4,12 +4,12 @@
 
 ## Find a name
 
-- **N01** Offer search independently of the catalogue. Search across all supported kinds and publications available to the reader. A small spell collection is enough. Identify the scope so a lack of matches makes no claim about rules outside it.
+- **N01** Offer name search directly in the [compendium overview (SU4)](compendium-search.md) without requiring a category choice or a successful catalogue load. Search across all supported kinds and publications available to the reader. A small spell collection is enough. Identify the scope so a lack of matches makes no claim about rules outside it.
 - **N02** Search permitted German and English names together, including documented [alternative and historical names](../../docs/glossary.md#rules-and-content). A mention in a description, a citation, an identifier or a guessed translation supplies no name.
-- **N03** Preserve the reader's input. Treat an empty or whitespace-only query as the starting state with an invitation to search. Clearing the query restores this state and leaves focus in the search field.
+- **N03** Preserve the reader's input. Treat an empty or whitespace-only query as no name constraint. Clearing it restores the category list if a category is active, otherwise the overview with its search prompt. Keep focus in the field.
 - **N04** Show the current name in the interface language, with a labelled fallback when needed. When the matching name differs, show it alongside the current name. Identify its language and whether it is an alternative or former name. A match never changes the interface or reading language.
 - **N05** Several matching names, translations or publications for the same variant produce one selectable target. Retain the reason for the match. Keep unrelated entries distinct even when their names are identical. Switching the interface language preserves the query and matching identities.
-- **N06** Apply the [shared reading and return rules (R01–R09)](browse-by-category.md#reading-from-either-list) directly to the result list. Opening a match needs no intervening catalogue. Keep the query and results as the return point even when the reader switches to another variant in the detail.
+- **N06** Apply the [shared reading and return rules (R01–R09)](browse-by-category.md#reading-from-either-list) directly to the result list. Opening a match needs no intervening catalogue. Keep the query, active category and results as the return point even when the reader switches to another variant in the detail.
 
 ## Match and group results
 
@@ -40,4 +40,4 @@ Run these cases with permitted or synthetic names, without a catalogue, characte
 
 ## Boundaries
 
-[Bilingual terms in place (MIR-54), filters and sorting (MIR-93), full-text search (MIR-94) and offline lookup (MIR-56)](../../docs/features/d-compendium-usage.md) remain separate. This specification adds no editorial workflow, automatic translation, spell correction, changes to the sheet's own list or release commitment.
+[Bilingual terms in place (MIR-54), property filters and sorting (MIR-93), full-text search (MIR-94) and offline lookup (MIR-56)](../../docs/features/d-compendium-usage.md) remain separate. This specification adds no editorial workflow, automatic translation, spell correction, changes to the sheet's own list or release commitment.

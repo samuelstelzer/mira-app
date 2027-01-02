@@ -1,6 +1,6 @@
 # Reading and recognising published entries
 
-This is the presentation contract for [compendium use (MIR-D)](../../docs/features/d-compendium-usage.md). Apply it to [category browsing (MIR-53)](browse-by-category.md), [name search (MIR-92)](name-search.md) and their published details. Keep their entry points, identity, permissions and recovery rules. The [sheet lookup rules (MIR-90)](lookup-from-the-sheet.md#read-the-rule-and-identify-its-sources) own the distinction between published, editorial and character information.
+This is the presentation contract for [compendium use (MIR-D)](../../docs/features/d-compendium-usage.md). Apply it to [category browsing (MIR-53)](browse-by-category.md), [name search (MIR-92)](name-search.md) and their published details. Follow the [combined compendium overview (SU4)](compendium-search.md) and preserve each path's identity, permissions and recovery rules. The [sheet lookup rules (MIR-90)](lookup-from-the-sheet.md#read-the-rule-and-identify-its-sources) own the distinction between published, editorial and character information.
 
 ## Typography and list selection (CL-E)
 
@@ -54,4 +54,4 @@ Acceptance
 
 Show representative synthetic states in Storybook. Exercise German and English, dark and light, narrow and wide layouts, touch, keyboard, long text and unavailable data. Verify each affected user journey against the application, backend and isolated PostgreSQL under the [quality matrix](../../docs/development/quality.md). Verify unaffected shared consumers when changing a shared style. A design example does not establish a data contract.
 
-Separate work covers navigation changes, new reference traversal, editorial extraction, equipment selection, roll execution and migration of other screens. These rules describe intended behaviour. They do not assert delivery or grant publication rights.
+The [compendium navigation contract](compendium-search.md) owns the transition from category tiles to the filtered list. Separate work covers new reference traversal, editorial extraction, equipment selection, roll execution and migration of other screens. These rules describe intended behaviour. They do not assert delivery or grant publication rights.

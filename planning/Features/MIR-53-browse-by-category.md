@@ -12,4 +12,6 @@ epic: "MIR-D"
 
 [Browsing behavior and acceptance criteria](../../specs/features/browse-by-category.md).
 
+[Combined overview and category selection (SU4)](../../specs/features/compendium-search.md).
+
 [Shared presentation of published entries](../../specs/features/compendium-presentation.md).

@@ -16,7 +16,7 @@ Each online outcome can stand on its own with a useful subset of the rules. Thes
 
 The [lookup specification (MIR-90)](../../specs/features/lookup-from-the-sheet.md) covers the [journey from the sheet and back](../concepts/compendium-usage.md#back-to-the-table) with one supported kind of entry. The [shared detail view](../concepts/compendium-usage.md#reading-the-same-entry-from-different-places) shows the applicable rule, any house rule exception and relevant gaps. Switching languages or inspecting another variant preserves the character’s choices.
 
-The [category browsing specification (MIR-53)](../../specs/features/browse-by-category.md) groups related variants across publications and lets readers choose each one directly. Its [reading and return rules](../../specs/features/browse-by-category.md#reading-from-either-list) also apply to name search. Neither journey requires the other.
+The [category browsing specification (MIR-53)](../../specs/features/browse-by-category.md) groups related variants across publications and lets readers choose each one directly. Its [reading and return rules](../../specs/features/browse-by-category.md#reading-from-either-list) also apply to name search. The [combined compendium overview (SU4)](../../specs/features/compendium-search.md) lets readers start with either a name or a category and combine both in one list. Each path still works independently.
 
 Ordinary reading includes the edition, publication, available [citation](../../specs/domains/compendium.md#editorial-content) and [the origin of individual claims](../concepts/compendium-usage.md#how-do-we-know) (REQ-011). MIR-55 lets readers examine the evidence and reasoning in depth.
 

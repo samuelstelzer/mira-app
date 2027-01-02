@@ -12,4 +12,6 @@ epic: "MIR-D"
 
 [Name search behavior and acceptance criteria](../../specs/features/name-search.md).
 
+[Combined overview and category selection (SU4)](../../specs/features/compendium-search.md).
+
 [Shared presentation of published entries](../../specs/features/compendium-presentation.md).

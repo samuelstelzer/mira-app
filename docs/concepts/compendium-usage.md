@@ -39,7 +39,7 @@ Missing information neither waives a requirement nor triggers an automatic effec
 
 ## Research between games
 
-Players and DMs can [browse and read without a character](../features/d-compendium-usage.md#reading-a-rule). To discover spells or creatures across publications, the DM browses by category (MIR-53). To understand a table in its original context, the DM follows the chapters and sections of a particular publication (MIR-91). Either route works without the other or a search.
+Players and DMs can [browse and read without a character](../features/d-compendium-usage.md#reading-a-rule). To discover spells or creatures across publications, the DM browses by category (MIR-53). To understand a table in its original context, the DM follows the chapters and sections of a particular publication (MIR-91). Either route works without the other or a search. In the [combined compendium overview](../../specs/features/compendium-search.md), the reader can also type a name immediately or narrow a category by name.
 
 What the reader remembers determines [how to find a passage](../features/d-compendium-usage.md#finding-and-following-rules).
 

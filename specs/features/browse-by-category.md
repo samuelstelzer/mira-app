@@ -4,11 +4,11 @@
 
 ## Explore a category
 
-- **B01** Offer a catalogue of supported kinds of entry, such as spells. One category with a small collection is sufficient. Show the scope of the available material so that a partial list cannot imply complete coverage.
+- **B01** Offer a catalogue of supported kinds of entry, such as spells, in the [combined compendium overview (SU4)](compendium-search.md). One category with a small collection is sufficient. Show the scope of the available material so that a partial list cannot imply complete coverage.
 - **B02** Selecting a category lists all accessible published entries of that kind across publications. Require no query, publication selection or character. Make every entry reachable even when the list extends beyond the first screen.
 - **B03** Order groups alphabetically by displayed name in the interface language. For a group with different names, use the alphabetically first displayed name for placement and show each name with its variant. Use the other language with a visible language label when necessary. Keep ties in a stable order and retain the selected identity when labels change.
 - **B04** Distinguish loading, a successfully loaded empty catalogue, a category with no available entries and a failed request. Keep the route back to the categories available from an empty or failed list. Retry the failed request in place.
-- **B05** Back from a category restores the category overview at the original choice. Choosing another category replaces the contents and clears the previous selection.
+- **B05** Back from browsing a category restores the category overview at the original choice. With an active name query, [switching categories](compendium-search.md#overview-and-results) preserves the query. Choosing another category replaces the contents and clears the previous selection.
 
 ## Reading from either list
 
@@ -24,8 +24,8 @@ These rules apply independently to the catalogue and to [name search (MIR-92)](n
 ### Return to the starting point
 
 - **R07** Give each variant a direct URL. Opening a detail and switching variants each add a history step. Changing reading language adds none. Back restores the preceding variant and reading position with the chosen reading language. Provide a visible back control on mobile.
-- **R08** From any depth allow direct return to the original list history entry. Forward can revisit skipped details. Both return paths restore the category or query, list order, selection, scroll position and focus at the original choice. If that choice is no longer available, explain the change and focus the list without selecting a substitute.
-- **R09** A fresh link without a previous list opens the identified published variant and offers a way back to the independent lookup entry point. It needs no invented query, previous character or access to the other feature. If the target is unavailable, give a safe way out without disclosing inaccessible data.
+- **R08** From any depth allow direct return to the original list history entry. Forward can revisit skipped details. Both return paths restore the category and query when present, list order, selection, scroll position and focus at the original choice. If that choice is no longer available, explain the change and focus the list without selecting a substitute.
+- **R09** A fresh link without a previous list opens the identified published variant and offers a way back to the compendium entry point for that path. It needs no invented query, previous character or access to the other feature. If the target is unavailable, give a safe way out without disclosing inaccessible data.
 
 ## Acceptance criteria
 
@@ -43,4 +43,4 @@ Use synthetic or permitted material. Run the catalogue cases without name search
 
 ## Boundaries
 
-[Publication navigation (MIR-91), filters and sorting (MIR-93), reference traversal (MIR-95) and side-by-side comparison (MIR-96 and MIR-97)](../../docs/features/d-compendium-usage.md) are separate. Fixed alphabetical order needs no sorting controls. This online journey adds no editorial tools, offline catalogue, delivery order or release commitment.
+[Publication navigation (MIR-91), property filters and sorting (MIR-93), reference traversal (MIR-95) and side-by-side comparison (MIR-96 and MIR-97)](../../docs/features/d-compendium-usage.md) are separate. Fixed alphabetical order needs no sorting controls. This online journey adds no editorial tools, offline catalogue, delivery order or release commitment.
