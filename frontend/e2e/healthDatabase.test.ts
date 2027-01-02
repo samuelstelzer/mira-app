@@ -33,7 +33,7 @@ function compose(...args: string[]) {
 }
 
 // Observe committed state independently of the connection under test.
-function observe(sql: string) {
+function observe(sql: string, asOwner = true) {
   const result = spawnSync(
     "docker",
     [
@@ -42,8 +42,7 @@ function observe(sql: string) {
       "sh",
       "/migrator-psql.sh",
       "-qAt",
-      "-c",
-      "SET ROLE mira_owner",
+      ...(asOwner ? ["-c", "SET ROLE mira_owner"] : []),
       "-c",
       sql,
     ],
@@ -60,6 +59,97 @@ before(() => {
 });
 
 after(() => compose("down", "-v"));
+
+test("reports a denied role as setup failure before starting any operation", async () => {
+  function membership(sql: string) {
+    const result = spawnSync(
+      "docker",
+      ["exec", project + "-db-1", "sh", "/role-psql.sh", "postgres", "-c", sql],
+      { stdio: "ignore", timeout: 10000 },
+    );
+    assert.equal(result.status, 0, "Could not change isolated test membership");
+  }
+  membership("REVOKE mira_owner FROM mira_migrator");
+  let started = false;
+  try {
+    await assert.rejects(
+      withHealthDatabase(async (run) => {
+        started = true;
+        await run("SELECT 1");
+      }),
+      { message: "Health fixture setup failed" },
+    );
+    assert.equal(started, false);
+  } finally {
+    membership(
+      "GRANT mira_owner TO mira_migrator WITH INHERIT FALSE, SET TRUE",
+    );
+  }
+});
+
+test("rejects timeouts that could disable or exceed the server limit", async () => {
+  for (const timeout of [0, -1, 0.1, 20_001, NaN]) {
+    await assert.rejects(
+      withHealthDatabase(async () => {}, timeout),
+      /Invalid health fixture timeout/,
+    );
+  }
+});
+
+test("rolls back a blocked operation on the server before releasing the blocker", async () => {
+  const rows = "SELECT value FROM public.health_probe WHERE value IN (21,22)";
+  const write =
+    "INSERT INTO public.health_probe VALUES (21); SELECT pg_advisory_xact_lock(71); INSERT INTO public.health_probe VALUES (22)";
+  let pid = "";
+  await withHealthDatabase(async (holder) => {
+    const blocker = await holder("SELECT pg_backend_pid()");
+    await holder("SELECT pg_advisory_lock(71)");
+    await assert.rejects(
+      withHealthDatabase(async (run) => {
+        pid = await run("SELECT pg_backend_pid()");
+        assert.match(pid, /^\d+$/);
+        const blocked = run(write);
+        try {
+          const waiting = `SELECT count(*) FROM pg_stat_activity a
+          WHERE a.pid=${pid} AND xact_start IS NOT NULL AND wait_event_type='Lock'
+          AND ${blocker}=ANY(pg_blocking_pids(a.pid))
+          AND EXISTS (SELECT FROM pg_locks WHERE pid=a.pid AND granted AND locktype='transactionid')
+          AND EXISTS (SELECT FROM pg_locks WHERE pid=a.pid AND NOT granted)`;
+          const until = Date.now() + 1500;
+          while (observe(waiting, false) !== "1") {
+            assert.ok(
+              Date.now() < until,
+              "Server did not observe a blocked writer",
+            );
+          }
+        } catch (error) {
+          await blocked.catch(() => {});
+          throw error;
+        }
+        await blocked;
+      }, 2500),
+      {
+        message:
+          "Health fixture operation 2: statement cancelled, transaction rolled back",
+      },
+    );
+    assert.equal(
+      observe(`SELECT count(*) FROM pg_stat_activity WHERE pid=${pid}`, false),
+      "0",
+    );
+    assert.equal(
+      observe(`SELECT count(*) FROM pg_locks WHERE pid=${pid}`),
+      "0",
+    );
+    assert.equal(observe(rows), "");
+    assert.equal(await holder("SELECT pg_advisory_unlock(71)"), "t");
+  });
+  assert.equal(observe(rows), "");
+  await withHealthDatabase(async (run) => {
+    await run(write);
+  });
+  assert.equal(observe(rows + " ORDER BY value"), "21\n22");
+});
 
 test("refuses a project outside the isolated application fixture", async () => {
   process.env.MIRA_TEST_PROJECT = "manual-project";

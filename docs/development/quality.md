@@ -61,6 +61,8 @@ Run `mise exec -- node --test frontend/e2e/healthDatabase.test.ts` from the root
 
 Only the fixed sequential statements in the [health scenario](../../frontend/e2e/health.ts) share a session. Each call commits independently. Count operations from one in execution order when diagnosing a failure. Never pass user input, transaction control, psql commands or session changes to this helper. Keep independent and background connections separate.
 
+PostgreSQL limits each statement to 20 seconds and the transaction to 25 seconds. The 30-second client watchdog alone cannot confirm a rollback. The probe shortens the statement limit, verifies the blocked writer from a third connection, checks for leftover sessions, locks and writes before unlocking, then repeats the write successfully. A lost connection without confirmed server failure leaves the outcome unknown.
+
 ## Import boundaries
 
 For each new edge test both permission and rejection with real resolvers. Check rule identity and distinguish resolution failures. Inspect aliases, relative spelling, public exports, cycles and helpers. Prove valid intermediate edges independently. In backend, builder and schema test a permitted checked TypeScript helper and its forbidden outgoing import. Block unchecked extensions at the first edge.
