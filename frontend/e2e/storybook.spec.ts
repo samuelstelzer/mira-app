@@ -233,7 +233,7 @@ test.describe("catalogue choices", () => {
     await expect(page.getByRole("article")).toContainText("Meersalz");
 
     await checkLostChoice(page, true);
-    await page.getByRole("button", { name: "Alle Kategorien" }).tap();
+    await page.getByRole("button", { name: "Zur Übersicht" }).tap();
     await expect(spells).toBeFocused();
   });
   for (const [story, check] of [
@@ -380,14 +380,14 @@ test("returns to the same category after retry or an empty list", async ({
   await expect(
     page.getByRole("button", { name: /Bless.*2014/ }),
   ).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "All categories" }).click();
+  await page.getByRole("button", { name: "Back to overview" }).click();
   await expect(page.getByRole("button", { name: "Spells 9" })).toBeFocused();
   await page.getByRole("button", { name: "Classes 0" }).click();
   await expect(page.getByRole("status")).toHaveText(
     "No entries available in this category.",
   );
   await page.screenshot({ path: test.info().outputPath("empty-category.png") });
-  await page.getByRole("button", { name: "All categories" }).click();
+  await page.getByRole("button", { name: "Back to overview" }).click();
   await expect(page.getByRole("button", { name: "Classes 0" })).toBeFocused();
 });
 test("reviews unsent damage in both themes and languages", async ({ page }) => {

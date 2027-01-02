@@ -25,7 +25,20 @@ describe("AsyncCatalogue", () => {
           createPinia(),
           PiniaColada,
         ],
-        provide: { [catalogueSourceKey]: { read } },
+        provide: {
+          [catalogueSourceKey]: {
+            read: (
+              target: Parameters<CatalogueSource["read"]>[0],
+              signal: AbortSignal,
+            ) =>
+              target === undefined
+                ? Promise.resolve({
+                    kind: "categories",
+                    categories: [{ id: "spell", count: 2 }],
+                  })
+                : read(target, signal),
+          },
+        },
       },
     });
     try {
@@ -66,7 +79,20 @@ describe("AsyncCatalogue", () => {
       props: { category: "spell" },
       global: {
         plugins: [i18n, createPinia(), PiniaColada],
-        provide: { [catalogueSourceKey]: { read } },
+        provide: {
+          [catalogueSourceKey]: {
+            read: (
+              target: Parameters<CatalogueSource["read"]>[0],
+              signal: AbortSignal,
+            ) =>
+              target === undefined
+                ? Promise.resolve({
+                    kind: "categories",
+                    categories: [{ id: "spell", count: 2 }],
+                  })
+                : read(target, signal),
+          },
+        },
       },
     });
     try {

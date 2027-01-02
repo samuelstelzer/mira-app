@@ -43,10 +43,7 @@ await check(
 const vueScript = (source) => '<script setup lang="ts">' + source + "</script>";
 const role = "mira/frontend-roles";
 const boundary = "boundaries/dependencies";
-await check(
-  app,
-  'import {AsyncCatalogue,AsyncNameSearch} from "@/features/catalogue/ui"',
-);
+await check(app, 'import {AsyncCatalogue} from "@/features/catalogue/ui"');
 await check(
   "src/features/catalogue/composables/useNameSearch.ts",
   'import {nameSearchQuery} from "@/features/catalogue/nameSearchQuery"',
@@ -62,7 +59,7 @@ await check(
   role,
 );
 await check(
-  "src/features/catalogue/AsyncNameSearch.vue",
+  "src/features/catalogue/AsyncCatalogue.vue",
   vueScript(
     'import {nameSearchQuery} from "@/features/catalogue/nameSearchQuery"',
   ),

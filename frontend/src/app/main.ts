@@ -33,7 +33,6 @@ import {
 } from "vue-router";
 import Home from "./Home.vue";
 import {
-  AsyncNameSearch,
   AsyncPublishedRule,
   AsyncCatalogue,
   catalogueSourceKey,
@@ -248,24 +247,44 @@ function startPersonal() {
 }
 
 function startPublic() {
-  function openCategory(category: Category) {
-    // The overview can restore its position only after the new counts arrive.
-    history.replaceState(
-      { ...history.state, restore: { category, top: scrollY } },
-      "",
-    );
-    void router.push({
+  function openCategory(category: Category, focusField = false) {
+    const overview = current.value.path === "/catalogue";
+    if (overview) {
+      // The overview can restore its position only after the new counts arrive.
+      history.replaceState(
+        { ...history.state, search: null, restore: { category, top: scrollY } },
+        "",
+      );
+    }
+    const target = {
       path: "/catalogue/" + category,
-      state: { fromCatalogue: true },
-    });
+      state: {
+        fromCatalogue: overview || !!history.state?.fromCatalogue,
+        focusField,
+        choice: null,
+        search: null,
+      },
+    };
+    if (overview) void router.push(target);
+    else void router.replace(target);
   }
-  function backToCategories() {
-    if (history.state?.fromCatalogue) router.back();
-    else void router.replace("/catalogue");
+  function backToCategories(focusField = false) {
+    if (history.state?.fromCatalogue && !focusField) router.back();
+    else
+      void router.replace({
+        path: "/catalogue",
+        state: {
+          focusField: true,
+          fromCatalogue: false,
+          choice: null,
+          search: null,
+          restore: null,
+        },
+      });
   }
   function openCatalogueRule(id: string) {
     history.replaceState(
-      { ...history.state, choice: { id, top: scrollY } },
+      { ...history.state, search: null, choice: { id, top: scrollY } },
       "",
     );
     void router.push({
@@ -274,9 +293,14 @@ function startPublic() {
       state: { listDepth: 1, readingId: crypto.randomUUID() },
     });
   }
-  function openRule(id: string, input: string) {
+  function openRule(id: string, input: string, category?: Category) {
     history.replaceState(
-      { ...history.state, search: { id, input, top: scrollY } },
+      {
+        ...history.state,
+        choice: null,
+        restore: null,
+        search: { id, input, category, top: scrollY },
+      },
       "",
     );
     void router.push({
@@ -307,14 +331,23 @@ function startPublic() {
         current.value.name === "catalogue-rule" ? "/catalogue" : "/search",
       );
   }
+  function lookupProps() {
+    return {
+      search: history.state?.search,
+      focusField: history.state?.focusField,
+      onMatch: openRule,
+      onOpen: openCategory,
+      onBack: backToCategories,
+    };
+  }
   const router = createRouter({
     history: createWebHashHistory(),
     routes: [
       { path: "/", component: Home },
       {
         path: "/search",
-        component: AsyncNameSearch,
-        props: () => ({ restore: history.state?.search, onOpen: openRule }),
+        component: AsyncCatalogue,
+        props: () => ({ ...lookupProps(), searchOnly: true }),
       },
       ...(["rule", "catalogue-rule"] as const).map((name) => ({
         path: name === "rule" ? "/rule/:id" : "/catalogue/rule/:id",
@@ -337,8 +370,8 @@ function startPublic() {
         path: "/catalogue",
         component: AsyncCatalogue,
         props: () => ({
+          ...lookupProps(),
           restore: history.state?.restore,
-          onOpen: openCategory,
         }),
       },
       ...(["spell", "class", "equipment", "creature"] as const).map(
@@ -346,10 +379,10 @@ function startPublic() {
           path: "/catalogue/" + category,
           component: AsyncCatalogue,
           props: () => ({
+            ...lookupProps(),
             category,
             choice: history.state?.choice,
             onRead: openCatalogueRule,
-            onBack: backToCategories,
           }),
         }),
       ),

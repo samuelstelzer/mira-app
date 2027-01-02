@@ -81,7 +81,7 @@ async function checkCatalogueHistory(page: Page, app: boolean) {
   await expect(article).toHaveAttribute("lang", "de");
   await expect(article).toContainText("Eine Glocke läutet");
   await page.getByRole("button", { name: "Zurück zur Kategorie" }).tap();
-  await page.getByRole("button", { name: "Alle Kategorien" }).tap();
+  await page.getByRole("button", { name: "Zur Übersicht" }).tap();
   await expect(page.getByRole("button", { name: /Zauber \d+/ })).toBeFocused();
 }
 

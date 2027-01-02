@@ -3,11 +3,12 @@ import { setup, type Meta, type StoryObj } from "@storybook/vue3-vite";
 import { createPinia } from "pinia";
 import AsyncPublishedRule from "@/features/catalogue/AsyncPublishedRule.vue";
 import { h, provide, ref } from "vue";
-import AsyncNameSearch from "@/features/catalogue/AsyncNameSearch.vue";
+import AsyncCatalogue from "@/features/catalogue/AsyncCatalogue.vue";
 import { catalogueSourceKey } from "@/features/catalogue/catalogueSourceKey";
 import {
   CatalogueReadError,
   type CatalogueSource,
+  type Category,
   type CatalogueData,
 } from "@/features/catalogue/ports/catalogueSource";
 
@@ -16,8 +17,8 @@ setup((app) => {
 });
 const meta = {
   title: "Namenssuche",
-  component: AsyncNameSearch,
-} satisfies Meta<typeof AsyncNameSearch>;
+  component: AsyncCatalogue,
+} satisfies Meta<typeof AsyncCatalogue>;
 export default meta;
 const recorded = [
   {
@@ -160,15 +161,53 @@ function scene(
   return {
     render: () => ({
       setup() {
-        const restore = ref<{ id: string; input: string; top: number }>();
+        const restore = ref<{
+          id: string;
+          input: string;
+          category?: Category;
+          top: number;
+        }>();
         const active = ref<string>();
+        const legacy = ref(true);
+        const category = ref<Category>();
+        const choice = ref<{ id: string; top: number }>();
+        function browse(id?: Category) {
+          restore.value = undefined;
+          choice.value = undefined;
+          category.value = id;
+          legacy.value = false;
+        }
         const previous = ref<{ id: string; top: number }[]>([]);
         const readingTop = ref<number>();
         let failed = false;
         let withdrawn: string | undefined;
         const source: CatalogueSource = {
           async read(target) {
-            if (typeof target !== "object") throw new Error("Expected a query");
+            if (typeof target !== "object") {
+              const rows = names.filter((row) => row.id !== withdrawn);
+              if (!target)
+                return {
+                  kind: "categories",
+                  categories: Array.from(
+                    new Set(rows.map((row) => row.category)),
+                    (id) => ({
+                      id,
+                      count: rows.filter((row) => row.category === id).length,
+                    }),
+                  ),
+                };
+              return {
+                kind: "entries",
+                entries: rows
+                  .filter((row) => row.category === target)
+                  .map((row) => ({
+                    edition: "2024",
+                    source: "Hill Almanac",
+                    conceptId: null,
+                    ...row,
+                  })),
+              };
+            }
             if ("id" in target) {
               if (
                 active.value !== target.id &&
@@ -327,7 +366,9 @@ function scene(
           active.value
             ? h(AsyncPublishedRule, {
                 id: active.value,
-                fromSearch: true,
+                fromSearch: !!restore.value,
+                catalogue: !!choice.value,
+                fromCategory: !!choice.value,
                 previousVariant: previous.value.length > 0,
                 readingTop: readingTop.value,
                 onVariant: (id: string, top: number) => {
@@ -348,10 +389,23 @@ function scene(
                   active.value = undefined;
                 },
               })
-            : h(AsyncNameSearch, {
-                restore: restore.value,
-                onOpen: (id: string, input: string) => {
-                  restore.value = { id, input, top: scrollY };
+            : h(AsyncCatalogue, {
+                key: legacy.value ? "search" : (category.value ?? "overview"),
+                searchOnly: legacy.value,
+                category: category.value,
+                choice: choice.value,
+                onBack: () => browse(),
+                onOpen: browse,
+                onRead: (id: string) => {
+                  restore.value = undefined;
+                  choice.value = { id, top: scrollY };
+                  active.value = id;
+                  scrollTo(0, 0);
+                },
+                search: restore.value,
+                onMatch: (id: string, input: string, category?: Category) => {
+                  choice.value = undefined;
+                  restore.value = { id, input, category, top: scrollY };
                   active.value = id;
                   window.scrollTo(0, 0);
                 },

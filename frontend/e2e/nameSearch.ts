@@ -1,6 +1,24 @@
 import { expect, test, type Page } from "@playwright/test";
 import { checkRows } from "./cataloguePresentation";
 
+async function tabToResults(page: Page) {
+  await page.getByRole("searchbox").press("Tab");
+  await expect(
+    page.getByRole("button", { name: /Clear search|Eingabe löschen/ }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("button", { name: /Back to overview|Zur Übersicht/ }),
+  ).toBeFocused();
+  const filters = page
+    .getByRole("group", { name: /Categories|Kategorien/ })
+    .getByRole("button");
+  const count = (await page.getByRole("combobox").isVisible())
+    ? 1
+    : await filters.count();
+  for (let i = 0; i <= count; i++) await page.keyboard.press("Tab");
+}
+
 async function returnFromRule(page: Page, heading: RegExp, part: string) {
   const detail = page.getByRole("article");
   await expect(detail.getByRole("heading", { level: 1 })).toHaveText(heading);
@@ -420,6 +438,113 @@ export async function checkDirectReturn(page: Page) {
 }
 
 export function searchTests() {
+  test("combines category browsing with live name matches and returns to the filtered result", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 840 });
+    await page.goto("/");
+    await expect(page.getByRole("link", { name: /Namenssuche/ })).toHaveCount(
+      0,
+    );
+    await page.getByRole("link", { name: /Nachschlagewerk/ }).click();
+    const field = page.getByRole("searchbox");
+    const overview = page.getByRole("button", { name: "Zur Übersicht" });
+    const rows = page.getByRole("listitem");
+    const image = async (name: string) => {
+      await page.mouse.move(0, 0);
+      await page.screenshot({
+        path: test.info().outputPath(name + ".png"),
+        fullPage: true,
+      });
+    };
+    await expect(rows).toHaveCount(4);
+    await image("overview");
+    const before = await field.boundingBox();
+    await field.fill(" f ");
+    await expect(field).toBeFocused();
+    const filters = page.getByRole("group", { name: "Kategorien" });
+    await expect(
+      filters.getByRole("button", { name: /Klassen.*1/ }),
+    ).toBeVisible();
+    await expect(field).toHaveJSProperty("value", " f ");
+    expect((await field.boundingBox())?.y).toBe(before?.y);
+    await image("find");
+    await filters.getByRole("button", { name: /Monster/ }).click();
+    await expect(page.getByRole("status")).toContainText("Keine Treffer");
+    await expect(rows).toHaveCount(0);
+    await filters.getByRole("button", { name: /Klassen/ }).click();
+    await expect(rows).toHaveCount(1);
+    await page.setViewportSize({ width: 390, height: 800 });
+    const selector = page.getByRole("combobox", { name: "Filter" });
+    await expect(selector).toHaveValue("class");
+    await image("narrow");
+    const match = rows.getByRole("button", { name: /Pfadfinderin/ });
+    await match.tap();
+    await expect(page).toHaveURL(/#\/rule\/trail:class:pathfinder:2024$/);
+    await returnFromRule(page, /Pfadfinderin/, "Trefferwürfel");
+    await expect(match).toBeFocused();
+    await expect(field).toHaveValue(" f ");
+    await expect(selector).toHaveValue("class");
+    await field.press("Escape");
+    await expect(field).toBeFocused();
+    await expect(rows).toHaveText([/Pfadfinderin/]);
+    await expect(page).toHaveURL(/#\/catalogue\/class$/);
+    await overview.tap();
+    await expect(rows).toHaveCount(4);
+    await page.setViewportSize({ width: 320, height: 680 });
+    await page.getByRole("button", { name: /Zauber 21/ }).tap();
+    await expect(rows).toHaveCount(19);
+    await field.fill("Moon Ward");
+    const newer = rows.getByRole("button", { name: /2024/ });
+    await newer.tap();
+    await expect(page).toHaveURL(/#\/rule\/lantern:spell:moon-ward:2024$/);
+    await returnFromRule(page, /Mondschutz/, "2024");
+    await expect(selector).toHaveValue("spell");
+    await field.press("Escape");
+    await expect(rows).toHaveCount(19);
+    await expect(rows.filter({ hasText: "Mondschutz" })).not.toContainText(
+      "2024",
+    );
+    await page.getByRole("button", { name: "English" }).tap();
+    await page.getByRole("switch").tap();
+    await field.fill("Bless");
+    await expect(rows).toHaveCount(3);
+    await image("mobile");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(320);
+  });
+  test("can still browse after name search fails and search after the overview fails", async ({
+    page,
+  }) => {
+    await page.route("**/api/catalogue", (route) => route.abort(), {
+      times: 1,
+    });
+    await page.goto("/#/catalogue");
+    await expect(page.getByRole("alert")).toBeVisible();
+    const field = page.getByRole("searchbox");
+    await field.fill("Bless");
+    await expect(page.getByRole("listitem")).toHaveCount(3);
+    await page.getByRole("button", { name: "Erneut versuchen" }).click();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await field.press("Escape");
+    await page.getByRole("button", { name: /Zauber 21/ }).click();
+    await page.route("**/api/name-search?*", (route) => route.abort(), {
+      times: 1,
+    });
+    await field.fill("Bless");
+    await expect(page.getByRole("alert")).toContainText("Suche");
+    await page.getByRole("button", { name: "Erneut versuchen" }).click();
+    await expect(page.getByRole("listitem")).toHaveCount(3);
+    await expect(
+      page
+        .getByRole("group", { name: "Kategorien" })
+        .getByRole("button", { name: /Zauber.*3/ }),
+    ).toHaveAttribute("aria-current", "true");
+    await field.press("Escape");
+    await expect(page.getByRole("listitem")).toHaveCount(19);
+    await expect(page.getByRole("alert")).toHaveCount(0);
+  });
   test("returns directly to the single former-name match", async ({ page }) => {
     await page.goto("/#/search");
     await checkDirectReturn(page);
@@ -439,6 +564,8 @@ export function searchTests() {
     });
     const position = () => page.evaluate(() => scrollY);
     await field.fill("  O ");
+    const category = page.getByRole("combobox");
+    await category.selectOption("spell");
     await expect(match).not.toBeInViewport();
     await match.focus();
     const top = await position();
@@ -447,6 +574,7 @@ export function searchTests() {
     const order = await labels.allTextContents();
     expect(order.join(" ")).toContain("Sternenobservatoriums");
     async function expectList() {
+      await expect(category).toHaveValue("spell");
       await expect(match).toBeFocused();
       await expect(match).toHaveAttribute("aria-pressed", "true");
       await expect(field).toHaveValue("  O ");
@@ -537,7 +665,7 @@ export function searchTests() {
   }) => {
     await page.setViewportSize({ width: 320, height: 500 });
     await page.goto("/");
-    await page.getByRole("link", { name: /Namenssuche/ }).click();
+    await page.getByRole("link", { name: /Nachschlagewerk/ }).click();
     const field = page.getByRole("searchbox");
     await field.fill("b");
     await field.fill(" e ");
@@ -561,7 +689,9 @@ export function searchTests() {
     await page.getByRole("button", { name: "Zurück zu den Treffern" }).tap();
     await expect(button).toBeFocused();
     await page.goBack();
-    await expect(page.getByRole("link", { name: /Namenssuche/ })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: /Nachschlagewerk/ }),
+    ).toBeVisible();
   });
   test("opens a fresh link with no query and keeps gaps next to known facts", async ({
     page,
@@ -613,6 +743,10 @@ export function searchTests() {
     await page.getByRole("button", { name: "Zur Namenssuche" }).tap();
     const field = page.getByRole("searchbox");
     await field.fill("Moon Ward");
+    const spells = page
+      .getByRole("group", { name: "Kategorien" })
+      .getByRole("button", { name: /Zauber/ });
+    await spells.click();
     await page.getByRole("button", { name: /Mondschutz.*2014/ }).tap();
     const detail = page.getByRole("article");
     await expect(detail).toContainText("2014");
@@ -634,14 +768,15 @@ export function searchTests() {
     );
     await page.getByRole("button", { name: "Zurück zu den Treffern" }).tap();
     await expect(page.getByRole("alert")).toContainText("nicht mehr verfügbar");
-    await expect(
-      page
-        .locator("div[tabindex='-1']")
-        .filter({ has: page.getByRole("list") }),
-    ).toBeFocused();
+    await expect(page.getByRole("region", { name: "Zauber" })).toBeFocused();
     await expect(
       page.getByRole("listitem").getByRole("button", { pressed: false }),
     ).toContainText("2024");
+    await expect(spells).toHaveAttribute("aria-current", "true");
+    await page
+      .getByRole("group", { name: "Kategorien" })
+      .getByRole("button", { name: /Alle Kategorien/ })
+      .click();
     await field.fill("Pathfinder");
     await page.getByRole("listitem").getByRole("button").click();
     await expect(detail).toContainText("Trefferwürfel W10");
@@ -720,7 +855,7 @@ export function searchTests() {
       if (path.startsWith("/api/")) paths.push(path);
     });
     await page.goto("/");
-    await page.getByRole("link", { name: /Namenssuche/ }).press("Enter");
+    await page.goto("/#/search");
     await checkSearch(page);
     for (const term of [
       "Verhüllter Mond",
@@ -742,7 +877,9 @@ export function searchTests() {
       ]),
     );
     await page.goBack();
-    await expect(page.getByRole("link", { name: /Namenssuche/ })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: /Nachschlagewerk/ }),
+    ).toBeVisible();
   });
   test("recovers with the same query after a network failure", async ({
     page,
@@ -850,8 +987,7 @@ export function searchTests() {
           await recorded.tap();
           await returnFromRule(page, /Moon Ward|Mondschutz/, "2014");
           await expect(recorded).toHaveAttribute("aria-pressed", "true");
-          await input.press("Tab");
-          await page.keyboard.press("Tab");
+          await tabToResults(page);
           await expect(recorded).toBeFocused();
           await expect(recorded).not.toHaveCSS("outline-style", "none");
           expect(
@@ -869,8 +1005,7 @@ export function searchTests() {
           const result = page.getByRole("listitem").getByRole("button");
           await expect(result).toContainText("Sternenobservatoriums");
           await expect(result).toContainText("Astronomical Observatory");
-          await input.press("Tab");
-          await page.keyboard.press("Tab");
+          await tabToResults(page);
           await expect(result).toBeFocused();
           await expect(result).not.toHaveCSS("outline-style", "none");
           await page.keyboard.press("Space");

@@ -222,7 +222,7 @@ if (scenario === "Catalogue" || scenario === "Spells") {
     await expect(items).toHaveCount(19);
     await expect(items.nth(1)).toHaveText(/Beacon\s*EN/);
     await expect(items.last()).toHaveText(/Zephyr.*2024/);
-    await expect(page.getByRole("searchbox")).toHaveCount(0);
+    await expect(page.getByRole("searchbox")).toHaveValue("");
     for (let i = 0; i < 21; i++) await page.keyboard.press("Tab");
     const last = page.getByRole("button", { name: "Zephyr" });
     await expect(last).toBeFocused();
@@ -243,7 +243,7 @@ if (scenario === "Catalogue" || scenario === "Spells") {
     ).toHaveAttribute("aria-pressed", "true");
     await expect(items.nth(2)).toHaveText(/Bless/);
     await page.getByRole("button", { name: "Deutsch" }).tap();
-    await page.getByRole("button", { name: "Alle Kategorien" }).tap();
+    await page.getByRole("button", { name: "Zur Übersicht" }).tap();
     await expect(spells).toBeFocused();
     expect(await page.evaluate(() => scrollY)).toBe(top);
     if (scenario === "Catalogue") {
@@ -307,7 +307,11 @@ if (scenario === "Catalogue" || scenario === "Spells") {
             await page.goto("/#/catalogue/spell");
             await checkCatalogueReading(page, width, theme);
             expect(
-              requests.filter((path) => path !== "GET /api/catalogue/spell"),
+              requests.filter(
+                (path) =>
+                  path !== "GET /api/catalogue/spell" &&
+                  path !== "GET /api/catalogue",
+              ),
             ).toEqual(
               [
                 "hill-bless:2024",
@@ -368,7 +372,7 @@ if (scenario === "Catalogue" || scenario === "Spells") {
         await route.fulfill({ response, json });
       });
       await checkLostChoice(page, true);
-      await page.getByRole("button", { name: "Alle Kategorien" }).tap();
+      await page.getByRole("button", { name: "Zur Übersicht" }).tap();
       await expect(spells).toBeFocused();
     });
     test("opens a catalogue link without list history or search grants", async ({
@@ -478,7 +482,7 @@ if (scenario === "Catalogue" || scenario === "Spells") {
       await page.getByRole("button", { name: "Zauber 21" }).tap();
       await expect(page.getByRole("alert")).toBeVisible();
       await expect(
-        page.getByRole("button", { name: "Alle Kategorien" }),
+        page.getByRole("button", { name: "Zur Übersicht" }),
       ).toBeVisible();
       await page
         .getByRole("button", { name: "Erneut versuchen" })
@@ -534,7 +538,7 @@ if (scenario === "Catalogue" || scenario === "Spells") {
             });
             await page
               .getByRole("button", {
-                name: en ? "All categories" : "Alle Kategorien",
+                name: en ? "Back to overview" : "Zur Übersicht",
               })
               .tap();
             await expect(category).toBeFocused();
@@ -647,7 +651,7 @@ if (scenario === "Catalogue" || scenario === "Spells") {
     await page.goto("/#/sheet");
     await expect(page.getByRole("heading", { name: "Nera" })).toBeVisible();
     await page.getByRole("link", { name: /Mira/ }).tap();
-    await page.getByRole("link", { name: /Namenssuche/ }).tap();
+    await page.getByRole("link", { name: /Nachschlagewerk/ }).tap();
     const field = page.getByRole("searchbox");
     await field.fill("Bless");
     const response = page.waitForResponse("**/api/rules/*");
@@ -816,7 +820,7 @@ if (scenario === "missing") {
     await expect(page.getByRole("status")).toHaveText(
       "In dieser Kategorie sind keine Einträge verfügbar.",
     );
-    await page.getByRole("button", { name: "Alle Kategorien" }).tap();
+    await page.getByRole("button", { name: "Zur Übersicht" }).tap();
     await expect(page.getByRole("status")).toHaveText(
       "Noch keine Kategorien verfügbar.",
     );

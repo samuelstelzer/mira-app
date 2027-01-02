@@ -3,7 +3,7 @@ import { mount } from "@vue/test-utils";
 import { createPinia } from "pinia";
 import { createI18n } from "vue-i18n";
 import { describe, it, expect, vi } from "vitest";
-import AsyncNameSearch from "@/features/catalogue/AsyncNameSearch.vue";
+import AsyncCatalogue from "@/features/catalogue/AsyncCatalogue.vue";
 import { catalogueSourceKey } from "@/features/catalogue/catalogueSourceKey";
 import {
   CatalogueReadError,
@@ -29,7 +29,8 @@ const found: CatalogueData = {
 };
 function setup(read: CatalogueSource["read"]) {
   const i18n = createI18n({ legacy: false, locale: "de" });
-  const wrapper = mount(AsyncNameSearch, {
+  const wrapper = mount(AsyncCatalogue, {
+    props: { searchOnly: true },
     global: {
       plugins: [i18n, createPinia(), PiniaColada],
       provide: { [catalogueSourceKey]: { read } },
@@ -37,7 +38,7 @@ function setup(read: CatalogueSource["read"]) {
   });
   return { wrapper, input: wrapper.get("input"), i18n };
 }
-describe("AsyncNameSearch", () => {
+describe("AsyncCatalogue", () => {
   it("offers both editions under one name without selecting a default", async () => {
     const { wrapper, input } = setup(async () => ({
       kind: "matches",
@@ -97,7 +98,7 @@ describe("AsyncNameSearch", () => {
       ]);
       expect(wrapper.get("li").text()).toContain("Bless");
       await wrapper.get("li button").trigger("click");
-      expect(wrapper.emitted("open")).toEqual([["b", " bLeSs "]]);
+      expect(wrapper.emitted("match")).toEqual([["b", " bLeSs ", undefined]]);
       i18n.global.locale.value = "en";
       await vi.waitFor(() =>
         expect(wrapper.get("[aria-pressed=true]").text()).toContain("Bless"),

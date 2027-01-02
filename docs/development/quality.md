@@ -4,6 +4,8 @@ Run from the root with [project tools](tools.md) and `mise run dependencies`. Be
 
 ## Compendium reading styles
 
+For the [combined compendium entry](../../specs/features/compendium-search.md), verify the overview, counts, live name matching and category changes in the [catalogue browser suite](../../frontend/e2e/nameSearch.ts). Exercise both directions across a detail and recovery after either source fails. Keep the independent `#/search` case free of catalogue and character requests. Cover search-only categories, zero matches and duplicate editions with synthetic component fixtures.
+
 The [theme](../../frontend/src/app/theme.scss) uses the local variable [Source Serif 4 font](../../frontend/public/fonts/SourceSerif4.woff2) from [Google Fonts](https://fonts.gstatic.com/s/sourceserif4/v15/vEFI2_tTDB4M7-auWDN0ahZJW1gb8tc.woff2). Keep its [licence](../../frontend/public/fonts/OFL.txt) with the font in both builds. The reader needs no external font service. Compare the Design / Theme example and published entries using the [presentation criteria](../../specs/features/compendium-presentation.md). The [browser checks](../../frontend/e2e/cataloguePresentation.ts) verify the loaded face, reading sizes and continuous result rows in both Storybook and the application.
 
 ## Integration gate

@@ -319,6 +319,12 @@ function scene(
         const restore = ref<{ category: Category; top: number }>();
         let failed = false;
         const choice = ref<{ id: string; top: number }>();
+        const search = ref<{
+          id: string;
+          top: number;
+          input: string;
+          category?: Category;
+        }>();
         const active = ref<{ id: string; top?: number }[]>([]);
         let withdrawn: string | undefined;
         const source: CatalogueSource = {
@@ -337,13 +343,35 @@ function scene(
                           { id: "class", count: 0 },
                         ],
               };
+            if (typeof target === "object" && "query" in target) {
+              const query = target.query.trim().toLowerCase();
+              return {
+                kind: "matches",
+                entries: spells
+                  .filter((row) => row.id !== withdrawn && mode !== "empty")
+                  .flatMap((row) => {
+                    const de = row.de?.toLowerCase();
+                    const en = row.en.toLowerCase();
+                    if (!de?.includes(query) && !en.includes(query)) return [];
+                    return [
+                      {
+                        ...row,
+                        matched: de?.includes(query)
+                          ? ("de" as const)
+                          : ("en" as const),
+                        exact: de === query || en === query,
+                      },
+                    ];
+                  }),
+              };
+            }
             if (typeof target === "object" && "id" in target) {
               const entry = spells.find((row) => row.id === target.id);
               if (mode === "withdrawn") withdrawn = target.id;
               if (
                 !entry ||
                 withdrawn === target.id ||
-                target.from !== "catalogue"
+                target.from !== (search.value ? undefined : "catalogue")
               )
                 throw new CatalogueReadError("unavailable");
               if (active.value.at(-1)?.id !== target.id) {
@@ -382,8 +410,9 @@ function scene(
             ? h(AsyncPublishedRule, {
                 id: current.id,
                 readingTop: current.top,
-                catalogue: true,
-                fromCategory: true,
+                catalogue: !search.value,
+                fromCategory: !search.value,
+                fromSearch: !!search.value,
                 previousVariant: active.value.length > 1,
                 onBack: () => {
                   active.value.pop();
@@ -399,7 +428,15 @@ function scene(
               })
             : h(AsyncCatalogue, {
                 choice: choice.value,
+                search: search.value,
+                onMatch: (id: string, input: string, category?: Category) => {
+                  choice.value = undefined;
+                  search.value = { id, input, category, top: scrollY };
+                  active.value = [{ id }];
+                  scrollTo(0, 0);
+                },
                 onRead: (id: string) => {
+                  search.value = undefined;
                   choice.value = { id, top: scrollY };
                   active.value = [{ id }];
                   scrollTo(0, 0);
@@ -409,10 +446,13 @@ function scene(
                 restore: category.value ? undefined : restore.value,
                 onOpen: (id: Category) => {
                   restore.value = { category: id, top: scrollY };
+                  search.value = undefined;
+                  choice.value = undefined;
                   category.value = id;
                 },
                 onBack: () => {
                   choice.value = undefined;
+                  search.value = undefined;
                   category.value = undefined;
                 },
               });
