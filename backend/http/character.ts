@@ -59,6 +59,7 @@ export function characterApi(
           reply.header("X-Mira-Character", result.reference);
           reply.header("X-Mira-Damage-Key", result.damageKey);
           reply.header("X-Mira-Basis", result.basis);
+          reply.header("X-Mira-Count-Key", result.countKey);
           return result.snapshot;
       }
     } catch (error) {

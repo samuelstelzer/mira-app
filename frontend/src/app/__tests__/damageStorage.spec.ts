@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { webcrypto } from "node:crypto";
+import { sessionAdapter } from "@/app/sessionAdapter";
 import { damageTab } from "@/app/api/damage";
 import {
   accessKey,
-  damageAtRequest,
+  draftsAtRequest,
   transferDrafts,
   transferSubmissions,
 } from "@/app/api/browserSignOut";
@@ -98,7 +99,7 @@ it("finishes a pending edit under its verified replacement session", async () =>
 });
 it("never overwrites a fresh reservation after denial and reentry", async () => {
   const { tab, resume, writing } = await delayedEdit();
-  damageAtRequest(original)((ref) => ref === target);
+  draftsAtRequest(original)((ref) => ref === target);
   tab.release();
   const replacement = damageTab();
   const reopened = (await replacement.bind(original)).open(target, secret);
@@ -148,4 +149,62 @@ it("retains every old reservation if a later submission cannot be transferred", 
   ).rejects.toThrow("Interrupted");
   expect({ ...localStorage }).toEqual(before);
   tab.release();
+});
+
+it("restores both an inventory draft and a submitted correction after both cookies are lost", async () => {
+  const tab = damageTab();
+  const storage = (await tab.bind(original)).open(
+    target,
+    secret,
+    "correction",
+    secret,
+  );
+  storage.reserve();
+  await storage.save("unconfirmed", true);
+  const count = (id: string) =>
+    "mira:personal:" + id + ":counts:" + target + ":item";
+  localStorage.setItem(count(original), "sealed:inventory");
+  const current = "f".repeat(64);
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json(
+          { authenticated: false },
+          { headers: { "X-Mira-Creation-Pending": "1" } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        Response.json(
+          {
+            authenticated: true,
+            signOutId: next,
+            remainingMs: 10000,
+            returnFrom: original,
+          },
+          {
+            headers: {
+              "X-Mira-Creation-Key": current,
+              "X-Mira-Creation-Previous": secret,
+            },
+          },
+        ),
+      ),
+  );
+  try {
+    expect(await sessionAdapter.read(new AbortController().signal)).toBe(false);
+    expect(await sessionAdapter.read(new AbortController().signal)).toBe(next);
+    expect(localStorage.getItem(count(original))).toBeNull();
+    expect(localStorage.getItem(count(next))).toBe("sealed:inventory");
+    const returned = (await tab.bind(next)).open(
+      target,
+      secret,
+      "correction",
+      current,
+    );
+    expect(await returned.load()).toBe("unconfirmed");
+  } finally {
+    tab.release();
+  }
 });

@@ -6,7 +6,7 @@ import {
   type BrowserContext,
 } from "@playwright/test";
 import { writeFileSync } from "node:fs";
-import { fixture } from "./refresh";
+import { fixture } from "./sheetFixture";
 import { presentation, begin, drafts, field, panel } from "./damage";
 import { visibility } from "./visibility";
 

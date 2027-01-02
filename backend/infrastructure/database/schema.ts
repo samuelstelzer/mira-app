@@ -22,6 +22,7 @@ export const compendium = pgSchema("compendium");
 export const accounts = app.table("accounts", {
   id: uuid().primaryKey(),
   email: text().notNull().unique(),
+  countSeed: uuid("count_seed").notNull().defaultRandom(),
   passwordHash: text("password_hash").notNull(),
   suspended: boolean().notNull().default(false),
 });
@@ -316,6 +317,26 @@ export const characters = app.table(
   ],
 );
 
+export const countReceipts = app.table(
+  "count_receipts",
+  {
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => accounts.id),
+    operation: uuid().notNull(),
+    fingerprint: text().notNull(),
+    createdItem: uuid("created_item"),
+    outcome: text().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.ownerId, t.operation] }),
+    check(
+      "count_outcome",
+      sql`${t.outcome} in ('saved','conflict','unavailable','invalid')`,
+    ),
+  ],
+);
+
 export const items = app.table(
   "items",
   {
@@ -330,6 +351,7 @@ export const items = app.table(
       () => homebrewEntries.id,
     ),
     quantity: integer().notNull(),
+    localName: text("local_name"),
     equipped: boolean().notNull(),
     attuned: boolean().notNull(),
   },

@@ -92,7 +92,7 @@ export function signInStore(pool: ReturnType<typeof runtimePool>): SignInStore {
       await db.execute(sql`UPDATE app.sign_in_sessions SET last_active_at='-infinity'
         WHERE browser_digest=${browser} AND session_digest=${session} AND last_active_at <> '-infinity'`);
     },
-    attempt({ browserDigest, sessionDigest, email, source }, decide) {
+    attempt({ browserDigest, sessionDigest, email, source, previous }, decide) {
       return db.transaction(async (tx) => {
         const addressKey = digest("address:" + email);
         const sourceKey = digest("source:" + source);
@@ -140,6 +140,15 @@ export function signInStore(pool: ReturnType<typeof runtimePool>): SignInStore {
             sql`SELECT pg_advisory_xact_lock(hashtextextended(${result.accountId},1))`,
           );
           const signedInAt = new Date(result.signedInAt);
+          // If both cookies expired, admit sealed work only after a password
+          // check for the same owner of a predecessor that was never revoked.
+          const predecessor =
+            previous && !current
+              ? await readSession(
+                  tx,
+                  sql`s.account_id=${result.accountId} AND encode(sha256(convert_to('sign-out:' || s.session_digest,'UTF8')),'hex')=${previous} FOR UPDATE OF s`,
+                )
+              : undefined;
           const saved = await tx.execute(sql`
  INSERT INTO app.sign_in_sessions (browser_digest,session_digest,account_id,signed_in_at,last_active_at)
  SELECT ${browserDigest},${sessionDigest},id,${signedInAt},${signedInAt}
@@ -149,6 +158,9 @@ export function signInStore(pool: ReturnType<typeof runtimePool>): SignInStore {
  THEN encode(sha256(convert_to('sign-out:'||sign_in_sessions.session_digest,'UTF8')),'hex') END,
  account_id=excluded.account_id,signed_in_at=excluded.signed_in_at,last_active_at=excluded.last_active_at`);
           if (saved.rowCount !== 1) return { kind: "session-changed" } as const;
+          if (predecessor)
+            await tx.execute(sql`UPDATE app.sign_in_sessions SET return_from=${previous}
+              WHERE browser_digest=${browserDigest} AND session_digest=${sessionDigest}`);
           if (failures(addressKey).length)
             await recordFailures(tx, addressKey, []);
         }

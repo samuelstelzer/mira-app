@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { writeFileSync } from "node:fs";
 import { begin, drafts, field, panel } from "./damage";
-import { fixture } from "./refresh";
+import { fixture } from "./sheetFixture";
 
 function health(current: number) {
   fixture(

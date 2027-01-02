@@ -14,6 +14,7 @@ export const Nera: StoryObj<typeof meta> = {
       baseAbilities: { dexterity: 16 },
       modifiers: { dexterity: 3 },
       initiativeBonus: 3,
+      armorClass: 13,
     },
   },
 };

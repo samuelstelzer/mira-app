@@ -21,6 +21,7 @@ function openSheet(
   read: CharacterSource["read"],
   i18n: ReturnType<typeof createSheetI18n>,
   scope?: string[],
+  actions?: Pick<CharacterSource, "equipment" | "correction">,
 ) {
   return mount(
     {
@@ -32,7 +33,7 @@ function openSheet(
     {
       global: {
         plugins: [createPinia(), PiniaColada, i18n],
-        provide: { [characterSourceKey]: { read, scope } },
+        provide: { [characterSourceKey]: { read, scope, ...actions } },
       },
     },
   );
@@ -81,6 +82,111 @@ describe("AsyncCharacterSheet", () => {
   });
   afterEach(() => sheet.unmount());
 
+  it.each([true, false])(
+    "blocks correction and marks only the pending partial effect (armor %s)",
+    async (armor) => {
+      sheet.unmount();
+      let rejectChange!: () => void;
+      let pending = true;
+      const submit = vi.fn(
+        () =>
+          new Promise<"invalid">((resolve) => {
+            rejectChange = () => {
+              pending = false;
+              resolve("invalid");
+            };
+          }),
+      );
+      sheet = openSheet(
+        async () => ({
+          kind: "partial",
+          name: "Fen",
+          edition: "2024",
+          initiative: "dexterity",
+          baseAbilities: { dexterity: 16 },
+          equipment: mira.input,
+          inventory: mira.inventory.map((i) => ({
+            ...i,
+            equipmentBasis: "basis",
+          })),
+        }),
+        i18n,
+        undefined,
+        {
+          correction: {
+            basis: "original",
+            reserve: vi.fn(),
+            save: async () => {},
+            load: async () => undefined,
+            operation: () => "id",
+            submit: async () => "saved",
+          },
+          equipment: {
+            load: (slot) =>
+              pending && (slot === "armor") === armor
+                ? [
+                    {
+                      item: armor ? "armor" : "boots",
+                      basis: "basis",
+                      before: armor ? 16 : 35,
+                      armor,
+                      equipped: false,
+                      operation: "pending",
+                    },
+                  ]
+                : [],
+            store: vi.fn(),
+            observe: () => () => {},
+            submit,
+          },
+        },
+      );
+      await vi.waitFor(() => expect(submit).toHaveBeenCalledOnce());
+      expect(
+        sheet.get<HTMLButtonElement>(".correction button").element.disabled,
+      ).toBe(true);
+      expect(sheet.text()).toContain("Änderung im Inventar");
+      const values = () =>
+        sheet.findAll(".derived strong").map((v) => v.text());
+      expect(values()).toEqual(
+        armor ? ["13Vorläufig", "35 Fuß"] : ["16", "30 FußVorläufig"],
+      );
+      rejectChange();
+      await vi.waitFor(() => expect(values()).toEqual(["16", "35 Fuß"]));
+      expect(
+        sheet.get<HTMLButtonElement>(".correction button").element.disabled,
+      ).toBe(false);
+    },
+  );
+  it("shows confirmed partial effects and highlights only a refreshed quantity", async () => {
+    sheet.unmount();
+    let quantity = 3;
+    sheet = openSheet(
+      async () => ({
+        kind: "partial",
+        name: "Fen",
+        edition: "2024",
+        initiative: "dexterity",
+        baseAbilities: { dexterity: 22 },
+        equipment: {
+          species: mira.input.species,
+          rules: mira.input.rules,
+          items: [{ id: "gift", definitionId: "shield", equipped: true }],
+          itemDefinitions: [{ id: "shield", armorClassBonus: 2 }],
+        },
+        inventory: [{ id: "food", name: { de: "Rationen" }, quantity }],
+      }),
+      i18n,
+    );
+    await waitFor(".inventory li");
+    expect(sheet.findAll("mark")).toHaveLength(0);
+    quantity = 4;
+    window.dispatchEvent(new Event("online"));
+    await vi.waitFor(() => expect(sheet.text()).toContain("Menge 4"));
+    expect(sheet.findAll("mark").map((m) => m.text())).toEqual(["Menge 4"]);
+    expect(sheet.text()).toContain("Rüstungsklasse18");
+    expect(sheet.text()).toContain("Bewegung30 Fuß");
+  });
   describe("given an initial outage", () => {
     beforeEach(async () => {
       vi.useFakeTimers();
@@ -91,6 +197,7 @@ describe("AsyncCharacterSheet", () => {
 
     it("waits longer after the second failure and cancels the delay on manual success", async () => {
       expect(sheet.find("h1").exists()).toBe(false);
+      expect(sheet.text()).not.toContain("Das Inventar ist leer.");
       await vi.advanceTimersByTimeAsync(1999);
       expect(attempts).toBe(1);
       await vi.advanceTimersByTimeAsync(1);
@@ -237,6 +344,7 @@ describe("AsyncCharacterSheet", () => {
         second.resolve({
           ...nera,
           name: "Nera Westwind",
+          inventory: [],
           input: { ...nera.input, items: [] },
         });
         await vi.waitFor(() => expect(sheet.text()).toContain("Nera Westwind"));

@@ -100,3 +100,45 @@ it.each(["A\u0000B", "\ud800", "\udfff"])(
     expect(firstSave({ name: "Nel", rules: true, language })).toBeUndefined();
   },
 );
+
+it("explains the missing score for the next armor formula only", () => {
+  const view = buildPartialSheet({
+    kind: "partial",
+    name: "Fen",
+    baseAbilities: { dexterity: 12 },
+    edition: "2024",
+    initiative: "dexterity",
+    inventory: ["cloak", "shield"].map((id) => ({
+      id,
+      quantity: 1,
+      equipmentBasis: "basis",
+      definitionId: id,
+    })),
+    equipment: {
+      items: ["cloak", "shield"].map((id) => ({
+        id,
+        definitionId: id,
+        equipped: false,
+      })),
+      itemDefinitions: [
+        {
+          id: "cloak",
+          armorClass: { base: 14, modifiers: [{ ability: "wisdom" }] },
+        },
+        { id: "shield", armorClassBonus: 2 },
+      ],
+      rules: {
+        abilityScoreMaximum: { id: "max", default: 20 },
+        armorClass: {
+          id: "ac",
+          unarmored: { base: 10, modifiers: [{ ability: "dexterity" }] },
+        },
+      },
+    },
+  });
+  expect(view.armorClass).toBe(11);
+  expect(view.inventory.map((row) => row.missing)).toEqual([
+    "armor",
+    undefined,
+  ]);
+});

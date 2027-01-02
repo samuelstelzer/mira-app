@@ -1,14 +1,17 @@
 import {
   calculatePartialCharacter,
+  calculatePartialEquipment,
   partialTotals,
 } from "@mira/character-mechanics";
 import type { PartialCharacterData } from "@/features/character-sheet/ports/characterSource";
 import type { PartialSheetViewModel } from "@/features/character-sheet/partialSheetViewModel";
 
+import { mapInventory } from "@/features/inventory";
 import { trainingView } from "./training";
 export function buildPartialSheet(
   sheet: PartialCharacterData,
-): PartialSheetViewModel {
+  changes: { item: string; equipped: boolean }[] = [],
+) {
   const {
     name,
     baseAbilities,
@@ -20,7 +23,35 @@ export function buildPartialSheet(
     health,
   } = sheet;
   const training = trainingView(sheet);
-  return {
+  const totals = partialTotals(baseAbilities, origin, levels);
+  const items =
+    sheet.equipment?.items.map((i) => {
+      const change = changes.find((c) => c.item === i.id);
+      return change ? { ...i, equipped: change.equipped } : i;
+    }) ?? [];
+  const result =
+    sheet.equipment &&
+    calculatePartialEquipment({
+      kind: "partial",
+      ...sheet.equipment,
+      items,
+      totals,
+    });
+  const inventory = mapInventory(sheet.inventory ?? [], result?.speedFeet, {
+    items,
+    definitions: sheet.equipment?.itemDefinitions ?? [],
+    steps: result?.armorClass?.steps ?? [],
+  });
+  for (const row of inventory) {
+    if (row.armor?.base === undefined || !sheet.equipment) continue;
+    const formula = row.armor.active
+      ? sheet.equipment.rules.armorClass.unarmored
+      : sheet.equipment.itemDefinitions.find((d) => d.id === row.definitionId)
+          ?.armorClass;
+    if (formula?.modifiers.some(({ ability }) => totals[ability] === undefined))
+      row.missing = "armor";
+  }
+  const partial: PartialSheetViewModel = {
     kind: "partial",
     name,
     baseAbilities,
@@ -37,12 +68,16 @@ export function buildPartialSheet(
     ...(origin || levels?.some((row) => row.feat)
       ? {
           hasOrigin: !!origin,
-          totals: partialTotals(baseAbilities, origin, levels),
+          totals,
         }
       : {}),
-    ...calculatePartialCharacter(
-      partialTotals(baseAbilities, origin, levels),
-      initiative,
-    ),
+    ...calculatePartialCharacter(totals, initiative),
+  };
+  return {
+    ...partial,
+    inventory,
+    itemOptions: sheet.itemOptions,
+    armorClass: result?.armorClass?.value,
+    speedFeet: result?.speedFeet?.value,
   };
 }

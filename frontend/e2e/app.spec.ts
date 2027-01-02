@@ -15,7 +15,30 @@ import { test, expect, type Page } from "@playwright/test";
 import { checkPresentation } from "./presentation";
 import { visibility } from "./visibility";
 import { checkHealth } from "./health";
+import {
+  checkCopiesReceived,
+  checkSwitch,
+  checkAtomicCopy,
+  checkRenamedCopy,
+} from "./copies";
+import { checkReceipt } from "./receive";
+import { checkCounts } from "./counts";
+import { checkInventory } from "./inventory";
+import {
+  checkArmor,
+  checkConcurrentArmor,
+  checkIndependentEquipment,
+  checkReturnArmor,
+} from "./armor";
 import { checkRefresh } from "./refresh";
+import {
+  checkBoots,
+  checkInterruption,
+  checkEquipmentAccess,
+  checkEquipmentReceipt,
+  checkEquipmentRevocation,
+  checkEquipmentConflict,
+} from "./boots";
 import { checkWarning, pauseClock } from "./recovery";
 
 const scenario = process.env.MIRA_TEST_CASE;
@@ -68,6 +91,7 @@ async function checkOverview(page: Page, id: string) {
       page.getByRole("heading", { name: "Noch keine Figur" }),
     ).toBeVisible();
     await expect(page.getByText("Mira Thalwind")).toHaveCount(0);
+    await expect(page.getByText("Das Inventar ist leer.")).toHaveCount(0);
     return;
   }
   if (!Object.hasOwn(changes, id)) throw new Error("Unknown seed");
@@ -123,7 +147,134 @@ async function checkImages(page: Page, prefix: string) {
   }
 }
 
-if (scenario === "Spells") {
+if (scenario === "armor") {
+  for (const [name, check] of [
+    [
+      "rejects competing formulas and previews additive shield bonuses",
+      checkArmor,
+    ],
+    [
+      "allows only one simultaneous armor choice across devices",
+      checkConcurrentArmor,
+    ],
+    [
+      "refreshes the saved switch from 17 to 21 on another device",
+      checkReturnArmor,
+    ],
+    [
+      "restores independent boots and shield requests after lost replies",
+      checkIndependentEquipment,
+    ],
+  ] as const) {
+    test(name, async ({ page, browser }) => {
+      test.setTimeout(150000);
+      const other = await browser.newPage({
+        locale: "de-DE",
+        reducedMotion: "reduce",
+        hasTouch: true,
+      });
+      try {
+        await check(page, other);
+      } finally {
+        await other.close();
+      }
+    });
+  }
+} else if (scenario === "boots") {
+  test.setTimeout(125000);
+  test("equips exactly one selected pair and corrects it across devices", async ({
+    page,
+    browser,
+  }) => {
+    const other = await browser.newPage({
+      locale: "de-DE",
+      reducedMotion: "reduce",
+    });
+    try {
+      await checkBoots(page, other);
+    } finally {
+      await other.close();
+    }
+  });
+  for (const received of [true, false])
+    test(
+      "reconciles an interrupted equipment change, received=" + received,
+      async ({ page }) => checkInterruption(page, received),
+    );
+  test("isolates equipment receipts and rolls back a failed write", async ({
+    page,
+  }) => checkEquipmentReceipt(page));
+  test("protects the previous account after a late success", async ({ page }) =>
+    checkEquipmentAccess(page));
+  test("stops a late receipt after character access is revoked", async ({
+    page,
+  }) => checkEquipmentRevocation(page));
+  test("rejects foreign copies, unsafe changes and competing commands", async ({
+    page,
+  }) => checkEquipmentConflict(page));
+} else if (scenario === "copies") {
+  for (const received of [true, false]) {
+    test(
+      received
+        ? "reconciles the saved second sword"
+        : "retries the interrupted second sword",
+      async ({ page, browser }) => {
+        const other = await browser.newPage({
+          locale: "de-DE",
+          reducedMotion: "reduce",
+        });
+        try {
+          await checkCopiesReceived(page, other, received);
+        } finally {
+          await other.close();
+        }
+      },
+    );
+  }
+  test("rolls back a failed receipt and creates one local copy under concurrent retry", async ({
+    page,
+  }) => checkAtomicCopy(page));
+  test("hides drafts and ignores a late copy receipt after switching accounts", async ({
+    page,
+  }) => checkSwitch(page));
+  test("keeps the original selection until the changed option is reviewed", async ({
+    page,
+  }) => checkRenamedCopy(page));
+} else if (scenario === "receive" || scenario === "counts") {
+  test(
+    scenario === "receive"
+      ? "creates and replenishes distinct stacks"
+      : "corrects a prepared stack across devices and reconciles interruptions",
+    async ({ page, browser }) => {
+      test.setTimeout(150000);
+      const other = await browser.newPage({
+        locale: "de-DE",
+        reducedMotion: "reduce",
+      });
+      try {
+        if (scenario === "receive") await checkReceipt(page, other);
+        else await checkCounts(page, other);
+      } finally {
+        await other.close();
+      }
+    },
+  );
+} else if (scenario === "inventory") {
+  test("selects the exact owned copy across refreshes", async ({
+    page,
+    browser,
+  }) => {
+    const other = await browser.newPage({
+      locale: "de-DE",
+      reducedMotion: "reduce",
+    });
+    try {
+      await checkInventory(page, other);
+    } finally {
+      await other.close();
+    }
+  });
+} else if (scenario === "Spells") {
   test("keeps the original catalogue detail when a required switch citation is missing", async ({
     page,
   }) => {
@@ -749,7 +900,11 @@ if (scenario === "Catalogue" || scenario === "Spells") {
     await expect(page.getByRole("heading", { name: "Nera" })).toBeVisible();
     expect(requests).toEqual(["GET /api/character", "GET /api/character"]);
   });
-} else
+} else if (
+  !["inventory", "counts", "copies", "receive", "boots", "armor"].includes(
+    scenario,
+  )
+)
   test("opens and reloads the overview for " + scenario, async ({ page }) => {
     const requests: string[] = [];
     page.on("request", (request) => {

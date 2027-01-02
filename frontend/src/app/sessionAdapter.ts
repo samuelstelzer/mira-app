@@ -9,7 +9,7 @@ import {
 import { SessionCleanupError, type SessionSource } from "@/features/auth";
 import {
   accessKey,
-  damageAtRequest,
+  draftsAtRequest,
   clearPersonal,
   transferDrafts,
   hasCreation,
@@ -21,12 +21,13 @@ import {
   requireCurrent,
 } from "@/app/api/browserSignOut";
 
+import { resumeCounts, previousCountSession } from "@/app/api/countStorage";
 const lockName = "mira-session";
 export { entryWarning } from "@/app/api/browserSignOut";
 export async function recordActivity(session: string, target?: string) {
   const nonce = currentNonce();
   if (localStorage.getItem(accessKey) !== session) return "expired" as const;
-  const forget = damageAtRequest(session);
+  const forget = draftsAtRequest(session);
   const result = await postActivity(session, target);
   requireCurrent(nonce);
   if (localStorage.getItem(accessKey) !== session) return "expired" as const;
@@ -54,7 +55,7 @@ export function createSessionAdapter(
     const hasSubmission = (id: string) =>
       hasCreation(id) || submittedCorrections(id).length > 0;
     const pending = owner && hasSubmission(owner) ? owner : undefined;
-    const state = await fetchSession(timeout, pending);
+    const state = await fetchSession(timeout, pending, previousCountSession());
     requireCurrent(nonce);
     timeout.throwIfAborted();
     const previous = localStorage.getItem(accessKey);
@@ -88,12 +89,21 @@ export function createSessionAdapter(
         const keepSealed = !state.session && state.keepCreation && !!pending;
         const resume =
           state.session && state.prior && state.secret && !!pending;
-        await clearPersonal(previous, returning, keepSealed || !!resume);
+        const keepInventory =
+          !state.session && previous === previousCountSession();
+        if (returning) resumeCounts(previous, returning);
+        await clearPersonal(
+          previous,
+          returning,
+          keepSealed || !!resume,
+          keepInventory,
+        );
         requireCurrent(nonce);
         timeout.throwIfAborted();
-        if (keepSealed) return false;
-        if (returning) transferDrafts(previous, returning);
-        else if (resume && state.session && state.prior && state.secret)
+        if (keepSealed || keepInventory) return false;
+        // A verified inventory return may also cross browser bindings.
+        // Re-seal submitted work before moving any remaining tab markers.
+        if (resume && state.session && state.prior && state.secret)
           await transferSubmissions(
             previous,
             state.session,
@@ -101,6 +111,7 @@ export function createSessionAdapter(
             state.secret,
             timeout,
           );
+        if (returning) transferDrafts(previous, returning);
       } catch {
         // Keep the previous reference so the next check retries cleanup.
         throw new SessionCleanupError();
@@ -185,7 +196,7 @@ export function createSessionAdapter(
         const active = await readCurrent(signal, nonce);
         requireCurrent(nonce);
         if (active) return "verify" as const;
-        return postCredentials(email, password, signal);
+        return postCredentials(email, password, signal, previousCountSession());
       });
     },
   };

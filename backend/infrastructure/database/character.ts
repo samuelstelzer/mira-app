@@ -9,10 +9,12 @@ import type { runtimePool } from "./runtime-pool.ts";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { sql, DrizzleQueryError } from "drizzle-orm";
 import { contextReader } from "./rule-context.ts";
+import { itemOptions } from "./item-options.ts";
 import {
   parseCharacter,
   validateOverview,
   allowedClasses,
+  partialEquipmentInputs,
 } from "../character-contract.ts";
 import {
   readCharacter,
@@ -26,6 +28,7 @@ export async function readSnapshot(
   id: string,
   owner: string,
 ) {
+  const bases = new Map<string, string>();
   const result = await readCharacter({
     ...contextReader(db),
     async character() {
@@ -51,18 +54,144 @@ export async function readSnapshot(
         id: string;
         definitionId: string;
         origin: "compendium" | "homebrew";
+        basis: string;
+        localName: string | null;
         quantity: number;
         equipped: boolean;
         attuned: boolean;
       }>(sql`
  SELECT id,coalesce(compendium_entry_id,homebrew_entry_id::text) AS "definitionId",
  CASE WHEN homebrew_entry_id IS NULL THEN 'compendium' ELSE 'homebrew' END AS origin,
- quantity,equipped,attuned FROM app.items WHERE character_id=${id} ORDER BY id`);
-      return rows.rows;
+ quantity,equipped,attuned,local_name AS "localName",
+ (SELECT jsonb_build_array(c.owner_id,c.id,r.id,r.revision,i.id,i.revision,i.quantity,i.compendium_entry_id,i.homebrew_entry_id,
+    (SELECT h.revision FROM homebrew.entries h WHERE h.id=i.homebrew_entry_id),
+    (SELECT jsonb_agg(jsonb_build_array(p.namespace,p.version) ORDER BY p.namespace,p.version)
+       FROM app.rule_context_packages p JOIN compendium.package_entries e USING(namespace,version)
+       WHERE p.rule_context_id=r.id AND e.entry_id=i.compendium_entry_id))::text
+    FROM app.characters c JOIN app.rule_contexts r ON r.id=c.rule_context_id WHERE c.id=i.character_id) AS basis
+ FROM app.items i WHERE character_id=${id} ORDER BY id`);
+      return rows.rows.map(({ basis, localName, ...item }) => {
+        bases.set(item.id, basis);
+        return localName === null ? item : { ...item, localName };
+      });
     },
   });
-  if (result) validateOverview(result);
-  return result;
+  if (result) {
+    for (const effect of ["speed", "armor"]) {
+      const contributors = result.items.filter((item) =>
+        result.definitions.some(
+          (d) =>
+            d.id === item.definitionId &&
+            d.type === "item" &&
+            (effect === "speed"
+              ? d.data.speedBonusFeet !== undefined
+              : d.data.armorClass !== undefined ||
+                d.data.armorClassBonus !== undefined),
+        ),
+      );
+      const { baseAbilities, origin, levels } = result.character;
+      const effectBasis = digest(
+        JSON.stringify([
+          effect === "speed"
+            ? result.definitions.find((d) => d.type === "species")
+            : [
+                baseAbilities,
+                "kind" in result.character
+                  ? undefined
+                  : result.character.armorAdjustment,
+                origin,
+                levels?.map(({ id, selections }) => [id, selections?.feat]),
+                result.definitions.filter(
+                  (d) =>
+                    d.type === "rule-set" ||
+                    d.type === "background" ||
+                    d.type === "feat" ||
+                    d.data.mechanic === "armorClass" ||
+                    d.data.mechanic === "abilityScoreMaximum",
+                ),
+              ],
+          contributors.map((item) => [
+            bases.get(item.id),
+            item.equipped,
+            item.attuned,
+            result.definitions.find((d) => d.id === item.definitionId),
+          ]),
+        ]),
+      );
+      for (const item of contributors)
+        item.equipmentBasis = digest(
+          effect + ":" + item.id + ":" + effectBasis,
+        );
+    }
+    const stacks = new Set(
+      result.definitions
+        .filter((d) => d.type === "item" && d.data.stackable === true)
+        .map((d) => d.id),
+    );
+    for (const item of result.items) {
+      const basis = bases.get(item.id);
+      if (basis && stacks.has(item.definitionId))
+        item.basis = digest(
+          JSON.stringify([
+            basis,
+            result.definitions.find((d) => d.id === item.definitionId),
+          ]),
+        );
+    }
+    const snapshot = {
+      ...result,
+      ...(await itemOptions(db, id, owner)),
+    };
+    return {
+      ...validateOverview(snapshot),
+      stackOptions: snapshot.stackOptions,
+      copyOptions: snapshot.copyOptions,
+    };
+  }
+}
+
+export function equipmentInputs({
+  character,
+  definitions,
+}: ReturnType<typeof validateOverview>) {
+  if ("kind" in character)
+    return partialEquipmentInputs(character, definitions);
+  const { baseAbilities, origin, levels } = character;
+  const species = definitions.find((d) => d.type === "species");
+  const rules = definitions
+    .filter((d) => d.type === "rule")
+    .map((d) => ({ id: d.id, ...d.data }));
+  const abilityScoreMaximum = rules.find(
+    (d) => d.mechanic === "abilityScoreMaximum",
+  );
+  const armorClass = rules.find((d) => d.mechanic === "armorClass");
+  if (!species || !abilityScoreMaximum || !armorClass)
+    throw new Error("Missing equipment rule");
+  return {
+    baseAbilities,
+    armorAdjustment: character.armorAdjustment,
+    creationRules: origin.creationRules,
+    species: {
+      id: species.id,
+      speedFeet: species.data.speedFeet,
+      ...origin.species.selections,
+    },
+    background: {
+      id: origin.background.backgroundId,
+      abilityScoreIncrease:
+        origin.background.selections?.abilityScoreIncrease ?? {},
+    },
+    levels: levels.map(({ id, selections }) => {
+      const feat = selections?.feat;
+      return feat
+        ? { id, feat: { id: feat.id, featId: feat.featId, ...feat.selections } }
+        : { id };
+    }),
+    rules: { abilityScoreMaximum, armorClass },
+    itemDefinitions: definitions
+      .filter((d) => d.type === "item")
+      .map((d) => ({ id: d.id, ...d.data })),
+  };
 }
 
 export async function versionedSnapshot(
@@ -153,8 +282,9 @@ export function characterStore(
           const { rows } = await tx.execute<{
             id: string;
             reference: string;
+            seed: string;
           }>(sql`
-          SELECT c.id,${reference} AS reference FROM app.characters c
+          SELECT c.id,${reference} AS reference, (SELECT count_seed FROM app.accounts WHERE id=c.owner_id) AS seed FROM app.characters c
           WHERE c.owner_id=${owner}
           ${target === undefined ? sql`` : sql`AND ${reference}=${target}`}
           ${parent}
@@ -165,13 +295,15 @@ export function characterStore(
           );
           if (entry === "empty" || entry === "multiple" || entry === "denied")
             return { kind: entry, owner } as const;
-          const id = rows.find((row) => row.reference === entry)?.id;
-          if (!id) throw new InvalidSnapshot();
+          const owned = rows.find((row) => row.reference === entry);
+          if (!owned) throw new InvalidSnapshot();
+          const { id, seed } = owned;
           try {
             const version = await versionedSnapshot(tx, id, owner);
             if (!version) throw new InvalidSnapshot();
             return {
               kind: "sheet",
+              countKey: digest("stack-work:" + seed + ":" + owner + ":" + id),
               reference: entry,
               owner,
               id,
@@ -214,6 +346,7 @@ export function characterStore(
       return {
         kind: "sheet",
         reference: result.reference,
+        countKey: result.countKey,
         basis: result.basis,
         damageKey: damageKey(browser, result.owner, result.reference),
         snapshot: result.snapshot,

@@ -1,17 +1,22 @@
 import { defineConfig } from "@playwright/test";
 
-const apiPort = Number(process.env.MIRA_TEST_API_PORT ?? 13000);
-const appPort = Number(process.env.MIRA_TEST_APP_PORT ?? 14173);
+const scenario = process.env.MIRA_TEST_CASE;
+const equipment = scenario === "boots" || scenario === "armor";
+const apiPort = Number(
+  process.env.MIRA_TEST_API_PORT ?? (equipment ? 13222 : 13000),
+);
+const appPort = Number(
+  process.env.MIRA_TEST_APP_PORT ?? (equipment ? 14222 : 14173),
+);
 for (const port of [apiPort, appPort]) {
   if (!Number.isInteger(port) || port < 1 || port > 65535)
     throw new Error("Invalid browser test port");
 }
 const baseURL = "http://127.0.0.1:" + appPort;
-const scenario = process.env.MIRA_TEST_CASE;
 const signIn = scenario === "sign-in" || scenario === "registration";
 if (
   !scenario ||
-  !/^(T0[234]|T14|E[123]|STR9|missing|Nera|invalidSpell|Catalogue|Spells|invalidRoll|health|damage|refresh|own|return|first|correction|sign-in|registration)$/.test(
+  !/^(T0[234]|T14|E[123]|STR9|missing|Nera|invalidSpell|Catalogue|Spells|invalidRoll|inventory|counts|copies|boots|armor|receive|health|damage|refresh|own|return|first|correction|sign-in|registration)$/.test(
     scenario,
   )
 )

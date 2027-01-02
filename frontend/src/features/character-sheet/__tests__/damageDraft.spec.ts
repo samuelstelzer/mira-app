@@ -58,7 +58,7 @@ describe("protected damage input", () => {
       await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(2));
       restore('{"amount":"8","basis":{"current":35}}');
       await pending;
-      expect(sheet.find("input").exists()).toBe(false);
+      expect(sheet.find("[data-damage] input").exists()).toBe(false);
       expect(sheet.get("[data-damage] button").text()).toBe("Schaden prüfen");
     } finally {
       sheet.unmount();

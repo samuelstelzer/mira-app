@@ -1,4 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
+import { previewCopy } from "./copies";
+import { preview } from "./counts";
+import { previewAddition } from "./receive";
+import { checkCopies } from "./inventory";
 import { checkPresentation } from "./presentation";
 import { checkWarning, pauseClock } from "./recovery";
 import { checkConnection } from "./connection";
@@ -540,6 +544,84 @@ for (const [id, values, bloodied] of [
     }
   });
 }
+for (const scene of ["stiefel", "ruestung"])
+  test(
+    "previews " + scene + " with long names and keeps the selected source",
+    async ({ page }, info) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.goto(
+        "/iframe.html?id=spielansicht-abruf--" + scene + "&viewMode=story",
+      );
+      await page.getByRole("radio", { name: /000106/ }).tap();
+      await page.keyboard.press("Tab");
+      const prepare = page.getByRole("button", {
+        name: "Anlegen",
+        exact: true,
+      });
+      await expect(prepare).toBeFocused();
+      await prepare.press("Enter");
+      const confirm = page.getByRole("button", { name: "Änderung bestätigen" });
+      await expect(confirm).toBeFocused();
+      await expect(confirm).not.toHaveCSS("outline-style", "none");
+      for (const width of [320, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        for (const mode of ["dark", "light"]) {
+          for (const language of ["de", "en"]) {
+            await expect(page.locator("form")).toContainText(
+              scene === "ruestung"
+                ? "18 → 20"
+                : language === "de"
+                  ? "30 Fuß → 35 Fuß"
+                  : "30 ft → 35 ft",
+            );
+            expect(
+              await page.evaluate(() => document.documentElement.scrollWidth),
+            ).toBe(width);
+            await page.locator("form").scrollIntoViewIfNeeded();
+            await page.screenshot({
+              path: info.outputPath(
+                scene + "-" + [width, mode, language].join("-") + ".png",
+              ),
+            });
+            await page
+              .getByRole("button", {
+                name: language === "de" ? "English" : "Deutsch",
+              })
+              .click();
+          }
+          await page.getByRole("switch").click();
+        }
+      }
+      await confirm.tap();
+      await expect(page.getByText(/Ausrüstung gespeichert/)).toBeVisible();
+      await expect(
+        page.getByRole("radio", { name: /000106.*Angelegt/ }),
+      ).toBeChecked();
+    },
+  );
+test("previews a stack correction with long names", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(
+    "/iframe.html?id=spielansicht-abruf--trankstapel&viewMode=story",
+  );
+  await preview(page);
+  await page.getByRole("button", { name: "Korrektur bestätigen" }).click();
+  await expect(page.getByText(/Gespeichert · Menge 2/)).toBeVisible();
+});
+test("distinguishes copies with long names", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/iframe.html?id=spielansicht--inventar&viewMode=story");
+  await checkCopies(page);
+});
+test("shows the empty inventory", async ({ page }) => {
+  await page.goto("/iframe.html?id=spielansicht--slow&viewMode=story");
+  await expect(page.getByText("Das Inventar ist leer.")).toBeVisible();
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(page.getByText("Your inventory is empty.")).toBeVisible();
+});
 test("Mira Story", async ({ page }) => {
   await page.goto("/iframe.html?id=spielansicht--mira&viewMode=story");
   await expect(page.getByText("Mira Thalwind", { exact: true })).toBeVisible({
@@ -1007,4 +1089,39 @@ test("reviews fixed hit points, a pending reaction and a split increase", async 
     /Reaktionswahl offen|Reaction choice open/,
   );
   await checkCorrection(page, info, "advancement");
+});
+test("reviews an individual with long translations before recording two copies", async ({
+  page,
+}) => {
+  await page.goto(
+    "/iframe.html?id=spielansicht-abruf--einzelstuecke&viewMode=story",
+  );
+  await previewCopy(page);
+  for (const count of [1, 2]) {
+    await page.getByText("Einzelstück erfassen", { exact: true }).tap();
+    await page.getByRole("button", { name: /Langschwert.*2024/ }).tap();
+    await page.getByRole("button", { name: "Zugang bestätigen" }).tap();
+    await expect(
+      page.getByRole("radio", { name: /Langschwert.*2024.*Menge 1/ }),
+    ).toHaveCount(count);
+  }
+});
+test("adds to a named stack and creates a separate one", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(
+    "/iframe.html?id=spielansicht-abruf--trankstapel&viewMode=story",
+  );
+  await page.getByRole("radio").check();
+  await page.getByRole("button", { name: "Stapel auffüllen" }).tap();
+  await previewAddition(page);
+  await page.getByRole("button", { name: "Zugang bestätigen" }).click();
+  await expect(page.getByText(/Gespeichert · Menge 5/)).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.getByText("Neuen Stapel erfassen").click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page.getByRole("button", { name: /Heiltrank/ }).tap();
+  await page.getByRole("button", { name: "Zugang bestätigen" }).tap();
+  await expect(page.getByRole("radio")).toHaveCount(2);
 });

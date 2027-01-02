@@ -355,6 +355,20 @@ describe("character entries", () => {
     ],
     ["item", { spells: [], constitutionBonus: 2 }, true],
     ["item", { spells: [], constitutionBonus: -1 }, false],
+    [
+      "item",
+      {
+        spells: [],
+        translations: {
+          de: { name: "Langschwert" },
+          en: { name: "Longsword" },
+        },
+      },
+      true,
+    ],
+    ["item", { spells: [], translations: { de: { name: "" } } }, false],
+    ["item", { spells: [], stackable: true }, true],
+    ["item", { spells: [], stackable: "yes" }, false],
     ["item", { spells: [], speedBonusFeet: 5 }, true],
     ["item", { spells: [], speedBonusFeet: 1.5 }, false],
     ["class", { hitDie: 0 }, false],

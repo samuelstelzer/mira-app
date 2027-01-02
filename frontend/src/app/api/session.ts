@@ -20,13 +20,17 @@ function reference(value: unknown): value is string {
 export async function fetchSession(
   signal: AbortSignal,
   creationSession?: string,
+  previous?: string,
 ) {
   const started = Date.now();
   const response = await sessionRequest({
     signal,
-    ...(creationSession
-      ? { headers: { "X-Mira-Creation-Session": creationSession } }
-      : {}),
+    headers: {
+      ...(creationSession
+        ? { "X-Mira-Creation-Session": creationSession }
+        : {}),
+      ...(previous ? { "X-Mira-Previous": previous } : {}),
+    },
   });
   if (response.status !== 200) throw new InvalidResponse();
   const { authenticated, signOutId, returnFrom, remainingMs } = object(
@@ -116,12 +120,14 @@ export async function postCredentials(
   email: string,
   password: string,
   signal: AbortSignal,
+  previous?: string,
 ) {
   const response = await sessionRequest({
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "X-Mira-Request": "sign-in",
+      ...(previous ? { "X-Mira-Previous": previous } : {}),
     },
     body: JSON.stringify({ email, password }),
     signal,

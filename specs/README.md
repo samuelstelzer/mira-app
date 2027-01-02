@@ -15,7 +15,7 @@ The [editorial workflow (MIR-C)](../docs/features/c-compendium-authoring.md#sour
 
 ## Player goals
 
-The [character management specifications (MIR-A)](../docs/epics.md#a--character-management) describe reading and editing a character. [Accounts and access (MIR-K)](../docs/features/k-accounts-and-access.md#first-release) covers registration and personal access. The [session mode concept (MIR-B)](../docs/epics.md#b--session-mode) covers changes during play.
+The [character management specifications (MIR-A)](../docs/epics.md#a--character-management) describe reading and editing a character, managing possessions and changing equipment. [Accounts and access (MIR-K)](../docs/features/k-accounts-and-access.md#first-release) covers registration and personal access. The [session mode concept (MIR-B)](../docs/epics.md#b--session-mode) covers changes during play.
 
 | Goal                                      | Specification                                                               |
 | ----------------------------------------- | --------------------------------------------------------------------------- |
@@ -24,6 +24,8 @@ The [character management specifications (MIR-A)](../docs/epics.md#a--character-
 | MIR-5 · Read personal details             | [Profile and linked notes](features/profile.md)                             |
 | MIR-6 · Load, refresh and recover         | [Read contract](features/read.md) and [active OpenAPI](openapi.json)        |
 | MIR-16 · Enter and edit my character      | [Manual entry, corrections and gains](features/character-editing.md)        |
+| MIR-21 · Manage possessions               | [Individual copies, stacks and corrections](features/possessions.md)        |
+| MIR-22 · Equip and attune items           | [Effects, slots and conflicts](features/equipment.md)                       |
 | MIR-136 · Register by email               | [Mailbox verification and account creation](features/email-registration.md) |
 | MIR-137 · Access my own characters        | [Sign-in, ownership and sign-out](features/personal-access.md)              |
 

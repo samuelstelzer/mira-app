@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import CharacterCorrection from "./CharacterCorrection.vue";
 import { useCorrection } from "@/features/character-sheet/composables/useCorrection";
 import PartialSheet from "./PartialSheet.vue";
+import { InventoryList } from "@/features/inventory/ui";
 import CharacterSheet from "./CharacterSheet.vue";
 import DamagePreview from "./DamagePreview.vue";
 import { useDamageDraft } from "@/features/character-sheet/composables/useDamageDraft";
@@ -20,14 +22,31 @@ const {
   problem,
   isLoading,
   retry,
+  editable,
+  writable,
+  edits,
+  act,
+  saved,
+  savedAt,
+  failed: inventoryFailed,
+  pending: inventoryPending,
+  equipmentGroups,
+  equip,
   refreshAfterWrite,
   source,
 } = useCharacterSheet(() => props.covered);
+const blocked = computed(
+  () =>
+    !!props.covered ||
+    isLoading.value ||
+    !!problem.value ||
+    !!props.pending ||
+    !!inventoryPending.value,
+);
 const correction = useCorrection(
   source,
   () => (props.covered ? undefined : inputs.value),
-  () =>
-    !!props.covered || isLoading.value || !!problem.value || !!props.pending,
+  () => blocked.value,
   refreshAfterWrite,
 );
 const { t, locale } = useI18n();
@@ -45,20 +64,25 @@ const { draft, restoring, failed, reserve, update } = useDamageDraft(
   >
     <p v-if="problem && (character || !isLoading)" role="alert">
       {{ t(problem) }}
-      <span v-if="loadedAt && !pending && problem === 'network'">{{
-        [
-          draft ? t("draft") : "",
-          correction.draft.value
-            ? t(
-                correction.draft.value.operation
-                  ? "correctionPending"
-                  : "correctionDraft",
-              )
-            : "",
-        ]
-          .filter(Boolean)
-          .join(" · ") || t("noPending")
-      }}</span>
+      <span
+        v-if="
+          loadedAt && !pending && !inventoryPending && problem === 'network'
+        "
+        >{{
+          [
+            draft ? t("draft") : "",
+            correction.draft.value
+              ? t(
+                  correction.draft.value.operation
+                    ? "correctionPending"
+                    : "correctionDraft",
+                )
+              : "",
+          ]
+            .filter(Boolean)
+            .join(" · ") || t("noPending")
+        }}</span
+      >
       <span v-if="loadedAt">
         {{ t("stale") }}
         <time :datetime="loadedAt.toISOString()">{{
@@ -86,7 +110,8 @@ const { draft, restoring, failed, reserve, update } = useDamageDraft(
   <ConnectionStatus
     v-if="!covered && character && loadedAt"
     :loaded-at="loadedAt"
-    :pending="pending"
+    :pending="Number(!!pending) + inventoryPending"
+    :saved-at="savedAt"
     :refreshing="isLoading"
     :has-draft="!!draft"
     :correction="
@@ -105,6 +130,20 @@ const { draft, restoring, failed, reserve, update } = useDamageDraft(
     "
     @refresh="retry"
   />
+  <p
+    v-if="!covered && character && inventoryFailed"
+    class="request-state"
+    role="alert"
+  >
+    {{ t("storageFailed") }}
+  </p>
+  <p
+    v-if="!covered && character && inventoryPending && correction.enabled.value"
+    class="request-state"
+    role="status"
+  >
+    {{ t("inventoryWaiting") }}
+  </p>
   <CharacterCorrection
     v-if="!covered && character && correction.enabled.value"
     :draft="correction.draft.value"
@@ -126,7 +165,7 @@ const { draft, restoring, failed, reserve, update } = useDamageDraft(
     :status="correction.status.value"
     :locked="correction.locked.value"
     :complete="!('kind' in character)"
-    :blocked="isLoading || !!problem || pending"
+    :blocked="blocked"
     :stale="correction.stale.value"
     :can-submit="correction.canSubmit.value"
     @begin="correction.begin"
@@ -140,10 +179,37 @@ const { draft, restoring, failed, reserve, update } = useDamageDraft(
     <PartialSheet
       v-if="!covered && character && 'kind' in character"
       :sheet="character"
-    />
+      :provisional-armor="
+        equipmentGroups.some((group) => group.armor && group.provisional)
+      "
+      :provisional-speed="
+        equipmentGroups.some((group) => !group.armor && group.provisional)
+      "
+    >
+      <InventoryList
+        class="inventory"
+        :visible="true"
+        :items="character.inventory"
+        :options="character.itemOptions"
+        :edits="edits"
+        :editable="editable && !inventoryFailed"
+        :writable="writable && !inventoryFailed"
+        :saved="saved"
+        :equipment-groups="equipmentGroups"
+        @equip="equip"
+        @count="act"
+      />
+    </PartialSheet>
     <CharacterSheet
       v-else-if="!covered && character && 'spells' in character"
       :character="character"
+      :edits="edits"
+      :editable="editable && !inventoryFailed"
+      :writable="writable && !inventoryFailed"
+      :saved="saved"
+      :equipment-groups="equipmentGroups"
+      @equip="equip"
+      @count="act"
     >
       <template #damage>
         <DamagePreview
@@ -165,6 +231,10 @@ const { draft, restoring, failed, reserve, update } = useDamageDraft(
 </template>
 
 <style scoped lang="scss">
+.inventory {
+  max-width: 38rem;
+  margin: var(--space-lg) auto;
+}
 .request-state {
   display: grid;
   justify-items: center;

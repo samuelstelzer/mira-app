@@ -43,6 +43,7 @@ Use [the template](template.md) for one independently changeable decision. Choos
 | [ADR-0046](0046-registration.md)          | Account creation before session start  | accepted   | 2026-12-29 |
 | [ADR-0047](0047-session-return.md)        | Returning to a protected sheet         | accepted   | 2026-12-29 |
 | [ADR-0048](0048-first-character.md)       | Atomic first character creation        | accepted   | 2026-12-29 |
+| [ADR-0052](0052-counts.md)                | Confirmed stack corrections            | accepted   | 2026-12-29 |
 | [ADR-0054](0054-damage-draft.md)          | Protecting unsent damage               | accepted   | 2026-12-30 |
 | [ADR-0055](0055-creation-recovery.md)     | Recovering a submitted first save      | accepted   | 2027-01-01 |
 | [ADR-0056](0056-character-corrections.md) | Correcting a saved character           | accepted   | 2027-01-01 |

@@ -664,11 +664,13 @@ for (const scenario of [
   "tab-after",
   "restart-before",
   "restart-after",
+  "inventory-before",
   "switch",
   "revoked",
 ]) {
   test(
     "only recovers submitted corrections on the original account: " + scenario,
+    scenario === "inventory-before" ? { tag: "@holdings" } : {},
     async ({ baseURL }, info) => {
       const launch = () =>
         chromium.launchPersistentContext(info.outputPath("profile"), {
@@ -690,6 +692,24 @@ for (const scenario of [
         const first = await profile.newPage();
         observe(first);
         await open(first);
+        const mixed = scenario === "inventory-before";
+        const originalStock = mixed ? stock() : undefined;
+        if (mixed) {
+          await first.getByRole("radio", { name: /000104/ }).check();
+          await button(first, "Ablegen").click();
+          await expect(button(first, "Änderung bestätigen")).toBeEnabled();
+          await expect
+            .poll(() =>
+              first.evaluate(() =>
+                Object.keys(localStorage).some(
+                  (k) =>
+                    k.endsWith(":armor") &&
+                    localStorage.getItem(k)?.startsWith("sealed:"),
+                ),
+              ),
+            )
+            .toBe(true);
+        }
         await change(first);
         const before = sheet();
         if (scenario !== "draft") {
@@ -763,6 +783,12 @@ for (const scenario of [
         } else {
           await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
           expect(requests).toEqual([requests[0], requests[0]]);
+          if (mixed) {
+            await expect(page.locator("section.inventory form")).toContainText(
+              "Ablegen",
+            );
+            expect(stock()).toBe(originalStock);
+          }
           expect(await stored(page)).toBe(false);
           expect(sheet()).toBe(
             "Mira Thalwind|" + (Number(before.split("|")[1]) + 1) + "|11",
@@ -2119,7 +2145,7 @@ test(
       "origin increase",
     );
     await statusProof("limit-en-320");
-    await page.getByLabel("Dexterity").fill("11");
+    await page.getByRole("textbox", { name: "Dexterity" }).fill("11");
     await page.getByLabel("Value on the sheet").selectOption("modifier");
     const bonus = page.getByRole("textbox", { name: "Bonus or penalty" });
     await bonus.fill("2.5");
@@ -2233,5 +2259,217 @@ test(
     } finally {
       await peer.close();
     }
+  },
+);
+
+const stock = () =>
+  sql("SELECT to_jsonb(i),i.xmin FROM app.items i ORDER BY id");
+const gift = "00000000-0000-4000-8000-000000000426";
+const shield = "00000000-0000-4000-8000-000000000427";
+function giveShield(id: string) {
+  sql(`INSERT INTO homebrew.entries(id,rule_context_id,type,data)
+ SELECT '${gift}',rule_context_id,'item','{"spells":[],"armorClassBonus":2,"translations":{"de":{"name":"Reiseschild"},"en":{"name":"Travel Shield"}}}' FROM app.characters WHERE id=${id};
+ INSERT INTO app.items(id,character_id,homebrew_entry_id,quantity,equipped,attuned)
+ VALUES ('${shield}',${id},'${gift}',1,false,true)`);
+}
+test(
+  "keeps a shield acquired in play through a background change",
+  { tag: "@holdings" },
+  async ({ page, browser }, info) => {
+    giveShield(owner);
+    try {
+      await open(page);
+      await button(page, "Grundwerte korrigieren").click();
+      await page.getByLabel("Wert für den Bogen").selectOption("total");
+      await page
+        .getByRole("textbox", { name: "Persönlicher Gesamtwert" })
+        .fill("21");
+      await correct(page).click();
+      const details = page.locator(".sheet .armor-details");
+      await expect(details).toContainText(/=\s*16[\s\S]*Gesamtwert 21/);
+      const item = page.getByRole("radio", { name: /Reiseschild/ });
+      await item.check();
+      await button(page, "Anlegen").click();
+      await button(page, "Änderung bestätigen").click();
+      await expect(page.getByText(/Ausrüstung gespeichert/)).toBeVisible();
+      await expect(details).toContainText(/=\s*18[\s\S]*Gesamtwert 21/);
+      const saved = stock();
+      const check = () =>
+        sql(
+          `SELECT character_id=${owner},quantity,equipped,attuned,revision FROM app.items WHERE id='${shield}'`,
+        );
+      expect(check()).toBe("t|1|t|t|2");
+      await button(page, "Herkunft bearbeiten").click();
+      const field = (name: string) =>
+        page.getByRole("combobox", { name, exact: true });
+      await field("Hintergrund").selectOption("origin:background:scout:2014");
+      await field("Geschicklichkeit").selectOption("2");
+      await field("Weisheit").selectOption("1");
+      await field("Herkunftstalent").selectOption("origin:feat:watchful:2024");
+      await correct(page).click();
+      await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+      expect(
+        sql(
+          `SELECT data#>>'{origin,background,backgroundId}' FROM app.characters WHERE id=${owner}`,
+        ),
+      ).toBe("origin:background:scout:2014");
+      await page.reload();
+      await expect(item).toHaveCount(1);
+      await expect(details).toContainText(/=\s*18[\s\S]*Gesamtwert 21/);
+      await page
+        .locator("section.inventory")
+        .screenshot({ path: info.outputPath("shield.png") });
+      const peer = await browser.newPage({ locale: "de-DE" });
+      try {
+        await open(peer);
+        await expect(
+          peer.getByRole("radio", { name: /Reiseschild.*Angelegt/ }),
+        ).toHaveCount(1);
+        await expect(peer.locator(".sheet .armor-details")).toContainText(
+          /=\s*18[\s\S]*Gesamtwert 21/,
+        );
+      } finally {
+        await peer.close();
+      }
+      expect(stock()).toBe(saved);
+    } finally {
+      sql(
+        `DELETE FROM app.items WHERE id='${shield}';DELETE FROM homebrew.entries WHERE id='${gift}'`,
+      );
+    }
+  },
+);
+test(
+  "opens only the confirmed partial inventory and keeps independent changes available",
+  { tag: "@holdings" },
+  async ({ page }, info) => {
+    const email = "Holdings@example.test";
+    sql(
+      `INSERT INTO app.accounts(id,email,password_hash) SELECT gen_random_uuid(),'${email}',password_hash FROM app.accounts WHERE email='Jo@example.test'`,
+    );
+    await page.setViewportSize({ width: 320, height: 820 });
+    await page.goto("/sheet");
+    await login(page, email);
+    await expect(button(page, "Figur erfassen")).toBeVisible();
+    const noAccess = async () => {
+      await expect(page.locator("section.inventory")).toHaveCount(0);
+      const before = stock();
+      const session = (await (await page.request.get("/api/session")).json())
+        .signOutId;
+      for (const equipment of [false, true]) {
+        const response = await page.request.post(
+          equipment ? "/api/character/equipment" : "/api/character/count",
+          {
+            headers: {
+              origin: new URL(page.url()).origin,
+              "X-Mira-Session": session,
+              "X-Mira-Character": String(process.env.MIRA_TEST_NERA),
+              "X-Mira-Request": equipment ? "set-equipment" : "correct-count",
+            },
+            data: {
+              operation: crypto.randomUUID(),
+              item: "00000000-0000-4000-8000-000000000104",
+              basis: "a".repeat(64),
+              ...(equipment ? { equipped: false } : { total: 3 }),
+            },
+          },
+        );
+        expect(response.status()).toBe(404);
+      }
+      expect(stock()).toBe(before);
+    };
+    await noAccess();
+    await button(page, "Figur erfassen").click();
+    await page.getByRole("checkbox", { name: /Standard 2024/ }).check();
+    await page.getByLabel("Name der Figur").fill("Fen");
+    await noAccess();
+    await button(page, "Figur speichern").click();
+    await expect(
+      page.getByRole("heading", { name: "Fen", exact: true }),
+    ).toBeVisible();
+    const own =
+      "(SELECT c.id FROM app.characters c JOIN app.accounts a ON a.id=c.owner_id WHERE a.email='Holdings@example.test')";
+    expect(
+      sql("SELECT data->>'kind' FROM app.characters WHERE id=" + own),
+    ).toBe("partial");
+    await expect(page.getByText("Das Inventar ist leer.")).toBeVisible();
+    await expect(page.locator("section.inventory details")).toHaveCount(0);
+    expect(
+      sql("SELECT count(*) FROM app.items WHERE character_id=" + own),
+    ).toBe("0");
+    await page
+      .locator("main:has(.derived)")
+      .screenshot({ path: info.outputPath("empty-sheet.png") });
+    // Only the item definition is provided for receiving a stack. The shield
+    // represents an existing copy, independent of the character's background.
+    giveShield(own);
+    sql(
+      `INSERT INTO homebrew.entries(id,rule_context_id,type,data) SELECT gen_random_uuid(),rule_context_id,'item','{"stackable":true,"spells":[],"translations":{"de":{"name":"Rationen"},"en":{"name":"Rations"}}}' FROM app.characters WHERE id=${own}`,
+    );
+    await page.reload();
+    await page.getByRole("radio", { name: /Reiseschild/ }).check();
+    await expect(
+      page.getByText(/für die Rüstungsklasse benötigten Attribute/),
+    ).toBeVisible();
+    await expect(button(page, "Anlegen")).toHaveCount(0);
+    await page.getByText("Neuen Stapel erfassen", { exact: true }).click();
+    await page.getByRole("button", { name: /Rationen/ }).click();
+    await page.getByLabel("Zugang", { exact: true }).fill("3");
+    await button(page, "Zugang bestätigen").click();
+    await expect(
+      page.getByRole("radio", { name: /Rationen.*Menge 3/ }),
+    ).toBeVisible();
+    expect(
+      sql(
+        "SELECT quantity FROM app.items WHERE character_id=" +
+          own +
+          " AND id<>'" +
+          shield +
+          "'",
+      ),
+    ).toBe("3");
+    const saved = stock();
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: "Fen", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("radio", { name: /Rationen.*Menge 3/ }),
+    ).toHaveCount(1);
+    await page.getByRole("radio", { name: /Reiseschild/ }).check();
+    await page
+      .locator("section.inventory")
+      .screenshot({ path: info.outputPath("partial.png") });
+    expect(stock()).toBe(saved);
+    await button(page, "Grundwerte korrigieren").click();
+    await dex(page).fill("22");
+    await correct(page).click();
+    await expect(page.getByText("Änderung gespeichert.")).toBeVisible();
+    await page.getByRole("radio", { name: /Reiseschild/ }).check();
+    await button(page, "Anlegen").click();
+    await expect(page.locator("section.inventory form")).toContainText(
+      "Rüstungsklasse · 16 → 18",
+    );
+    await button(page, "Änderung bestätigen").click();
+    await expect(page.getByText(/Ausrüstung gespeichert/)).toBeVisible();
+    await page.reload();
+    await expect(
+      page.getByRole("radio", { name: /Reiseschild.*Angelegt.*Eingestimmt/ }),
+    ).toHaveCount(1);
+    await expect(page.locator(".derived strong").first()).toHaveText("18");
+    await page
+      .locator("main:has(.derived)")
+      .screenshot({ path: info.outputPath("equipped.png") });
+    await button(page, "Grundwerte korrigieren").click();
+    await dex(page).fill("20");
+    await expect(page.locator(".effect")).toContainText("Rüstungsklasse 17");
+    expect(
+      sql(
+        "SELECT quantity,equipped,attuned,revision FROM app.items WHERE id='" +
+          shield +
+          "' AND character_id=" +
+          own,
+      ),
+    ).toBe("1|t|t|2");
   },
 );

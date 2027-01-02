@@ -5,30 +5,22 @@ import {
 import type { CharacterInput } from "./input.ts";
 import { result, type Step } from "./results.ts";
 
-function totalSpeedFeet(steps: readonly Step[]) {
+function total(steps: readonly Step[], label: string) {
   // Opposing bonuses may cancel after the intermediate sum exceeds the safe range.
   const total = steps.reduce((sum, step) => sum + BigInt(step.value), 0n);
   if (
     total < BigInt(Number.MIN_SAFE_INTEGER) ||
     total > BigInt(Number.MAX_SAFE_INTEGER)
   )
-    throw new RangeError("Walking speed exceeds the safe integer range");
+    throw new RangeError(label + " exceeds the safe integer range");
   return Number(total);
 }
 
-export function calculateEquipment(
-  {
-    items,
-    itemDefinitions,
-    species,
-    armorAdjustment,
-    rules,
-  }: Pick<
-    CharacterInput,
-    "items" | "itemDefinitions" | "species" | "rules" | "armorAdjustment"
-  >,
-  modifiers: AbilityScores,
-) {
+export function calculateWalkingSpeed({
+  species,
+  items,
+  itemDefinitions,
+}: Pick<CharacterInput, "items" | "itemDefinitions" | "species">) {
   const speed: Step[] = [
     {
       operation: "base",
@@ -36,8 +28,45 @@ export function calculateEquipment(
       source: { definitionId: species.id },
     },
   ];
-  const armor: Step[] = [];
   const inactiveSpeed: Step[] = [];
+  for (const item of items) {
+    const definition = itemDefinitions.find((d) => d.id === item.definitionId);
+    if (!definition) throw new Error("Missing item definition");
+    if (definition.speedBonusFeet !== undefined)
+      (item.equipped ? speed : inactiveSpeed).push({
+        operation: "add",
+        value: definition.speedBonusFeet,
+        source: { definitionId: definition.id, itemId: item.id },
+      });
+  }
+  return result(
+    "speedFeet",
+    total(speed, "Walking speed"),
+    speed,
+    inactiveSpeed,
+  );
+}
+
+type ArmorInput = Pick<
+  CharacterInput,
+  "items" | "itemDefinitions" | "armorAdjustment"
+> & {
+  rules: Pick<CharacterInput["rules"], "armorClass">;
+};
+export function calculateEquipment(
+  input: ArmorInput & Pick<CharacterInput, "species">,
+  modifiers: AbilityScores,
+) {
+  const armorClass = calculateArmor(input, modifiers);
+  if (!armorClass) throw new Error("Missing armor modifier");
+  return { speedFeet: calculateWalkingSpeed(input), armorClass };
+}
+export function calculateArmor(
+  input: ArmorInput,
+  modifiers: Partial<AbilityScores>,
+) {
+  const { items, itemDefinitions, rules, armorAdjustment } = input;
+  const armor: Step[] = [];
   const inactiveArmor: Step[] = [];
   let formula = rules.armorClass.unarmored;
   let source: Step["source"] = { definitionId: rules.armorClass.id };
@@ -51,12 +80,6 @@ export function calculateEquipment(
       formula = definition.armorClass;
       source = itemSource;
     }
-    if (definition.speedBonusFeet !== undefined)
-      (item.equipped ? speed : inactiveSpeed).push({
-        operation: "add",
-        value: definition.speedBonusFeet,
-        source: itemSource,
-      });
     if (definition.armorClassBonus !== undefined)
       (item.equipped ? armor : inactiveArmor).push({
         operation: "add",
@@ -64,7 +87,9 @@ export function calculateEquipment(
         source: itemSource,
       });
   }
-  const { value, contributions } = calculateArmorClass(formula, modifiers);
+  const calculation = calculateArmorClass(formula, modifiers);
+  if (!calculation) return;
+  const { contributions } = calculation;
   const armorSteps: Step[] = [
     { operation: "base", value: formula.base, source },
   ];
@@ -75,7 +100,7 @@ export function calculateEquipment(
       maximum: c.maximum,
       source: { ...source, resultId: c.ability + "Modifier" },
     });
-  const calculated = armor.reduce((sum, s) => sum + s.value, value);
+  const calculated = total([...armorSteps, ...armor], "Armor Class");
   const effective =
     armorAdjustment?.kind === "total"
       ? armorAdjustment.value
@@ -87,16 +112,13 @@ export function calculateEquipment(
   )
     throw new RangeError("Invalid armor class");
   return {
-    speedFeet: result("speedFeet", totalSpeedFeet(speed), speed, inactiveSpeed),
-    armorClass: {
-      ...result(
-        "armorClass",
-        effective,
-        [...armorSteps, ...armor],
-        inactiveArmor,
-      ),
-      calculated,
-      adjustment: armorAdjustment,
-    },
+    ...result(
+      "armorClass",
+      effective,
+      [...armorSteps, ...armor],
+      inactiveArmor,
+    ),
+    calculated,
+    adjustment: armorAdjustment,
   };
 }

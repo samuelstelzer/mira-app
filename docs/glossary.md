@@ -16,7 +16,7 @@ A **character** belongs to exactly one account and may later participate in a ca
 
 **Bloodied** is a visual hint when known current HP are below half maximum. It has no mechanical effect and is never persisted. **Initiative** on the sheet means the signed bonus. The rolled result belongs to the tracker. **Dark mode** is the active moon switch state. The sun indicates light mode. Mondwacht is the design for both.
 
-An **item definition** describes a type. An **inventory entry** records ownership, quantity, instance properties and a unique definition reference. Planned **loot** becomes property upon award.
+An **item definition** describes a type. An **inventory entry** records ownership, quantity, instance properties and a unique definition reference. A **stack** is one entry whose definition allows multiple units. A **stack addition** records extra units of existing property in the chosen stack or a separate one. A **count correction** replaces its recorded total without using an item. Planned **loot** becomes property upon award.
 
 **Synchronization** reconciles local and server changes. A **backup** supports recovery of earlier data. A **revision** tracks record changes independently of a document's **schema version**.
 

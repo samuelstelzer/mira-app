@@ -4,7 +4,8 @@ import { useI18n } from "vue-i18n";
 
 defineProps<{
   loadedAt: Date;
-  pending?: boolean;
+  pending?: number;
+  savedAt?: Date;
   connection: "connected" | "disconnected" | "uncertain";
   refreshing: boolean;
   hasDraft?: boolean;
@@ -50,7 +51,12 @@ function refresh() {
         <path v-else d="m6 10 3 3 5-6" />
       </svg>
       <span v-if="refreshing" role="status">{{ t("refreshing") }}</span>
-      <span v-else>{{ t(connection) }}</span>
+      <span v-else
+        >{{ t(connection)
+        }}<template v-if="pending">
+          · {{ t("pending") }} ({{ pending }})</template
+        ></span
+      >
       <svg
         class="chevron"
         width="16"
@@ -78,12 +84,12 @@ function refresh() {
           }}</time>
         </dd>
         <dt>{{ t("lastSave") }}</dt>
-        <dd>{{ t("unknown") }}</dd>
+        <dd>{{ savedAt?.toLocaleString(locale) ?? t("unknown") }}</dd>
         <dt>{{ t("pending") }}</dt>
         <dd>
           {{
             [
-              pending ? t("unconfirmedSave") : "",
+              pending ? t("unconfirmedSave") + " (" + pending + ")" : "",
               hasDraft ? t("draft") : "",
               correction ? t(correction) : "",
             ]

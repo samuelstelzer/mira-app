@@ -16,6 +16,7 @@ describe("calculatePartialCharacter", () => {
 import { beforeEach, describe, it, expect } from "vitest";
 import {
   calculatePartialCharacter,
+  calculatePartialEquipment,
   calculateCharacter,
   type CharacterInput,
   type CharacterResult,
@@ -70,7 +71,47 @@ function unequip(id: string): CharacterInput {
     ),
   };
 }
+it.each([false, true])(
+  "keeps permanent partial scores above the limit with a shield (equipped %s)",
+  (equipped) => {
+    const result = calculatePartialEquipment({
+      kind: "partial",
+      rules: reference().rules,
+      totals: { dexterity: 22 },
+      items: [{ id: "gift", definitionId: "shield", equipped }],
+      itemDefinitions: [{ id: "shield", armorClassBonus: 2 }],
+    });
+    expect(result.armorClass?.value).toBe(equipped ? 18 : 16);
+  },
+);
 describe("calculateCharacter", () => {
+  it("counts a shield once beneath a personal total or signed bonus", () => {
+    const sheet = reference();
+    const withShield = {
+      ...sheet,
+      items: [
+        ...sheet.items,
+        { id: "gift", definitionId: "shield", equipped: true },
+      ],
+      itemDefinitions: [
+        ...sheet.itemDefinitions,
+        { id: "shield", armorClassBonus: 2 },
+      ],
+    };
+    for (const [kind, value, expected] of [
+      ["total", 21, 21],
+      ["modifier", 2, 20],
+    ] as const) {
+      const armor = calculateCharacter({
+        ...withShield,
+        armorAdjustment: { kind, value },
+      }).armorClass;
+      expect(armor).toMatchObject({ calculated: 18, value: expected });
+      expect(
+        armor.steps.filter((s) => s.source.itemId === "gift"),
+      ).toHaveLength(1);
+    }
+  });
   it("keeps a personal total distinct from a signed change to calculated armor", () => {
     const base = reference();
     const input = {

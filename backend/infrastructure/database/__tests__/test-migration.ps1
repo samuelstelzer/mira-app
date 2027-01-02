@@ -127,11 +127,44 @@ REVOKE INSERT (rule_context_id,namespace,version) ON app.rule_context_packages F
 REVOKE INSERT (rule_context_id,compendium_entry_id) ON app.rule_context_rule_sets FROM mira_app;
 REVOKE INSERT (id,owner_id,rule_context_id,name,data,schema_version) ON app.characters FROM mira_app;
 ALTER TABLE app.characters DROP COLUMN creation_id, DROP COLUMN creation_digest; DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[11].when);"
+$forgetReturn = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[10].when);"
+$forgetArmor = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[18].when);"
+$restoreBoots = (Get-Content -Raw "$PSScriptRoot/../migrations/0023_set_equipped.sql").Replace('CREATE FUNCTION','CREATE OR REPLACE FUNCTION')
+$dropArmor = "$forgetArmor COMMENT ON FUNCTION app.set_equipped(uuid,uuid,uuid,boolean) IS NULL; $restoreBoots"
+Invoke-OwnerSql $forgetArmor
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql $dropArmor
+Invoke-Migration
+Assert-Journal
+Invoke-OwnerSql $dropArmor
+$forgetEquipment = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[17].when);"
+$dropEquipment = "$forgetArmor DROP FUNCTION app.set_equipped(uuid,uuid,uuid,boolean); $forgetEquipment"
+Invoke-OwnerSql $forgetEquipment
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql $dropEquipment
+Invoke-Migration
+Assert-Journal
+Invoke-OwnerSql $dropEquipment
+$forgetCopy = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[16].when);"
+$dropCopy = "DROP FUNCTION app.create_copy(uuid,uuid,uuid,text); $forgetCopy"
+Invoke-OwnerSql $forgetCopy
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql $dropCopy
+$forgetStack = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[15].when);"
+$dropStack = "DROP FUNCTION app.create_stack(uuid,uuid,uuid,text,integer); ALTER TABLE app.items DROP COLUMN local_name; ALTER TABLE app.count_receipts DROP COLUMN created_item; $forgetStack"
+Invoke-OwnerSql $forgetStack
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql $dropStack
+$forgetCount = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[14].when);"
+$dropCount = "DROP FUNCTION app.correct_stack(uuid,uuid,uuid,integer); DROP TABLE app.count_receipts; ALTER TABLE app.accounts DROP COLUMN count_seed; REVOKE SELECT (revision) ON app.items FROM mira_app; $forgetCount"
+Invoke-OwnerSql $forgetCount
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql $dropCount
 Invoke-OwnerSql 'ALTER TABLE app.characters DROP COLUMN creation_id'
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql ($dropCreation.Replace('DROP COLUMN creation_id, ', ''))
-$forgetReturn = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[10].when);"
 $dropReturn = "DROP TRIGGER end_suspended_sessions ON app.accounts; DROP FUNCTION app.end_suspended_sessions(); ALTER TABLE app.sign_in_sessions DROP COLUMN return_from; $forgetReturn"
+$dropInventory = "$dropEquipment $dropCopy $dropStack $dropCount"
 $dropProfiles = "$dropReturn DROP TABLE app.account_profiles; $forgetProfiles"
 Invoke-OwnerSql $forgetReturn
 Invoke-Migration -ExpectNonEmpty
@@ -143,7 +176,7 @@ Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[9])',$($journal[9].when)); DROP TABLE app.account_profiles"
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql $forgetProfiles
-$dropOwnership = "$dropCreation $dropProfiles ALTER TABLE app.characters DROP COLUMN owner_id; $forgetOwnership"
+$dropOwnership = "$dropInventory $dropCreation $dropProfiles ALTER TABLE app.characters DROP COLUMN owner_id; $forgetOwnership"
 Invoke-OwnerSql $forgetOwnership
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[8])',$($journal[8].when))"
@@ -234,13 +267,19 @@ INSERT INTO app.sign_in_failures VALUES ('source',ARRAY[1797714975881]);
 Invoke-OwnerSql 'CREATE TABLE app.character_owner_mapping AS SELECT c.id AS character_id,a.id AS account_id FROM app.characters c CROSS JOIN app.accounts a'
 $signInTables = 'app.accounts','app.sign_in_sessions','app.sign_in_failures'
 Invoke-OwnerSql "$dropRegistration $forgetRegistration"
+Invoke-OwnerSql "INSERT INTO app.accounts(id,email,password_hash) VALUES(gen_random_uuid(),'Peer@example.test','fixture')"
 $characterRows = "SELECT id,rule_context_id,name,data,schema_version,revision,created_at,updated_at FROM app.characters"
 $priorCharacters = @(Invoke-OwnerSql $characterRows)
 $oldRows = "$(Get-RowSnapshotSql ($contextTables + 'app.items' + $signInTables + $tables)) WHERE created_at < $($journal[6].when)" -replace 'to_jsonb\(t\) FROM app.sign_in_sessions', "to_jsonb(t)-'return_from' FROM app.sign_in_sessions"
+# Der zufällige Vorgabewert von 0020 schreibt die Kontotabelle neu. Alle alten
+# Spalten vergleichen, den neuen Schlüssel und seine Stabilität separat prüfen.
+$oldRows = $oldRows.Replace('t.xmin, to_jsonb(t) FROM app.accounts', "NULL::xid, to_jsonb(t)-'count_seed' FROM app.accounts")
+$oldRows = $oldRows.Replace('to_jsonb(t) FROM app.items', "to_jsonb(t)-'local_name' FROM app.items")
 $previous = @(Invoke-OwnerSql $oldRows)
 Invoke-Migration
 Assert-Journal
 if (Compare-Object $previous @(Invoke-OwnerSql $oldRows) -CaseSensitive) { throw '0006 änderte Altbestand.' }
+if ((Invoke-OwnerSql 'SELECT count(DISTINCT count_seed)=count(*) AND count(*)>=2 FROM app.accounts') -ne 't') { throw '0020 ohne eigenen Schlüssel für jedes Konto.' }
 Invoke-OwnerSql @'
 DO $$ BEGIN
  IF NOT EXISTS (SELECT FROM app.characters)
@@ -264,7 +303,7 @@ if ((Invoke-OwnerSql 'SELECT count(consumed_at) FROM app.registration_links') -n
 Invoke-OwnerSql 'DROP TABLE app.character_owner_mapping'
 Invoke-OwnerSql "INSERT INTO app.account_profiles SELECT id,'Jo',now() FROM app.accounts"
 $signInTables += 'app.account_profiles'
-Invoke-OwnerSql "$dropReceipts UPDATE app.characters SET creation_id=gen_random_uuid(),creation_digest=repeat('a',64) WHERE id=(SELECT id FROM app.characters LIMIT 1)"
+Invoke-OwnerSql "$dropInventory $dropReceipts UPDATE app.characters SET creation_id=gen_random_uuid(),creation_digest=repeat('a',64) WHERE id=(SELECT id FROM app.characters LIMIT 1)"
 Invoke-Migration
 Assert-Journal
 $backfill = Invoke-OwnerSql "SELECT count(*) FROM app.creation_receipts r JOIN app.characters c ON (c.owner_id,c.creation_id,c.creation_digest,c.id)=(r.owner_id,r.operation,r.fingerprint,r.character_id) WHERE r.outcome='saved'"
@@ -335,7 +374,7 @@ END $body$;
 ROLLBACK;
 '@
 Write-Output 'Eigentümerbindung, Operationsidentität, Spaltenpaare und Belegzustände für 0011 bis 0013 bestanden'
-$allRows = Get-RowSnapshotSql ($tables + $characterTables + $signInTables + $registrationTables + 'app.creation_receipts' + 'app.correction_receipts')
+$allRows = Get-RowSnapshotSql ($tables + $characterTables + $signInTables + $registrationTables + 'app.creation_receipts' + 'app.correction_receipts' + 'app.count_receipts')
 $beforeRepeat = @(Invoke-OwnerSql $allRows)
 foreach ($table in ($signInTables + $registrationTables)) {
     if (!($beforeRepeat -like "$table|*")) { throw "0006 ohne Testbestand in $table." }
@@ -404,12 +443,13 @@ docker @compose exec -T db sh -c (Get-Content -Raw "$PSScriptRoot/test-grants.sh
 if ($LASTEXITCODE) { throw 'Rechteprobe fehlgeschlagen.' }
 
 foreach ($entry in $journal) {
-    $at = "WHERE created_at=$($entry.when)"
+    $rowId = Invoke-OwnerSql "SELECT id FROM drizzle.__drizzle_migrations WHERE created_at=$($entry.when)"
+    $at = "WHERE id=$rowId"
     Invoke-OwnerSql "UPDATE drizzle.__drizzle_migrations SET hash=repeat('f',64) $at"
     Invoke-Migration -ExpectNonEmpty
     Invoke-OwnerSql "UPDATE drizzle.__drizzle_migrations SET hash='$($hashes[$entry.idx])', created_at=created_at+1 $at"
     Invoke-Migration -ExpectNonEmpty
-    Invoke-OwnerSql "UPDATE drizzle.__drizzle_migrations SET created_at=$($entry.when) WHERE created_at=$($entry.when)+1"
+    Invoke-OwnerSql "UPDATE drizzle.__drizzle_migrations SET created_at=$($entry.when)  $at"
 }
 Assert-Journal
 Write-Output 'Falscher SQL-Hash und abweichender Zeitstempel abgewiesen'

@@ -467,7 +467,44 @@ describe("validateOverviewSchema", () => {
     };
     const boots = { spells: [], speedBonusFeet: 5 };
     describe.each([
+      [
+        "named sword",
+        {
+          ...own,
+          data: { spells: [], translations: { de: { name: "Langschwert" } } },
+        },
+        true,
+      ],
+      ["unnamed plain item", { ...own, data: { spells: [] } }, false],
+      [
+        "empty item translation",
+        {
+          ...published,
+          data: { ...boots, translations: { de: { name: "" } } },
+        },
+        false,
+      ],
       ["homebrew armor", { ...own, data: armor }, true],
+      [
+        "additive shield",
+        { ...own, data: { spells: [], armorClassBonus: 2 } },
+        true,
+      ],
+      [
+        "fractional armor bonus",
+        { ...published, data: { spells: [], armorClassBonus: 1.5 } },
+        false,
+      ],
+      [
+        "stackable shield",
+        { ...own, data: { spells: [], armorClassBonus: 2, stackable: true } },
+        false,
+      ],
+      [
+        "combined speed and armor",
+        { ...own, data: { ...boots, armorClassBonus: 2 } },
+        false,
+      ],
       ["published boots", { ...published, data: boots }, true],
       [
         "fraction within floating-point tolerance",

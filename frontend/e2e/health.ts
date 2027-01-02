@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { fixture } from "./refresh";
+import { fixture } from "./sheetFixture";
 
 async function balances(
   page: Page,

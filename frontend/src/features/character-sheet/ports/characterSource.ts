@@ -20,7 +20,25 @@ export interface CharacterData {
   classOptions?: readonly ClassDie[];
   origin?: OriginChoice;
   originOptions?: readonly OriginOption[];
+  itemOptions?: {
+    stackable: boolean;
+    id: string;
+    origin: "homebrew" | "compendium";
+    edition?: string;
+    name: { de: string; en?: string };
+    basis: string;
+  }[];
   name: string;
+  inventory: {
+    equipmentBasis?: string;
+    attuned?: boolean;
+    id: string;
+    quantity: number;
+    basis?: string;
+    definitionId?: string;
+    localName?: string;
+    name?: { de: string; en?: string };
+  }[];
   spells?: {
     classId: string;
     grantKey: string;
@@ -37,6 +55,12 @@ export interface CharacterData {
 }
 
 export interface PartialCharacterData {
+  inventory?: CharacterData["inventory"];
+  itemOptions?: CharacterData["itemOptions"];
+  equipment?: Pick<CharacterInput, "items" | "itemDefinitions"> & {
+    species?: CharacterInput["species"];
+    rules: Pick<CharacterInput["rules"], "armorClass" | "abilityScoreMaximum">;
+  };
   recordedMaximum?: number;
   health?: CharacterInput["health"];
   training?: Training;
@@ -104,10 +128,78 @@ export interface CorrectionSource extends DamageSource {
     input: CorrectionInput,
   ): Promise<"saved" | "invalid" | "conflict" | "unknown" | "blocked">;
 }
+export interface CountDraft {
+  individual?: {
+    name: { de: string; en?: string };
+    origin: "compendium" | "homebrew";
+    edition?: string;
+  };
+  definitionId?: string;
+  item: string;
+  basis: string;
+  before: number;
+  input: string;
+  operation?: string;
+  rejection?: "invalid" | "unavailable" | "conflict";
+}
+export interface EquipmentDraft {
+  armor?: boolean;
+  item: string;
+  basis: string;
+  equipped: boolean;
+  before: number;
+  operation?: string;
+  rejection?: "invalid" | "unavailable" | "conflict";
+}
 export interface CharacterSource {
   correction?: CorrectionSource;
   damage?: DamageSource;
   create?: (input: FirstSaveInput) => Promise<void>;
+  equipment?: {
+    load(
+      slot: "equipment" | "armor",
+    ): EquipmentDraft[] | Promise<EquipmentDraft[]>;
+    store(
+      item: string,
+      previous: EquipmentDraft | undefined,
+      next: EquipmentDraft | undefined,
+    ): void | Promise<void>;
+    observe(change: () => void): () => void;
+    submit(
+      command: {
+        item: string;
+        basis: string;
+        equipped: boolean;
+        operation: string;
+      },
+      signal: AbortSignal,
+      slot: "equipment" | "armor",
+    ): Promise<"saved" | "invalid" | "unavailable" | "conflict">;
+  };
+  counts?: {
+    load(): CountDraft[] | Promise<CountDraft[]>;
+    store(
+      item: string,
+      previous: CountDraft | undefined,
+      next: CountDraft | undefined,
+    ): void | Promise<void>;
+    observe(change: () => void): () => void;
+    submit(
+      command: {
+        item: string;
+        draftKey?: string;
+        basis: string;
+        operation: string;
+      } & ({ total: number } | { amount: number; definitionId: string }),
+      signal: AbortSignal,
+    ): Promise<
+      | "saved"
+      | { outcome: "saved"; item: string }
+      | "invalid"
+      | "unavailable"
+      | "conflict"
+    >;
+  };
   scope?: string[];
   read(signal: AbortSignal): Promise<CharacterData | PartialCharacterData>;
 }

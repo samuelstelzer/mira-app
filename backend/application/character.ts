@@ -137,11 +137,14 @@ export function selectedRules({
 }
 interface Item {
   id: string;
+  localName?: string;
   definitionId: string;
   origin: "homebrew" | "compendium";
   equipped: boolean;
   attuned: boolean;
   quantity: number;
+  basis?: string;
+  equipmentBasis?: string;
 }
 export interface CharacterReader extends RuleContextReader {
   character(): Promise<
@@ -228,9 +231,6 @@ export async function readCharacter(reader: CharacterReader) {
     if (character.origin.background.featId)
       await include(character.origin.background.featId, "feat");
   }
-  if ("kind" in character) {
-    if (items.length) throw new Error("Unerwarteter Besitz");
-  }
   const levels: Character["levels"] = character.levels ?? [];
   unique(items);
   unique(levels);
@@ -261,9 +261,29 @@ export async function readCharacter(reader: CharacterReader) {
     }
   }
   for (const item of items) {
-    if (item.quantity !== 1) throw new Error("Ungültige Menge am Exemplar");
+    if (
+      !Number.isInteger(item.quantity) ||
+      item.quantity < 1 ||
+      item.quantity > 2147483647 ||
+      (item.quantity !== 1 && (item.equipped || item.attuned))
+    )
+      throw new Error("Ungültige Menge am Exemplar");
+    const known = definitions.get(item.definitionId);
+    if (known) {
+      if (known.type !== "item") throw new Error("Falscher Definitionstyp");
+      if (known.origin !== item.origin) throw new Error("Falscher Ursprung");
+      continue;
+    }
     if (item.origin === "compendium") {
-      await include(item.definitionId, "item");
+      const entry = await requireDefinition(
+        reader,
+        contextId,
+        item.definitionId,
+        "item",
+      );
+      if (entry.identity.id !== item.definitionId)
+        throw new Error("Abweichende Definition");
+      add(entry);
       continue;
     }
     const { entry } = await readHomebrew(
@@ -272,12 +292,19 @@ export async function readCharacter(reader: CharacterReader) {
       item.definitionId,
       "item",
     );
+    if (entry.id !== item.definitionId)
+      throw new Error("Abweichende Definition");
     definitions.set(entry.id, {
       id: entry.id,
       type: entry.type,
       data: entry.data,
       origin: "homebrew",
     });
+  }
+  for (const item of items) {
+    const stack = definitions.get(item.definitionId)?.data.stackable === true;
+    if (stack ? item.equipped || item.attuned : item.quantity !== 1)
+      throw new Error("Ungültige Menge am Exemplar");
   }
   const equippedArmor = items.filter(
     (item) =>
@@ -299,6 +326,7 @@ export type CharacterRead = (request: {
   | { kind: "denied" | "empty" | "multiple"; remainingMs: number }
   | {
       kind: "sheet";
+      countKey: string;
       reference: string;
       damageKey: string;
       basis: string;

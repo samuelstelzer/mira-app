@@ -16,9 +16,25 @@ export async function checkPartialSheet(page: Page, info: TestInfo) {
             exact: true,
           }),
         ).toBeVisible();
+        const unknown = english ? "Unknown" : "Unbekannt";
         await expect(
-          page.getByText(english ? "Unknown" : "Unbekannt", { exact: true }),
+          page.locator("dl.scores").getByText(unknown, { exact: true }),
         ).toHaveCount(5);
+        await expect(page.locator(".derived strong")).toHaveText([
+          "13",
+          unknown,
+        ]);
+        const armorLabel = page.locator(".derived span").first();
+        await expect(armorLabel).toHaveText(
+          english ? "Armor Class" : "Rüstungsklasse",
+        );
+        expect(
+          await armorLabel.evaluate((label) => {
+            const range = document.createRange();
+            range.selectNodeContents(label);
+            return range.getClientRects().length;
+          }),
+        ).toBe(1);
         await expect(page.getByText("+3", { exact: true })).toHaveCount(2);
         await expect(page.getByText("16", { exact: true })).toBeVisible();
         expect(

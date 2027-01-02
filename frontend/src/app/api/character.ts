@@ -4,7 +4,7 @@ import {
   inventory,
   recordedLevels,
 } from "./characterDocument";
-import { definitions } from "./definitions";
+import { definitions, names } from "./definitions";
 import {
   InvalidResponse,
   object,
@@ -57,8 +57,39 @@ function characterDto(value: unknown) {
     "definitions",
     "originOptions",
     "classOptions",
+    "stackOptions",
+    "copyOptions",
   ]);
+  function options(key: "copyOptions" | "stackOptions") {
+    return array(key in body ? body[key] : []).map((entry) => {
+      const option = object(entry, [
+        "id",
+        "basis",
+        "origin",
+        "edition",
+        "translations",
+      ]);
+      const { origin } = option;
+      if (
+        (origin !== "homebrew" && origin !== "compendium") ||
+        (origin === "homebrew" && "edition" in option) ||
+        !/^[a-f0-9]{64}$/.test(text(option.basis))
+      )
+        throw new InvalidResponse();
+      return {
+        stackable: key === "stackOptions",
+        id: origin === "homebrew" ? uuid(option.id) : text(option.id),
+        basis: text(option.basis),
+        origin,
+        edition: origin === "compendium" ? text(option.edition) : undefined,
+        name: names(option.translations),
+      } as const;
+    });
+  }
+  const itemOptions = [...options("stackOptions"), ...options("copyOptions")];
+  unique(itemOptions);
   return {
+    itemOptions,
     character: characterDocument(body.character),
     classOptions:
       "classOptions" in body
@@ -128,6 +159,7 @@ export async function fetchCharacter(
       basis,
       reference,
       deadline: deadline(),
+      countKey: response.headers.get("X-Mira-Count-Key"),
       dto: characterDto(body),
     } as const;
   }

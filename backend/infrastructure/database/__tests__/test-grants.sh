@@ -70,9 +70,108 @@ for relation in app.items app.characters; do
             query mira_app -c 'SELECT revision FROM app.characters' >/dev/null
             continue
         fi
+        if [ "$relation.$field" = app.items.revision ]; then continue; fi
         deny mira_app "SELECT $field FROM $relation"
     done
 done
+deny mira_importer 'SELECT count_seed FROM app.accounts'
+deny mira_app 'UPDATE app.accounts SET count_seed=NULL'
+query mira_app -c 'SELECT count_seed FROM app.accounts' -c 'SELECT revision FROM app.items' -c 'SELECT operation,fingerprint,outcome,owner_id FROM app.count_receipts' >/dev/null
+deny mira_app 'UPDATE app.count_receipts SET outcome=NULL'
+deny mira_app 'DELETE FROM app.count_receipts'
+deny mira_importer 'SELECT operation FROM app.count_receipts'
+deny mira_importer 'SELECT app.correct_stack(NULL,NULL,NULL,0)'
+deny mira_importer 'SELECT app.create_copy(NULL,NULL,NULL,NULL)'
+copy_acl=$(query mira_importer -c "SELECT has_function_privilege(p.oid,'EXECUTE'),has_function_privilege('mira_app',p.oid,'EXECUTE')
+    FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+    WHERE n.nspname='app' AND p.proname='create_copy'")
+[ "$copy_acl" = 'f|t' ] || { echo "Unerwartete Ausführungsrechte für create_copy: $copy_acl" >&2; exit 1; }
+
+# Test the owner function directly, without the application checks.
+copy_owner=00000000-0000-4000-8000-000000000401
+copy_character=00000000-0000-4000-8000-000000000402
+other_owner=00000000-0000-4000-8000-000000000403
+blade=00000000-0000-4000-8000-000000000404
+foreign_blade=00000000-0000-4000-8000-000000000405
+stack=00000000-0000-4000-8000-000000000406
+spell=00000000-0000-4000-8000-000000000407
+query mira_migrator -c 'SET ROLE mira_owner' -c "
+    INSERT INTO app.accounts(id,email,password_hash) VALUES
+        ('$copy_owner','Owner@example.test','fixture'),('$other_owner','Guest@example.test','fixture');
+    INSERT INTO app.rule_contexts(id) VALUES ('$copy_owner'),('$other_owner');
+    INSERT INTO app.characters(id,owner_id,rule_context_id,name,data,schema_version)
+        VALUES ('$copy_character','$copy_owner','$copy_owner','Probe','{}',1);
+    INSERT INTO homebrew.entries(id,rule_context_id,type,data)
+        SELECT id,ctx,kind,jsonb_build_object('translations',jsonb_build_object('de',jsonb_build_object('name','Probe')),
+            'stackable',stackable,'spells','[]'::jsonb)
+        FROM (VALUES
+            ('$blade'::uuid,'$copy_owner'::uuid,'item',false),
+            ('$foreign_blade','$other_owner','item',false),
+            ('$stack','$copy_owner','item',true),
+            ('$spell','$copy_owner','spell',false)
+        ) AS definitions(id,ctx,kind,stackable)"
+copy_check=$(query mira_app -c "BEGIN;
+    SELECT app.create_copy('$other_owner','$copy_character','$blade',NULL) IS NULL,
+        app.create_copy('$copy_owner','$copy_character','$foreign_blade',NULL) IS NULL,
+        app.create_copy('$copy_owner','$copy_character','$stack',NULL) IS NULL,
+        app.create_copy('$copy_owner','$copy_character','$spell',NULL) IS NULL;
+    SELECT count(id) FROM app.items WHERE character_id='$copy_character';
+    SELECT app.create_copy('$copy_owner','$copy_character','$blade',NULL) IS NOT NULL;
+    ROLLBACK")
+[ "$copy_check" = 't|t|t|t
+0
+t' ] || { echo "Unzulässige Einzelstücke: $copy_check" >&2; exit 1; }
+echo 'Einzelzugang, Eigentümer, Regelkontext, Typ und Ausführungsrechte geprüft'
+deny mira_importer 'SELECT app.set_equipped(NULL,NULL,NULL,true)'
+deny mira_app 'UPDATE app.items SET equipped=true'
+boots=00000000-0000-4000-8000-000000000408
+query mira_migrator -c 'SET ROLE mira_owner' -c "
+    INSERT INTO homebrew.entries(id,rule_context_id,type,data)
+        VALUES ('$boots','$copy_owner','item','{\"spells\":[],\"speedBonusFeet\":5}');
+    INSERT INTO app.items(id,character_id,homebrew_entry_id,quantity,equipped,attuned)
+        VALUES ('$boots','$copy_character','$boots',1,false,true),
+               ('$blade','$copy_character','$blade',1,false,false)"
+equipment=$(query mira_app -c "BEGIN;
+    SELECT app.set_equipped('$other_owner','$copy_character','$boots',true),
+           app.set_equipped('$copy_owner','$other_owner','$boots',true),
+           app.set_equipped('$copy_owner','$copy_character','$blade',true);
+    SELECT app.set_equipped('$copy_owner','$copy_character','$boots',true);
+    SELECT app.set_equipped('$copy_owner','$copy_character','$boots',true);
+    SELECT equipped,attuned,quantity,revision FROM app.items WHERE id='$boots';
+    ROLLBACK;
+    SELECT equipped,attuned,quantity,revision FROM app.items WHERE id='$boots'")
+[ "$equipment" = 'f|f|f
+t
+f
+t|t|1|2
+f|t|1|1' ] || { echo "Ausrüstungsrechte oder Rücknahme fehlerhaft: $equipment" >&2; exit 1; }
+echo 'Ausrüstungsrechte, Exemplar und Rücknahme geprüft'
+shield=00000000-0000-4000-8000-000000000409
+query mira_migrator -c 'SET ROLE mira_owner' -c "
+    UPDATE homebrew.entries SET data='{\"spells\":[],\"armorClass\":{\"base\":18,\"modifiers\":[]}}'
+       WHERE id IN ('$blade','$boots');
+    INSERT INTO homebrew.entries(id,rule_context_id,type,data)
+        VALUES ('$shield','$copy_owner','item','{\"spells\":[],\"armorClassBonus\":2}');
+    INSERT INTO app.items(id,character_id,homebrew_entry_id,quantity,equipped,attuned)
+        VALUES ('$shield','$copy_character','$shield',1,false,false)"
+armor=$(query mira_app -c "BEGIN;
+    SELECT app.set_equipped('$copy_owner','$copy_character','$blade',true);
+    SELECT app.set_equipped('$copy_owner','$copy_character','$boots',true);
+    SELECT app.set_equipped('$copy_owner','$copy_character','$shield',true);
+    SELECT app.set_equipped('$copy_owner','$copy_character','$blade',false);
+    SELECT app.set_equipped('$copy_owner','$copy_character','$boots',true);
+    SELECT app.set_equipped('$copy_owner','$copy_character','$blade',true);
+    SELECT count(*) FROM app.items WHERE character_id='$copy_character' AND equipped;
+    ROLLBACK")
+[ "$armor" = 't
+f
+t
+t
+t
+f
+2' ] || { echo "Rüstungsformeln oder Schildbonus fehlerhaft: $armor" >&2; exit 1; }
+deny mira_importer 'SELECT app.create_stack(NULL,NULL,NULL,NULL,1)'
+query mira_app -c 'SELECT local_name FROM app.items' -c 'SELECT created_item FROM app.count_receipts' -c 'SELECT app.create_stack(NULL,NULL,NULL,NULL,1)' >/dev/null
 echo 'Charakter- und Inventarrechte geprüft'
 deny mira_app 'SELECT created_at FROM app.rule_contexts'
 deny mira_app 'SELECT updated_at FROM app.rule_contexts'

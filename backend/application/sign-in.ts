@@ -128,6 +128,7 @@ export interface SignInStore {
       source: string;
       browserDigest: string;
       sessionDigest: string;
+      previous?: string;
     },
     decide: (state: Attempt, session?: StoredSession) => Promise<Decision>,
   ): Promise<Decision>;
@@ -166,7 +167,12 @@ export function sessions(
         },
       );
     },
-    async check(browser?: string, token?: string, creationSession?: string) {
+    async check(
+      browser?: string,
+      token?: string,
+      creationSession?: string,
+      previous?: string,
+    ) {
       // Read the predecessor first. Only the subsequent authenticated account
       // check may release a key, including after both cookies have disappeared.
       const prior = creationSession
@@ -199,6 +205,21 @@ export function sessions(
           remainingMs: sessionDeadline(session) - now,
         } as const;
       }
+      // On browser restart only a known predecessor can preserve sealed work.
+      // Never restore authentication without both cookies.
+      if (
+        !token &&
+        session &&
+        !session.suspended &&
+        previous &&
+        previous === secrets.digest("sign-out:" + session.sessionDigest)
+      )
+        return {
+          authenticated: false,
+          expired: previous,
+          keepCreation: !!prior && !prior.suspended,
+          browser: undefined,
+        } as const;
       // If a committed sign-in lost its cookie, start over without disclosing the orphan session.
       return {
         authenticated: false,
@@ -229,18 +250,24 @@ export function sessions(
       source: string,
       email: string,
       password: string,
+      restart?: string,
     ) {
       const token = secrets.create();
       const result = await store.attempt(
         {
           browserDigest: secrets.digest(browser),
           sessionDigest: secrets.digest(token),
+          previous: restart,
           source,
           email: mailbox(email),
         },
         async (state, existing) => {
           const now = clock();
-          if (existing && sessionActive(existing, now))
+          if (
+            existing &&
+            sessionActive(existing, now) &&
+            restart !== secrets.digest("sign-out:" + existing.sessionDigest)
+          )
             return { kind: "session-changed" };
           const decision = await decideSignIn(
             state,

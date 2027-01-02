@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { calculateCharacter } from "@mira/character-mechanics";
-import { personalCharacter } from "@/app/characterAdapter";
+import { createSheetTab, personalCharacter } from "@/app/characterAdapter";
 import { characterResponse } from "./characterResponse";
 
 const session = "a".repeat(64);
@@ -54,6 +54,80 @@ describe("characterAdapter", () => {
       await expect(
         characterAdapter.read(new AbortController().signal),
       ).rejects.toMatchObject({ reason: "contract" });
+    },
+  );
+  it.each(["counts", "correction", "newer"])(
+    "protects the entire target after a denied write (%s)",
+    async (mode) => {
+      vi.stubGlobal("navigator", {
+        onLine: true,
+        locks: {
+          request: async (
+            _: string,
+            options: unknown,
+            run: (lock: object) => Promise<void>,
+          ) => run({}),
+        },
+      });
+      const tab = createSheetTab();
+      const target = headers["X-Mira-Character"];
+      const notify = vi.fn();
+      const source = tab.character({ session, target, notify });
+      localStorage.setItem("mira:access", session);
+      const signal = new AbortController().signal;
+      vi.stubGlobal("fetch", async () =>
+        Response.json(characterResponse(), {
+          headers: { ...headers, "X-Mira-Count-Key": "a".repeat(64) },
+        }),
+      );
+      try {
+        await source.read(signal);
+        if (!source.correction || !source.counts)
+          throw Error("Missing adapters");
+        const item = "potion",
+          basis = "f".repeat(64),
+          operation = crypto.randomUUID();
+        await source.counts.store(item, undefined, {
+          item,
+          basis,
+          input: "3",
+          before: 2,
+        });
+        const prefix = "mira:personal:" + session + ":";
+        const correction = prefix + "correction:" + target + ":peer";
+        const count = prefix + "counts:" + target + ":" + item;
+        const unrelated = prefix + "counts:other:armor";
+        localStorage.setItem(correction, crypto.randomUUID() + ":draft");
+        localStorage.setItem(unrelated, "sealed:keep");
+        vi.stubGlobal("fetch", async () => {
+          if (mode === "newer") localStorage.setItem(count, "sealed:newer");
+          return Response.json({ code: "character_missing" }, { status: 404 });
+        });
+        if (mode === "counts")
+          await expect(
+            source.counts.submit({ item, basis, operation, total: 3 }, signal),
+          ).rejects.toThrow("Access lost");
+        else
+          expect(
+            await source.correction.submit({
+              operation,
+              basis,
+              change: { kind: "scores", baseAbilities: {} },
+            }),
+          ).toBe("blocked");
+        expect(localStorage.getItem(correction)).toBeNull();
+        expect(localStorage.getItem(count)).toBe(
+          mode === "newer" ? "sealed:newer" : null,
+        );
+        expect(localStorage.getItem(unrelated)).toBe("sealed:keep");
+        expect(notify).toHaveBeenLastCalledWith(
+          mode === "newer"
+            ? { kind: "recheck", references: [target], excluded: [] }
+            : { kind: "denied", reference: target },
+        );
+      } finally {
+        tab.release();
+      }
     },
   );
   it.each([200, 204, 404])(
@@ -136,6 +210,8 @@ describe("characterAdapter", () => {
       const second = prefix + "d".repeat(64) + ":peer";
       localStorage.setItem(first, "protected");
       localStorage.setItem(second, "protected");
+      const armor = second.replace(":damage:", ":counts:");
+      localStorage.setItem(armor, "sealed:armor");
       vi.stubGlobal("fetch", async () =>
         status === 204
           ? new Response(null, { status, headers })
@@ -154,6 +230,9 @@ describe("characterAdapter", () => {
       );
       expect(localStorage.getItem(second)).toBe(
         status === 409 ? "protected" : null,
+      );
+      expect(localStorage.getItem(armor)).toBe(
+        status === 409 ? "sealed:armor" : null,
       );
     },
   );
@@ -197,6 +276,84 @@ describe("characterAdapter", () => {
       readAny({ character, items: [], definitions }),
     ).resolves.toMatchObject({ ...character, initiative: "wisdom" });
   });
+  it("reads inventory with unknown abilities on a regular first save", async () => {
+    const { items, definitions } = characterResponse();
+    const sheet = await readAny({
+      character: { kind: "partial", name: "Nera", baseAbilities: {} },
+      items,
+      definitions: definitions.filter((d) =>
+        ["rule", "rule-set", "item"].includes(d.type),
+      ),
+    });
+    expect(sheet.inventory).toHaveLength(items.length);
+  });
+  const option = {
+    id: "ration",
+    basis: "b".repeat(64),
+    origin: "compendium",
+    edition: "2024",
+    translations: { de: { name: "Rationen" } },
+  };
+  it("keeps copy options apart from stacks and owned definitions", async () => {
+    const sword = {
+      ...option,
+      id: "sword",
+      translations: { de: { name: "Langschwert" } },
+    };
+    const sheet = await read({ ...characterResponse(), copyOptions: [sword] });
+    expect(sheet.itemOptions).toEqual([
+      {
+        id: "sword",
+        origin: "compendium",
+        edition: "2024",
+        basis: option.basis,
+        name: { de: "Langschwert" },
+        stackable: false,
+      },
+    ]);
+    expect(sheet.input.itemDefinitions).not.toContainEqual(
+      expect.objectContaining({ id: "sword" }),
+    );
+  });
+  it("rejects one definition offered as both stack and individual", async () => {
+    await expect(
+      read({
+        ...characterResponse(),
+        stackOptions: [option],
+        copyOptions: [option],
+      }),
+    ).rejects.toMatchObject({ reason: "contract" });
+  });
+  it("keeps available stack definitions outside the calculation inputs", async () => {
+    const dto = characterResponse();
+    const sheet = await read({ ...dto, stackOptions: [option] });
+    expect(sheet.itemOptions).toEqual([
+      {
+        id: "ration",
+        stackable: true,
+        basis: option.basis,
+        origin: "compendium",
+        edition: "2024",
+        name: { de: "Rationen" },
+      },
+    ]);
+    expect(sheet.input.itemDefinitions).not.toContainEqual(
+      expect.objectContaining({ id: "ration" }),
+    );
+  });
+  it.each([
+    [option, option],
+    [{ ...option, basis: "bad" }],
+    [{ ...option, edition: undefined }],
+    [{ ...option, origin: "homebrew" }],
+  ])(
+    "rejects malformed or ambiguous stack options %#",
+    async (...stackOptions) => {
+      await expect(
+        read({ ...characterResponse(), stackOptions }),
+      ).rejects.toMatchObject({ reason: "contract" });
+    },
+  );
   it("discards a late positive response without revoking a possibly extended session", async () => {
     vi.useFakeTimers();
     const notify = vi.fn();
@@ -234,6 +391,140 @@ describe("characterAdapter", () => {
       expect(notify.mock.calls[0]?.[0].kind).toBe(expected);
     },
   );
+  it.each([
+    [true, 3, "a".repeat(64), true],
+    [false, 2, undefined, false],
+    [true, 3, undefined, false],
+    [true, 0, "a".repeat(64), false],
+    [true, 2147483648, "a".repeat(64), false],
+    [false, 1, "a".repeat(64), false],
+  ] as const)(
+    "checks stack definition and basis %#",
+    async (stackable, quantity, basis, valid) => {
+      const dto = characterResponse();
+      const result = read({
+        ...dto,
+        items: [
+          {
+            ...dto.items[0],
+            definitionId: "potion",
+            origin: "compendium",
+            quantity,
+            basis,
+            equipped: false,
+            attuned: false,
+          },
+        ],
+        definitions: [
+          ...dto.definitions.filter((d) => d.type !== "item"),
+          {
+            id: "potion",
+            type: "item",
+            origin: "compendium",
+            edition: "2024",
+            data: {
+              spells: [],
+              stackable,
+              translations: { de: { name: "Trank" } },
+            },
+          },
+        ],
+      });
+      if (valid)
+        await expect(result).resolves.toMatchObject({
+          inventory: [{ quantity, basis }],
+        });
+      else await expect(result).rejects.toMatchObject({ reason: "contract" });
+    },
+  );
+  it.each([
+    ["2014", "Langschwert", "Longsword"],
+    ["2024", "Kurzschwert", "Longsword"],
+    ["2024", "Langschwert", "Shortsword"],
+    ["2024", "Langschwert", undefined],
+  ])(
+    "rejects a conflicting label for the owned option %s %s %s",
+    async (edition, de, en) => {
+      const dto = characterResponse();
+      const id = "sword";
+      const data = {
+        spells: [],
+        translations: {
+          de: { name: "Langschwert" },
+          en: { name: "Longsword" },
+        },
+      };
+      await expect(
+        read({
+          ...dto,
+          items: [
+            {
+              ...dto.items[0],
+              definitionId: id,
+              origin: "compendium",
+              equipped: false,
+              attuned: false,
+              quantity: 1,
+            },
+          ],
+          definitions: [
+            ...dto.definitions.filter((d) => d.type !== "item"),
+            { id, type: "item", origin: "compendium", edition: "2024", data },
+          ],
+          copyOptions: [
+            {
+              ...option,
+              id,
+              edition,
+              translations: {
+                de: { name: de },
+                ...(en ? { en: { name: en } } : {}),
+              },
+            },
+          ],
+        }),
+      ).rejects.toMatchObject({ reason: "contract" });
+    },
+  );
+  it("keeps copy identity, names and quantities separate from calculation inputs", async () => {
+    const dto = characterResponse();
+    const definitionId = "sword";
+    const items = ["1", "2"].map((n) => ({
+      id: "00000000-0000-4000-8000-00000000020" + n,
+      origin: "compendium",
+      definitionId,
+      quantity: 1,
+      equipped: false,
+      attuned: false,
+    }));
+    const data = {
+      spells: [],
+      translations: { de: { name: "Langschwert" }, en: { name: "Longsword" } },
+    };
+    const sheet = await read({
+      ...dto,
+      items,
+      definitions: [
+        ...dto.definitions.filter((d) => d.type !== "item"),
+        {
+          id: definitionId,
+          type: "item",
+          origin: "compendium",
+          edition: "2024",
+          data,
+        },
+      ],
+    });
+    expect(sheet.inventory).toEqual(
+      items.map(({ id }) => ({
+        id,
+        definitionId,
+        quantity: 1,
+        name: { de: "Langschwert", en: "Longsword" },
+      })),
+    );
+    expect(sheet.input.itemDefinitions).toEqual([{ id: "sword" }]);
+  });
   it("rejects two equipped suits even when they share a definition", async () => {
     const dto = characterResponse();
     const [armor] = dto.items;
@@ -455,7 +746,13 @@ describe("characterAdapter", () => {
     ["definitions.10.data.speedBonusFeet", Number.MIN_SAFE_INTEGER - 1],
     ["definitions.9.data.speedBonusFeet", 5],
     ["definitions.10.edition", "2024"],
-    ["definitions.9.data.armorClass", undefined],
+    ["definitions.9.data.armorClass", null],
+    ["definitions.9.data", { spells: [], armorClassBonus: 1.5 }],
+    [
+      "definitions.9.data",
+      { spells: [], armorClassBonus: 2, speedBonusFeet: 5 },
+    ],
+    ["definitions.9.data", { spells: [], armorClassBonus: 2, stackable: true }],
     ["character.name", ""],
     ["character.portraitId", "mira.png"],
     ["character.baseAbilities.strength", 0],
@@ -503,6 +800,8 @@ describe("characterAdapter", () => {
     ["definitions.7.data.hitDie", "10"],
     ["definitions.8.edition", undefined],
     ["definitions.9.data.armorClass.modifiers.0.maximum", 1.5],
+    ["definitions.10.data", { spells: [] }],
+    ["definitions.10.data", { spells: [], translations: { de: { name: "" } } }],
     ["definitions.10.data.speedBonusFeet", null],
   ] as const)("given an invalid %s (%j)", (path, value) => {
     beforeEach(async () => {

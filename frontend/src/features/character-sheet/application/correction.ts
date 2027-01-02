@@ -9,6 +9,7 @@ import {
   assessOrigin,
   type OriginChoice,
   calculatePartialCharacter,
+  calculatePartialEquipment,
   type Ability,
 } from "@mira/character-mechanics";
 import type {
@@ -151,11 +152,33 @@ export function previewScores(
         });
       }
       const partial = calculatePartialCharacter(totals, sheet.initiative);
+      let species = sheet.equipment?.species;
+      if (origin && origin.speciesId !== species?.id) {
+        const { speedFeet } = assessOrigin(
+          sheet.originOptions ?? [],
+          origin,
+          baseAbilities,
+        );
+        species =
+          speedFeet === undefined
+            ? undefined
+            : { id: origin.speciesId, speedFeet };
+      }
+      const effects =
+        sheet.equipment &&
+        calculatePartialEquipment({
+          kind: "partial",
+          ...sheet.equipment,
+          totals,
+          species,
+        });
       return {
         baseAbilities,
         totals,
         sources,
         initiative: partial.initiativeBonus,
+        armor: effects?.armorClass?.value,
+        speed: effects?.speedFeet?.value,
         recordedMaximum: sheet.recordedMaximum,
         hp:
           sheet.gainRule && sheet.levels && sheet.classOptions

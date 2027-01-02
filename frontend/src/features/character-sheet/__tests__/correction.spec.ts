@@ -121,3 +121,24 @@ it("identifies malformed armor fields and counts Unicode characters", () => {
   expect(armorIssue({ ...draft, source: draft.source + "x" })).toBe("source");
   expect(armorIssue({ ...draft, value: "2.5" })).toBe("value");
 });
+
+it("previews the equipped shield and walking speed for a partial sheet", () => {
+  const sheet = {
+    kind: "partial" as const,
+    initiative: "dexterity" as const,
+    baseAbilities: { dexterity: 22 },
+    name: "Fen",
+    edition: "2024",
+    equipment: {
+      species: mira.input.species,
+      rules: mira.input.rules,
+      items: [{ id: "gift", definitionId: "shield", equipped: true }],
+      itemDefinitions: [{ id: "shield", armorClassBonus: 2 }],
+    },
+  };
+  expect(previewScores(sheet, { dexterity: "20" })).toMatchObject({
+    armor: 17,
+    speed: 30,
+  });
+  expect(previewScores(sheet, { dexterity: "" })?.armor).toBeUndefined();
+});

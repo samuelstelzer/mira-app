@@ -188,6 +188,56 @@ async function assertMigrationTarget(client: Client) {
     throw new Error(
       "Zieldatenbank ist nicht leer und die Erstanlage passt nicht zum Journal",
     );
+  const stackCorrections = await client.query(`
+    SELECT (SELECT attnotnull AND atthasdef FROM pg_attribute WHERE attrelid=to_regclass('app.accounts') AND attname='count_seed' AND NOT attisdropped) AS seed,
+    (SELECT relkind='r' AND relowner=current_user::regrole FROM pg_class WHERE oid=to_regclass('app.count_receipts')) AS receipts,
+    (SELECT prosecdef AND proowner=current_user::regrole FROM pg_proc WHERE oid=to_regprocedure('app.correct_stack(uuid,uuid,uuid,integer)')) AS writer`);
+  if (
+    Object.values(stackCorrections.rows[0]).some((value) =>
+      applied.length >= 15 ? value !== true : value !== null,
+    )
+  )
+    throw new Error(
+      "Zieldatenbank ist nicht leer und die Mengenkorrektur passt nicht zum Journal",
+    );
+
+  const stacks = await client.query(`
+    SELECT (SELECT atttypid='text'::regtype FROM pg_attribute WHERE attrelid=to_regclass('app.items') AND attname='local_name' AND NOT attisdropped) AS label,
+    (SELECT atttypid='uuid'::regtype FROM pg_attribute WHERE attrelid=to_regclass('app.count_receipts') AND attname='created_item' AND NOT attisdropped) AS created,
+    (SELECT prosecdef AND proowner=current_user::regrole FROM pg_proc WHERE oid=to_regprocedure('app.create_stack(uuid,uuid,uuid,text,integer)')) AS writer`);
+  if (
+    Object.values(stacks.rows[0]).some((value) =>
+      applied.length >= 16 ? value !== true : value !== null,
+    )
+  )
+    throw new Error(
+      "Zieldatenbank ist nicht leer und der Stapelzugang passt nicht zum Journal",
+    );
+
+  const copies = await client.query(`
+    SELECT proowner=current_user::regrole AND prosecdef AS owned
+    FROM pg_proc WHERE oid=to_regprocedure('app.create_copy(uuid,uuid,uuid,text)')`);
+  if (applied.length >= 17 ? !copies.rows[0]?.owned : copies.rows.length)
+    throw new Error(
+      "Zieldatenbank ist nicht leer und der Einzelzugang passt nicht zum Journal",
+    );
+
+  const equipment = await client.query(`
+    SELECT proowner=current_user::regrole AND prosecdef AS owned,
+           obj_description(oid,'pg_proc') AS version
+    FROM pg_proc WHERE oid=to_regprocedure('app.set_equipped(uuid,uuid,uuid,boolean)')`);
+  if (
+    applied.length >= 18 &&
+    equipment.rows[0]?.version !==
+      (applied.length >= 19 ? "Equipment with exclusive armor formula" : null)
+  )
+    throw new Error(
+      "Zieldatenbank ist nicht leer und die Rüstungsprüfung passt nicht zum Journal",
+    );
+  if (applied.length >= 18 ? !equipment.rows[0]?.owned : equipment.rows.length)
+    throw new Error(
+      "Zieldatenbank ist nicht leer und die Ausrüstungsfunktion passt nicht zum Journal",
+    );
 
   // Migration 0001 introduces the importer's only write operation.
   const installer = await client.query(`

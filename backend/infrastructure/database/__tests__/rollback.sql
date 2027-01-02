@@ -1,5 +1,10 @@
 -- Isolierter Rückweg zu DB17–DB21 ohne Anwendungsobjekte.
 BEGIN;
+DROP FUNCTION app.set_equipped(uuid,uuid,uuid,boolean);
+DROP FUNCTION app.create_copy(uuid,uuid,uuid,text);
+DROP FUNCTION app.create_stack(uuid,uuid,uuid,text,integer);
+DROP FUNCTION app.correct_stack(uuid,uuid,uuid,integer);
+DROP TABLE app.count_receipts;
 DROP TRIGGER advance_character_revision ON app.characters;
 DROP FUNCTION app.advance_character_revision();
 DROP TABLE app.correction_receipts;

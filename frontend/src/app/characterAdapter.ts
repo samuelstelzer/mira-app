@@ -17,7 +17,7 @@ import {
 } from "@/app/api/character";
 import {
   accessKey,
-  damageAtRequest,
+  draftsAtRequest,
   hasCreation,
   reserveCreation,
   pendingCreation,
@@ -25,6 +25,7 @@ import {
   requireCurrent,
 } from "@/app/api/browserSignOut";
 import { protectedInput } from "@/app/api/protectedInput";
+import { countAdapter, equipmentAdapter } from "@/app/api/countStorage";
 import portrait from "@mondwacht/mira.png";
 import { damageTab } from "@/app/api/damage";
 import illustration from "@mondwacht/reise.png";
@@ -35,8 +36,22 @@ function mapCharacter({
   definitions,
   originOptions,
   classOptions,
+  itemOptions,
 }: CharacterDto) {
   const index = new Map(definitions.map((entry) => [entry.id, entry]));
+  for (const option of itemOptions) {
+    const owned = index.get(option.id);
+    if (
+      owned &&
+      (owned.type !== "item" ||
+        owned.origin !== option.origin ||
+        owned.data.stackable !== option.stackable ||
+        (owned.origin === "compendium" && owned.edition !== option.edition) ||
+        owned.data.name?.de !== option.name.de ||
+        owned.data.name.en !== option.name.en)
+    )
+      throw new InvalidResponse();
+  }
   const used = new Set<string>();
   function lookup(id: string) {
     used.add(id);
@@ -86,6 +101,50 @@ function mapCharacter({
     )
       throw new InvalidResponse();
   }
+  let armored = false;
+  const inventory = items.map(
+    ({
+      id,
+      definitionId,
+      origin,
+      equipped,
+      attuned,
+      quantity,
+      basis,
+      equipmentBasis,
+      localName,
+    }) => {
+      const definition = lookup(definitionId);
+      if (definition?.type !== "item" || definition.origin !== origin)
+        throw new InvalidResponse();
+      if (
+        equipmentBasis &&
+        !("speedBonusFeet" in definition.data.effects) &&
+        !("armorClass" in definition.data.effects) &&
+        !("armorClassBonus" in definition.data.effects)
+      )
+        throw new InvalidResponse();
+      if (
+        definition.data.stackable
+          ? !basis || equipped || attuned
+          : basis || quantity !== 1
+      )
+        throw new InvalidResponse();
+      if (equipped && "armorClass" in definition.data.effects) {
+        if (armored) throw new InvalidResponse();
+        armored = true;
+      }
+      return {
+        id,
+        quantity,
+        definitionId,
+        ...(basis ? { basis } : {}),
+        ...(equipmentBasis ? { equipmentBasis, attuned } : {}),
+        ...(localName ? { localName } : {}),
+        name: definition.data.name,
+      };
+    },
+  );
   if ("kind" in character) {
     for (const level of character.levels ?? []) {
       const entry = lookup(level.classId);
@@ -104,9 +163,32 @@ function mapCharacter({
       )
         throw new InvalidResponse();
     }
-    if (items.length || used.size !== index.size) throw new InvalidResponse();
+    if (used.size !== index.size) throw new InvalidResponse();
     return {
       ...character,
+      inventory,
+      itemOptions,
+      equipment: {
+        species:
+          species?.type === "species"
+            ? { id: species.id, speedFeet: species.data.speedFeet }
+            : undefined,
+        rules: {
+          armorClass: { id: ac.id, unarmored: ac.data.unarmored },
+          abilityScoreMaximum: {
+            id: maximum.id,
+            default: maximum.data.default,
+          },
+        },
+        items: items.map(({ id, definitionId, equipped }) => ({
+          id,
+          definitionId,
+          equipped,
+        })),
+        itemDefinitions: definitions
+          .filter((d) => d.type === "item")
+          .map((d) => ({ id: d.id, ...d.data.effects })),
+      },
       levels: character.levels?.map(({ selections, ...row }) => ({
         ...row,
         feat: selections?.feat && {
@@ -172,8 +254,9 @@ function mapCharacter({
       hitPointRollAdjustment: row.hitPointRollAdjustment,
     })),
   ] as const;
-  let armored = false;
   const result = {
+    itemOptions,
+    inventory,
     name: character.name,
     ...(classOptions ? { classOptions } : {}),
     ...(character.training ? { training: character.training } : {}),
@@ -237,19 +320,14 @@ function mapCharacter({
         armorClass: { id: ac.id, unarmored: ac.data.unarmored },
         initiative: { id: initiative.id, ability: initiative.data.ability },
       },
-      items: items.map(({ id, definitionId, origin, equipped }) => {
-        const definition = lookup(definitionId);
-        if (definition?.type !== "item" || definition.origin !== origin)
-          throw new InvalidResponse();
-        if (equipped && "armorClass" in definition.data) {
-          if (armored) throw new InvalidResponse();
-          armored = true;
-        }
-        return { id, definitionId, equipped };
-      }),
+      items: items.map(({ id, definitionId, equipped }) => ({
+        id,
+        definitionId,
+        equipped,
+      })),
       itemDefinitions: definitions
         .filter((d) => d.type === "item")
-        .map((d) => ({ id: d.id, ...d.data })),
+        .map((d) => ({ id: d.id, ...d.data.effects })),
     },
   };
   if (used.size !== index.size) throw new InvalidResponse();
@@ -295,7 +373,33 @@ export function personalCharacter(
   tab?: ReturnType<typeof damageTab>,
   submissionKey?: (session: string) => string,
 ): CharacterSource {
+  function deny(reference: string, remove: ReturnType<typeof draftsAtRequest>) {
+    const change = remove((ref) => ref === reference);
+    if (change.recheck.length)
+      notify({
+        kind: "recheck",
+        references: change.recheck,
+        excluded: change.removed,
+      });
+    else notify({ kind: "denied", reference });
+  }
+  let countKey: string | null = null;
+  const access = [
+    session,
+    () => target,
+    () => countKey,
+    (
+      kind: "denied" | "expired",
+      forget: ReturnType<typeof draftsAtRequest>,
+    ) => {
+      if (kind === "denied" && target) deny(target, forget);
+      else notify({ kind });
+    },
+  ] as const;
   const source: CharacterSource = {
+    counts: countAdapter(...access),
+    equipment: equipmentAdapter(...access),
+
     scope: [session, target ?? "entry", crypto.randomUUID()],
     async read(signal) {
       try {
@@ -309,7 +413,7 @@ export function personalCharacter(
         signal.throwIfAborted();
         requireCurrent(nonce);
         target ??= drafts?.target;
-        const forget = damageAtRequest(session);
+        const forget = draftsAtRequest(session);
         const result = await fetchCharacter(signal, session, target);
         signal.throwIfAborted();
         requireCurrent(nonce);
@@ -362,6 +466,7 @@ export function personalCharacter(
         }
         target = result.reference;
         const character = mapCharacter(result.dto);
+        countKey = result.countKey;
         if (original === session && drafts) {
           source.damage = drafts.open(target, result.damageKey);
           const reference = target;
@@ -385,20 +490,13 @@ export function personalCharacter(
                   Date.now() >= result.deadline
                 )
                   return "blocked";
-                const remove = damageAtRequest(session);
+                const remove = draftsAtRequest(session);
                 const outcome = await patchCharacter(session, reference, input);
                 requireCurrent(nonce);
                 if (localStorage.getItem(accessKey) !== session)
                   return "blocked";
                 if (outcome === "denied") {
-                  const change = remove((ref) => ref === reference);
-                  if (change.recheck.length)
-                    notify({
-                      kind: "recheck",
-                      references: change.recheck,
-                      excluded: change.removed,
-                    });
-                  else notify({ kind: "denied", reference });
+                  deny(reference, remove);
                   return "blocked";
                 }
                 if (outcome === "expired") {

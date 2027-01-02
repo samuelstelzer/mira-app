@@ -4,6 +4,10 @@ import illustrationUrl from "@mondwacht/reise.png";
 
 export const mira: CharacterData = {
   name: "Mira Thalwind",
+  inventory: [
+    { id: "armor", quantity: 1 },
+    { id: "boots", quantity: 1 },
+  ],
   portraitUrl,
   illustrationUrl,
   input: {

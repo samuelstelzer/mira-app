@@ -151,15 +151,42 @@ const seed = "infrastructure/database/seed.ts";
 const owner = "infrastructure/database/owner.ts";
 const installation = "application/install-package.ts";
 const character = "application/character.ts";
+const equipment = "application/equipment.ts";
 const route = "http/character.ts";
 const server = "app/server.ts";
 const characterReader = "infrastructure/database/character.ts";
 const characterSeed = "infrastructure/database/seed-character.ts";
 const contract = "infrastructure/character-contract.ts";
+const itemOptions = "infrastructure/database/item-options.ts";
 for (const [file, source] of [
   [contract, 'import {calculateHealth} from "@mira/character-mechanics"'],
   [server, 'import "../infrastructure/database/create-character.ts"'],
   ["infrastructure/database/create-character.ts", 'import "./character.ts"'],
+  [server, 'import "../http/correct-count.ts"'],
+  [
+    equipment,
+    'import {calculateWalkingSpeed} from "@mira/character-mechanics"',
+  ],
+  [
+    "application/correct-count.ts",
+    'import type {EquipmentChange} from "./equipment.ts"',
+  ],
+  [
+    "infrastructure/database/correct-count.ts",
+    'import {equipmentDecision} from "../../application/equipment.ts"',
+  ],
+  ["application/__tests__/equipment.spec.ts", 'import "../equipment.ts"'],
+  [server, 'import "../infrastructure/database/correct-count.ts"'],
+  ["http/openapi.ts", 'import "./correct-count.ts"'],
+  ["http/correct-count.ts", 'import "../application/correct-count.ts"'],
+  ["http/correct-count.ts", 'import "./session.ts"'],
+  ["http/correct-count.ts", 'import "typebox/value"'],
+  [
+    "infrastructure/database/correct-count.ts",
+    'import "../../application/correct-count.ts"',
+  ],
+  ["infrastructure/database/correct-count.ts", 'import "./character.ts"'],
+  ["infrastructure/database/correct-count.ts", 'import "./sign-in.ts"'],
   [character, 'import "./rule-context.ts"'],
   [
     "application/correct-character.ts",
@@ -228,6 +255,14 @@ for (const [file, source] of [
     'import "../../application/catalogue.ts"',
   ],
   [characterReader, 'import "./rule-context.ts"'],
+  [characterReader, 'import "./item-options.ts"'],
+  [itemOptions, 'import "./rule-context.ts"'],
+  [itemOptions, 'import "../../application/homebrew.ts"'],
+  [itemOptions, 'import "../../application/rule-context.ts"'],
+  [itemOptions, 'import "../character-contract.ts"'],
+  [itemOptions, 'import "../session-secrets.ts"'],
+  [itemOptions, 'import "drizzle-orm"'],
+  [itemOptions, 'import "typebox/value"'],
   [characterSeed, 'import "./owner.ts"'],
   [contract, 'import "typebox/value"'],
   [
@@ -276,6 +311,24 @@ for (const [file, source] of [
   [route, 'import "@mira/character-mechanics"'],
   [character, 'import "../../mechanics/character/abilities.ts"'],
   [route, 'import "../infrastructure/database/create-character.ts"'],
+  ["application/correct-count.ts", 'import "../http/correct-count.ts"'],
+  ["application/correct-count.ts", 'import "drizzle-orm"'],
+  [equipment, 'import "../../mechanics/character/equipment.ts"'],
+  [equipment, 'import "../../mechanics/character/index.ts"'],
+  [equipment, 'import "drizzle-orm"'],
+  [
+    "infrastructure/database/correct-count.ts",
+    'import "@mira/character-mechanics"',
+  ],
+  [
+    "http/correct-count.ts",
+    'import "../infrastructure/database/correct-count.ts"',
+  ],
+  ["infrastructure/database/correct-count.ts", 'import "./owner.ts"'],
+  [itemOptions, 'import "./owner.ts"'],
+  [itemOptions, 'import "fastify"'],
+  [character, 'import "../infrastructure/database/item-options.ts"'],
+  ["infrastructure/database/correct-count.ts", 'import "fastify"'],
   [server, 'import "./seed-character.ts"'],
   [server, 'import "../infrastructure/database/seed-character.ts"'],
   [server, 'import "./seed-sign-in.ts"'],

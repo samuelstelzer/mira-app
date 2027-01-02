@@ -1,10 +1,19 @@
 <script setup lang="ts">
+import { provide } from "vue";
+import RefreshValue from "@/shared/RefreshValue.vue";
+import { refreshKey } from "@/shared/refreshKey";
 import { useI18n } from "vue-i18n";
 import { signedBonus } from "./signedBonus";
 import { abilityNames } from "@/features/character-sheet/overview/characterSheetViewModel";
 import type { PartialSheetViewModel } from "./partialSheetViewModel";
 
-defineProps<{ sheet: PartialSheetViewModel }>();
+const props = defineProps<{
+  sheet: PartialSheetViewModel;
+  provisionalArmor?: boolean;
+  provisionalSpeed?: boolean;
+}>();
+const { t: global, locale } = useI18n({ useScope: "global" });
+provide(refreshKey, { snapshot: () => props.sheet, locale });
 const { t } = useI18n({
   useScope: "local",
   messages: {
@@ -75,6 +84,29 @@ function bonus(value?: number) {
           bonus(sheet.initiativeBonus)
         }}</strong>
       </div>
+      <div class="derived">
+        <span>{{ global("armorClass") }}</span>
+        <strong
+          ><RefreshValue :value="sheet.armorClass ?? t('unknown')" /><small
+            v-if="provisionalArmor"
+            >{{ global("provisional") }}</small
+          ></strong
+        >
+      </div>
+      <div class="derived">
+        <span>{{ global("speed") }}</span>
+        <strong
+          ><RefreshValue
+            :value="
+              sheet.speedFeet === undefined
+                ? t('unknown')
+                : global('distance', { feet: sheet.speedFeet })
+            "
+          /><small v-if="provisionalSpeed">{{
+            global("provisional")
+          }}</small></strong
+        >
+      </div>
       <h2>{{ t("scores") }}</h2>
       <dl class="scores">
         <div v-for="key in abilityNames" :key="key">
@@ -108,6 +140,7 @@ function bonus(value?: number) {
         </li>
       </ul>
     </section>
+    <slot />
   </main>
 </template>
 <style scoped lang="scss">
@@ -143,6 +176,22 @@ small,
 dd,
 ul {
   font: var(--font-small);
+}
+.derived {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  padding-block: var(--space-sm);
+  border-bottom: var(--panel-border);
+  font: var(--font-message);
+  strong {
+    margin-inline-start: auto;
+    text-align: end;
+  }
+  small {
+    display: block;
+    color: var(--color-warning);
+  }
 }
 .initiative {
   display: flex;

@@ -57,26 +57,51 @@ function rule(value: unknown) {
 function itemData(value: unknown) {
   const data = object(value, [
     "spells",
+    "stackable",
     "armorClass",
     "armorClassBonus",
     "constitutionBonus",
     "speedBonusFeet",
+    "translations",
   ]);
+  if (
+    "stackable" in data &&
+    (typeof data.stackable !== "boolean" ||
+      "speedBonusFeet" in data ||
+      "armorClassBonus" in data ||
+      "armorClass" in data)
+  )
+    throw new InvalidResponse();
   if (array(data.spells).length) throw new InvalidResponse();
   if ("constitutionBonus" in data) {
     object(data, ["spells", "constitutionBonus"]);
-    return { constitutionBonus: integer(data.constitutionBonus, 1) };
+    return {
+      effects: { constitutionBonus: integer(data.constitutionBonus, 1) },
+    };
   }
+  const name = "translations" in data ? names(data.translations) : undefined;
   if ("speedBonusFeet" in data) {
     if ("armorClass" in data || "armorClassBonus" in data)
       throw new InvalidResponse();
-    return { speedBonusFeet: integer(data.speedBonusFeet) };
+    return { name, effects: { speedBonusFeet: integer(data.speedBonusFeet) } };
+  }
+  if (!("armorClass" in data)) {
+    if ("armorClassBonus" in data)
+      return {
+        name,
+        effects: { armorClassBonus: integer(data.armorClassBonus) },
+      };
+    if (!name) throw new InvalidResponse();
+    return { name, stackable: data.stackable === true, effects: {} };
   }
   return {
-    armorClass: armorClass(data.armorClass),
-    ...("armorClassBonus" in data
-      ? { armorClassBonus: integer(data.armorClassBonus) }
-      : {}),
+    name,
+    effects: {
+      armorClass: armorClass(data.armorClass),
+      ...("armorClassBonus" in data
+        ? { armorClassBonus: integer(data.armorClassBonus) }
+        : {}),
+    },
   };
 }
 
@@ -85,7 +110,7 @@ function spellNames(value: unknown) {
   if ("de" in translations) return names(translations);
   return { en: text(object(translations.en, ["name"]).name) };
 }
-function names(value: unknown) {
+export function names(value: unknown) {
   const translations = object(value, ["de", "en"]);
   const name = (row: unknown) => text(object(row, ["name"]).name);
   return {

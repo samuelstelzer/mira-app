@@ -14,6 +14,7 @@ import {
   partialTotals,
   calculateCharacter,
   calculatePartialCharacter,
+  calculatePartialEquipment,
 } from "@mira/character-mechanics";
 import Type from "typebox";
 import { Value } from "typebox/value";
@@ -364,9 +365,12 @@ export function parseCharacter(value: unknown, version = 1) {
 
 const item = closed({
   id: uuid,
+  localName: Type.Optional(text),
   definitionId: text,
   origin: Type.Union([Type.Literal("compendium"), Type.Literal("homebrew")]),
-  quantity: Type.Literal(1),
+  quantity: Type.Integer({ minimum: 1, maximum: 2147483647 }),
+  basis: Type.Optional(Type.String({ pattern: "^[a-f0-9]{64}$" })),
+  equipmentBasis: Type.Optional(Type.String({ pattern: "^[a-f0-9]{64}$" })),
   equipped: Type.Boolean(),
   attuned: Type.Boolean(),
 });
@@ -379,22 +383,40 @@ const increase = closed({
 });
 const published = { id: text, origin: Type.Literal("compendium") };
 const variant = { ...published, edition: text };
+const names = closed({
+  de: closed({ name: text }),
+  en: Type.Optional(closed({ name: text })),
+});
+const noSpells = Type.Array(text, { maxItems: 0 });
+export const plainItemData = closed({
+  spells: noSpells,
+  translations: names,
+  stackable: Type.Optional(Type.Boolean()),
+});
 const itemData = Type.Union([
+  plainItemData,
+  closed({
+    spells: noSpells,
+    translations: Type.Optional(names),
+    armorClassBonus: number,
+  }),
   closed({
     spells: Type.Array(text, { maxItems: 0 }),
     constitutionBonus: positive,
   }),
   closed({
-    spells: Type.Array(text, { maxItems: 0 }),
+    spells: noSpells,
+    translations: Type.Optional(names),
     armorClass,
     armorClassBonus: Type.Optional(number),
   }),
-  closed({ spells: Type.Array(text, { maxItems: 0 }), speedBonusFeet: number }),
+  closed({
+    spells: noSpells,
+    translations: Type.Optional(names),
+    speedBonusFeet: number,
+  }),
 ]);
-const names = closed({
-  de: closed({ name: text }),
-  en: Type.Optional(closed({ name: text })),
-});
+
 const definition = Type.Union([
   closed({
     ...variant,
@@ -468,7 +490,23 @@ const definition = Type.Union([
     data: itemData,
   }),
 ]);
+const options = Type.Optional(
+  Type.Array(
+    closed({
+      id: text,
+      basis: Type.String({ pattern: "^[a-f0-9]{64}$" }),
+      origin: Type.Union([
+        Type.Literal("homebrew"),
+        Type.Literal("compendium"),
+      ]),
+      edition: Type.Optional(text),
+      translations: names,
+    }),
+  ),
+);
 export const overview = closed({
+  stackOptions: options,
+  copyOptions: options,
   classOptions: Type.Optional(
     Type.Array(closed({ id: text, hitDie: positive })),
   ),
@@ -518,14 +556,11 @@ export function validateOverview(value: unknown) {
   }
   if (snapshot.character.training) checkTraining(snapshot.character.training);
   checkHealth(snapshot);
+  return snapshot;
 }
 
-function checkHealth({
-  character,
-  items,
-  definitions,
-  originOptions,
-}: Type.Static<typeof overview>) {
+type Overview = Type.Static<typeof overview>;
+function originChoice(character: Overview["character"]) {
   const source = character.origin;
   const choice = source && {
     creationRules: source.creationRules,
@@ -537,6 +572,47 @@ function checkHealth({
       source.species.selections?.abilityScoreIncrease ??
       {},
   };
+
+  return choice;
+}
+export function partialEquipmentInputs(
+  character: Type.Static<typeof partial>,
+  definitions: Overview["definitions"],
+) {
+  const rules = definitions
+    .filter((d) => d.type === "rule")
+    .map((d) => ({ id: d.id, ...d.data }));
+  const armorClass = rules.find((d) => d.mechanic === "armorClass");
+  const abilityScoreMaximum = rules.find(
+    (d) => d.mechanic === "abilityScoreMaximum",
+  );
+  const species = definitions.find((d) => d.type === "species");
+  if (!armorClass || !abilityScoreMaximum || (character.origin && !species))
+    throw Error("Missing equipment rule");
+  return {
+    kind: "partial" as const,
+    totals: partialTotals(
+      character.baseAbilities,
+      originChoice(character),
+      character.levels?.map((row) => ({
+        feat: row.selections?.feat?.selections,
+      })),
+    ),
+    species: species && { id: species.id, speedFeet: species.data.speedFeet },
+    rules: { armorClass, abilityScoreMaximum },
+    itemDefinitions: definitions
+      .filter((d) => d.type === "item")
+      .map((d) => ({ id: d.id, ...d.data })),
+  };
+}
+function checkHealth({
+  character,
+  items,
+  definitions,
+  originOptions,
+}: Type.Static<typeof overview>) {
+  const source = character.origin;
+  const choice = originChoice(character);
   if (
     source &&
     (source.creationRules === "2014"
@@ -585,9 +661,13 @@ function checkHealth({
   const hitPoints = rules.find((d) => d.mechanic === "hitPoints");
   if ("kind" in character) {
     validatePaperHealth(character);
+    if (items.length)
+      calculatePartialEquipment({
+        ...partialEquipmentInputs(character, definitions),
+        items,
+      });
     const initiative = rules.find((r) => r.mechanic === "initiative");
-    if (!initiative || items.length)
-      throw new Error("Ungültige Berechnungsgrundlagen");
+    if (!initiative) throw new Error("Ungültige Berechnungsgrundlagen");
     const totals = partialTotals(
       character.baseAbilities,
       choice,

@@ -135,6 +135,9 @@ export async function seedCharacter(mode: string) {
       if (created) {
         await tx.execute(sql`INSERT INTO homebrew.entries(id,rule_context_id,type,data)
  VALUES(${bootsId},${contextId},'item',${JSON.stringify(boots)}::jsonb)`);
+        await tx.execute(sql`INSERT INTO homebrew.entries(id,rule_context_id,type,data)
+ VALUES('00000000-0000-4000-8000-000000000303',${contextId},'item',
+ '{"stackable":true,"spells":[],"translations":{"de":{"name":"Rationen"},"en":{"name":"Rations"}}}')`);
         await tx.execute(sql`INSERT INTO app.characters(id,owner_id,rule_context_id,name,data,schema_version)
  VALUES(${characterId},${owner},${contextId},${name},${JSON.stringify(data)}::jsonb,1)`);
         for (const item of items) {
@@ -152,7 +155,10 @@ export async function seedCharacter(mode: string) {
       const actual = await readSnapshot(tx, characterId, owner);
       if (
         !isDeepStrictEqual(actual?.character, { name, ...data }) ||
-        !isDeepStrictEqual(actual?.items, items) ||
+        !isDeepStrictEqual(
+          actual?.items.map(({ equipmentBasis: _basis, ...item }) => item),
+          items,
+        ) ||
         !isDeepStrictEqual(
           actual?.definitions.find((d) => d.id === bootsId)?.data,
           boots,

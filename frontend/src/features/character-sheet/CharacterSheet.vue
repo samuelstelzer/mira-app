@@ -3,6 +3,15 @@ import { useI18n } from "vue-i18n";
 import { nextTick, provide, ref, watch } from "vue";
 import RefreshValue from "@/shared/RefreshValue.vue";
 import { refreshKey } from "@/shared/refreshKey";
+import type {
+  InventoryRowViewModel,
+  EquipmentActionViewModel,
+  EquipmentGroupViewModel,
+  ItemOptionViewModel,
+  CountActionViewModel,
+  CorrectionViewModel,
+} from "@/features/inventory";
+import { InventoryList } from "@/features/inventory/ui";
 import { SpellList } from "@/features/spells/ui";
 import type { SpellRowViewModel } from "@/features/spells";
 import CharacterHeader from "./CharacterHeader.vue";
@@ -12,8 +21,22 @@ import ArmorCalculation from "./ArmorCalculation.vue";
 import CombatStats from "./CombatStats.vue";
 import AbilityScores from "./AbilityScores.vue";
 
+defineEmits<{
+  count: [action: CountActionViewModel];
+  equip: [action: EquipmentActionViewModel];
+}>();
 const props = defineProps<{
-  character: CharacterSheetViewModel & { spells: SpellRowViewModel[] };
+  equipmentGroups?: EquipmentGroupViewModel[];
+
+  edits?: CorrectionViewModel[];
+  editable?: boolean;
+  writable?: boolean;
+  saved?: { item: string; total: number; awaitingRead?: boolean };
+  character: CharacterSheetViewModel & {
+    spells: SpellRowViewModel[];
+    inventory: InventoryRowViewModel[];
+    itemOptions?: ItemOptionViewModel[];
+  };
 }>();
 const { t, locale } = useI18n();
 provide(refreshKey, { snapshot: () => props.character, locale });
@@ -51,6 +74,12 @@ watch(
         :armor-class="character.armorClass"
         :initiative-bonus="character.initiativeBonus"
         :speed-feet="character.speedFeet"
+        :provisional="
+          equipmentGroups?.some((group) => !group.armor && group.provisional)
+        "
+        :provisional-armor="
+          equipmentGroups?.some((group) => group.armor && group.provisional)
+        "
       />
       <ArmorCalculation
         v-if="character.armorDetails"
@@ -100,6 +129,19 @@ watch(
       :src="character.illustrationUrl"
       :alt="t('journey', { name: character.name })"
     />
+    <InventoryList
+      class="inventory"
+      :visible="!showSpells"
+      :items="character.inventory"
+      :options="character.itemOptions"
+      :edits="edits"
+      :editable="editable"
+      :writable="writable"
+      :saved="saved"
+      :equipment-groups="equipmentGroups"
+      @equip="$emit('equip', $event)"
+      @count="$emit('count', $event)"
+    />
     <nav v-if="showSpells">
       <button type="button" ref="back" @click="switchView(false)">
         <svg
@@ -139,6 +181,9 @@ main {
   padding: var(--page-gutter);
 }
 
+.inventory {
+  grid-column: 1 / -1;
+}
 .sheet {
   container-type: inline-size;
   display: grid;

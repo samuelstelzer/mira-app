@@ -8,6 +8,140 @@ import { createSheetI18n } from "@/features/character-sheet/i18n";
 import { createSheetBuilder } from "@/features/character-sheet/application/buildCharacterSheet";
 
 describe("CharacterSheet", () => {
+  it.each([
+    ["de", "Angelegt · Bewegung +5 Fuß", "Abgelegt · Bewegung +5 Fuß inaktiv"],
+    ["en", "Equipped · Speed +5 ft", "Unequipped · Speed +5 ft inactive"],
+  ])(
+    "labels the active and inactive pairs in %s",
+    (language, active, inactive) => {
+      const items = ["first", "second"].map((id) => ({
+        id,
+        definitionId: "moon-boots",
+        equipped: id === "second",
+      }));
+      const sheet = mount(CharacterSheet, {
+        props: {
+          character: createSheetBuilder()({
+            ...mira,
+            inventory: items.map(({ id }) => ({ id, quantity: 1 })),
+            input: { ...mira.input, items },
+          }),
+        },
+        global: { plugins: [createSheetI18n(language)] },
+      });
+      try {
+        const rows = sheet.findAll("li label");
+        expect(rows[0]?.text()).toContain(inactive);
+        expect(rows[1]?.text()).toContain(active);
+      } finally {
+        sheet.unmount();
+      }
+    },
+  );
+  it.each([
+    ["de", "Pfeile", "Eigene Regel"],
+    ["en", "Arrows", "Homebrew"],
+  ])(
+    "identifies namesakes in the list, draft and confirmation in %s",
+    (language, label, origin) => {
+      const name = { de: "Pfeile", en: "Arrows" };
+      const itemOptions = ["type-000304", "type-000305"].map((id) => ({
+        id,
+        stackable: true,
+        origin: "homebrew" as const,
+        basis: id,
+        name,
+      }));
+      const character = createSheetBuilder()({
+        ...mira,
+        itemOptions,
+        inventory: itemOptions.map(({ id }, index) => ({
+          id: "copy-" + index,
+          definitionId: id,
+          quantity: 3,
+          basis: "original",
+          name,
+        })),
+      });
+      const sheet = mount(CharacterSheet, {
+        props: {
+          character,
+          edits: [
+            {
+              item: "copy-0",
+              before: 3,
+              input: "1",
+              total: 4,
+              state: "draft",
+              definitionId: "type-000304",
+            },
+          ],
+          saved: { item: "copy-1", total: 3 },
+        },
+        global: { plugins: [createSheetI18n(language)] },
+      });
+      try {
+        const variant = label + " · " + origin + " · ";
+        const rows = sheet.findAll("li label");
+        expect(rows[0]?.text()).toContain(variant + "000304");
+        expect(rows[1]?.text()).toContain(variant + "000305");
+        expect(sheet.get("form strong").text()).toContain(variant + "000304");
+        expect(sheet.get(".saved").text()).toContain(variant + "000305");
+      } finally {
+        sheet.unmount();
+      }
+    },
+  );
+  describe("given identical swords with a shared ID suffix", () => {
+    const first = "00000000-0000-4000-8000-000000000201";
+    const second = "00000000-0000-4000-8001-000000000201";
+    const build = createSheetBuilder();
+    const sheetWith = (...ids: string[]) =>
+      build({
+        ...mira,
+        inventory: ids.map((id) => ({
+          id,
+          quantity: 1,
+          name: { de: "Langschwert", en: "Longsword" },
+        })),
+        input: {
+          ...mira.input,
+          items: ids.map((id) => ({
+            id,
+            definitionId: "blade",
+            equipped: false,
+          })),
+          itemDefinitions: [{ id: "blade" }],
+        },
+      });
+    let sheet: VueWrapper;
+    beforeEach(() => {
+      sheet = mount(CharacterSheet, {
+        props: { character: sheetWith(first, second) },
+        global: { plugins: [createSheetI18n("de")] },
+      });
+    });
+    afterEach(() => sheet.unmount());
+    it("distinguishes both copies before selection", () => {
+      const labels = sheet.findAll("label").map((row) => row.text());
+      expect(labels).toHaveLength(2);
+      expect(labels[0]).not.toBe(labels[1]);
+    });
+    it("keeps the selected ID through reordering and reports its loss", async () => {
+      await sheet.get('input[value="' + second + '"]').setValue();
+      await sheet.setProps({ character: sheetWith(second, first) });
+      expect(sheet.get("input:checked").attributes("value")).toBe(second);
+      await sheet.setProps({ character: sheetWith(first) });
+      expect(sheet.find("input:checked").exists()).toBe(false);
+      expect(sheet.get('[role="status"]').text()).toContain(second);
+      await sheet.get("input").setValue();
+      expect(sheet.find('[role="status"]').exists()).toBe(false);
+    });
+    it("shows an empty inventory only for a sheet without rows", async () => {
+      await sheet.setProps({ character: sheetWith() });
+      expect(sheet.text()).toContain("Das Inventar ist leer.");
+    });
+  });
   describe("given two sources of the same spell", () => {
     it("keeps the selected grant when rows change order", async () => {
       const grant = nera.spells?.[0];
@@ -56,9 +190,32 @@ describe("CharacterSheet", () => {
     });
     afterEach(() => sheet.unmount());
 
+    it("uses the German name when the English translation is missing", async () => {
+      await sheet.setProps({
+        character: buildCharacterSheet({
+          ...mira,
+          inventory: [
+            { id: "armor", quantity: 1, name: { de: "Lederrüstung" } },
+            { id: "boots", quantity: 1 },
+          ],
+        }),
+      });
+      expect(sheet.get("li").text()).toContain("Lederrüstung");
+    });
+
+    it("localizes the placeholder on unnamed equipment", () => {
+      expect(sheet.get("li").text()).toContain(
+        language === "de" ? "Unbenannter Gegenstand" : "Unnamed item",
+      );
+    });
+
     it("keeps all values readable without optional media", async () => {
       await sheet.setProps({
-        character: buildCharacterSheet({ name: mira.name, input: mira.input }),
+        character: buildCharacterSheet({
+          name: mira.name,
+          input: mira.input,
+          inventory: mira.inventory,
+        }),
       });
       expect(sheet.find("img").exists()).toBe(false);
       expect(sheet.get("header").text()).toContain("42");

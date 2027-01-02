@@ -14,4 +14,6 @@ export interface PartialSheetViewModel {
   baseAbilities: KnownScores;
   modifiers: KnownScores;
   initiativeBonus?: number;
+  armorClass?: number;
+  speedFeet?: number;
 }

@@ -129,9 +129,14 @@ function sheetRecord(id: string, key: string) {
 }
 // A late denial cannot revoke work started after the request. Recheck access
 // if a reservation changed, including a replacement under the same name.
-export function damageAtRequest(id: string) {
-  const keys = () => personalKeys(id).filter((key) => sheetRecord(id, key));
-  const token = (key: string) => reservation(localStorage.getItem(key));
+export function draftsAtRequest(id: string) {
+  const inventory = (key: string) => key.startsWith(prefix(id) + "counts:");
+  const keys = () =>
+    personalKeys(id).filter((key) => sheetRecord(id, key) || inventory(key));
+  const token = (key: string) => {
+    const value = localStorage.getItem(key);
+    return inventory(key) ? value : reservation(value);
+  };
   const before = new Map(keys().map((key) => [key, token(key)]));
   return function forget(excluded: (target: string) => boolean) {
     const removed = new Set<string>();
@@ -157,6 +162,7 @@ export async function clearPersonal(
   id: string,
   returning?: string,
   keepSubmissions = false,
+  keepInventory = false,
 ) {
   try {
     if (!("caches" in window)) return;
@@ -168,6 +174,12 @@ export async function clearPersonal(
     );
   } finally {
     for (const key of personalKeys(id)) {
+      if (
+        keepInventory &&
+        key.startsWith(prefix(id) + "counts:") &&
+        localStorage.getItem(key)?.startsWith("sealed:")
+      )
+        continue;
       if (
         keepSubmissions &&
         (key === creationKey(id) ||

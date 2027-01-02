@@ -48,7 +48,7 @@ Assert-CharacterStable $before
 Invoke-OwnerSql 'ALTER TABLE app.items DROP CONSTRAINT reject_boots'
 Invoke-CharacterSeed T02
 $seeded = @(Get-CharacterRows)
-if ($seeded.Count -ne ($before.Count+7)) { throw 'Charakter-Seed unvollständig.' }
+if ($seeded.Count -ne ($before.Count+8)) { throw 'Charakter-Seed unvollständig.' }
 Invoke-CharacterSeed T02
 Assert-CharacterStable $seeded
 Invoke-CharacterSeed E1 'Auswahlkonflikt'

@@ -99,6 +99,41 @@
       "when": 1798816558838,
       "tag": "0013_correction_receipts",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798816558845,
+      "tag": "0020_daffy_scourge",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798816558846,
+      "tag": "0021_cooing_firelord",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798816558847,
+      "tag": "0022_receive_copy",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798816558848,
+      "tag": "0023_set_equipped",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798816558849,
+      "tag": "0024_armor_equipment",
+      "breakpoints": true
     }
   ]
 }

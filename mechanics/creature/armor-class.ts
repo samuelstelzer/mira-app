@@ -11,17 +11,31 @@ export interface ArmorClassParameters {
 export function calculateArmorClass(
   formula: ArmorClassParameters,
   modifiers: AbilityScores,
+): ArmorResult;
+export function calculateArmorClass(
+  formula: ArmorClassParameters,
+  modifiers: Partial<AbilityScores>,
+): ArmorResult | undefined;
+export function calculateArmorClass(
+  formula: ArmorClassParameters,
+  modifiers: Partial<AbilityScores>,
 ) {
-  const contributions = formula.modifiers.map(({ ability, maximum }) => {
+  const contributions: ArmorResult["contributions"] = [];
+  for (const { ability, maximum } of formula.modifiers) {
     const modifier = modifiers[ability];
-    return {
+    if (modifier === undefined) return;
+    contributions.push({
       ability,
       maximum,
       value: maximum === undefined ? modifier : Math.min(modifier, maximum),
-    };
-  });
+    });
+  }
   return {
     value: contributions.reduce((sum, c) => sum + c.value, formula.base),
     contributions,
   };
+}
+interface ArmorResult {
+  value: number;
+  contributions: { ability: Ability; maximum?: number; value: number }[];
 }
