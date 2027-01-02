@@ -12,17 +12,21 @@ if (
     "origin",
     "paths",
     "trail",
+    "arcana",
     "lantern",
     "lantern-old",
   ].includes(stand) ||
   extra.length
 )
   throw new Error(
-    "Select one source: A, B, C, origin, paths, trail, lantern or lantern-old",
+    "Select one source: A, B, C, origin, paths, trail, arcana, lantern or lantern-old",
   );
 const namespace = stand.startsWith("lantern")
   ? "lantern"
-  : stand === "paths" || stand === "origin" || stand === "trail"
+  : stand === "paths" ||
+      stand === "origin" ||
+      stand === "trail" ||
+      stand === "arcana"
     ? stand
     : "core";
 const directory = resolve(

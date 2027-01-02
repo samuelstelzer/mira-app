@@ -397,3 +397,36 @@ export const playTransitions = app.table(
     check("positive_position", sql`${t.position}>0`),
   ],
 );
+
+export const slotSpends = app.table(
+  "slot_spends",
+  {
+    session: text()
+      .notNull()
+      .references(() => playSessions.operation),
+    action: uuid().notNull(),
+    proposal: text().notNull(),
+    rank: integer(),
+    classId: text("class_id"),
+    die: integer(),
+    counterSource: text("counter_source"),
+    counterKey: text("counter_key"),
+    linkKey: text("link_key"),
+    amount: integer().notNull().default(1),
+    pactSourceId: text("pact_source_id"),
+    remaining: integer().notNull(),
+    balanceIndex: integer("balance_index"),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.session, t.action] }),
+    check("slot_rank", sql`${t.rank} BETWEEN 1 AND 9`),
+    check(
+      "spend_source",
+      sql`(${t.counterSource} IS NULL AND ${t.counterKey} IS NULL AND ${t.linkKey} IS NULL AND ((${t.rank} IS NOT NULL AND ${t.classId} IS NULL AND ${t.die} IS NULL AND ${t.amount}=1) OR
+ (${t.rank} IS NULL AND ${t.pactSourceId} IS NULL AND ${t.classId} IS NOT NULL AND ${t.classId}<>'' AND ${t.die} IS NOT NULL AND ${t.die}>0 AND ${t.amount}>0))) OR
+ (${t.counterSource} IS NOT NULL AND ${t.counterSource}<>'' AND ${t.counterKey} IS NOT NULL AND ${t.counterKey}<>'' AND (${t.linkKey} IS NULL OR ${t.linkKey}<>'') AND ${t.rank} IS NULL AND ${t.classId} IS NULL AND ${t.die} IS NULL AND ${t.pactSourceId} IS NULL AND ${t.amount}>0)`,
+    ),
+    check("slot_amount", sql`${t.remaining}>=0 AND ${t.balanceIndex}>=0`),
+  ],
+);

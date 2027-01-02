@@ -109,6 +109,29 @@ const subsequent = closed({
   hitPointRollAdjustment: Type.Union([nonnegative, Type.Literal("unknown")]),
 });
 
+const counterText = closed({ de: text, en: text });
+const units = (minimum: number) =>
+  Type.Integer({ minimum, maximum: 2147483647 });
+const counter = closed({
+  sourceId: text,
+  key: text,
+  source: counterText,
+  name: counterText,
+  description: counterText,
+  unit: Type.Union([Type.Literal("points"), Type.Literal("uses")]),
+  maximum: units(1),
+  minimum: Type.Optional(units(0)),
+  remaining: Type.Optional(units(0)),
+  recovery: Type.Union([Type.Literal("long"), Type.Literal("shortOrLong")]),
+  links: Type.Array(
+    closed({
+      key: text,
+      name: counterText,
+      cost: units(1),
+      itemId: Type.Optional(uuid),
+    }),
+  ),
+});
 const edition = Type.Union([Type.Literal("2014"), Type.Literal("2024")]);
 const originDocument = closed({
   creationRules: edition,
@@ -173,6 +196,23 @@ const armorAdjustment = closed({
   source: Type.Optional(label),
 });
 const character = closed({
+  counters: Type.Optional(Type.Array(counter)),
+  hitDiceRecovery: Type.Optional(Type.Literal("long")),
+  hitDice: Type.Optional(
+    Type.Array(
+      closed({ classId: text, die: positive, remaining: nonnegative }),
+    ),
+  ),
+  slotBalances: Type.Optional(
+    Type.Array(
+      closed({
+        rank: Type.Integer({ minimum: 1, maximum: 9 }),
+        remaining: nonnegative,
+        pactSourceId: Type.Optional(text),
+      }),
+    ),
+  ),
+
   armorAdjustment: Type.Optional(armorAdjustment),
   training: Type.Optional(training),
   health: Type.Optional(
@@ -379,23 +419,71 @@ const increase = closed({
 });
 const published = { id: text, origin: Type.Literal("compendium") };
 const variant = { ...published, edition: text };
+const itemSpells = Type.Array(
+  closed({
+    key: Type.String({ pattern: "^[a-z][a-zA-Z0-9]*$" }),
+    spellId: text,
+  }),
+);
 const itemData = Type.Union([
   closed({
-    spells: Type.Array(text, { maxItems: 0 }),
+    spells: itemSpells,
     constitutionBonus: positive,
   }),
   closed({
-    spells: Type.Array(text, { maxItems: 0 }),
+    spells: itemSpells,
     armorClass,
     armorClassBonus: Type.Optional(number),
   }),
-  closed({ spells: Type.Array(text, { maxItems: 0 }), speedBonusFeet: number }),
+  closed({ spells: itemSpells, speedBonusFeet: number }),
 ]);
 const names = closed({
   de: closed({ name: text }),
   en: Type.Optional(closed({ name: text })),
 });
+const slotTable = Type.Array(
+  closed({
+    levelFrom: positive,
+    value: closed(
+      Object.fromEntries(
+        Array.from({ length: 9 }, (_, i) => [
+          String(i + 1),
+          Type.Optional(nonnegative),
+        ]),
+      ),
+    ),
+  }),
+  { minItems: 1 },
+);
+const casting = closed({
+  levelFrom: positive,
+  key: Type.String({ pattern: "^[a-z][a-zA-Z0-9]*$" }),
+  featureId: text,
+  parameters: closed({
+    ability,
+    spellSlots: slotTable,
+    casterLevelContribution: Type.Optional(
+      closed({
+        divisor: positive,
+        rounding: Type.Union([Type.Literal("up"), Type.Literal("down")]),
+      }),
+    ),
+  }),
+});
+const slotFeature = closed({
+  mechanic: Type.Union([
+    Type.Literal("spellcasting"),
+    Type.Literal("pactMagic"),
+  ]),
+  recovery: Type.Union([Type.Literal("long"), Type.Literal("shortOrLong")]),
+});
 const definition = Type.Union([
+  closed({ ...variant, type: Type.Literal("feature"), data: slotFeature }),
+  closed({
+    ...variant,
+    type: Type.Literal("subclass"),
+    data: closed({ classId: text, translations: names, casting }),
+  }),
   closed({
     ...variant,
     type: Type.Literal("rule-set"),
@@ -405,6 +493,7 @@ const definition = Type.Union([
         hitPoints: text,
         armorClass: text,
         initiative: text,
+        multiclassSpellSlots: Type.Optional(text),
       }),
     }),
   }),
@@ -424,6 +513,10 @@ const definition = Type.Union([
       }),
       closed({ mechanic: Type.Literal("armorClass"), unarmored: armorClass }),
       closed({ mechanic: Type.Literal("initiative"), ability }),
+      closed({
+        mechanic: Type.Literal("multiclassSpellSlots"),
+        progression: slotTable,
+      }),
     ]),
   }),
   closed({
@@ -434,7 +527,11 @@ const definition = Type.Union([
   closed({
     ...variant,
     type: Type.Literal("class"),
-    data: closed({ hitDie: positive, translations: Type.Optional(names) }),
+    data: closed({
+      casting: Type.Optional(casting),
+      hitDie: positive,
+      translations: Type.Optional(names),
+    }),
   }),
   closed({
     ...variant,
@@ -500,7 +597,6 @@ export const overview = closed({
       endedAt: nonnegative,
     }),
   ),
-  character,
   items: Type.Array(item),
   definitions: Type.Array(definition, { minItems: 1 }),
   timeline: Type.Optional(
@@ -541,6 +637,7 @@ export function validateOverview(value: unknown) {
   }
   if (snapshot.character.training) checkTraining(snapshot.character.training);
   checkHealth(snapshot);
+  return snapshot;
 }
 
 function checkHealth({

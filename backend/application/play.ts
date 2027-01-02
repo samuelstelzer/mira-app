@@ -1,3 +1,4 @@
+import type { SlotSpend, DiceSpend, CounterSpend } from "./spend-resource.ts";
 export interface Proposal {
   number: number;
   operation: string;
@@ -19,6 +20,7 @@ export interface StartedPlay extends Proposal {
 export interface OpenPlay extends StartedPlay, ReturnType<typeof playTiming> {
   boundaries: readonly number[];
   observedAt: number;
+  slotVersion?: string;
   position: number;
   transition: string;
   lastTransition: string | undefined;
@@ -72,8 +74,12 @@ export type SavePlay = (request: {
   change?:
     | { action: "pause-play" | "resume-play"; transition: string }
     | { action: "finish-play"; transition: string; endedAt: number };
+  spend?:
+    | { check: boolean; slot: SlotSpend }
+    | { check: boolean; dice: DiceSpend }
+    | { check: boolean; counter: CounterSpend };
   operation: string;
-}) => Promise<"confirmed" | "conflict" | "denied" | "unauthorized">;
+}) => Promise<"ready" | "confirmed" | "conflict" | "denied" | "unauthorized">;
 
 export function decideFinish(
   state: Play,
@@ -127,6 +133,36 @@ export function decideTransition(
     return transition === state.lastTransition
       ? ({ kind: "confirmed" } as const)
       : conflict;
-  if (transition !== state.transition || now < state.since) return conflict;
+  if (
+    transition !== state.transition ||
+    now < Math.max(state.since, state.lastActivityAt)
+  )
+    return conflict;
   return { kind: "append", position: state.position, at: now } as const;
+}
+
+// Only a matching action receipt can confirm a replay. An already completed
+// start or resume by itself does not authorize applying a late action.
+export function decideActivation(
+  state: Play,
+  activate: "start" | "resume" | undefined,
+  version: string,
+  now: number,
+) {
+  const conflict = { kind: "conflict" } as const;
+  if (activate === "start") {
+    const start = decideStart(state, version, now);
+    return start.kind === "insert" ? start : conflict;
+  }
+  if (activate === "resume") {
+    const resume = decideTransition(state, "resume-play", version, now);
+    return resume.kind === "append" ? resume : conflict;
+  }
+  if (
+    !("startedAt" in state) ||
+    state.status !== "active" ||
+    now < state.lastActivityAt
+  )
+    return conflict;
+  return { kind: "active" } as const;
 }

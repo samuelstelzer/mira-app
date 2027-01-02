@@ -9,6 +9,65 @@ import {
   type EntryReference,
 } from "@mira/compendium-schema";
 
+describe("isEntry with casting grants", () => {
+  const row = { levelFrom: 1, value: { 1: 2 } };
+  const grant = {
+    levelFrom: 1,
+    key: "casting",
+    featureId: "magic",
+    parameters: {
+      ability: "wisdom",
+      spellSlots: [row],
+      casterLevelContribution: { divisor: 2, rounding: "up" },
+    },
+  };
+  const caster = {
+    type: "class",
+    id: "ranger",
+    edition: "2024",
+    data: { hitDie: 10, casting: grant },
+  };
+  it("extracts the granting feature as a required target", () => {
+    if (!isEntry(caster)) throw Error("Invalid caster");
+    expect(extractReferences(caster)).toEqual([
+      {
+        relationship: "grantFeature",
+        expectedType: "feature",
+        targetId: "magic",
+      },
+    ]);
+  });
+  it.each([
+    [row, row],
+    [{ ...row, value: { 10: 2 } }],
+    [{ ...row, value: { 1: -1 } }],
+    [],
+  ])("rejects invalid progression %#", (...progression) => {
+    expect(
+      isEntry({
+        ...rule,
+        data: { mechanic: "multiclassSpellSlots", progression },
+      }),
+    ).toBe(false);
+  });
+  it("rejects a zero divisor", () => {
+    expect(
+      isEntry({
+        ...caster,
+        data: {
+          hitDie: 10,
+          casting: {
+            ...grant,
+            parameters: {
+              ...grant.parameters,
+              casterLevelContribution: { divisor: 0, rounding: "up" },
+            },
+          },
+        },
+      }),
+    ).toBe(false);
+  });
+});
 const rule = {
   id: "core:rule:ability-score-maximum",
   type: "rule",

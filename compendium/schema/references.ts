@@ -5,8 +5,14 @@ type ReferenceField =
   | {
       expectedType: "rule";
       relationship:
-        "abilityScoreMaximum" | "hitPoints" | "armorClass" | "initiative";
+        | "abilityScoreMaximum"
+        | "hitPoints"
+        | "armorClass"
+        | "initiative"
+        | "multiclassSpellSlots";
     }
+  | { expectedType: "class"; relationship: "parentClass" }
+  | { expectedType: "feature"; relationship: "grantFeature" }
   | { expectedType: "spell"; relationship: "grantSpell" }
   | { expectedType: "publication"; relationship: "citation" };
 

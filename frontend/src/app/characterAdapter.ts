@@ -1,3 +1,5 @@
+import { discardResources, resourceWork } from "@/app/api/resourceWork";
+import type { CastingGrant } from "@mira/character-mechanics";
 import {
   CharacterReadError,
   type CharacterSource,
@@ -141,6 +143,87 @@ function mapCharacter({
     background?.type !== "background"
   )
     throw new InvalidResponse();
+  const table = links.multiclassSpellSlots
+    ? lookup(links.multiclassSpellSlots)
+    : undefined;
+  if (
+    links.multiclassSpellSlots &&
+    (table?.type !== "rule" || table.data.mechanic !== "multiclassSpellSlots")
+  )
+    throw new InvalidResponse();
+  const casting: CastingGrant[] = [];
+  const slotSources = [];
+  const subclasses = new Set<string>();
+  for (const { classId, selections } of levels) {
+    const id = selections?.subclass;
+    if (!id) continue;
+    const subclass = lookup(id);
+    if (
+      subclasses.has(classId) ||
+      subclass?.type !== "subclass" ||
+      subclass.data.classId !== classId
+    )
+      throw new InvalidResponse();
+    subclasses.add(classId);
+  }
+  for (const source of definitions) {
+    if (source.type !== "class" && source.type !== "subclass") continue;
+    const { casting: grant, name } = source.data;
+    if (!grant) continue;
+    const feature = lookup(grant.featureId);
+    if (!name || feature?.type !== "feature") throw new InvalidResponse();
+    const { mechanic, recovery } = feature.data;
+    const { levelFrom, spellSlots, casterLevelContribution } = grant;
+    const base = {
+      sourceId: source.id,
+      classId: source.type === "class" ? source.id : source.data.classId,
+      levelFrom,
+      spellSlots,
+    };
+    if (mechanic === "spellcasting" && casterLevelContribution)
+      casting.push({ ...base, mechanic, casterLevelContribution });
+    else if (mechanic === "pactMagic" && !casterLevelContribution)
+      casting.push({ ...base, mechanic });
+    else throw new InvalidResponse();
+    slotSources.push({
+      id: source.id,
+      name,
+      edition: source.edition,
+      recovery,
+    });
+  }
+  for (const { pactSourceId } of character.slotBalances ?? []) {
+    if (
+      pactSourceId &&
+      !casting.some(
+        (grant) =>
+          grant.sourceId === pactSourceId && grant.mechanic === "pactMagic",
+      )
+    )
+      throw new InvalidResponse();
+  }
+  for (const pool of character.counters ?? []) {
+    if (
+      pool.unit === "points" &&
+      !levels.some((l) => l.classId === pool.sourceId)
+    )
+      throw new InvalidResponse();
+    if (
+      pool.links.some(
+        (link) => link.itemId && !items.some((item) => item.id === link.itemId),
+      )
+    )
+      throw new InvalidResponse();
+  }
+  for (const { classId, die } of character.hitDice ?? []) {
+    const source = lookup(classId);
+    if (
+      source?.type !== "class" ||
+      source.data.hitDie !== die ||
+      !levels.some((l) => l.classId === classId)
+    )
+      throw new InvalidResponse();
+  }
   function level(row: (typeof levels)[number]) {
     const { id, classId, selections, specialization } = row;
     const levelClass = lookup(classId);
@@ -181,6 +264,14 @@ function mapCharacter({
     ...(classOptions ? { classOptions } : {}),
     ...(character.training ? { training: character.training } : {}),
     ...(originOptions ? { origin, originOptions } : {}),
+    counters: character.counters,
+    diceSources: definitions
+      .filter((d) => d.type === "class")
+      .map((d) => ({ id: d.id, name: d.data.name, edition: d.edition })),
+    hitDiceRecovery: character.hitDiceRecovery,
+    hitDice: character.hitDice,
+    slotSources,
+    slotBalances: character.slotBalances,
     spells: levels.flatMap(({ classId, selections }) =>
       (selections?.spells ?? []).map((grant) => {
         const source = lookup(classId);
@@ -212,6 +303,7 @@ function mapCharacter({
       hitPointBonus: character.hitPointBonus,
       baseAbilities,
       armorAdjustment: character.armorAdjustment,
+      ...(casting.length ? { casting } : {}),
       creationRules: origin.creationRules,
       species: {
         id: species.id,
@@ -230,6 +322,10 @@ function mapCharacter({
         .filter((d) => d.type === "class")
         .map((d) => ({ id: d.id, hitDie: d.data.hitDie })),
       rules: {
+        ...(table?.type === "rule" &&
+        table.data.mechanic === "multiclassSpellSlots"
+          ? { multiclassSpellSlots: table.data.progression }
+          : {}),
         abilityScoreMaximum: { id: maximum.id, default: maximum.data.default },
         hitPoints: {
           id: hp.id,
@@ -276,6 +372,7 @@ type Access =
       excluded?: string[];
     };
 export function discardPlay(session: string, reference: string) {
+  discardResources(session, reference);
   localStorage.removeItem(playKey(session, reference));
 }
 function submittedEnd(marker: string | null | undefined) {
@@ -317,7 +414,17 @@ export function personalCharacter(
   tab?: ReturnType<typeof damageTab>,
   submissionKey?: (session: string) => string,
 ): CharacterSource {
+  let generation = 0;
+  const resources = resourceWork(
+    session,
+    () => target,
+    (kind) => notify({ kind }),
+    () => {
+      generation++;
+    },
+  );
   const source: CharacterSource = {
+    resources,
     discardConflict(marker) {
       if (!target || localStorage.getItem(accessKey) !== session) return;
       const key = playKey(session, target);
@@ -376,6 +483,7 @@ export function personalCharacter(
         requireCurrent(nonce);
         target ??= drafts?.target;
         const forget = damageAtRequest(session);
+        const before = generation;
         const observed = submittedPlay(session);
         const submitted = target
           ? observed.get(playKey(session, target))
@@ -425,6 +533,7 @@ export function personalCharacter(
           );
         }
         if (result.kind !== "sheet") {
+          if (result.kind === "empty") discardResources(session);
           if (result.kind === "denied" && target) {
             discardPlay(session, target);
             exclude((ref) => ref === target);
@@ -441,7 +550,7 @@ export function personalCharacter(
         const key = playKey(session, result.reference);
         const pending = observed.get(key) ?? null;
         // A peer submitted or resolved work after this read began. Recheck before reconciling.
-        if (localStorage.getItem(key) !== pending)
+        if (generation !== before || localStorage.getItem(key) !== pending)
           throw new CharacterReadError("unavailable");
         target = result.reference;
         const intent = submittedEnd(pending);

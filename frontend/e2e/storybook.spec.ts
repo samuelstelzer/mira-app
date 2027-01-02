@@ -404,6 +404,42 @@ test("enters and discards a character", async ({ page }, info) => {
   await page.goto("/iframe.html?id=konto-einstieg--leer&viewMode=story");
   await checkCharacterEntry(page, info);
 });
+test("keeps exhausted and unknown slots on the sheet and spell list", async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto("/iframe.html?id=spielansicht--zauberplaetze&viewMode=story");
+  const slots = page.getByRole("region", { name: /Zauberplätze|Spell slots/ });
+  await expect(slots.locator("dd")).toHaveText([
+    "0 von 4",
+    "Unbekannt von 2",
+    "1 von 1",
+  ]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await slots.screenshot({ path: info.outputPath("slots-de.png") });
+  const entry = page.getByRole("button", { name: /Zauber/ });
+  await entry.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Übersicht" })).toBeFocused();
+  await expect(slots).toHaveCount(1);
+  await page.getByRole("button", { name: "English" }).tap();
+  await page.getByRole("switch").tap();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(slots.locator("dd")).toHaveText([
+    "0 of 4",
+    "Unknown of 2",
+    "1 of 1",
+  ]);
+  await page.screenshot({
+    path: info.outputPath("slots-en.png"),
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Overview" }).tap();
+  await expect(page.getByRole("button", { name: /Spells/ })).toBeFocused();
+});
 test("explains an unconfirmed activity", async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 780 });
   await page.goto(
@@ -1091,4 +1127,134 @@ test("confirms a game session with keyboard focus in both layouts", async ({
   await page.getByRole("button", { name: "Start session" }).click();
   await expect(page.getByText("Active · Saved")).toBeVisible();
   await expect(page.getByText("Session 48")).toBeVisible();
+});
+
+test("shows the resume and pact spend together on both views", async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto(
+    "/iframe.html?id=spielansicht--mit-platz-fortsetzen&viewMode=story",
+  );
+  const slots = page.getByRole("region", { name: /Zauberplätze|Spell slots/ });
+  await expect(slots).toContainText("Spielabend 12 fortsetzen");
+  const confirm = slots.getByRole("button", {
+    name: "Fortsetzen und 1 Platz ausgeben",
+  });
+  await confirm.focus();
+  await expect(confirm).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await slots.screenshot({ path: info.outputPath("resume-story-de.png") });
+  await page.getByRole("button", { name: /Zauber/ }).press("Enter");
+  await page.getByRole("button", { name: "English" }).tap();
+  await page.getByRole("switch").tap();
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await expect(slots).toContainText("Resume session 12");
+  await expect(
+    slots.getByRole("button", { name: "Resume and spend 1 slot" }),
+  ).toBeVisible();
+  await slots.screenshot({ path: info.outputPath("resume-story-en.png") });
+});
+test("shows the selected pact rank on both views", async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto(
+    "/iframe.html?id=spielansicht--platz-ausgeben&viewMode=story",
+  );
+  const slots = page.getByRole("region", { name: /Zauberplätze|Spell slots/ });
+  await expect(slots.getByText("Danach übrig: 0")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await slots.screenshot({ path: info.outputPath("spend-de.png") });
+  await page.getByRole("button", { name: /Zauber/ }).press("Enter");
+  await page.getByRole("button", { name: "English" }).tap();
+  await page.getByRole("switch").tap();
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await expect(slots.getByText("Remaining afterwards: 0")).toBeVisible();
+  await slots.screenshot({ path: info.outputPath("spend-en.png") });
+});
+
+test("shows an unknown die count beside an independent preview", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto(
+    "/iframe.html?id=spielansicht--trefferwuerfel&viewMode=story",
+  );
+  const region = page.getByRole("region", { name: /Trefferwürfel|Hit dice/ });
+  await expect(region).toContainText("Unbekannt von 3");
+  await expect(region).toContainText("Danach übrig: 1");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await region.screenshot({ path: info.outputPath("dice-de.png") });
+  await page.getByRole("button", { name: "English" }).tap();
+  await page.getByRole("switch").tap();
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await expect(region).toContainText("Unknown of 3");
+  await expect(region.getByLabel("Dice spent")).toHaveValue("1");
+  await region.screenshot({ path: info.outputPath("dice-en.png") });
+});
+
+test("shows a linked fixed cost next to an unknown balance", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/iframe.html?id=spielansicht--zaehler&viewMode=story");
+  const region = page.getByRole("region", {
+    name: /Punkte und Anwendungen|Points and uses/,
+  });
+  await expect(region).toContainText("Unbekannt von 4");
+  await expect(region).toContainText("Danach übrig: 1");
+  await region.getByRole("button", { name: /Weitsprung/ }).press("Enter");
+  await expect(
+    region.getByRole("heading", { name: /Fähigkeit/ }),
+  ).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await region.screenshot({ path: info.outputPath("counter-de.png") });
+  await region.getByRole("button", { name: "Zurück zu Fokus" }).tap();
+  await expect(region.getByRole("heading", { name: "Fokus" })).toBeFocused();
+  await page.getByRole("button", { name: "English" }).tap();
+  await page.getByRole("switch").tap();
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await expect(region).toContainText("Unknown of 4");
+  await expect(region).toContainText("Remaining afterwards: 1");
+  await region.screenshot({ path: info.outputPath("counter-en.png") });
+});
+
+test("presents a single confirmed cost choice for a long feat name", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/iframe.html?id=spielansicht--kostenwahl&viewMode=story");
+  const region = page.getByRole("region", {
+    name: /Talent · Sternenschritt|Feat · Star Step/,
+  });
+  await expect(region).toContainText("Wintersturmlichtung");
+  await expect(region).toContainText("Der Platz bleibt erhalten");
+  const confirm = region.getByRole("button", {
+    name: "1 Gratisanwendung bestätigen",
+  });
+  await confirm.focus();
+  await page.keyboard.press("Tab");
+  await expect(region.getByRole("button", { name: "Verwerfen" })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(confirm).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await region.screenshot({ path: info.outputPath("choice-story-de.png") });
+  await page.getByRole("button", { name: "English" }).tap();
+  await page.getByRole("switch").tap();
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await expect(region).toContainText("Shared slot · Rank 1");
+  await expect(region).toContainText("Unchanged by this choice");
+  await region.screenshot({ path: info.outputPath("choice-story-en.png") });
 });

@@ -1,5 +1,7 @@
 -- Isolierter Rückweg zu DB17–DB21 ohne Anwendungsobjekte.
 BEGIN;
+DROP TABLE app.slot_spends;
+DROP FUNCTION app.apply_slot_spend();
 DROP TABLE app.play_transitions;
 DROP TABLE app.play_sessions;
 DROP FUNCTION app.record_play_end();

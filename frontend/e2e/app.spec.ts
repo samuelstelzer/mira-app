@@ -15,6 +15,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { checkPresentation } from "./presentation";
 import { visibility } from "./visibility";
 import { checkHealth } from "./health";
+import { checkSlots } from "./slots";
 import { checkRefresh } from "./refresh";
 import { checkWarning, pauseClock } from "./recovery";
 
@@ -123,7 +124,13 @@ async function checkImages(page: Page, prefix: string) {
   }
 }
 
-if (scenario === "Spells") {
+if (scenario === "slots") {
+  test("reads shared and pact slots from one authorized snapshot", async ({
+    page,
+  }, info) => {
+    await checkSlots(page, info);
+  });
+} else if (scenario === "Spells") {
   test("keeps the original catalogue detail when a required switch citation is missing", async ({
     page,
   }) => {

@@ -173,6 +173,241 @@ describe("characterAdapter", () => {
       characterAdapter.read(new AbortController().signal),
     ).rejects.toMatchObject({ reason: "contract" });
   });
+  it.each(["pending", "saved", "removed", "draft"] as const)(
+    "tracks peer %s while the initial target is unresolved",
+    async (state) => {
+      const stop = characterAdapter.resources?.observe(() => {});
+      try {
+        const current = read(characterResponse());
+        window.dispatchEvent(
+          new StorageEvent("storage", {
+            key:
+              "mira:personal:" +
+              session +
+              ":slots:" +
+              headers["X-Mira-Character"] +
+              ":pool",
+            oldValue:
+              state === "removed" ? JSON.stringify({ state: "saved" }) : null,
+            newValue: state === "removed" ? null : JSON.stringify({ state }),
+          }),
+        );
+        if (state === "draft")
+          await expect(current).resolves.toMatchObject({
+            name: "Mira Thalwind",
+          });
+        else
+          await expect(current).rejects.toMatchObject({
+            reason: "unavailable",
+          });
+      } finally {
+        stop?.();
+      }
+    },
+  );
+  it("keeps a successful read valid when a draft is discarded", async () => {
+    localStorage.setItem("mira:access", session);
+    try {
+      await read(characterResponse());
+      const work = {
+        id: "draft",
+        operation: "play",
+        version: "v1",
+        remaining: 2,
+        state: "draft" as const,
+        dice: { classId: "ranger", die: 10, input: "2" },
+      };
+      const resources = characterAdapter.resources;
+      expect(resources?.replace(undefined, work)).toBe(true);
+      const current = read(characterResponse());
+      expect(resources?.replace(work, undefined)).toBe(true);
+      await expect(current).resolves.toMatchObject({ name: "Mira Thalwind" });
+    } finally {
+      localStorage.clear();
+    }
+  });
+  const name = { de: "Probe", en: "Sample" };
+  const link = { key: "leap", cost: 2, name };
+  const pool = {
+    sourceId: "ranger",
+    source: name,
+    key: "focus",
+    name,
+    description: name,
+    unit: "points",
+    maximum: 5,
+    minimum: 1,
+    recovery: "long",
+    links: [link],
+  };
+  it("preserves an unknown counter independently of another source", async () => {
+    const dto = characterResponse();
+    const counters = [
+      pool,
+      { ...pool, sourceId: "personal", unit: "uses", remaining: 4 },
+    ];
+    await expect(
+      read({ ...dto, character: { ...dto.character, counters } }),
+    ).resolves.toMatchObject({ counters });
+  });
+  it.each([
+    [pool, pool],
+    [{ ...pool, sourceId: "other" }],
+    [{ ...pool, minimum: 6 }],
+    [{ ...pool, remaining: 0 }],
+    [{ ...pool, remaining: 6 }],
+    [{ ...pool, remaining: null }],
+    [{ ...pool, unit: "charges" }],
+    [{ ...pool, links: [link, link] }],
+    [{ ...pool, links: [{ ...link, cost: 0 }] }],
+    [
+      {
+        ...pool,
+        links: [{ ...link, itemId: "00000000-0000-4000-8000-000000000999" }],
+      },
+    ],
+  ])("rejects an invalid counter %#", async (...counters) => {
+    const dto = characterResponse();
+    await expect(
+      read({ ...dto, character: { ...dto.character, counters } }),
+    ).rejects.toMatchObject({ reason: "contract" });
+  });
+  const die = { classId: "ranger", die: 10, remaining: 0 };
+  it.each([
+    [die, die],
+    [{ ...die, remaining: -1 }],
+    [{ ...die, die: 8 }],
+    [{ ...die, classId: "other" }],
+  ])("rejects ambiguous or invalid dice %#", async (...hitDice) => {
+    const dto = characterResponse();
+    await expect(
+      read({ ...dto, character: { ...dto.character, hitDice } }),
+    ).rejects.toMatchObject({ reason: "contract" });
+  });
+  it("keeps an exhausted supply and its recovery condition", async () => {
+    const dto = characterResponse();
+    const result = await read({
+      ...dto,
+      character: { ...dto.character, hitDice: [die], hitDiceRecovery: "long" },
+    });
+    expect(result).toMatchObject({ hitDice: [die], hitDiceRecovery: "long" });
+  });
+  it.each([
+    [202, "ready"],
+    [204, "confirmed"],
+    [409, "rejected"],
+    [503, "uncertain"],
+  ] as const)(
+    "maps receipt status %i after the authorized read",
+    async (status, result) => {
+      localStorage.setItem("mira:access", session);
+      const work = {
+        id: "original",
+        rank: 1,
+        remaining: 2,
+        version: "version",
+        operation: "evening",
+        state: "pending" as const,
+      };
+      try {
+        await read(characterResponse());
+        const resources = characterAdapter.resources;
+        expect(resources?.replace(undefined, work)).toBe(true);
+        const send = vi.fn(async () => new Response(null, { status }));
+        vi.stubGlobal("fetch", send);
+        expect(
+          await resources?.submit(work, true, new AbortController().signal),
+        ).toBe(result);
+        expect(send).toHaveBeenCalledWith(
+          "/api/play",
+          expect.objectContaining({
+            headers: expect.objectContaining({
+              "X-Mira-Request": "check-slot",
+              "X-Mira-Start": "evening",
+            }),
+          }),
+        );
+        expect(resources?.replace(work, undefined)).toBe(true);
+      } finally {
+        localStorage.clear();
+      }
+    },
+  );
+  it("resolves a named pact source and keeps a stored zero", async () => {
+    const dto = characterResponse();
+    const result = await read({
+      ...dto,
+      character: {
+        ...dto.character,
+        slotBalances: [{ rank: 2, remaining: 0, pactSourceId: "ranger" }],
+      },
+      definitions: [
+        ...dto.definitions.map((d) =>
+          d.type !== "class"
+            ? d
+            : {
+                ...d,
+                data: {
+                  ...d.data,
+                  translations: { de: { name: "Wache" } },
+                  casting: {
+                    levelFrom: 1,
+                    key: "pact",
+                    featureId: "pact",
+                    parameters: {
+                      ability: "wisdom",
+                      spellSlots: [{ levelFrom: 1, value: { 2: 1 } }],
+                    },
+                  },
+                },
+              },
+        ),
+        {
+          type: "feature",
+          edition: "2024",
+          origin: "compendium",
+          id: "pact",
+          data: { mechanic: "pactMagic", recovery: "shortOrLong" },
+        },
+      ],
+    });
+    expect(result.input.casting).toMatchObject([
+      { classId: "ranger", sourceId: "ranger", mechanic: "pactMagic" },
+    ]);
+    expect(result.slotBalances).toEqual([
+      { rank: 2, remaining: 0, pactSourceId: "ranger" },
+    ]);
+  });
+  it.each([
+    [{ rank: 0, remaining: 0 }],
+    [{ rank: 2, remaining: -1 }],
+    [
+      { rank: 1, remaining: 1 },
+      { rank: 1, remaining: 0 },
+    ],
+    [{ rank: 1, remaining: 1, pactSourceId: "other" }],
+  ])("rejects invalid slot balances %#", async (...slotBalances) => {
+    const dto = characterResponse();
+    await expect(
+      read({ ...dto, character: { ...dto.character, slotBalances } }),
+    ).rejects.toMatchObject({ reason: "contract" });
+  });
+  it("keeps item spells outside class selections and casting", async () => {
+    const dto = characterResponse();
+    const result = await read({
+      ...dto,
+      definitions: dto.definitions.map((d) =>
+        d.id === "leather"
+          ? {
+              ...d,
+              data: { ...d.data, spells: [{ key: "glow", spellId: "light" }] },
+            }
+          : d,
+      ),
+    });
+    expect(result.spells).toEqual([]);
+    expect(calculateCharacter(result.input).spellSlots).toEqual([]);
+  });
   it("binds the proposal to the authorized read", async () => {
     expect((await read(characterResponse())).play).toEqual({
       operation: "c".repeat(64),

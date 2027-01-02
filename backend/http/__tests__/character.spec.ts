@@ -271,6 +271,169 @@ describe("playApi", () => {
     "x-mira-request": "start-play",
     "x-mira-start": reference,
   };
+  const slot = {
+    id: "7b54ab56-604c-4c7a-842c-2b337ba2417a",
+    rank: 2,
+    remaining: 1,
+    version: reference,
+  };
+  it.each([
+    { activate: "pause" },
+    { activate: null },
+    { rank: 0 },
+    { remaining: 0 },
+    { id: "bad" },
+    { rank: 1.2 },
+    { pactSourceId: null },
+    { item: "foreign" },
+    { version: "bad" },
+  ])("rejects malformed slot input %o", async (change) => {
+    const api = characterApi(async () => ({ kind: "unauthorized" }));
+    playApi(api, origin, async () => "confirmed");
+    try {
+      const res = await api.inject({
+        method: "POST",
+        url: "/api/play",
+        headers: { ...headers, "x-mira-request": "spend-slot" },
+        payload: { ...slot, ...change },
+      });
+      expect(res.statusCode).toBe(400);
+    } finally {
+      await api.close();
+    }
+  });
+  const counter = {
+    id: slot.id,
+    version: reference,
+    remaining: 2,
+    amount: 1,
+    sourceId: "ranger",
+    key: "focus",
+    linkKey: "step",
+  };
+  it.each([
+    { amount: 0 },
+    { amount: -1 },
+    { amount: 1.2 },
+    { key: "" },
+    { linkKey: null },
+    { die: 10 },
+    { sourceId: "" },
+    { rank: 1 },
+    { activate: "resume" },
+    { remaining: null },
+    { id: "bad" },
+  ])("rejects malformed counter %o", async (change) => {
+    const api = characterApi(async () => ({ kind: "unauthorized" }));
+    playApi(api, origin, async () => "confirmed");
+    try {
+      const res = await api.inject({
+        method: "POST",
+        url: "/api/play",
+        headers: { ...headers, "x-mira-request": "spend-counter" },
+        payload: { ...counter, ...change },
+      });
+      expect(res.statusCode).toBe(400);
+    } finally {
+      await api.close();
+    }
+  });
+  it("checks a counter receipt without spending", async () => {
+    const api = characterApi(async () => ({ kind: "unauthorized" }));
+    let spend;
+    playApi(api, origin, async (request) => {
+      spend = request.spend;
+      return "ready";
+    });
+    try {
+      const res = await api.inject({
+        method: "POST",
+        url: "/api/play",
+        headers: { ...headers, "x-mira-request": "check-counter" },
+        payload: counter,
+      });
+      expect(res.statusCode).toBe(202);
+      expect(spend).toEqual({ counter, check: true });
+    } finally {
+      await api.close();
+    }
+  });
+  const dice = {
+    id: slot.id,
+    version: reference,
+    remaining: 2,
+    amount: 1,
+    classId: "ranger",
+    die: 10,
+  };
+  it.each([
+    { amount: 0 },
+    { amount: -1 },
+    { amount: 1.2 },
+    { die: 0 },
+    { classId: "" },
+    { rank: 1 },
+    { activate: "resume" },
+    { remaining: null },
+    { id: "bad" },
+  ])("rejects malformed dice %o", async (change) => {
+    const api = characterApi(async () => ({ kind: "unauthorized" }));
+    playApi(api, origin, async () => "confirmed");
+    try {
+      const res = await api.inject({
+        method: "POST",
+        url: "/api/play",
+        headers: { ...headers, "x-mira-request": "spend-dice" },
+        payload: { ...dice, ...change },
+      });
+      expect(res.statusCode).toBe(400);
+    } finally {
+      await api.close();
+    }
+  });
+  it("checks a dice receipt without spending", async () => {
+    const api = characterApi(async () => ({ kind: "unauthorized" }));
+    let spend;
+    playApi(api, origin, async (request) => {
+      spend = request.spend;
+      return "ready";
+    });
+    try {
+      const res = await api.inject({
+        method: "POST",
+        url: "/api/play",
+        headers: { ...headers, "x-mira-request": "check-dice" },
+        payload: dice,
+      });
+      expect(res.statusCode).toBe(202);
+      expect(spend).toEqual({ dice, check: true });
+    } finally {
+      await api.close();
+    }
+  });
+  it.each(["start", "resume"])(
+    "passes the exact %s proposal through a receipt check",
+    async (activate) => {
+      const api = characterApi(async () => ({ kind: "unauthorized" }));
+      let spend;
+      playApi(api, origin, async (request) => {
+        spend = request.spend;
+        return "ready";
+      });
+      try {
+        const res = await api.inject({
+          method: "POST",
+          url: "/api/play",
+          headers: { ...headers, "x-mira-request": "check-slot" },
+          payload: { ...slot, activate },
+        });
+        expect(res.statusCode).toBe(202);
+        expect(spend).toEqual({ slot: { ...slot, activate }, check: true });
+      } finally {
+        await api.close();
+      }
+    },
+  );
   it.each([
     ["confirmed", 204],
     ["conflict", 409],
@@ -564,6 +727,22 @@ describe("validateOverviewSchema", () => {
     const boots = { spells: [], speedBonusFeet: 5 };
     describe.each([
       ["homebrew armor", { ...own, data: armor }, true],
+      [
+        "an isolated spell on armor",
+        {
+          ...published,
+          data: { ...armor, spells: [{ key: "glow", spellId: "light" }] },
+        },
+        true,
+      ],
+      [
+        "an invalid grant key",
+        {
+          ...published,
+          data: { ...armor, spells: [{ key: "!", spellId: "light" }] },
+        },
+        false,
+      ],
       ["published boots", { ...published, data: boots }, true],
       [
         "fraction within floating-point tolerance",

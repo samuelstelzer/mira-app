@@ -1,3 +1,5 @@
+import { startingSlots, startingDice } from "./resource-capacities.ts";
+import { validateOverview } from "../character-contract.ts";
 import { isDeepStrictEqual } from "node:util";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -10,6 +12,16 @@ const contextId = "00000000-0000-4000-8000-000000000100";
 const bootsId = "00000000-0000-4000-8000-000000000103";
 const boots = { spells: [], speedBonusFeet: 5 };
 function example(mode: string) {
+  const dice = mode === "dice" || mode === "counter";
+  const slots = mode === "slots" || mode === "choice" || dice;
+  const slotClasses = [
+    "arcana:class:wizard:2024",
+    ...Array<string>(3).fill("arcana:class:ranger:2024"),
+    "arcana:class:warlock:2024",
+  ];
+  const diceClasses = ["ranger", "ranger", "warlock", "ranger", "warlock"].map(
+    (name) => "arcana:class:" + name + ":2024",
+  );
   const nera = mode === "Nera" || mode === "invalidSpell";
   const spells = [
     {
@@ -34,6 +46,8 @@ function example(mode: string) {
     selections: { abilityScoreIncrease: { dexterity: 1, wisdom: 1 } },
   };
   const data = {
+    ...(mode === "choice" ? { counters: [starStep()] } : {}),
+    ...(mode === "counter" ? { counters: exampleCounters() } : {}),
     portraitId: "00000000-0000-4000-8000-000000000101",
     illustrationId: "00000000-0000-4000-8000-000000000102",
     baseAbilities: {
@@ -58,7 +72,11 @@ function example(mode: string) {
     },
     levels: [undefined, 6, 5, 7, fifth].map((roll, index) => ({
       id: `00000000-0000-4000-8000-00000000011${index + 1}`,
-      classId: nera ? "trail:class:pathfinder:2024" : "core:class:ranger:2024",
+      classId: slots
+        ? (dice ? diceClasses : slotClasses)[index]
+        : nera
+          ? "trail:class:pathfinder:2024"
+          : "core:class:ranger:2024",
       ...(roll === undefined
         ? {}
         : { hitPointRoll: roll, hitPointRollAdjustment: 0 }),
@@ -69,9 +87,11 @@ function example(mode: string) {
   const items = [
     {
       id: "00000000-0000-4000-8000-000000000104",
-      definitionId: combined
-        ? "core:item:plate:2024"
-        : "core:item:studded-leather-plus-one:2024",
+      definitionId: slots
+        ? "arcana:item:glow:2024"
+        : combined
+          ? "core:item:plate:2024"
+          : "core:item:studded-leather-plus-one:2024",
       origin: "compendium",
       quantity: 1,
       equipped: true,
@@ -90,13 +110,21 @@ function example(mode: string) {
     data,
     items,
     name: nera ? "Nera" : "Mira Thalwind",
-    supplement: nera ? { namespace: "trail", version: "A" } : undefined,
+    supplement: slots
+      ? { namespace: "arcana", version: "A" }
+      : nera
+        ? { namespace: "trail", version: "A" }
+        : undefined,
   };
 }
 
 export async function seedCharacter(mode: string) {
   if (
     ![
+      "dice",
+      "counter",
+      "choice",
+      "slots",
       "T02",
       "T03",
       "T04",
@@ -129,7 +157,9 @@ export async function seedCharacter(mode: string) {
         tx,
         contextId,
         "C",
-        "core:rule-set:standard:2024",
+        supplement?.namespace === "arcana"
+          ? "arcana:rule-set:standard:2024"
+          : "core:rule-set:standard:2024",
         supplement,
       );
       if (created) {
@@ -149,7 +179,25 @@ export async function seedCharacter(mode: string) {
           FOR SHARE`);
         if (!match.rowCount) throw new SelectionConflict();
       }
-      const actual = await readSnapshot(tx, characterId, owner);
+      let actual = await readSnapshot(tx, characterId, owner);
+      const balances = startingSlots(validateOverview(actual));
+      if (mode === "choice")
+        for (const slot of balances)
+          if (slot.rank === 1 && !slot.pactSourceId) slot.remaining = 1;
+      if (mode === "dice")
+        Object.assign(data, {
+          hitDiceRecovery: "long",
+          hitDice: startingDice(validateOverview(actual)),
+        });
+      if (balances.length || mode === "dice") {
+        Object.assign(data, { slotBalances: balances });
+        if (created) {
+          await tx.execute(
+            sql`UPDATE app.characters SET data=${JSON.stringify(data)}::jsonb WHERE id=${characterId} AND owner_id=${owner}`,
+          );
+          actual = await readSnapshot(tx, characterId, owner);
+        }
+      }
       if (
         !isDeepStrictEqual(actual?.character, { name, ...data }) ||
         !isDeepStrictEqual(actual?.items, items) ||
@@ -163,3 +211,100 @@ export async function seedCharacter(mode: string) {
   });
 }
 export { SelectionConflict };
+
+function starStep() {
+  const name = { de: "Sternenschritt", en: "Star Step" };
+  return {
+    sourceId: "example:feat:star-step:2024",
+    key: "freeUse",
+    source: { de: "Talent · Sternenschritt", en: "Feat · Star Step" },
+    name: { de: "Gratisanwendung", en: "Free use" },
+    description: {
+      de: "Einmal je langer Rast oder mit einem gemeinsamen Zauberplatz des 1. Grades.",
+      en: "Once per long rest or with one shared rank 1 spell slot.",
+    },
+    unit: "uses",
+    maximum: 1,
+    remaining: 1,
+    recovery: "long",
+    links: [{ key: "step", cost: 1, name }],
+  };
+}
+
+function exampleCounters() {
+  const echo = {
+    key: "echo",
+    name: { de: "Nachhall", en: "Echo" },
+    unit: "uses",
+    maximum: 4,
+    recovery: "long",
+  };
+  return [
+    {
+      sourceId: "arcana:class:ranger:2024",
+      key: "focus",
+      source: { de: "Waldläufer · 2024", en: "Ranger · 2024" },
+      name: { de: "Fokus", en: "Focus" },
+      description: {
+        de: "Gemeinsamer Vorrat für drei Techniken.",
+        en: "Shared by three techniques.",
+      },
+      unit: "points",
+      maximum: 5,
+      minimum: 1,
+      remaining: 5,
+      recovery: "shortOrLong",
+      links: [
+        {
+          key: "step",
+          name: { de: "Leiser Schritt", en: "Quiet step" },
+          cost: 1,
+        },
+        { key: "guard", name: { de: "Deckung", en: "Cover" }, cost: 1 },
+        { key: "leap", name: { de: "Weitsprung", en: "Long jump" }, cost: 2 },
+      ],
+    },
+    {
+      ...echo,
+      sourceId: "grove",
+      source: { de: "Hain", en: "Grove" },
+      description: {
+        de: "Für den Ruf des Waldes.",
+        en: "For the forest call.",
+      },
+      remaining: 3,
+      links: [
+        { key: "call", name: { de: "Waldruf", en: "Forest call" }, cost: 1 },
+      ],
+    },
+    {
+      ...echo,
+      sourceId: "trail",
+      source: { de: "Bergpfad", en: "Mountain trail" },
+      description: {
+        de: "Für den Weg über Geröll.",
+        en: "For crossing scree.",
+      },
+      remaining: 4,
+      links: [
+        {
+          key: "stride",
+          name: { de: "Wanderstiefel", en: "Walking boots" },
+          itemId: "00000000-0000-4000-8000-000000000105",
+          cost: 1,
+        },
+      ],
+    },
+    {
+      sourceId: "mist",
+      key: "veil",
+      source: { de: "Morgennebel", en: "Morning mist" },
+      name: { de: "Schleier", en: "Veil" },
+      description: { de: "Für den Rückzug.", en: "For retreat." },
+      unit: "uses",
+      maximum: 2,
+      recovery: "long",
+      links: [],
+    },
+  ];
+}

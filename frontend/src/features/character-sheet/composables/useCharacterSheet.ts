@@ -1,6 +1,7 @@
 import { validLevelChoices } from "@/features/character-sheet/application/levels";
 import { validTraining } from "@/features/character-sheet/application/training";
 import { buildPartialSheet } from "@/features/character-sheet/application/buildPartialSheet";
+import { useResourceSpending } from "./useResourceSpending";
 import { computed, inject, onUnmounted, ref, watch } from "vue";
 import { useQuery, useQueryCache } from "@pinia/colada";
 import { characterQuery } from "@/features/character-sheet/characterQuery";
@@ -250,6 +251,22 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
   const problem = computed(() =>
     interrupted.value ? "network" : readFailure.value,
   );
+  const draftBlocked = computed(
+    () => covered() || !!problem.value || pending.value || !!savedAction.value,
+  );
+  const resourceBlocked = computed(() => draftBlocked.value || isLoading.value);
+  const resources = useResourceSpending(
+    source,
+    () => {
+      const current = data.value?.character;
+      return !covered() && current && !("kind" in current)
+        ? current
+        : undefined;
+    },
+    () => draftBlocked.value,
+    () => resourceBlocked.value,
+    refetch,
+  );
   // Only an authorized read can turn an unknown result into a retryable proposal.
   let checkDelay = 2000;
   watch(
@@ -293,6 +310,15 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
     onCleanup(() => clearTimeout(timer));
     delayMs = Math.min(delayMs * 2, 60_000);
   });
+  const savedActivation = computed(
+    () =>
+      resources.previews.value.find(
+        (item) => item.activate && item.state === "saved",
+      )?.activate,
+  );
+  watch(savedActivation, (action) => {
+    if (action && outcome.value === "rejected") outcome.value = undefined;
+  });
   return {
     inputs,
     play,
@@ -301,10 +327,27 @@ export function useCharacterSheet(covered: () => boolean = () => false) {
     acceptRecordedFinish,
     prepareFinish,
     discardChange,
-    saveState,
-    savedAction,
+    saveState: computed(() =>
+      savedActivation.value
+        ? "confirmed"
+        : resources.activationPending.value
+          ? "uncertain"
+          : saveState.value,
+    ),
+    savedAction: computed(() => savedActivation.value ?? savedAction.value),
     confirmPlay,
-    pending,
+    pending: computed(() => pending.value || resources.pending.value),
+    resourcePending: resources.pending,
+    draftBlocked: computed(
+      () => draftBlocked.value || resources.activationPending.value,
+    ),
+    resourceBlocked: computed(
+      () => resourceBlocked.value || resources.activationPending.value,
+    ),
+    slotActive: resources.active,
+    resourceFailed: resources.failed,
+    resourcePreviews: resources.previews,
+    resourceAction: resources.act,
     character,
     loadedAt,
     problem,

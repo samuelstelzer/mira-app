@@ -445,7 +445,7 @@ export const openapi = {
       post: {
         operationId: "savePlay",
         description:
-          "Confirm start, pause, resume or finish with both cookies. No body. Read the protected sheet again after saving or losing a reply. A matching operation is idempotent.",
+          "Use both cookies. Use a JSON body only for spend-slot / check-slot (rank), spend-dice / check-dice (class and die) or spend-counter / check-counter (source and local key, optional fixed-cost link). Dice and counters require active play. Check never charges. Reuse the same action ID and inputs on retry. Read the protected sheet again after saving or losing a reply. A matching operation is idempotent.",
         parameters: [
           {
             in: "header",
@@ -458,7 +458,18 @@ export const openapi = {
             name: "X-Mira-Request",
             required: true,
             schema: {
-              enum: ["start-play", "pause-play", "resume-play", "finish-play"],
+              enum: [
+                "start-play",
+                "pause-play",
+                "resume-play",
+                "finish-play",
+                "spend-slot",
+                "check-slot",
+                "spend-dice",
+                "check-dice",
+                "spend-counter",
+                "check-counter",
+              ],
             },
           },
           {
@@ -476,7 +487,7 @@ export const openapi = {
             name: "X-Mira-Transition",
             schema: signOutId,
             description:
-              "Required for pause, resume or finish, forbidden for start.",
+              "Required for pause, resume or finish, forbidden otherwise.",
           },
           ...["X-Mira-Session", "X-Mira-Character", "X-Mira-Start"].map(
             (name) => ({
@@ -487,7 +498,130 @@ export const openapi = {
             }),
           ),
         ],
+        requestBody: {
+          content: {
+            "application/json": {
+              schema: {
+                oneOf: [
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    required: ["id", "version", "rank", "remaining"],
+                    properties: {
+                      id: {
+                        type: "string",
+                        format: "uuid",
+                        description:
+                          "Fresh lowercase UUID v4 per confirmed spend",
+                      },
+                      activate: {
+                        enum: ["start", "resume"],
+                        description:
+                          "Confirm the start or resume and spend together. Omit during active play.",
+                      },
+                      version: {
+                        ...signOutId,
+                        description:
+                          "Use X-Mira-Start for start, X-Mira-Transition for resume or X-Mira-Slot-Version during active play.",
+                      },
+                      rank: { type: "integer", minimum: 1, maximum: 9 },
+                      remaining: {
+                        type: "integer",
+                        minimum: 1,
+                        maximum: 2147483647,
+                      },
+                      pactSourceId: { type: "string", minLength: 1 },
+                    },
+                  },
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    required: [
+                      "id",
+                      "version",
+                      "remaining",
+                      "classId",
+                      "die",
+                      "amount",
+                    ],
+                    properties: {
+                      id: {
+                        type: "string",
+                        format: "uuid",
+                        description:
+                          "Fresh lowercase UUID v4 per confirmed spend",
+                      },
+                      version: {
+                        ...signOutId,
+                        description:
+                          "Use X-Mira-Slot-Version during active play.",
+                      },
+                      classId: { type: "string", minLength: 1 },
+                      die: { type: "integer", minimum: 1, maximum: 2147483647 },
+                      amount: {
+                        type: "integer",
+                        minimum: 1,
+                        maximum: 2147483647,
+                      },
+                      remaining: {
+                        type: "integer",
+                        minimum: 1,
+                        maximum: 2147483647,
+                      },
+                    },
+                  },
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    required: [
+                      "id",
+                      "version",
+                      "remaining",
+                      "sourceId",
+                      "key",
+                      "amount",
+                    ],
+                    properties: {
+                      id: {
+                        type: "string",
+                        format: "uuid",
+                        description:
+                          "Fresh lowercase UUID v4 per confirmed spend",
+                      },
+                      version: {
+                        ...signOutId,
+                        description:
+                          "Use X-Mira-Slot-Version during active play.",
+                      },
+                      sourceId: { type: "string", minLength: 1 },
+                      key: { type: "string", minLength: 1 },
+                      linkKey: {
+                        type: "string",
+                        minLength: 1,
+                        description:
+                          "If supplied, amount must match this link's fixed cost.",
+                      },
+                      amount: {
+                        type: "integer",
+                        minimum: 1,
+                        maximum: 2147483647,
+                      },
+                      remaining: {
+                        type: "integer",
+                        minimum: 1,
+                        maximum: 2147483647,
+                      },
+                    },
+                  },
+                ],
+              },
+            },
+          },
+        },
         responses: {
+          202: {
+            description: "Original spend absent and still valid on check",
+          },
           204: { description: "Session change confirmed" },
           400: error("invalid_request"),
           401: error("session_changed"),
@@ -639,6 +773,11 @@ export const openapi = {
                 schema: { type: "integer", minimum: 0 },
                 description:
                   "Real play duration at read time, excluding pauses.",
+              },
+              "X-Mira-Slot-Version": {
+                schema: signOutId,
+                description:
+                  "Resource proposal context for the current play interval.",
               },
               "X-Mira-Transition": {
                 schema: signOutId,

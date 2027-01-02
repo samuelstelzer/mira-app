@@ -32,6 +32,13 @@ export function requireCurrent(nonce: string | null) {
     throw Error("Session changed");
 }
 
+// Keep the original key so open slot actions survive an upgrade.
+export function resourcePrefix(session: string, target?: string) {
+  return (
+    prefix(session) + "slots:" + (target === undefined ? "" : target + ":")
+  );
+}
+
 export function playKey(session: string, reference: string) {
   return prefix(session) + "play:" + reference;
 }
@@ -192,6 +199,7 @@ export async function clearPersonal(
         returning &&
         (sheetRecord(id, key) ||
           key.startsWith(playKey(id, "")) ||
+          key.startsWith(resourcePrefix(id)) ||
           key.startsWith(entryPrefix(id)))
       )
         continue;
@@ -263,6 +271,7 @@ export function transferDrafts(id: string, returning: string) {
       !(
         sheetRecord(id, key) ||
         key.startsWith(playKey(id, "")) ||
+        key.startsWith(resourcePrefix(id)) ||
         key.startsWith(entryPrefix(id))
       )
     )

@@ -15,12 +15,45 @@ export interface DamageSource {
   save(draft: string | undefined, submitted?: boolean): Promise<void>;
 }
 
+export type ResourceWork = (
+  | {
+      rank?: never;
+      pactSourceId?: never;
+      dice?: never;
+      counter: {
+        sourceId: string;
+        key: string;
+        linkKey?: string;
+        input: string;
+      };
+    }
+  | { rank: number; pactSourceId?: string; dice?: never; counter?: never }
+  | {
+      rank?: never;
+      pactSourceId?: never;
+      counter?: never;
+      dice: { classId: string; die: number; input: string };
+    }
+) & {
+  // Browser-only grouping for alternative payments. The request keeps the exact pool and action ID.
+  feat?: string;
+  activate?: "start" | "resume";
+  evening?: number;
+  id: string;
+  operation: string;
+  version: string;
+
+  remaining: number;
+  state: "draft" | "pending" | "rejected" | "saved";
+};
+
 export interface CharacterData {
   training?: Training;
   classOptions?: readonly ClassDie[];
   origin?: OriginChoice;
   originOptions?: readonly OriginOption[];
   play?: {
+    slotVersion?: string;
     operation: string;
     number: number;
     pendingEnd?: number;
@@ -51,6 +84,38 @@ export interface CharacterData {
     pending: boolean;
     changed?: boolean;
   };
+  counters?: {
+    sourceId: string;
+    key: string;
+    source: { de: string; en: string };
+    name: { de: string; en: string };
+    description: { de: string; en: string };
+    unit: "points" | "uses";
+    maximum: number;
+    minimum?: number;
+    remaining?: number;
+    recovery: "long" | "shortOrLong";
+    links: {
+      key: string;
+      name: { de: string; en: string };
+      itemId?: string;
+      cost: number;
+    }[];
+  }[];
+  diceSources?: {
+    id: string;
+    name?: { de: string; en?: string };
+    edition: string;
+  }[];
+  hitDiceRecovery?: "long";
+  hitDice?: { classId: string; die: number; remaining: number }[];
+  slotBalances?: { rank: number; remaining: number; pactSourceId?: string }[];
+  slotSources?: {
+    id: string;
+    name: { de: string; en?: string };
+    edition: string;
+    recovery: "long" | "shortOrLong";
+  }[];
   name: string;
   spells?: {
     classId: string;
@@ -68,6 +133,7 @@ export interface CharacterData {
 }
 
 export interface PartialCharacterData {
+  play?: never;
   recordedMaximum?: number;
   health?: CharacterInput["health"];
   training?: Training;
@@ -139,6 +205,19 @@ export interface CharacterSource {
   correction?: CorrectionSource;
   damage?: DamageSource;
   create?: (input: FirstSaveInput) => Promise<void>;
+  resources?: {
+    list(): ResourceWork[];
+    replace(
+      previous: ResourceWork | undefined,
+      next: ResourceWork | undefined,
+    ): boolean;
+    submit(
+      work: ResourceWork,
+      check: boolean,
+      signal: AbortSignal,
+    ): Promise<"confirmed" | "rejected" | "uncertain" | "ready">;
+    observe(refresh: (submitted: boolean) => void): () => void;
+  };
   scope?: string[];
   read(signal: AbortSignal): Promise<CharacterData | PartialCharacterData>;
   discardConflict?(marker: string): void;

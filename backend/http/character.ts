@@ -85,6 +85,8 @@ export function characterApi(
               new Date(play.since).toISOString(),
             );
             reply.header("X-Mira-Played-Ms", play.playedMs);
+            if (play.slotVersion)
+              reply.header("X-Mira-Slot-Version", play.slotVersion);
             reply.header("X-Mira-Transition", play.transition);
             if (play.lastTransition)
               reply.header("X-Mira-Last-Transition", play.lastTransition);
@@ -233,13 +235,19 @@ export function playApi(
     const h = request.headers;
     reply.header("Cache-Control", "no-store");
     const action = h["x-mira-request"];
+    const spendingDice = action === "spend-dice" || action === "check-dice";
+    const spendingSlot = action === "spend-slot" || action === "check-slot";
+    const spendingCounter =
+      action === "spend-counter" || action === "check-counter";
+    const spending = spendingDice || spendingSlot || spendingCounter;
     const transition = h["x-mira-transition"];
     if (
       h.origin !== origin ||
       (action !== "start-play" &&
         action !== "pause-play" &&
         action !== "resume-play" &&
-        action !== "finish-play")
+        action !== "finish-play" &&
+        !spending)
     )
       return reply.code(403).send({ code: "forbidden" });
     const browser = readCookie(h.cookie, "__Host-mira-browser");
@@ -255,11 +263,19 @@ export function playApi(
     if (
       !valid(target) ||
       !valid(operation) ||
-      request.body !== undefined ||
+      (!spending && request.body !== undefined) ||
       h["x-mira-item"] !== undefined
     )
       return reply.code(400).send({ code: "invalid_request" });
-    if (action === "start-play" ? transition !== undefined : !valid(transition))
+    const slot = spendingSlot ? readSlot(request.body) : undefined;
+    const counter = spendingCounter ? readCounter(request.body) : undefined;
+    const dice = spendingDice ? readDice(request.body) : undefined;
+    if (
+      (spending && !slot && !dice && !counter) ||
+      (action === "start-play" || spending
+        ? transition !== undefined
+        : !valid(transition))
+    )
       return reply.code(400).send({ code: "invalid_request" });
     const end = h["x-mira-end"];
     let change: Parameters<SavePlay>[0]["change"];
@@ -276,12 +292,19 @@ export function playApi(
     } else {
       if (end !== undefined)
         return reply.code(400).send({ code: "invalid_request" });
-      if (action !== "start-play" && valid(transition))
+      if (!spending && action !== "start-play" && valid(transition))
         change = { action, transition };
     }
     try {
       const result = await save({
         change,
+        spend: counter
+          ? { counter, check: action === "check-counter" }
+          : slot
+            ? { slot, check: action === "check-slot" }
+            : dice
+              ? { dice, check: action === "check-dice" }
+              : undefined,
         browser,
         token,
         session,
@@ -291,6 +314,7 @@ export function playApi(
       if (result === "unauthorized") return unauthorized();
       if (result === "denied")
         return reply.code(404).send({ code: "character_missing" });
+      if (result === "ready") return reply.code(202).send();
       if (result === "conflict")
         return reply.code(409).send({ code: "start_changed" });
       return reply.code(204).send();
@@ -298,4 +322,83 @@ export function playApi(
       return reply.code(503).send({ code: "unavailable" });
     }
   });
+}
+
+function positive(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value <= 2147483647
+  );
+}
+function readSpend(body: unknown, keys: string[]) {
+  if (
+    !body ||
+    typeof body !== "object" ||
+    Object.keys(body).some(
+      (k) => !["id", "version", "remaining", ...keys].includes(k),
+    )
+  )
+    return;
+  const data = body as Record<string, unknown>;
+  const { id, version, remaining } = data;
+  if (
+    typeof id !== "string" ||
+    !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(
+      id,
+    ) ||
+    typeof version !== "string" ||
+    !/^[a-f0-9]{64}$/.test(version) ||
+    !positive(remaining)
+  )
+    return;
+  return { data, base: { id, version, remaining } };
+}
+function readSlot(body: unknown) {
+  const spend = readSpend(body, ["rank", "activate", "pactSourceId"]);
+  if (!spend) return;
+  const { rank, activate, pactSourceId } = spend.data;
+  if (
+    !positive(rank) ||
+    rank > 9 ||
+    (activate !== undefined && activate !== "start" && activate !== "resume") ||
+    (pactSourceId !== undefined &&
+      (typeof pactSourceId !== "string" ||
+        !pactSourceId ||
+        pactSourceId.includes("\0")))
+  )
+    return;
+  return { ...spend.base, rank, activate, pactSourceId } as const;
+}
+function readDice(body: unknown) {
+  const spend = readSpend(body, ["classId", "die", "amount"]);
+  if (!spend) return;
+  const { classId, die, amount } = spend.data;
+  if (
+    typeof classId !== "string" ||
+    !classId ||
+    classId.includes("\0") ||
+    !positive(die) ||
+    !positive(amount)
+  )
+    return;
+  return { ...spend.base, classId, die, amount };
+}
+
+function readCounter(body: unknown) {
+  const spend = readSpend(body, ["sourceId", "key", "linkKey", "amount"]);
+  if (!spend) return;
+  const { sourceId, key, linkKey, amount } = spend.data;
+  function identifier(value: unknown): value is string {
+    return typeof value === "string" && !!value && !value.includes("\0");
+  }
+  if (
+    !identifier(sourceId) ||
+    !identifier(key) ||
+    (linkKey !== undefined && !identifier(linkKey)) ||
+    !positive(amount)
+  )
+    return;
+  return { ...spend.base, sourceId, key, linkKey, amount };
 }

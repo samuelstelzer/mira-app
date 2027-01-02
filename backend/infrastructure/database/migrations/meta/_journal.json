@@ -120,6 +120,27 @@
       "when": 1798816558852,
       "tag": "0027_sturdy_slayback",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798816558853,
+      "tag": "0028_broken_microchip",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798816558854,
+      "tag": "0029_yummy_green_goblin",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798816558855,
+      "tag": "0030_lovely_bastion",
+      "breakpoints": true
     }
   ]
 }

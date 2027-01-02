@@ -76,6 +76,7 @@ function level(source: Record<string, unknown>) {
     "subclass",
     "technique",
   ]);
+
   const subclass = "subclass" in choice ? text(choice.subclass) : undefined;
   const classTechnique =
     "technique" in choice ? text(choice.technique) : undefined;
@@ -92,9 +93,10 @@ function level(source: Record<string, unknown>) {
       ? { levelId: id, subclass, classTechnique, technique }
       : undefined;
   if (!Object.keys(choice).length) throw new InvalidResponse();
+
   const spells = "spells" in choice ? classSpells(choice.spells) : undefined;
   if (!("feat" in choice))
-    return { id, classId, specialization, selections: { spells } };
+    return { id, classId, specialization, selections: { spells, subclass } };
   const feat = object(choice.feat, ["id", "featId", "selections"]);
   return {
     id,
@@ -102,6 +104,7 @@ function level(source: Record<string, unknown>) {
     specialization,
     selections: {
       spells,
+      subclass,
       feat: {
         id: uuid(feat.id),
         featId: text(feat.featId),
@@ -289,6 +292,100 @@ function paperHealth(row: Record<string, unknown>) {
     throw new InvalidResponse();
   return { recordedMaximum, health: { ...points, current: points.current } };
 }
+function slotBalances(value: unknown) {
+  const balances = array(value).map((entry) => {
+    const data = object(entry, ["rank", "remaining", "pactSourceId"]);
+    const rank = integer(data.rank, 1);
+    if (rank > 9) throw new InvalidResponse();
+    return {
+      rank,
+      remaining: integer(data.remaining, 0),
+      pactSourceId:
+        "pactSourceId" in data ? text(data.pactSourceId) : undefined,
+    };
+  });
+  unique(
+    balances.map(({ rank, pactSourceId }) => ({
+      id: JSON.stringify([pactSourceId, rank]),
+    })),
+  );
+  return balances;
+}
+function counterText(value: unknown) {
+  const names = object(value, ["de", "en"]);
+  return { de: text(names.de), en: text(names.en) };
+}
+function units(value: unknown, minimum: number) {
+  const result = integer(value, minimum);
+  if (result > 2147483647) throw new InvalidResponse();
+  return result;
+}
+function counters(value: unknown) {
+  const pools = array(value).map((entry) => {
+    const data = object(entry, [
+      "sourceId",
+      "key",
+      "source",
+      "name",
+      "description",
+      "unit",
+      "minimum",
+      "maximum",
+      "remaining",
+      "recovery",
+      "links",
+    ]);
+    const { unit, recovery } = data;
+    if (
+      (unit !== "points" && unit !== "uses") ||
+      (recovery !== "long" && recovery !== "shortOrLong")
+    )
+      throw new InvalidResponse();
+    const maximum = units(data.maximum, 1);
+    const minimum = "minimum" in data ? units(data.minimum, 0) : 0;
+    const remaining =
+      "remaining" in data ? units(data.remaining, minimum) : undefined;
+    if (minimum > maximum || (remaining !== undefined && remaining > maximum))
+      throw new InvalidResponse();
+    const links = array(data.links).map((row) => {
+      const link = object(row, ["key", "name", "cost", "itemId"]);
+      return {
+        key: text(link.key),
+        name: counterText(link.name),
+        cost: units(link.cost, 1),
+        itemId: "itemId" in link ? uuid(link.itemId) : undefined,
+      };
+    });
+    unique(links.map((l) => ({ id: l.key })));
+    return {
+      sourceId: text(data.sourceId),
+      key: text(data.key),
+      source: counterText(data.source),
+      name: counterText(data.name),
+      description: counterText(data.description),
+      unit,
+      maximum,
+      minimum,
+      remaining,
+      recovery,
+      links,
+    } as const;
+  });
+  unique(pools.map((p) => ({ id: JSON.stringify([p.sourceId, p.key]) })));
+  return pools;
+}
+function hitDice(value: unknown) {
+  const dice = array(value).map((entry) => {
+    const data = object(entry, ["classId", "die", "remaining"]);
+    return {
+      classId: text(data.classId),
+      die: integer(data.die, 1),
+      remaining: integer(data.remaining, 0),
+    };
+  });
+  unique(dice.map((d) => ({ id: d.classId })));
+  return dice;
+}
 export function characterDocument(value: unknown) {
   if (value && typeof value === "object" && "kind" in value) {
     const row = object(value, [
@@ -327,9 +424,15 @@ export function characterDocument(value: unknown) {
     "baseAbilities",
     "origin",
     "levels",
+    "counters",
+    "hitDiceRecovery",
+    "hitDice",
+    "slotBalances",
     "training",
   ]);
 
+  if ("hitDiceRecovery" in data && data.hitDiceRecovery !== "long")
+    throw new InvalidResponse();
   return {
     name: text(data.name),
     health: "health" in data ? health(data.health) : undefined,
@@ -345,6 +448,11 @@ export function characterDocument(value: unknown) {
     origin: readOrigin(data.origin),
     levels: levels(data.levels),
     ...("training" in data ? { training: training(data.training) } : {}),
+    counters: "counters" in data ? counters(data.counters) : undefined,
+    hitDiceRecovery: "hitDiceRecovery" in data ? ("long" as const) : undefined,
+    hitDice: "hitDice" in data ? hitDice(data.hitDice) : undefined,
+    slotBalances:
+      "slotBalances" in data ? slotBalances(data.slotBalances) : undefined,
   };
 }
 

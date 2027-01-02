@@ -1,4 +1,11 @@
 import {
+  decideSpend,
+  decideHitDice,
+  decideCounter,
+} from "../../application/spend-resource.ts";
+import { startingSlots, startingDice } from "./resource-capacities.ts";
+import {
+  decideActivation,
   decideStart,
   decideFinish,
   decideTransition,
@@ -141,7 +148,10 @@ async function playContext(
   id: string,
   clock: () => number,
   snapshot: NonNullable<Awaited<ReturnType<typeof readSnapshot>>>,
-) {
+): Promise<{
+  play: Play;
+  revisions: { character: string; items: Record<string, string> };
+}> {
   const {
     rows: [row],
   } = await tx.execute<{
@@ -219,11 +229,46 @@ async function playContext(
     boundaries,
     observedAt,
   );
+  const activity = (
+    await tx.execute<{ latest: number | null; spends: string }>(sql`
+    SELECT (extract(epoch from max(occurred_at))*1000)::float8 AS latest,count(*)::text AS spends
+    FROM app.slot_spends WHERE session=${row.operation} AND balance_index IS NOT NULL`)
+  ).rows[0];
+  if (!activity) throw new InvalidSnapshot();
+  // Each spend increments revision once. Other pools are independent, while
+  // any external revision or new interval invalidates the original proposal.
+  const slotVersion = digest(
+    JSON.stringify([
+      owner,
+      id,
+      row.operation,
+      position,
+      String(BigInt(row.revision) - BigInt(activity.spends)),
+      row.inventory,
+      {
+        ...snapshot,
+        character: {
+          ...snapshot.character,
+          slotBalances: undefined,
+          hitDice: undefined,
+          counters: snapshot.character.counters?.map((pool) => ({
+            ...pool,
+            remaining: undefined,
+          })),
+        },
+      },
+    ]),
+  );
   const play: Play = {
     operation: row.operation,
     number: row.number,
     startedAt: row.started_at,
     ...timing,
+    slotVersion,
+    lastActivityAt: Math.max(
+      timing.lastActivityAt,
+      activity.latest ?? timing.lastActivityAt,
+    ),
     position,
     boundaries,
     observedAt,
@@ -476,38 +521,143 @@ export function playStore(
               await tx.execute(sql`
                 UPDATE app.play_sessions SET ended_at=${end},played_ms=${decision.playedMs},finish_reference=${transition}
                 WHERE operation=${request.operation} AND ended_at IS NULL`);
-            } else if (request.change) {
-              if (result.play.operation !== request.operation)
-                return "conflict" as const;
-              const { action, transition } = request.change;
-              const change = decideTransition(
-                result.play,
-                action,
-                transition,
-                clock(),
+              if (!sessionActive(result.current, clock()))
+                throw new ExpiredDuringSave();
+              return "confirmed" as const;
+            }
+            const { play, snapshot } = result;
+            if (play.operation !== request.operation)
+              return "conflict" as const;
+            const now = clock();
+            const spend = request.spend;
+            let decision;
+            let receipt;
+            if (spend) {
+              const { check } = spend;
+              const slot = "slot" in spend ? spend.slot : undefined;
+              const dice = "dice" in spend ? spend.dice : undefined;
+              const counter = "counter" in spend ? spend.counter : undefined;
+              const { id, version, remaining } =
+                "slot" in spend
+                  ? spend.slot
+                  : "dice" in spend
+                    ? spend.dice
+                    : spend.counter;
+              const activate = slot?.activate;
+              // Preserve existing proposal identities across deployments.
+              const proposal = digest(
+                JSON.stringify(
+                  counter
+                    ? [
+                        "counter",
+                        version,
+                        counter.sourceId,
+                        counter.key,
+                        counter.linkKey,
+                        remaining,
+                        counter.amount,
+                      ]
+                    : dice
+                      ? [
+                          "dice",
+                          version,
+                          dice.classId,
+                          dice.die,
+                          remaining,
+                          dice.amount,
+                        ]
+                      : [
+                          version,
+                          slot?.rank,
+                          slot?.pactSourceId,
+                          remaining,
+                          ...(activate ? [activate] : []),
+                        ],
+                ),
               );
-              if (change.kind !== "append") return change.kind;
+              const saved = (
+                await tx.execute<{ proposal: string; applied: boolean }>(sql`
+                SELECT proposal,balance_index IS NOT NULL AS applied FROM app.slot_spends
+                WHERE session=${play.operation} AND action=${id}`)
+              ).rows[0];
+              if (saved)
+                return saved.applied && saved.proposal === proposal
+                  ? ("confirmed" as const)
+                  : ("conflict" as const);
+              decision = decideActivation(play, activate, version, now);
+              const context = {
+                version:
+                  "startedAt" in play
+                    ? activate === "resume"
+                      ? play.transition
+                      : (play.slotVersion ?? "")
+                    : play.operation,
+                active: decision.kind !== "conflict",
+              };
+              const resolved = validateOverview(snapshot);
+              const effect =
+                "counter" in spend
+                  ? decideCounter(
+                      {
+                        ...context,
+                        counters: snapshot.character.counters ?? [],
+                      },
+                      spend.counter,
+                    )
+                  : "dice" in spend
+                    ? decideHitDice(
+                        {
+                          ...context,
+                          balances: snapshot.character.hitDice ?? [],
+                          capacities: startingDice(resolved),
+                        },
+                        spend.dice,
+                      )
+                    : decideSpend(
+                        {
+                          ...context,
+                          balances: snapshot.character.slotBalances ?? [],
+                          capacities: startingSlots(resolved),
+                        },
+                        spend.slot,
+                      );
+              if (check)
+                return effect ? ("ready" as const) : ("conflict" as const);
+              if (!effect && !("startedAt" in play)) return "conflict" as const;
+              receipt = sql`
+                INSERT INTO app.slot_spends(session,action,proposal,rank,pact_source_id,class_id,die,counter_source,counter_key,link_key,amount,remaining,balance_index,occurred_at)
+                VALUES(${play.operation},${id},${proposal},${slot?.rank ?? null},${slot?.pactSourceId ?? null},${dice?.classId ?? null},${dice?.die ?? null},${counter?.sourceId ?? null},${counter?.key ?? null},${counter?.linkKey ?? null},${counter?.amount ?? dice?.amount ?? 1},${effect?.remaining ?? remaining},${effect?.index ?? null},${new Date(now)})`;
+              if (!effect) {
+                await tx.execute(receipt);
+                if (!sessionActive(result.current, clock()))
+                  throw new ExpiredDuringSave();
+                return "conflict" as const;
+              }
+            } else if (request.change) {
+              const { action, transition } = request.change;
+              decision = decideTransition(play, action, transition, now);
+            } else {
+              decision = decideStart(play, request.operation, now);
+            }
+            if (decision.kind === "conflict" || decision.kind === "confirmed")
+              return decision.kind;
+            if (decision.kind === "append" && "startedAt" in play) {
               await tx.execute(sql`
                 INSERT INTO app.play_transitions(session,position,operation,occurred_at,checkpoint)
-                VALUES (${request.operation},${change.position},${transition},${new Date(change.at)},${JSON.stringify(checkpoint)}::jsonb)`);
-            } else {
-              const decision = decideStart(
-                result.play,
-                request.operation,
-                clock(),
-              );
-              if (decision.kind !== "insert") return decision.kind;
+                VALUES (${request.operation},${decision.position},${play.transition},${new Date(decision.at)},${JSON.stringify(checkpoint)}::jsonb)`);
+            } else if (decision.kind === "insert") {
               const { operation, number, startedAt, lastActivityAt } =
                 decision.play;
               await tx.execute(sql`
  INSERT INTO app.play_sessions(owner_id,character_id,operation,number,started_at,last_activity_at,starting_state)
  VALUES (${result.owner},${result.id},${operation},${number},${new Date(startedAt)},${new Date(lastActivityAt)},${JSON.stringify(checkpoint)}::jsonb)`);
             }
+            if (receipt) await tx.execute(receipt);
             if (!sessionActive(result.current, clock()))
               throw new ExpiredDuringSave();
             return "confirmed" as const;
           },
-          { isolationLevel: "repeatable read" },
+          { isolationLevel: "serializable" },
         );
       } catch (error) {
         if (error instanceof ExpiredDuringSave) return "unauthorized";

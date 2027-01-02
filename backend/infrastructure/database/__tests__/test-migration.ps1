@@ -118,6 +118,25 @@ $snapshot = Get-RowSnapshotSql $tables
 $dropRegistration = 'DROP TABLE app.registration_sources, app.registration_links, app.registration_approvals;'
 $forgetOwnership = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[8].when);"
 $forgetProfiles = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[9].when);"
+$forgetCounters = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[19].when);"
+Invoke-OwnerSql $forgetCounters
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[19])',$($journal[19].when)); ALTER TABLE app.slot_spends DROP COLUMN link_key"
+Invoke-Migration -ExpectNonEmpty
+$previous = (Get-Content -Raw "$PSScriptRoot/../migrations/$($journal[18].tag).sql") -split '--> statement-breakpoint'
+Invoke-OwnerSql "ALTER TABLE app.slot_spends DROP COLUMN counter_source, DROP COLUMN counter_key; $forgetCounters $($previous[4]) $($previous[-1])"
+$forgetDice = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[18].when);"
+Invoke-OwnerSql $forgetDice
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[18])',$($journal[18].when)); ALTER TABLE app.slot_spends DROP CONSTRAINT spend_source"
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "ALTER TABLE app.slot_spends DROP COLUMN class_id, DROP COLUMN die, DROP COLUMN amount, ALTER COLUMN rank SET NOT NULL; $forgetDice"
+$forgetSpends = "$forgetCounters $forgetDice DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[17].when);"
+Invoke-OwnerSql $forgetSpends
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[17])',$($journal[17].when)); ALTER TABLE app.slot_spends DISABLE TRIGGER apply_slot_spend"
+Invoke-Migration -ExpectNonEmpty
+Invoke-OwnerSql "DROP TABLE app.slot_spends; DROP FUNCTION app.apply_slot_spend(); $forgetSpends"
 $forgetPlay = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[14].when);"
 $forgetTransitions = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[15].when);"
 $forgetFinish = "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=$($journal[16].when);"
@@ -135,7 +154,7 @@ Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[15])',$($journal[15].when)); DROP TABLE app.play_transitions"
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql $forgetTransitions
-$dropPlay = "$dropTransitions DROP TABLE app.play_sessions; $forgetPlay"
+$dropPlay = "DROP TABLE app.slot_spends; DROP FUNCTION app.apply_slot_spend(); $forgetSpends $dropTransitions DROP TABLE app.play_sessions; $forgetPlay"
 Invoke-OwnerSql $forgetPlay
 Invoke-Migration -ExpectNonEmpty
 Invoke-OwnerSql "INSERT INTO drizzle.__drizzle_migrations (hash,created_at) VALUES ('$($hashes[14])',$($journal[14].when)); DROP TABLE app.play_sessions"
@@ -390,7 +409,47 @@ DO $$ BEGIN
  EXCEPTION WHEN check_violation THEN NULL; END;
 END $$;
 '@
-$allRows = Get-RowSnapshotSql ($tables + 'app.creation_receipts' + 'app.correction_receipts' + 'app.play_transitions' + 'app.play_sessions' + $characterTables + $signInTables + $registrationTables)
+Invoke-OwnerSql @'
+DO $$ BEGIN
+  INSERT INTO app.slot_spends(session,action,proposal,rank,remaining,occurred_at)
+    SELECT operation,gen_random_uuid(),'invalid',10,0,now() FROM app.play_sessions;
+  RAISE EXCEPTION 'Invalid slot rank accepted';
+EXCEPTION WHEN check_violation THEN NULL; END $$;
+'@
+Invoke-OwnerSql @'
+DO $$ BEGIN
+ BEGIN
+  INSERT INTO app.slot_spends(session,action,proposal,class_id,die,amount,remaining,occurred_at)
+  SELECT operation,gen_random_uuid(),'zero','test',8,0,1,now() FROM app.play_sessions;
+  RAISE EXCEPTION 'Zero dice accepted';
+ EXCEPTION WHEN check_violation THEN NULL; END;
+ BEGIN
+  INSERT INTO app.slot_spends(session,action,proposal,class_id,die,rank,remaining,occurred_at)
+  SELECT operation,gen_random_uuid(),'mixed','test',8,1,1,now() FROM app.play_sessions;
+  RAISE EXCEPTION 'Mixed receipt accepted';
+ EXCEPTION WHEN check_violation THEN NULL; END;
+ BEGIN
+  INSERT INTO app.slot_spends(session,action,proposal,class_id,die,balance_index,remaining,occurred_at)
+  SELECT operation,gen_random_uuid(),'missing','test',8,0,1,now() FROM app.play_sessions;
+  RAISE EXCEPTION 'Missing dice accepted';
+ EXCEPTION WHEN serialization_failure THEN NULL; END;
+END $$;
+'@
+Invoke-OwnerSql @'
+DO $$ BEGIN
+ BEGIN
+  INSERT INTO app.slot_spends(session,action,proposal,counter_source,counter_key,rank,remaining,occurred_at)
+  SELECT operation,gen_random_uuid(),'mixed','ranger','focus',1,1,now() FROM app.play_sessions;
+  RAISE EXCEPTION 'Mixed counter accepted';
+ EXCEPTION WHEN check_violation THEN NULL; END;
+ BEGIN
+  INSERT INTO app.slot_spends(session,action,proposal,counter_source,counter_key,balance_index,remaining,occurred_at)
+  SELECT operation,gen_random_uuid(),'missing','ranger','focus',0,1,now() FROM app.play_sessions;
+  RAISE EXCEPTION 'Missing counter accepted';
+ EXCEPTION WHEN serialization_failure THEN NULL; END;
+END $$;
+'@
+$allRows = Get-RowSnapshotSql ($tables + 'app.slot_spends' + 'app.creation_receipts' + 'app.correction_receipts' + 'app.play_transitions' + 'app.play_sessions' + $characterTables + $signInTables + $registrationTables)
 $beforeRepeat = @(Invoke-OwnerSql $allRows)
 foreach ($table in ($signInTables + $registrationTables)) {
     if (!($beforeRepeat -like "$table|*")) { throw "0006 ohne Testbestand in $table." }

@@ -167,6 +167,112 @@ describe("reading a partial character", () => {
     ).rejects.toThrow("Regelsatz fehlt");
   });
 });
+describe("readCharacter with counters", () => {
+  const name = { de: "Probe", en: "Sample" };
+  const link = { key: "leap", name, cost: 2 };
+  const pool = {
+    sourceId: "class",
+    key: "focus",
+    name,
+    description: name,
+    source: name,
+    unit: "points" as const,
+    recovery: "long" as const,
+    minimum: 1,
+    maximum: 5,
+    links: [link],
+  };
+  type Pools = NonNullable<
+    NonNullable<Awaited<ReturnType<CharacterReader["character"]>>>["counters"]
+  >;
+  function withCounters(counters: Pools) {
+    return reader({
+      character: async () => {
+        const original = await reader().character();
+        if (!original || "kind" in original) throw Error("Missing fixture");
+        return { ...original, counters };
+      },
+    });
+  }
+  it("preserves missing amounts and equal names across sources", async () => {
+    const counters: Pools = [
+      pool,
+      { ...pool, sourceId: "journey", unit: "uses", remaining: 3 },
+    ];
+    await expect(readCharacter(withCounters(counters))).resolves.toMatchObject({
+      character: { counters },
+    });
+  });
+  it.each([
+    [pool, pool],
+    [{ ...pool, sourceId: "foreign" }],
+    [{ ...pool, minimum: 6 }],
+    [{ ...pool, remaining: 0 }],
+    [{ ...pool, remaining: 6 }],
+    [{ ...pool, links: [link, link] }],
+    [{ ...pool, links: [{ ...link, itemId: "foreign" }] }],
+  ])(
+    "rejects ambiguous counters, foreign sources and invalid bounds %#",
+    async (...counters) => {
+      await expect(readCharacter(withCounters(counters))).rejects.toThrow();
+    },
+  );
+});
+describe("readCharacter with casting grants", () => {
+  function caster(mechanic = "spellcasting", parent = "class") {
+    const base = reader();
+    return reader({
+      async character() {
+        const row = await base.character();
+        if (!row?.levels?.[0]) throw Error();
+        row.levels[0].selections = { subclass: "moon" };
+        return row;
+      },
+      async find(context, id) {
+        const entry = await base.find(context, id);
+        if (entry) return entry;
+        if (context !== "ctx") throw Error();
+        const identity = {
+          id,
+          edition: "2024",
+          type: id === "moon" ? "subclass" : "feature",
+        };
+        const data =
+          id === "moon"
+            ? {
+                classId: parent,
+                translations: { de: { name: "Mond" } },
+                casting: {
+                  levelFrom: 1,
+                  key: "casting",
+                  featureId: "magic",
+                  parameters: {
+                    casterLevelContribution: { divisor: 1, rounding: "up" },
+                  },
+                },
+              }
+            : { mechanic, recovery: "long" };
+        return { identity, data, version: { namespace: "test", version: "A" } };
+      },
+    });
+  }
+  it("resolves the selected subclass and its feature once", async () => {
+    const result = await readCharacter(caster());
+    expect(result?.definitions.map((d) => d.id)).toEqual(
+      expect.arrayContaining(["moon", "magic"]),
+    );
+  });
+  it("rejects a subclass of a different class", async () => {
+    await expect(
+      readCharacter(caster("spellcasting", "other")),
+    ).rejects.toThrow("Unterklasse");
+  });
+  it("rejects a contribution bound to pact magic", async () => {
+    await expect(readCharacter(caster("pactMagic"))).rejects.toThrow(
+      "Zaubermerkmal",
+    );
+  });
+});
 describe("readCharacter with class spells", () => {
   const choice = { grantKey: "dawn", spellId: "light", prepared: true };
   function withSpells(second = "dusk", spellId = "light", englishOnly = false) {
@@ -213,6 +319,50 @@ describe("readCharacter with class spells", () => {
     expect(
       result?.definitions.find((d) => d.type === "spell")?.data.translations,
     ).toEqual({ en: { name: "Light" } });
+  });
+  function withArmor(spellId: string, selected: boolean) {
+    const base = withSpells();
+    let reads = 0;
+    const source: CharacterReader = {
+      ...base,
+      character: selected ? base.character : reader().character,
+      items: async () =>
+        ["first", "second"].map((id) => ({
+          id,
+          definitionId: "leather",
+          quantity: 1,
+          attuned: false,
+          equipped: false,
+          origin: "compendium" as const,
+        })),
+      async find(context, id) {
+        if (id === spellId) reads++;
+        const entry = await base.find(context, id);
+        if (entry && id === "leather")
+          entry.data.spells = [
+            { key: "glow", spellId },
+            { key: "shine", spellId },
+          ];
+        return entry;
+      },
+    };
+    return { source, reads: () => reads };
+  }
+  it.each([true, false])(
+    "reads one spell once across two items and grants (class selection %s)",
+    async (selected) => {
+      const { source, reads } = withArmor("light", selected);
+      const result = await readCharacter(source);
+      expect(reads()).toBe(1);
+      expect(
+        result?.definitions.filter((d) => d.type === "spell"),
+      ).toHaveLength(selected ? 1 : 0);
+    },
+  );
+  it("fails when an item spell cannot be resolved", async () => {
+    await expect(
+      readCharacter(withArmor("missing", false).source),
+    ).rejects.toThrow("Pflichtdefinition fehlt");
   });
   it("shares one selected variant across separately prepared grants", async () => {
     const result = await readCharacter(withSpells());

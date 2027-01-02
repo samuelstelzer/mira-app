@@ -1,0 +1,27 @@
+{
+  "hitDie": 8,
+  "translations": {
+    "de": {
+      "name": "Hexenmeister"
+    },
+    "en": {
+      "name": "Warlock"
+    }
+  },
+  "casting": {
+    "levelFrom": 1,
+    "key": "pactMagic",
+    "featureId": "arcana:feature:pact:2024",
+    "parameters": {
+      "ability": "charisma",
+      "spellSlots": [
+        {
+          "levelFrom": 1,
+          "value": {
+            "2": 1
+          }
+        }
+      ]
+    }
+  }
+}

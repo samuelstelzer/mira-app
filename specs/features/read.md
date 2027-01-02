@@ -18,7 +18,39 @@ For the [sheet spell list](lookup-from-the-sheet.md), a granting level may inclu
 
 For a [partial document](../domains/persistence.md#character-document) use `character.kind: "partial"`, name, known base scores, an empty inventory and the selected rule definitions. Show modifiers for known scores and initiative when the referenced ability is known. Missing mandatory fields in a complete document remain errors.
 
+For [spell slots](../domains/resources.md#spell-slots), read each class or selected `selections.subclass` with its optional casting grant at `levelFrom`. Resolve its feature, edition, recovery and parameters in the selected context. Require the subclass parent to match the class and a contribution only for spellcasting. Use the rule set's `multiclassSpellSlots` reference for the shared table. A missing table leaves that capacity unknown. Keep independent pact slots visible.
+
+Store only current counts in the character document's optional `slotBalances` array. Use one entry per rank for shared slots and include `pactSourceId` for each separate pact source. Require unique keys, ranks 1–9 and nonnegative whole amounts. Initialize known pools at capacity on creation. Read a saved zero as exhausted, a missing balance as unknown and omit ranks without capacity. Never persist derived maxima or refill on refresh.
+
 As views expand, include creation rules, decisions and acquisitions, ordered level IDs, one copy per personal storage location, item names and direct locations, favorites, costs and shared pools, optional profile fields and structured notes. Use [record boundaries](../domains/persistence.md) and load [images](../domains/media.md) separately. Update OpenAPI and consumers together.
+
+## Spending a slot
+
+Before or during personal play, choose one granted rank in the shared or specific pact pool. Show the result before confirmation. An empty or unknown balance blocks only that choice. Never change preparation or select a substitute. Retain the draft under the authorized session and character on the device. Require confirmation even after re-entry.
+
+Use the [play endpoint](../openapi.json) with the same cookies, origin, session, character and start headers as below. Set `X-Mira-Request` to `spend-slot`. Send JSON with a new UUID v4 `id`, `version`, `rank`, original `remaining` and only for pact magic its `pactSourceId`. During active play use `X-Mira-Slot-Version` as `version` and omit `activate`. Before play set `activate` to `start` and use `X-Mira-Start` as `version`. While paused set `activate` to `resume` and use the current `X-Mira-Transition` as `version`. Keep the original start header in all cases.
+
+Show the evening number, requested start or resume and cost together. Discarding does nothing to the session or balance. Apply the transition and spend together or reject both. Save the starting values before the cost. Block other spends and session changes while a combined action is pending. Store the submitted inputs before sending. Show the expected balance as unconfirmed and block dependent actions. After confirmation refresh the sheet.
+
+After an unknown outcome, authorize and refresh first. Send `check-slot` with the original inputs. Only 204 proves this action was saved. Only 202 permits automatic retry with those same inputs. A conflict stops replay. Show the changed balance and original intent, allow discard or a new preview on the original target. Follow the [receipt decision](../../docs/adr/0050-play.md#slot-spending). Clear local work on confirmed sign-out, account change or known denial.
+
+## Spending points and uses
+
+Read optional `counters` from the same authorized snapshot as levels and items. Identify a pool by `sourceId` and local `key`. For class points the source ID must be the full ID of a class in the level history. Display localized `source`, `name` and `description`, `unit` (`points` or `uses`), `maximum`, `minimum` (defaults to zero) and `recovery` (`long` or `shortOrLong`). Missing `remaining` means unknown. A link has a local `key`, translated `name`, fixed positive whole `cost` and optionally an owned `itemId`. Each link displays its pool's single current balance.
+
+Use the [slot protocol](#spending-a-slot) with `spend-counter` and `check-counter` during active play. Send `id`, `version` from `X-Mira-Slot-Version`, `sourceId`, `key`, original `remaining` and positive whole `amount`. For a linked spend include `linkKey` and the exact fixed cost as the amount. Omit the link for a direct entry. Reject a missing balance, a different cost or an amount that would cross the minimum. Neither path invokes the ability or item, changes inventory or restores uses.
+
+### Choosing a feat payment
+
+In active play the [Star Step fixture](../../docs/development/database.md#feat-payment-fixture) grants an alternative through the named counter `example:feat:star-step:2024`, key `freeUse`, link `step`. Show the two outcomes before confirmation. Pay one linked use with `spend-counter` or one shared rank 1 slot with `spend-slot`. An unknown or depleted balance cannot pay. Never pick an alternative automatically. Recording the payment has no spell effect.
+
+Group the two options in one browser draft for the grant. Keep direct slot controls separate from the feat confirmation. Bind every reference and retry to the same action ID and exact selected payment. Both payment types use the [same receipt](../../docs/adr/0050-play.md#slot-spending) per evening and action. After a conflict allow a new preview of that payment on the original evening, or discard the choice. Choosing a different option requires a fresh decision.
+
+## Spending hit dice
+
+Read optional `hitDice` entries with `classId`, `die` and nonnegative whole `remaining`. Require a unique class from the level history and its actual die size. Count levels per class to obtain the maximum. Display the optional `hitDiceRecovery` condition (`long` in the fixture). Show missing amounts and rules as unknown. Do not initialize existing characters on read.
+
+During active play follow the [slot protocol](#spending-a-slot) with `spend-dice` and `check-dice`. Send `id`, `version` from `X-Mira-Slot-Version`, `classId`, `die`, original `remaining` and positive whole `amount`. Keep the amount editable until confirmation. A pause or a different interval invalidates the preview. Require a new preview and confirmation to spend in a later interval of the same evening. Never send a draft automatically. Do not include an activation, rank, roll or healing value.
 
 ## Starting personal play
 

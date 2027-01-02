@@ -1,0 +1,43 @@
+{
+  "hitDie": 10,
+  "translations": {
+    "de": {
+      "name": "Waldläufer"
+    },
+    "en": {
+      "name": "Ranger"
+    }
+  },
+  "casting": {
+    "levelFrom": 1,
+    "key": "spellcasting",
+    "featureId": "arcana:feature:spellcasting:2024",
+    "parameters": {
+      "ability": "wisdom",
+      "spellSlots": [
+        {
+          "levelFrom": 1,
+          "value": {
+            "1": 2
+          }
+        },
+        {
+          "levelFrom": 2,
+          "value": {
+            "1": 2
+          }
+        },
+        {
+          "levelFrom": 3,
+          "value": {
+            "1": 3
+          }
+        }
+      ],
+      "casterLevelContribution": {
+        "divisor": 2,
+        "rounding": "up"
+      }
+    }
+  }
+}

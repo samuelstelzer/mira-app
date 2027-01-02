@@ -26,6 +26,13 @@ const {
   prepareFinish,
   discardChange,
   pending: playPending,
+  resourcePending,
+  resourceBlocked,
+  draftBlocked,
+  slotActive,
+  resourcePreviews,
+  resourceAction,
+  resourceFailed,
   character,
   loadedAt,
   problem,
@@ -96,7 +103,16 @@ const { draft, restoring, failed, reserve, update } = useDamageDraft(
   </p>
   <ConnectionStatus
     v-if="!covered && character && loadedAt"
-    :saved-at="savedAction ? undefined : play?.timing?.since"
+    :saved-at="
+      savedAction || !play?.timing
+        ? undefined
+        : new Date(
+            Math.max(
+              play.timing.since.getTime(),
+              play.timing.lastActivityAt.getTime(),
+            ),
+          )
+    "
     :loaded-at="loadedAt"
     :pending="pending || playPending"
     :refreshing="isLoading"
@@ -117,6 +133,9 @@ const { draft, restoring, failed, reserve, update } = useDamageDraft(
     "
     @refresh="retry"
   />
+  <p v-if="!covered && character && resourceFailed" role="alert">
+    {{ t("slotStorage") }}
+  </p>
   <CharacterCorrection
     v-if="!covered && character && correction.enabled.value"
     :draft="correction.draft.value"
@@ -156,6 +175,12 @@ const { draft, restoring, failed, reserve, update } = useDamageDraft(
     <CharacterSheet
       v-else-if="!covered && character && 'spells' in character"
       :character="character"
+      :play-active="slotActive && play?.timing?.status === 'active'"
+      :slot-active="slotActive"
+      :resource-blocked="resourceBlocked"
+      :draft-blocked="draftBlocked"
+      :previews="resourcePreviews"
+      @resource-action="resourceAction"
     >
       <template #damage>
         <DamagePreview
@@ -186,7 +211,7 @@ const { draft, restoring, failed, reserve, update } = useDamageDraft(
         :timing="savedAction ? undefined : play.timing"
         :saved-action="savedAction"
         :loaded-at="loadedAt"
-        :disabled="isLoading || !!problem"
+        :disabled="isLoading || !!problem || resourcePending"
         :state="saveState"
         @confirm="confirmPlay"
       />

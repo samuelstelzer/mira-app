@@ -21,6 +21,8 @@ const store = backend("infrastructure/database/package-store.ts");
 const homebrew = backend("application/homebrew.ts");
 const ownSchema = backend("infrastructure/compendium/homebrew.ts");
 const artifact = backend("infrastructure/compendium/artifact.ts");
+const spend = backend("application/spend-resource.ts");
+const capacities = backend("infrastructure/database/resource-capacities.ts");
 const play = backend("application/play.ts");
 const character = backend("application/character.ts");
 const contract = backend("infrastructure/character-contract.ts");
@@ -100,6 +102,20 @@ export default [
         from: backend("application/__tests__/play.spec.ts"),
         allow: { to: [play, external("vitest")] },
       },
+      { from: play, allow: { to: spend } },
+      {
+        from: backend("application/__tests__/spend-resource.spec.ts"),
+        allow: { to: [spend, external("vitest")] },
+      },
+      {
+        from: capacities,
+        allow: {
+          to: [
+            contract,
+            { element: { type: "character", fileInternalPath: "index.ts" } },
+          ],
+        },
+      },
       { from: character, allow: { to: [homebrew, rules, play] } },
       { from: correction, allow: { to: character } },
       {
@@ -153,6 +169,8 @@ export default [
           to: [
             character,
             play,
+            spend,
+            capacities,
             reader,
             contract,
             runtimePool,
@@ -165,7 +183,9 @@ export default [
       },
       {
         from: characterSeed,
-        allow: { to: [seed, owner, characterReader, database] },
+        allow: {
+          to: [seed, owner, characterReader, database, contract, capacities],
+        },
       },
       { from: backend("app/seed-character.ts"), allow: { to: characterSeed } },
       {

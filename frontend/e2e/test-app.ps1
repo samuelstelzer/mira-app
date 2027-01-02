@@ -1,8 +1,8 @@
-param([ValidateSet('T02','T03','T04','T14','E1','E2','E3','STR9','missing','Nera','invalidSpell','Catalogue','Spells','invalidRoll','health','damage','refresh','play','own','return','correction','first','sign-in','registration')][string]$Case)
+param([ValidateSet('T02','T03','T04','T14','E1','E2','E3','STR9','missing','Nera','invalidSpell','Catalogue','Spells','invalidRoll','health','damage','refresh','slots','spend','dice','counter','choice','play','own','return','correction','first','sign-in','registration')][string]$Case)
 $ErrorActionPreference = 'Stop'
 $secrets = 'MIRA_DB_ADMIN_PASSWORD','MIRA_DB_IMPORTER_PASSWORD','MIRA_DB_MIGRATOR_PASSWORD','MIRA_DB_PASSWORD'
 
-function Invoke-IsolatedTask([string]$Login, [string[]]$Arguments) {
+function Invoke-IsolatedTask([string]$Login, [string[]]$Arguments, [int]$TimeoutMs = 150000) {
     $start = [Diagnostics.ProcessStartInfo]::new('mise')
     $start.CreateNoWindow = $true
     foreach ($name in $secrets) {
@@ -13,7 +13,7 @@ function Invoke-IsolatedTask([string]$Login, [string[]]$Arguments) {
     $child = [Diagnostics.Process]::Start($start)
     try {
         # The play suite runs the start, pause and finish scenarios serially against one database.
-        $timeoutMs = if ($env:MIRA_TEST_CASE -eq 'play' -and 'playwright' -in $Arguments) { 300000 } else { 150000 }
+        $timeoutMs = if ($env:MIRA_TEST_CASE -eq 'play' -and 'playwright' -in $Arguments) { 300000 } else { $TimeoutMs }
         if (!$child.WaitForExit($timeoutMs)) {
             $child.Kill($true)
             throw "Zeitüberschreitung bei $Arguments"
@@ -29,7 +29,7 @@ function Get-SeedSnapshot {
     if ($LASTEXITCODE) { throw 'Seed-Prüfung fehlgeschlagen' }
 }
 
-$cases = if ($Case) { $Case } else { 'registration','sign-in','play','own','return','correction','first','Catalogue','Spells','T02','E1','E2','E3','STR9','T03','T04','missing','T14','Nera','invalidSpell','invalidRoll','health','damage','refresh' }
+$cases = if ($Case) { $Case } else { 'registration','sign-in','slots','spend','dice','counter','choice','play','own','return','correction','first','Catalogue','Spells','T02','E1','E2','E3','STR9','T03','T04','missing','T14','Nera','invalidSpell','invalidRoll','health','damage','refresh' }
 foreach ($name in $secrets) { [Environment]::SetEnvironmentVariable($name, [guid]::NewGuid().ToString()) }
 $env:MIRA_DB_PORT = '0'
 $port = '0'
@@ -41,6 +41,7 @@ if ('Nera' -in $cases -or 'Catalogue' -in $cases -or 'Spells' -in $cases) {
     Invoke-IsolatedTask '' @('run','builder:build','lantern-old')
 }
 if ('Catalogue' -in $cases -or 'Nera' -in $cases -or 'invalidSpell' -in $cases) { Invoke-IsolatedTask '' @('run','builder:build','trail') }
+if ('slots' -in $cases -or 'spend' -in $cases -or 'dice' -in $cases -or 'counter' -in $cases -or 'choice' -in $cases) { Invoke-IsolatedTask '' @('run','builder:build','arcana') }
 foreach ($scenario in $cases) {
     Write-Output "Mira scenario: $scenario"
     $project = "mira-app-test-$([guid]::NewGuid().ToString('N'))"
@@ -138,7 +139,27 @@ RETURNING name
 '@
                 if ($LASTEXITCODE -or $changed -cne 'Nera') { throw 'Ungültige Zauberauswahl fehlt' }
             }
-        } elseif ($scenario -eq 'invalidRoll') {
+        } elseif ($scenario -in 'slots','spend','dice','counter','choice') {
+            Invoke-IsolatedTask 'MIRA_DB_IMPORTER_PASSWORD' @('run','import-compendium','compendium/dist/arcana-A.json')
+            $resourceSeed = if ($scenario -in 'dice','counter','choice') { $scenario } else { 'slots' }
+            Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character',$resourceSeed)
+            $seeded = @(Get-SeedSnapshot)
+            Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character',$resourceSeed)
+            if (Compare-Object $seeded @(Get-SeedSnapshot) -CaseSensitive) { throw 'Wiederholung verändert Zauberplätze' }
+            if ($scenario -in 'spend','dice','counter','choice') {
+                $env:MIRA_TEST_PROJECT = $project
+                $env:MIRA_TEST_CLOCK = [IO.Path]::GetTempFileName()
+                try {
+                    Invoke-IsolatedTask 'MIRA_DB_PASSWORD' @('exec','--','pnpm','--dir','frontend','exec','playwright','test','-c','e2e/app.config.ts') -TimeoutMs 600000
+                } finally {
+                    Remove-Item -LiteralPath $env:MIRA_TEST_CLOCK
+                    Remove-Item Env:MIRA_TEST_PROJECT,Env:MIRA_TEST_CLOCK
+                }
+                continue
+            }
+            $env:MIRA_TEST_PROJECT = $project
+            $env:MIRA_TEST_SNAPSHOT = $snapshot
+                } elseif ($scenario -eq 'invalidRoll') {
             Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character','T02')
             $changed = docker @compose exec -T db sh /migrator-psql.sh -qAt -c 'SET ROLE mira_owner' -c @'
 UPDATE app.characters SET data = jsonb_set(data,'{levels,2,hitPointRoll}','11',false)
@@ -154,9 +175,9 @@ RETURNING data #>> '{levels,2,hitPointRoll}'
         } else {
             Invoke-IsolatedTask 'MIRA_DB_MIGRATOR_PASSWORD' @('run','db:seed-character',$scenario)
         }
-        if ($scenario -notin 'refresh','health') { $before = @(Get-SeedSnapshot) }
+        if ($scenario -notin 'refresh','health','slots') { $before = @(Get-SeedSnapshot) }
         Invoke-IsolatedTask 'MIRA_DB_PASSWORD' @('exec','--','pnpm','--dir','frontend','exec','playwright','test','-c','e2e/app.config.ts')
-        if ($scenario -notin 'refresh','health' -and (Compare-Object $before @(Get-SeedSnapshot) -CaseSensitive)) { throw "Seed $scenario verändert" }
+        if ($scenario -notin 'refresh','health','slots' -and (Compare-Object $before @(Get-SeedSnapshot) -CaseSensitive)) { throw "Seed $scenario verändert" }
         Write-Output "$scenario bestanden"
     } finally {
         docker @compose down --volumes

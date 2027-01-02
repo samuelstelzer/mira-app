@@ -72,6 +72,22 @@ During history navigation, a network failure can show a previously read variant 
 
 Bless cites different pages in German and English. Dawn retains its German name with an English passage and citation. Beacon has only a name and a citation. The search history entry holds the original input, selected ID and position. Returning reloads the matches and restores focus only if the choice remains available. A fresh detail link returns to an empty search.
 
+### Spell slot fixture
+
+In a fresh isolated database with the synthetic owner and C installed, run `mise run builder:build arcana`, `mise run import-compendium compendium/dist/arcana-A.json` and `mise run db:seed-character slots`. Use the same roles as for [Nera](#neras-spell-list). The [synthetic supplement](../../compendium/fixtures/arcana/sources/arcana/) owns its rule set, casting features, example classes and one subclass. Its short tables illustrate test cases only. The seed derives full initial balances before commit. Repeating the seed verifies the stored character without replenishing slots.
+
+### Hit dice fixture
+
+Use the [same packages](#spell-slot-fixture) and a fresh isolated database. Choose `mise run db:seed-character dice` for three ranger levels and two warlock levels. The synthetic fixture starts with three d10 and two d8 and specifies long rest recovery. Repeating the seed verifies the original state without refilling dice.
+
+### Counter fixture
+
+Use the [hit dice setup](#hit-dice-fixture) in a fresh project with `mise run db:seed-character counter` instead. The synthetic ranger has five points with a minimum of one and three links costing one, one and two. Two independent counters named Echo start at three and four uses out of four. One links to an ability and the other to an owned pair of boots. A fourth pool has no recorded balance. Repeating the seed checks the original state.
+
+### Feat payment fixture
+
+Use the [slot setup](#spell-slot-fixture) with a fresh project and `mise run db:seed-character choice`. The synthetic Star Step feat has one free use per long rest and one shared rank 1 slot left. The rank 2 slots and pact magic remain separate. Use `mise run test:e2e choice` for the [payment and recovery cases](../../frontend/e2e/choice.spec.ts).
+
 ### Nera's spell list
 
 Use a separate fresh migrated project for Nera. Keep the default local volume intact. Prepare the [synthetic owner](start.md#synthetic-sign-in), build and import C as above, then build the [Trail supplement](../../compendium/fixtures/trail/sources/trail/) with `mise run builder:build trail`. Import `compendium/dist/trail-A.json` with `mise run import-compendium compendium/dist/trail-A.json`. Run `mise run db:seed-character Nera` as migrator in place of the default sheet seed. The two selected packages supply Standard 2024, the class and two spell variants.

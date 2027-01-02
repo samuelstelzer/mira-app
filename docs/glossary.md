@@ -14,6 +14,8 @@ An **account** identifies one user and can own zero or more characters. Its **ac
 
 A **character** belongs to exactly one account and may later participate in a campaign. The read-only **character sheet** explains values. A **personal game session** records one evening with its own number, start time, last activity and starting state. It survives sign-out. A **finished session** keeps its selected end, play time and recorded end state separate from the current sheet. **Play time** counts active intervals between explicit pauses and resumes. It is independent of elapsed time in the game world. **Session mode** tracks the changing **game state** during play, including HP, supplies and uses. Unknown, empty and full are distinct.
 
+A **spell slot** belongs to a rank. **Shared slots** combine qualifying spellcasting classes. **Pact Magic** has separate slots even at the same rank. A **balance** is the remaining count. A class table or the selected multiclass table determines capacity.
+
 **Bloodied** is a visual hint when known current HP are below half maximum. It has no mechanical effect and is never persisted. **Initiative** on the sheet means the signed bonus. The rolled result belongs to the tracker. **Dark mode** is the active moon switch state. The sun indicates light mode. Mondwacht is the design for both.
 
 An **item definition** describes a type. An **inventory entry** records ownership, quantity, instance properties and a unique definition reference. Planned **loot** becomes property upon award.
@@ -50,7 +52,7 @@ An **entry schema** defines data and reference fields in TypeBox. A **PostgreSQL
 
 A **grant** gives a feature, spell or effect under source-specific conditions and costs. Its key is unique across lists and levels of the immediate granting definition. An **acquisition** is one occurrence on a character. Stored occurrences have stable UUIDs. Derived grants follow definitions. A **choice** describes possible answers under a local key stable across renaming and reordering. A **selection** records the answer in its acquisition context.
 
-A **spell source** is a grant with its own conditions and costs. Availability requires activity, matching preparation and a legal use at maximum capacities. A **resource pool** belongs to a source. A binding connects a feature input to a pool.
+A **spell source** is a grant with its own conditions and costs. Availability requires activity, matching preparation and a legal use at maximum capacities. A **resource pool** belongs to a source. A **hit die** belongs to one class. Each level in that class contributes one die of its size to the maximum. Track the remaining dice separately even when another class uses the same size. A binding connects a feature input to a pool.
 
 The **character document** stores base values, origin, levels and decisions in JSONB and shares the row revision. **Origin** covers species, background, creation rules and decisions. Biography belongs to the profile. **Level history** orders identified levels. Count all for total level and matching entries for class level. **Progression** changes values at thresholds using the level specified by the mechanic.
 

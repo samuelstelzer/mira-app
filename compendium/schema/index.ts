@@ -39,6 +39,53 @@ const ability = Type.Union([
 ]);
 const integer = Type.Number({ multipleOf: 1 });
 const positive = Type.Number({ multipleOf: 1, minimum: 1 });
+const nonnegative = Type.Number({
+  minimum: 0,
+  multipleOf: 1,
+  maximum: Number.MAX_SAFE_INTEGER,
+});
+const slotTable = Type.Refine(
+  Type.Array(
+    closedObject({
+      levelFrom: positive,
+      value: closedObject(
+        Object.fromEntries(
+          Array.from({ length: 9 }, (_, i) => [
+            String(i + 1),
+            Type.Optional(nonnegative),
+          ]),
+        ),
+      ),
+    }),
+    { minItems: 1 },
+  ),
+  (rows) => new Set(rows.map((r) => r.levelFrom)).size === rows.length,
+);
+const casting = closedObject({
+  levelFrom: positive,
+  key: Type.String({ pattern: "^[a-z][a-zA-Z0-9]*$" }),
+  featureId: reference({
+    expectedType: "feature",
+    relationship: "grantFeature",
+  }),
+  parameters: closedObject({
+    ability,
+    spellSlots: slotTable,
+    casterLevelContribution: Type.Optional(
+      closedObject({
+        divisor: positive,
+        rounding: Type.Union([Type.Literal("up"), Type.Literal("down")]),
+      }),
+    ),
+  }),
+});
+const slotFeature = closedObject({
+  mechanic: Type.Union([
+    Type.Literal("spellcasting"),
+    Type.Literal("pactMagic"),
+  ]),
+  recovery: Type.Union([Type.Literal("long"), Type.Literal("shortOrLong")]),
+});
 const armorClass = closedObject({
   base: integer,
   modifiers: Type.Array(
@@ -64,6 +111,10 @@ const RuleEntrySchema = closedObject({
       unarmored: armorClass,
     }),
     closedObject({ mechanic: Type.Literal("initiative"), ability }),
+    closedObject({
+      mechanic: Type.Literal("multiclassSpellSlots"),
+      progression: slotTable,
+    }),
   ]),
 });
 
@@ -83,6 +134,12 @@ const RuleSetEntrySchema = closedObject({
         ),
         armorClass: Type.Optional(
           reference({ expectedType: "rule", relationship: "armorClass" }),
+        ),
+        multiclassSpellSlots: Type.Optional(
+          reference({
+            expectedType: "rule",
+            relationship: "multiclassSpellSlots",
+          }),
         ),
         initiative: Type.Optional(
           reference({ expectedType: "rule", relationship: "initiative" }),
@@ -271,7 +328,17 @@ const EntrySchema = Type.Union([
   characterEntry("species", {
     speedFeet: Type.Number({ minimum: 0, multipleOf: 1 }),
   }),
+  characterEntry("feature", slotFeature.properties),
+  characterEntry("subclass", {
+    classId: reference({ expectedType: "class", relationship: "parentClass" }),
+    casting,
+    translations: closedObject({
+      de: closedObject({ name: nonEmptyString }),
+      en: Type.Optional(closedObject({ name: nonEmptyString })),
+    }),
+  }),
   characterEntry("class", {
+    casting: Type.Optional(casting),
     hitDie: positive,
     translations: Type.Optional(
       closedObject({

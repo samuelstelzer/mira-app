@@ -4,9 +4,17 @@ import { startServer } from "../server.ts";
 const clockFile = process.env.MIRA_TEST_CLOCK;
 if (
   !clockFile ||
-  !["return", "play", "first", "correction", "damage"].includes(
-    process.env.MIRA_TEST_CASE ?? "",
-  )
+  ![
+    "return",
+    "play",
+    "spend",
+    "dice",
+    "counter",
+    "choice",
+    "first",
+    "correction",
+    "damage",
+  ].includes(process.env.MIRA_TEST_CASE ?? "")
 )
   throw Error("Missing isolated session clock");
 await startServer(() => {

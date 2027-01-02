@@ -106,6 +106,9 @@ function finishedPlay(value: unknown) {
 }
 function playState(headers: Headers, body: Record<string, unknown>) {
   const operation = headers.get("X-Mira-Start");
+  const slotVersion = headers.get("X-Mira-Slot-Version") ?? undefined;
+  if (slotVersion !== undefined && !/^[a-f0-9]{64}$/.test(slotVersion))
+    throw new InvalidResponse();
   const raw = headers.get("X-Mira-Number");
   const number = Number(raw);
   if (
@@ -157,7 +160,8 @@ function playState(headers: Headers, body: Record<string, unknown>) {
     !activity ||
     !Number.isFinite(Date.parse(started)) ||
     !Number.isFinite(Date.parse(activity)) ||
-    Date.parse(since) < Date.parse(activity) ||
+    (status === "paused" && Date.parse(since) < Date.parse(activity)) ||
+    Date.parse(since) < Date.parse(started) ||
     Date.parse(activity) < Date.parse(started)
   )
     throw new InvalidResponse();
@@ -178,6 +182,7 @@ function playState(headers: Headers, body: Record<string, unknown>) {
   return {
     operation,
     number,
+    slotVersion,
     lastTransition,
     timing: {
       timeline: { observedAt, boundaries },
@@ -224,6 +229,73 @@ export async function postPlay(
     },
   });
   if (response.status === 204) return "confirmed";
+  if (response.status === 401) return "expired";
+  if (response.status === 404) return "denied";
+  if ([400, 403, 409].includes(response.status)) return "rejected";
+  return "uncertain";
+}
+
+export async function postSpend(
+  session: string,
+  target: string,
+  operation: string,
+  spend:
+    | {
+        id: string;
+        version: string;
+        remaining: number;
+        sourceId: string;
+        key: string;
+        linkKey?: string;
+        amount: number;
+      }
+    | {
+        id: string;
+        remaining: number;
+        version: string;
+        classId: string;
+        die: number;
+        amount: number;
+      }
+    | {
+        activate?: "start" | "resume";
+        id: string;
+        rank: number;
+        remaining: number;
+        version: string;
+        pactSourceId?: string;
+      },
+  check: boolean,
+  signal: AbortSignal,
+) {
+  const response = await fetch("/api/play", {
+    method: "POST",
+    cache: "no-store",
+    mode: "same-origin",
+    redirect: "error",
+    signal,
+    headers: {
+      "Content-Type": "application/json",
+      "X-Mira-Session": session,
+      "X-Mira-Character": target,
+      "X-Mira-Start": operation,
+      "X-Mira-Request":
+        "sourceId" in spend
+          ? check
+            ? "check-counter"
+            : "spend-counter"
+          : "die" in spend
+            ? check
+              ? "check-dice"
+              : "spend-dice"
+            : check
+              ? "check-slot"
+              : "spend-slot",
+    },
+    body: JSON.stringify(spend),
+  });
+  if (response.status === 204) return "confirmed";
+  if (response.status === 202 && check) return "ready";
   if (response.status === 401) return "expired";
   if (response.status === 404) return "denied";
   if ([400, 403, 409].includes(response.status)) return "rejected";

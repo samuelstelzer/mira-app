@@ -226,6 +226,43 @@ async function assertMigrationTarget(client: Client) {
     throw new Error(
       "Zieldatenbank ist nicht leer und der Spielabschluss passt nicht zum Journal",
     );
+  const spends = await client.query(`
+    SELECT EXISTS (SELECT FROM pg_class WHERE oid=to_regclass('app.slot_spends')
+      AND relkind='r' AND relowner=current_user::regrole) AS owned,
+    EXISTS (SELECT FROM pg_proc WHERE oid=to_regprocedure('app.apply_slot_spend()')
+      AND proowner=current_user::regrole AND prosecdef) AS function_present,
+    EXISTS (SELECT FROM pg_trigger WHERE tgrelid=to_regclass('app.slot_spends')
+      AND tgname='apply_slot_spend' AND tgenabled='O'
+      AND tgfoid=to_regprocedure('app.apply_slot_spend()')) AS enabled`);
+  if (
+    Object.values(spends.rows[0]).some(
+      (present) => present !== applied.length >= 18,
+    )
+  )
+    throw new Error(
+      "Zieldatenbank ist nicht leer und die Platzbuchungen passen nicht zum Journal",
+    );
+
+  const dice = await client.query(`
+ SELECT (SELECT count(*) FROM pg_attribute WHERE attrelid=to_regclass('app.slot_spends')
+ AND attname IN ('class_id','die','amount') AND NOT attisdropped)::int AS columns,
+ EXISTS(SELECT FROM pg_constraint WHERE conrelid=to_regclass('app.slot_spends') AND conname='spend_source' AND convalidated) AS constrained`);
+  const hasDice = applied.length >= 19;
+  if (
+    dice.rows[0].columns !== (hasDice ? 3 : 0) ||
+    dice.rows[0].constrained !== hasDice
+  )
+    throw new Error(
+      "Zieldatenbank ist nicht leer und die Würfelbuchungen passen nicht zum Journal",
+    );
+
+  const counters = await client.query(`
+ SELECT count(*)::int AS columns FROM pg_attribute WHERE attrelid=to_regclass('app.slot_spends')
+ AND attname IN ('counter_source','counter_key','link_key') AND NOT attisdropped`);
+  if (counters.rows[0].columns !== (applied.length >= 20 ? 3 : 0))
+    throw Error(
+      "Zieldatenbank ist nicht leer und die Zählerbuchungen passen nicht zum Journal",
+    );
 
   // Migration 0001 introduces the importer's only write operation.
   const installer = await client.query(`

@@ -26,6 +26,7 @@ export interface ArmorAdjustment {
   value: number;
   source?: string;
 }
+type CounterText = { de: string; en: string };
 interface Character {
   armorAdjustment?: ArmorAdjustment;
   contextId: string;
@@ -40,6 +41,22 @@ interface Character {
   portraitId?: string;
   illustrationId?: string;
   origin: Origin;
+  counters?: {
+    sourceId: string;
+    key: string;
+    source: CounterText;
+    name: CounterText;
+    description: CounterText;
+    unit: "points" | "uses";
+    maximum: number;
+    minimum?: number;
+    remaining?: number;
+    recovery: "long" | "shortOrLong";
+    links: { key: string; name: CounterText; cost: number; itemId?: string }[];
+  }[];
+  hitDiceRecovery?: "long";
+  hitDice?: { classId: string; die: number; remaining: number }[];
+  slotBalances?: { rank: number; remaining: number; pactSourceId?: string }[];
   levels: {
     id: string;
     classId: string;
@@ -63,6 +80,9 @@ export interface RecordedLevel {
   hitPointRollAdjustment?: number | "unknown";
 }
 interface PartialCharacter {
+  counters?: never;
+  hitDice?: never;
+  slotBalances?: never;
   recordedMaximum?: number;
   health?: Character["health"];
   levels?: Character["levels"];
@@ -240,9 +260,59 @@ export async function readCharacter(reader: CharacterReader) {
       level.selections?.feat ? [level.selections.feat] : [],
     ),
   );
+  if (rules.multiclassSpellSlots !== undefined) {
+    const id = rules.multiclassSpellSlots;
+    if (typeof id !== "string") throw new Error("Platztabelle fehlt");
+    await include(id, "rule");
+    if (definitions.get(id)?.data.mechanic !== "multiclassSpellSlots")
+      throw new Error("Falsche Platztabelle");
+  }
+  const pactSources = new Set<string>();
+  async function castingSource(id: string) {
+    const source = definitions.get(id)?.data;
+    if (!source || !("casting" in source)) return;
+    const grant = source.casting;
+    if (
+      !source.translations ||
+      !grant ||
+      typeof grant !== "object" ||
+      !("featureId" in grant) ||
+      typeof grant.featureId !== "string" ||
+      !("parameters" in grant) ||
+      !grant.parameters ||
+      typeof grant.parameters !== "object"
+    )
+      throw new Error("Ungültige Zauberquelle");
+    await include(grant.featureId, "feature");
+    const mechanic = definitions.get(grant.featureId)?.data.mechanic;
+    if (
+      mechanic !==
+      ("casterLevelContribution" in grant.parameters
+        ? "spellcasting"
+        : "pactMagic")
+    )
+      throw new Error("Falsches Zaubermerkmal");
+    if (mechanic === "pactMagic") pactSources.add(id);
+  }
+  const subclasses = new Set<string>();
   const grants = new Set<string>();
   for (const level of levels) {
-    await include(level.classId, "class");
+    if (!definitions.has(level.classId)) {
+      await include(level.classId, "class");
+      await castingSource(level.classId);
+    } else if (definitions.get(level.classId)?.type !== "class")
+      throw new Error("Falscher Definitionstyp");
+    const subclass = level.selections?.subclass;
+    if (subclass) {
+      await include(subclass, "subclass");
+      if (
+        subclasses.has(level.classId) ||
+        definitions.get(subclass)?.data.classId !== level.classId
+      )
+        throw new Error("Ungültige Unterklasse");
+      subclasses.add(level.classId);
+      await castingSource(subclass);
+    }
     const levelClass = definitions.get(level.classId)?.data;
     if (
       level.hitPointRoll !== undefined &&
@@ -261,10 +331,62 @@ export async function readCharacter(reader: CharacterReader) {
       if (!levelClass?.translations) throw new Error("Klassenname fehlt");
     }
   }
+  unique(
+    (character.counters ?? []).map((pool) => {
+      if (
+        (pool.unit === "points" &&
+          !levels.some((l) => l.classId === pool.sourceId)) ||
+        (pool.minimum ?? 0) > pool.maximum ||
+        (pool.remaining !== undefined &&
+          (pool.remaining > pool.maximum ||
+            pool.remaining < (pool.minimum ?? 0)))
+      )
+        throw Error("Ungültiger Vorrat");
+      unique(
+        pool.links.map((link) => {
+          if (link.itemId && !items.some((i) => i.id === link.itemId))
+            throw Error("Unbekannter Gegenstand");
+          return { id: link.key };
+        }),
+      );
+      return { id: JSON.stringify([pool.sourceId, pool.key]) };
+    }),
+  );
+  unique(
+    (character.hitDice ?? []).map(({ classId, die }) => {
+      if (
+        !levels.some((l) => l.classId === classId) ||
+        definitions.get(classId)?.data.hitDie !== die
+      )
+        throw new Error("Ungültige Trefferwürfel");
+      return { id: classId };
+    }),
+  );
+  unique(
+    (character.slotBalances ?? []).map(({ rank, pactSourceId }) => {
+      if (pactSourceId && !pactSources.has(pactSourceId))
+        throw new Error("Unbekannte Paktquelle");
+      return { id: JSON.stringify([pactSourceId, rank]) };
+    }),
+  );
+  const checkedItemSpells = new Set<string>();
   for (const item of items) {
     if (item.quantity !== 1) throw new Error("Ungültige Menge am Exemplar");
     if (item.origin === "compendium") {
       await include(item.definitionId, "item");
+      const spells = definitions.get(item.definitionId)?.data.spells;
+      if (Array.isArray(spells)) {
+        unique(spells.map((grant) => ({ id: grant.key })));
+        for (const { spellId } of spells) {
+          if (
+            definitions.get(spellId)?.type === "spell" ||
+            checkedItemSpells.has(spellId)
+          )
+            continue;
+          await readSpell(reader, contextId, spellId);
+          checkedItemSpells.add(spellId);
+        }
+      }
       continue;
     }
     const { entry } = await readHomebrew(
