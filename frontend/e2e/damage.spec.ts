@@ -1,6 +1,5 @@
 import {
   chromium,
-  test,
   expect,
   type Page,
   type BrowserContext,
@@ -9,6 +8,7 @@ import { writeFileSync } from "node:fs";
 import { fixture } from "./refresh";
 import { presentation, begin, drafts, field, panel } from "./damage";
 import { visibility } from "./visibility";
+import { test } from "./chromiumProfile";
 
 const clock = process.env.MIRA_TEST_CLOCK;
 const snapshot = process.env.MIRA_TEST_SNAPSHOT;
@@ -340,9 +340,10 @@ async function expectLocked(page: Page, sealed: (string | null)[]) {
 test("keeps encrypted input locked through offline reload, restart and expiry until sign-out", async ({
   baseURL,
   browser,
+  profileDirectory,
 }, info) => {
   const launch = () =>
-    chromium.launchPersistentContext(info.outputPath("profile"), {
+    chromium.launchPersistentContext(profileDirectory, {
       baseURL,
       locale: "de-DE",
       reducedMotion: "reduce",
