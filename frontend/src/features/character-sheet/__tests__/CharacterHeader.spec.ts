@@ -19,6 +19,22 @@ describe("CharacterHeader", () => {
   });
   afterEach(() => header.unmount());
 
+  it("shows a decorative heart only with the supplied Bloodied hint", async () => {
+    await header.setProps({ currentHitPoints: 1 });
+    expect(header.text()).not.toContain("Bloodied");
+    await header.setProps({ bloodied: true });
+    const hint = header.get(".bloodied");
+    expect(hint.text()).toBe("Bloodied");
+    expect(hint.get("svg").attributes("aria-hidden")).toBe("true");
+    const health = header.get(".health");
+    expect(health.text()).not.toContain("Bloodied");
+    expect(health.get(".saved").text()).toBe("Gespeichert");
+    expect(health.get(".saved svg").attributes("aria-hidden")).toBe("true");
+    await header.setProps({ bloodied: false });
+    expect(header.find(".bloodied").exists()).toBe(false);
+    expect(header.text()).toContain("Gespeichert");
+  });
+
   it("shows all confirmed balances and the low health hint", async () => {
     await header.setProps({
       currentHitPoints: 0,

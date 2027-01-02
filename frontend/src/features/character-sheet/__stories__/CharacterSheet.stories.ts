@@ -15,6 +15,14 @@ const meta = {
 export default meta;
 
 export const Mira: StoryObj<typeof meta> = { args: { character: overview } };
+export const Bloodied: StoryObj<typeof meta> = {
+  args: {
+    character: buildCharacterSheet({
+      ...mira,
+      input: { ...mira.input, health: { current: 19, temporary: 9 } },
+    }),
+  },
+};
 export const Nera: StoryObj<typeof meta> = {
   args: { character: buildCharacterSheet(nera) },
 };

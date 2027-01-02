@@ -127,12 +127,34 @@ export async function checkHealth(phone: Page, desktop: Page) {
       "9",
       low,
     );
-    expect(fixture(snapshot)).toBe(before);
-    if (current === 29)
+    if (current === 29) {
+      const updatedHP = phone.locator("main header mark");
+      await expect(updatedHP).toHaveText("29");
+      await expect(updatedHP).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      await expect(updatedHP).toHaveCSS("text-decoration-line", "underline");
+      await desktop.getByRole("button", { name: "English" }).click();
+      await desktop.getByRole("switch").click();
+      await refresh(desktop, false);
+      await balances(desktop, "29", "60", "9", true);
+      for (const page of [phone, desktop]) {
+        const header = page.locator("main header");
+        await expect(header.getByText("Bloodied")).toBeVisible();
+        await expect(header.getByText("60", { exact: true })).toBeVisible();
+        expect(
+          await header.evaluate((el) => el.scrollWidth <= el.clientWidth),
+        ).toBe(true);
+        await header.screenshot({
+          path: test
+            .info()
+            .outputPath(page === phone ? "hint-de.png" : "hint-en.png"),
+        });
+      }
       await phone.screenshot({
         path: test.info().outputPath("bloodied.png"),
         fullPage: true,
       });
+    }
+    expect(fixture(snapshot)).toBe(before);
   }
   fixture(
     `UPDATE app.characters SET data=jsonb_set(data,'{levels,1,hitPointRoll}','"unknown"') || '{"health":{"current":1}}',revision=revision+1`,

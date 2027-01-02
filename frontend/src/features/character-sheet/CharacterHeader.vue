@@ -25,31 +25,61 @@ const { t } = useI18n();
         <RefreshValue :value="level">{{ t("level", { level }) }}</RefreshValue>
       </p>
       <h1><RefreshValue :value="name" /></h1>
+      <span v-if="bloodied" class="bloodied">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+        >
+          <path d="M12 21 3.5 12.4C-1 7 5 1 10 5l2 2 2-2c5-4 11 2 6.5 7.4Z" />
+          <path d="M5 14h14l-7 7Z" fill="currentColor" stroke="none" />
+          <path d="M6 14h12" />
+        </svg>
+        Bloodied
+      </span>
     </div>
     <div class="health">
       <div class="balance">
         <div>
           <span>{{ t("currentHP") }}</span><b
             :class="{ unknown: currentHitPoints === undefined }"
-            ><RefreshValue :value="currentHitPoints ?? t('unknown')"
+            ><RefreshValue
+              underline-only
+              :value="currentHitPoints ?? t('unknown')"
           /></b>
         </div>
         <div>
           <span>{{ t("maxHP") }}</span><strong
             :class="{ unknown: maxHitPoints === undefined }"
-            ><RefreshValue :value="maxHitPoints ?? t('unknown')"
+            ><RefreshValue underline-only :value="maxHitPoints ?? t('unknown')"
           /></strong>
         </div>
         <div>
           <span>{{ t("temporaryHP") }}</span><b
             :class="{ unknown: temporaryHitPoints === undefined }"
-            ><RefreshValue :value="temporaryHitPoints ?? t('unknown')"
+            ><RefreshValue
+              underline-only
+              :value="temporaryHitPoints ?? t('unknown')"
           /></b>
         </div>
       </div>
-      <div class="state">
-        <span v-if="bloodied" class="bloodied">Bloodied</span
-        ><span>{{ t("savedHP") }}</span>
+      <div class="saved">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="m2 8 4 4 8-8" />
+        </svg>
+        <span>{{ t("savedHP") }}</span>
       </div>
     </div>
   </header>
@@ -145,17 +175,32 @@ p,
   font: var(--font-small);
   color: var(--color-text);
 }
-.state {
+.saved {
   display: flex;
+  align-items: center;
   justify-content: center;
-  gap: var(--space-md);
+  gap: var(--space-xs);
   margin-top: var(--space-xs);
   font: var(--font-small);
   color: var(--color-success);
 }
+.saved svg {
+  width: 1em;
+  height: 1em;
+}
 .bloodied {
-  font-weight: 700;
-  color: var(--color-error);
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
+  color: light-dark(#922e28, #ffa298);
+  font: var(--font-control);
+  overflow-wrap: anywhere;
+}
+.bloodied svg {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
 }
 @container (max-width: 46rem) {
   header {

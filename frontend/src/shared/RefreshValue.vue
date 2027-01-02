@@ -2,7 +2,10 @@
 import { inject, ref, watch } from "vue";
 import { refreshKey } from "./refreshKey";
 
-const props = defineProps<{ value: string | number | boolean }>();
+const props = defineProps<{
+  value: string | number | boolean;
+  underlineOnly?: boolean;
+}>();
 const refresh = inject(refreshKey, undefined);
 const changed = ref(false);
 if (refresh) {
@@ -24,7 +27,7 @@ if (refresh) {
 </script>
 
 <template>
-  <mark v-if="changed"
+  <mark v-if="changed" :class="{ 'underline-only': underlineOnly }"
     ><slot>{{ value }}</slot></mark
   >
   <slot v-else>{{ value }}</slot>
@@ -38,5 +41,12 @@ mark {
   outline: 1px solid var(--color-primary);
   text-decoration: underline;
   text-underline-offset: 0.08em;
+}
+.underline-only {
+  background: transparent;
+  color: inherit;
+  outline: none;
+  text-underline-offset: 0.16em;
+  text-decoration-skip-ink: none;
 }
 </style>
